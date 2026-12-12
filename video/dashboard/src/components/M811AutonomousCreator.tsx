@@ -1963,13 +1963,13 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.agentExecution.allCatalogAgentsExecuted
-                          ? "Full catalog"
-                          : "Partial catalog"}
+                          ? "Full agent catalog"
+                          : "Partial agent catalog"}
                       </span>
                     </div>
                     <p className="text-slate-200">
                       Viral STEM agents: {currentJob.agentExecution.succeededCount}/
-                      {currentJob.agentExecution.executedCount} succeeded · catalog{" "}
+                      {currentJob.agentExecution.executedCount} succeeded · agents run{" "}
                       {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
                       {typeof currentJob.agentExecution.storyboardSceneCount === "number"
@@ -2923,10 +2923,10 @@ export function M811AutonomousCreator() {
                                   ? ` · ${item.quality.warningCount}w`
                                   : ""}
                                 {item.quality.criticalFailureCount > 0
-                                  ? ` · ${item.quality.criticalFailureCount}crit`
+                                  ? ` · ${item.quality.criticalFailureCount} critical`
                                   : ""}
                                 {item.quality.repairsApplied > 0
-                                  ? ` · ${item.quality.repairsApplied}fix`
+                                  ? ` · ${item.quality.repairsApplied} repairs`
                                   : ""}
                                 {item.quality.revalidated ? " · revalidated" : ""}
                               </span>
@@ -2956,10 +2956,10 @@ export function M811AutonomousCreator() {
                                 Viral STEM agents {item.agentExecution.succeededCount}/
                                 {item.agentExecution.executedCount}
                                 {item.agentExecution.totalCatalogAgents > 0
-                                  ? ` · cat ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
+                                  ? ` · catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
                                   : ""}
                                 {typeof item.agentExecution.storyboardSceneCount === "number"
-                                  ? ` · ${item.agentExecution.storyboardSceneCount}sb`
+                                  ? ` · ${item.agentExecution.storyboardSceneCount} scenes`
                                   : ""}
                               </span>
                             )}

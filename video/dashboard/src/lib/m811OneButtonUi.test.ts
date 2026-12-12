@@ -116,8 +116,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
     assert.match(comp, /Viral STEM agent execution/);
     assert.match(comp, /data-testid="m811-create-agent-catalog"/);
-    assert.match(comp, /Full catalog/);
-    assert.match(comp, /Partial catalog/);
+    assert.match(comp, /Full agent catalog/);
+    assert.match(comp, /Partial agent catalog/);
     assert.match(comp, /data-testid="m811-create-agent-logic-audit"/);
     assert.match(comp, /Viral STEM logic audit:/);
     assert.match(comp, /data-testid="m811-create-agent-script-hook"/);
@@ -1305,7 +1305,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
     assert.match(comp, /Viral STEM growth hashtags:/);
     assert.match(comp, /Viral STEM workflow:/);
-    assert.match(comp, /Full catalog/);
-    assert.match(comp, /Partial catalog/);
+    assert.match(comp, /Full agent catalog/);
+    assert.match(comp, /Partial agent catalog/);
   });
 });
