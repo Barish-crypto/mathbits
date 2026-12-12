@@ -233,7 +233,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
     assert.match(comp, /Viral STEM credits/);
     assert.match(comp, /Viral STEM closed-loop planner idle/);
-    assert.match(comp, /Next Viral STEM:/);
+    assert.match(comp, /Next Valid 9:16:/);
+    assert.doesNotMatch(comp, /Next Viral STEM:/);
     assert.match(comp, /Loading Viral STEM funnel/);
     assert.match(comp, /Loading Viral STEM plan credits/);
   });
@@ -1127,7 +1128,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\?\.state\)/);
     assert.match(comp, /Valid 9:16: \$\{/);
     assert.doesNotMatch(comp, /`Viral STEM: \$\{/);
-    assert.match(comp, /Next Viral STEM: \$\{/);
+    assert.match(comp, /Next Valid 9:16: \$\{/);
+    assert.doesNotMatch(comp, /Next Viral STEM: \$\{/);
     assert.match(comp, /"Idle"/);
     assert.match(comp, /"Running"/);
   });

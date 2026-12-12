@@ -945,7 +945,7 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {singularityStatus?.latestPlan?.selectedTarget
-                  ? `Next Viral STEM: ${
+                  ? `Next Valid 9:16: ${
                       formatCreateSingularityTargetLabel(
                         singularityStatus.latestPlan.selectedTarget
                       ) || singularityStatus.latestPlan.selectedTarget
