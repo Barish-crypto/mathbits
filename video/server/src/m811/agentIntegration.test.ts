@@ -469,6 +469,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       routeSrc,
       /Viewers cannot trigger Viral STEM Create/
     );
+    assert.match(routeSrc, /Viewers cannot cancel Viral STEM Create jobs/);
+    assert.match(routeSrc, /Viewers cannot retry Viral STEM Create jobs/);
   });
 
   it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {

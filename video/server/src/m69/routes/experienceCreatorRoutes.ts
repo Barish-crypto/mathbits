@@ -793,7 +793,11 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       }
       if (action === "cancel" && method === "POST") {
         if (user.role === "viewer") {
-          sendErr("PERMISSION_DENIED", "Viewers cannot cancel autonomous jobs", {});
+          sendErr(
+            "PERMISSION_DENIED",
+            "Viewers cannot cancel Viral STEM Create jobs — sign in as owner/admin.",
+            {}
+          );
           return true;
         }
         sendOk(svc.cancelJob(jobId, user.id));
@@ -801,7 +805,11 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       }
       if (action === "retry" && method === "POST") {
         if (user.role === "viewer") {
-          sendErr("PERMISSION_DENIED", "Viewers cannot retry autonomous jobs", {});
+          sendErr(
+            "PERMISSION_DENIED",
+            "Viewers cannot retry Viral STEM Create jobs — sign in as owner/admin.",
+            {}
+          );
           return true;
         }
         const b = (req.body ?? {}) as Record<string, unknown>;
