@@ -921,8 +921,8 @@ export function M811AutonomousCreator() {
                     : "CREATE charges off"}
                   {revenueStatus
                     ? revenueStatus.saas.stripeConnected
-                      ? " · connected"
-                      : " · not connected"
+                      ? " · CREATE connected"
+                      : " · CREATE not connected"
                     : ""}
                 </span>
               </div>
@@ -2530,8 +2530,8 @@ export function M811AutonomousCreator() {
                       Valid 9:16 CREATE TikTok publish checked:{" "}
                       {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
                       {currentJob.tiktokAutoPublish.attempted
-                        ? " · upload attempted"
-                        : " · upload not attempted"}
+                        ? " · CREATE upload attempted"
+                        : " · CREATE upload not attempted"}
                     </p>
                   )}
                 </div>
