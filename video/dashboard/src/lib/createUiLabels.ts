@@ -273,6 +273,27 @@ export function formatCreateVisionFindingCategoryLabel(
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Compact Create musicAttribution.license for pills (keep link for full text). */
+export function formatCreateMusicLicenseLabel(
+  license?: string | null
+): string | null {
+  const raw = String(license || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase();
+  if (/pixabay content license/i.test(key)) return "Pixabay Content License";
+  if (/^cc0\b|public domain/i.test(key)) return "CC0 Public Domain";
+  if (/cc by 4\.0|creative commons attribution 4\.0/i.test(key)) return "CC BY 4.0";
+  if (/cc by-sa 4\.0|attribution-sharealike 4\.0/i.test(key)) return "CC BY-SA 4.0";
+  if (/cc by 3\.0/i.test(key)) return "CC BY 3.0";
+  if (/generated locally|ffmpeg lavfi|project-owned/i.test(key)) {
+    return "Local FFmpeg (project-owned)";
+  }
+  if (/user-supplied local track/i.test(key)) return "User-supplied local track";
+  if (/epidemic/i.test(key)) return "Epidemic Sound license";
+  if (raw.length > 64) return `${raw.slice(0, 61)}…`;
+  return raw;
+}
+
 /** Humanize Create musicAttribution.provider / media musicProvider codes. */
 export function formatCreateMusicProviderLabel(
   provider?: string | null

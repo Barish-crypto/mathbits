@@ -13,6 +13,7 @@ import {
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
   formatCreateErrorCodeLabel,
+  formatCreateMusicLicenseLabel,
   formatCreateMusicProviderLabel,
   formatCreateSingularityProfileLabel,
   formatCreateSingularityTargetLabel,
@@ -51,6 +52,7 @@ export {
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
   formatCreateErrorCodeLabel,
+  formatCreateMusicLicenseLabel,
   formatCreateMusicProviderLabel,
   formatCreateSingularityProfileLabel,
   formatCreateSingularityTargetLabel,
@@ -1815,7 +1817,12 @@ export function M811AutonomousCreator() {
                             : ""}
                         </p>
                         <p className="text-violet-200/80">
-                          Viral STEM license: {currentJob.musicAttribution.license || "—"}
+                          Viral STEM license:{" "}
+                          {formatCreateMusicLicenseLabel(
+                            currentJob.musicAttribution.license
+                          ) ||
+                            currentJob.musicAttribution.license ||
+                            "—"}
                           {currentJob.musicAttribution.licenseUrl ? (
                             <>
                               {" "}
@@ -3313,7 +3320,11 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-violet-800/50 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
                               title={[
                                 item.musicAttribution.license
-                                  ? `Viral STEM license: ${item.musicAttribution.license}`
+                                  ? `Viral STEM license: ${
+                                      formatCreateMusicLicenseLabel(
+                                        item.musicAttribution.license
+                                      ) || item.musicAttribution.license
+                                    }`
                                   : "Viral STEM music attribution",
                                 item.musicAttribution.creditLine
                                   ? `Viral STEM credit: ${item.musicAttribution.creditLine}`
@@ -3331,7 +3342,11 @@ export function M811AutonomousCreator() {
                                   }`
                                 : ""}
                               {item.musicAttribution.license
-                                ? ` · ${item.musicAttribution.license}`
+                                ? ` · ${
+                                    formatCreateMusicLicenseLabel(
+                                      item.musicAttribution.license
+                                    ) || item.musicAttribution.license
+                                  }`
                                 : ""}
                             </span>
                           )}

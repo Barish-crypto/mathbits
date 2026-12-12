@@ -94,6 +94,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
+    assert.match(comp, /formatCreateMusicLicenseLabel/);
     assert.match(comp, /Viral STEM music:/);
     assert.match(comp, /Viral STEM license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
@@ -413,6 +414,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateMusicProviderLabel("pixabay"), "Pixabay");
     assert.equal(formatCreateMusicProviderLabel("ffmpeg_local"), "Local FFmpeg");
     assert.equal(formatCreateMusicProviderLabel("incompetech"), "Incompetech");
+    const { formatCreateMusicLicenseLabel } = await import("./createUiLabels.js");
+    assert.equal(
+      formatCreateMusicLicenseLabel("Pixabay Content License"),
+      "Pixabay Content License"
+    );
+    assert.equal(
+      formatCreateMusicLicenseLabel("Creative Commons Attribution 4.0 International (CC BY 4.0)"),
+      "CC BY 4.0"
+    );
+    assert.equal(formatCreateMusicLicenseLabel("CC0 1.0 Public Domain"), "CC0 Public Domain");
     const { formatCreateVisionFindingCategoryLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateVisionFindingCategoryLabel("subtitle"), "Subtitle");
     assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "Layout");
