@@ -1848,7 +1848,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       comp,
-      /Open Valid 9:16 CREATE artifact \$\{art\.fileName\} \(Valid only\)/
+      /Open Valid 9:16 CREATE artifact \$\{art\.fileName\} \(Valid CREATE only\)/
     );
   });
 
@@ -1947,6 +1947,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE MP4 sha256:/);
     assert.match(comp, /CREATE sha256:\{videoArtifact\.sha256\.slice\(0, 12\)\}/);
     assert.match(comp, /CREATE sha256:\{coverArt\.sha256\.slice\(0, 12\)\}/);
+    assert.match(comp, /CREATE sha256:\$\{videoArtifact\.sha256\.slice\(0, 12\)\}/);
+    assert.match(comp, /CREATE sha256:\{art\.sha256\.slice\(0, 12\)\}/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /Valid 9:16 CREATE job \$\{currentJob\.jobId\}/);
   });

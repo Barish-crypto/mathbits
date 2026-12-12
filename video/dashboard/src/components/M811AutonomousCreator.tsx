@@ -2702,7 +2702,7 @@ export function M811AutonomousCreator() {
                   className="font-mono text-cyan-300 break-all"
                   title={
                     videoArtifact
-                      ? `Valid 9:16 CREATE job ${currentJob.jobId} · sha256:${videoArtifact.sha256.slice(0, 12)}`
+                      ? `Valid 9:16 CREATE job ${currentJob.jobId} · CREATE sha256:${videoArtifact.sha256.slice(0, 12)}`
                       : `Valid 9:16 CREATE job ${currentJob.jobId}`
                   }
                 >
@@ -2747,7 +2747,7 @@ export function M811AutonomousCreator() {
                                   formatCreateMimeTypeLabel(art.mimeType) || art.mimeType
                                 }`
                               : ""}{" "}
-                            · {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
+                            · {formatBytes(art.bytes)} · CREATE sha256:{art.sha256.slice(0, 12)})
                           </span>
                         </div>
                         {art.validationStatus === "VALID" ? (
@@ -2757,7 +2757,7 @@ export function M811AutonomousCreator() {
                             target="_blank"
                             rel="noreferrer"
                             aria-label={`Open Valid 9:16 CREATE artifact ${art.fileName}`}
-                            title={`Open Valid 9:16 CREATE artifact ${art.fileName} (Valid only)`}
+                            title={`Open Valid 9:16 CREATE artifact ${art.fileName} (Valid CREATE only)`}
                           >
                             Open Valid 9:16 CREATE artifact
                           </a>
