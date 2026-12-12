@@ -812,9 +812,12 @@ export class M811AutonomousCreatorService {
           explicit: opts.audioMode,
           topic: selection.selectedTopic,
           envAudioMode: process.env.M811_AUDIO_MODE,
+          preferViralFormats,
         });
         job.audioSubtitleStatus = {
+          ...job.audioSubtitleStatus,
           audioMode: plannedAudioMode,
+          requestedAudioMode: plannedAudioMode,
           voiceUsed: false,
           musicTrackTitle: null,
           musicProvider: null,
@@ -985,6 +988,7 @@ export class M811AutonomousCreatorService {
           explicit: opts.audioMode,
           topic: job.topicSelection?.selectedTopic,
           envAudioMode: process.env.M811_AUDIO_MODE,
+          preferViralFormats,
         });
 
         this.transition(
@@ -1135,6 +1139,7 @@ export class M811AutonomousCreatorService {
           explicit: opts.audioMode,
           topic: job.topicSelection?.selectedTopic,
           envAudioMode: process.env.M811_AUDIO_MODE,
+          preferViralFormats,
         });
         await agentSession.runVideoGenerator({
           m811Stage: "COMPOSING",
@@ -1283,6 +1288,7 @@ export class M811AutonomousCreatorService {
                         explicit: opts.audioMode,
                         topic: job.topicSelection?.selectedTopic,
                         envAudioMode: process.env.M811_AUDIO_MODE,
+                        preferViralFormats,
                       }),
                       locale: "vi",
                       excludeMusicTracks: recentMusicTracks,

@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+
+const m811Dir = path.dirname(fileURLToPath(import.meta.url));
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
 import {
   buildViralManagerBeatNote,
@@ -398,6 +401,20 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(
       resolveM811AudioMode({ preferViralFormats: true, envAudioMode: "music_only" }),
       "music_only"
+    );
+  });
+
+  it("Create pipeline preserves requestedAudioMode and preferViralFormats on later audio resolves", () => {
+    const raw = fs.readFileSync(path.join(m811Dir, "autonomousCreator.ts"), "utf8");
+    assert.match(
+      raw,
+      /\.\.\.job\.audioSubtitleStatus,[\s\S]*?requestedAudioMode:\s*plannedAudioMode/,
+      "Mid-pipeline audioSubtitleStatus refresh must keep requestedAudioMode"
+    );
+    assert.match(
+      raw,
+      /const requestedAudioMode = resolveM811AudioMode\(\{[\s\S]*?preferViralFormats,/,
+      "RENDERING resolveM811AudioMode must pass preferViralFormats"
     );
   });
 
