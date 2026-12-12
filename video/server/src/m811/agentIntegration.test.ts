@@ -448,6 +448,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(create.summary, /voice\+music/i);
     assert.match(create.summary, /createDefaults/);
     assert.match(create.summary, /success and failure/i);
+    const jobGet = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}"
+    );
+    assert.ok(jobGet);
+    assert.match(jobGet.summary, /Viral STEM Create/i);
+    const jobCancel = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/cancel"
+    );
+    assert.ok(jobCancel);
+    assert.match(jobCancel.summary, /Viral STEM Create/i);
   });
 
   it("Create route echoes createDefaults on failure and uses Viral STEM maintenance copy", async () => {
