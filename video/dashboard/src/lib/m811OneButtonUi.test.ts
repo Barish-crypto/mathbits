@@ -1365,6 +1365,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /title="Valid 9:16 CREATE gallery job id — select-all to copy for status\/download APIs"/
     );
     assert.match(comp, /item\.sceneCount/);
+    assert.match(comp, /CREATE scenes/);
+    assert.match(comp, /CREATE storyboard scenes/);
     assert.match(comp, /data-testid="m811-history-verifier"/);
     assert.match(comp, /Valid 9:16 CREATE verifier ·/);
     assert.match(

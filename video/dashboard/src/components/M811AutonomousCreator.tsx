@@ -2043,7 +2043,7 @@ export function M811AutonomousCreator() {
                       {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
                       {typeof currentJob.agentExecution.storyboardSceneCount === "number"
-                        ? ` · ${currentJob.agentExecution.storyboardSceneCount} storyboard scenes`
+                        ? ` · ${currentJob.agentExecution.storyboardSceneCount} CREATE storyboard scenes`
                         : ""}
                     </p>
                     {currentJob.agentExecution.executedCount -
@@ -3044,7 +3044,7 @@ export function M811AutonomousCreator() {
                                     ? `workflow ${item.agentExecution.workflowId}`
                                     : null,
                                   typeof item.agentExecution.storyboardSceneCount === "number"
-                                    ? `${item.agentExecution.storyboardSceneCount} storyboard scenes`
+                                    ? `${item.agentExecution.storyboardSceneCount} CREATE storyboard scenes`
                                     : null,
                                 ]
                                   .filter(Boolean)
@@ -3056,7 +3056,7 @@ export function M811AutonomousCreator() {
                                   ? ` · catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
                                   : ""}
                                 {typeof item.agentExecution.storyboardSceneCount === "number"
-                                  ? ` · ${item.agentExecution.storyboardSceneCount} scenes`
+                                  ? ` · ${item.agentExecution.storyboardSceneCount} CREATE scenes`
                                   : ""}
                               </span>
                             )}
@@ -3758,7 +3758,7 @@ export function M811AutonomousCreator() {
                               ? ` · ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
                               : ""}
                             {typeof item.sceneCount === "number"
-                              ? ` · ${item.sceneCount} scenes`
+                              ? ` · ${item.sceneCount} CREATE scenes`
                               : ""}
                           </span>
                           <p
