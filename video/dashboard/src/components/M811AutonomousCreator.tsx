@@ -1534,15 +1534,15 @@ export function M811AutonomousCreator() {
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "Valid 9:16 CREATE pool needs a moment — no fresh unused topic right now"
-                    : "No unused topics left in the catalog (duplicate-safe)"
+                    : "CREATE catalog exhausted — no unused topics left (duplicate-safe)"
                   : `Valid 9:16 CREATE failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||
                       currentJob.error.stage ||
-                      "Unknown stage"
+                      "CREATE unknown stage"
                     } (${
                       formatCreateErrorCodeLabel(currentJob.error.code) ||
                       currentJob.error.code ||
-                      "no code"
+                      "CREATE no code"
                     })`}
               </div>
               <p>
@@ -1564,12 +1564,15 @@ export function M811AutonomousCreator() {
                 Valid 9:16 CREATE error · stage{" "}
                 {formatCreatePipelineStageLabel(currentJob.error.stage) ||
                   currentJob.error.stage ||
-                  "Unknown stage"}{" "}
+                  "CREATE unknown stage"}{" "}
                 · code{" "}
                 {formatCreateErrorCodeLabel(currentJob.error.code) ||
                   currentJob.error.code ||
-                  "no code"}{" "}
-                · {currentJob.error.recoverable ? "recoverable" : "not recoverable"}
+                  "CREATE no code"}{" "}
+                ·{" "}
+                {currentJob.error.recoverable
+                  ? "CREATE recoverable"
+                  : "CREATE not recoverable"}
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
@@ -1982,16 +1985,16 @@ export function M811AutonomousCreator() {
                           {Number.isFinite(currentJob.performance.totalDurationMs)
                             ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
                             : "—"}{" "}
-                          · memory RSS {currentJob.performance.memoryRssMb} MB
+                          · CREATE memory RSS {currentJob.performance.memoryRssMb} MB
                           {typeof currentJob.performance.heapUsedMb === "number"
-                            ? ` · JS heap ${currentJob.performance.heapUsedMb} MB`
+                            ? ` · CREATE JS heap ${currentJob.performance.heapUsedMb} MB`
                             : ""}{" "}
                           · Valid 9:16 CREATE paid API calls:{" "}
                           {currentJob.performance.externalPaidApiCalls}
                           {typeof currentJob.performance.estimatedPaidCostUsd === "number"
-                            ? ` · ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
+                            ? ` · CREATE ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
                             : currentJob.performance.externalPaidApiCalls === 0
-                              ? " · $0"
+                              ? " · CREATE $0"
                               : ""}
                         </p>
                         <p className="text-[11px] text-slate-500/90">
@@ -3276,10 +3279,10 @@ export function M811AutonomousCreator() {
                                     ) || item.performance.providerPolicy
                                   }`,
                                   typeof item.performance.heapUsedMb === "number"
-                                    ? `JS heap ${item.performance.heapUsedMb} MB`
+                                    ? `CREATE JS heap ${item.performance.heapUsedMb} MB`
                                     : null,
                                   Number.isFinite(item.performance.memoryRssMb)
-                                    ? `memory RSS ${item.performance.memoryRssMb} MB`
+                                    ? `CREATE memory RSS ${item.performance.memoryRssMb} MB`
                                     : null,
                                 ]
                                   .filter(Boolean)
@@ -3288,12 +3291,12 @@ export function M811AutonomousCreator() {
                                 {item.performance.externalPaidApiCalls > 0
                                   ? `Valid 9:16 CREATE paid API calls: ${item.performance.externalPaidApiCalls}${
                                       typeof item.performance.estimatedPaidCostUsd === "number"
-                                        ? ` · ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
+                                        ? ` · CREATE ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
                                         : ""
                                     }`
-                                  : "Valid 9:16 CREATE paid API calls: $0"}
+                                  : "Valid 9:16 CREATE paid API calls: CREATE $0"}
                                 {typeof item.performance.heapUsedMb === "number"
-                                  ? ` · JS heap ${item.performance.heapUsedMb} MB`
+                                  ? ` · CREATE JS heap ${item.performance.heapUsedMb} MB`
                                   : ""}
                               </span>
                             )}
@@ -3666,17 +3669,17 @@ export function M811AutonomousCreator() {
                               title={`Valid 9:16 CREATE gallery error stage ${
                                 formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
-                                "Unknown stage"
+                                "CREATE unknown stage"
                               } · ${
                                 formatCreateErrorCodeLabel(item.error.code) ||
                                 item.error.code ||
-                                "no code"
+                                "CREATE no code"
                               }`}
                             >
                               Valid 9:16 CREATE failed at{" "}
                               {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
-                                "Unknown stage"}
+                                "CREATE unknown stage"}
                               {item.error.code
                                 ? ` · ${
                                     formatCreateErrorCodeLabel(item.error.code) ||
@@ -3684,8 +3687,8 @@ export function M811AutonomousCreator() {
                                   }`
                                 : ""}
                               {item.error.recoverable
-                                ? " · recoverable — rerun CREATE"
-                                : " · not recoverable"}
+                                ? " · CREATE recoverable — rerun CREATE"
+                                : " · CREATE not recoverable"}
                             </p>
                           </div>
                         )}
