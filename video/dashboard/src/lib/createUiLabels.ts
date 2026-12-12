@@ -660,8 +660,8 @@ export function formatCreateJobErrorMessage(
   }
   if (/AUTONOMOUS_EXECUTION_FAILED/i.test(hay)) {
     return raw
-      ? `Viral STEM Create failed: ${raw}`
-      : "Viral STEM Create failed during pipeline execution — press CREATE to retry.";
+      ? `Viral STEM job failed: ${raw}`
+      : "Viral STEM job failed during pipeline execution — press CREATE to retry.";
   }
   if (/M811_TENANT_LOCK_BUSY|TENANT_LOCK_BUSY/i.test(hay)) {
     return "Another Viral STEM Valid 9:16 job is already running for this account — wait for it to finish, then press CREATE.";

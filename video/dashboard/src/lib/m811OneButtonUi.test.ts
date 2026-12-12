@@ -519,6 +519,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /core generation failed/
     );
     assert.match(
+      formatCreateJobErrorMessage("", true, "AUTONOMOUS_EXECUTION_FAILED"),
+      /Viral STEM job failed during pipeline execution/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("stage boom", true, "AUTONOMOUS_EXECUTION_FAILED"),
+      /Viral STEM job failed: stage boom/
+    );
+    assert.match(
       formatCreateJobErrorMessage("nope", true, "M811_RETRY_NOT_ALLOWED"),
       /press CREATE for a new job/
     );
