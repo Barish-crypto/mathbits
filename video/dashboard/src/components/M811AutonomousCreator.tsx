@@ -2731,7 +2731,9 @@ export function M811AutonomousCreator() {
                             className="text-[11px] text-rose-300/80"
                             title="Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked"
                           >
-                            Valid 9:16 CREATE Invalid — not downloadable
+                            Valid 9:16 CREATE{" "}
+                            {formatCreateValidationStatusLabel("INVALID") ||
+                              "Invalid CREATE — not downloadable"}
                           </span>
                         )}
                       </li>

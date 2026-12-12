@@ -215,7 +215,7 @@ export function formatCreateValidationStatusLabel(
   const raw = String(status || "").trim().toUpperCase();
   if (!raw) return null;
   if (raw === "VALID") return "Valid CREATE artifact";
-  if (raw === "INVALID") return "Invalid — not downloadable";
+  if (raw === "INVALID") return "Invalid CREATE — not downloadable";
   return raw.replace(/_/g, " ");
 }
 

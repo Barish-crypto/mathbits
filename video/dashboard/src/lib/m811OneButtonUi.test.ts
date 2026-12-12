@@ -418,7 +418,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid CREATE artifact");
     assert.equal(
       formatCreateValidationStatusLabel("INVALID"),
-      "Invalid — not downloadable"
+      "Invalid CREATE — not downloadable"
     );
     const { formatCreateReleaseDecisionLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateReleaseDecisionLabel("APPROVED"), "Approved for release");
@@ -1509,7 +1509,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\{\s*" · total "\s*\}/);
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
-    assert.match(comp, /Valid 9:16 CREATE Invalid — not downloadable/);
+    assert.match(comp, /formatCreateValidationStatusLabel\("INVALID"\)/);
+    assert.match(comp, /Invalid CREATE — not downloadable/);
     assert.match(
       comp,
       /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked/
