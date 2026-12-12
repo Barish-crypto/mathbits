@@ -1520,6 +1520,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create SaaS credits line titles credit-gate honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Valid 9:16 credit gate is on — CREATE may refuse when credits are exhausted/);
+    assert.match(comp, /Valid 9:16 credit gate is off — CREATE is not blocked by credit balance on this host/);
+    assert.match(comp, /credit gate on/);
+    assert.match(comp, /credit gate off/);
+  });
+
   it("Create funnel pill titles product URL honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 funnel Mode 1 has a product URL configured for click-out/);

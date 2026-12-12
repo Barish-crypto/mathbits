@@ -917,7 +917,16 @@ export function M811AutonomousCreator() {
                     : ""}
                 </span>
               </div>
-              <p className="mt-1.5 text-slate-400">
+              <p
+                className="mt-1.5 text-slate-400"
+                title={
+                  revenueStatus
+                    ? revenueStatus.saas.enforceCredits
+                      ? "Valid 9:16 credit gate is on — CREATE may refuse when credits are exhausted"
+                      : "Valid 9:16 credit gate is off — CREATE is not blocked by credit balance on this host"
+                    : "Loading Valid 9:16 SaaS credit ledger"
+                }
+              >
                 {revenueStatus
                   ? `Valid 9:16 credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
                       revenueStatus.saas.enforceCredits
