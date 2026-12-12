@@ -517,23 +517,26 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Free local CREATE QA layout"
     );
     const { formatCreateMusicProviderLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateMusicProviderLabel("pixabay"), "Pixabay");
-    assert.equal(formatCreateMusicProviderLabel("ffmpeg_local"), "Local FFmpeg");
-    assert.equal(formatCreateMusicProviderLabel("incompetech"), "Incompetech");
+    assert.equal(formatCreateMusicProviderLabel("pixabay"), "CREATE Pixabay");
+    assert.equal(formatCreateMusicProviderLabel("ffmpeg_local"), "CREATE Local FFmpeg");
+    assert.equal(formatCreateMusicProviderLabel("incompetech"), "CREATE Incompetech");
     const { formatCreateMusicLicenseLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateMusicLicenseLabel("Pixabay Content License"),
-      "Pixabay Content License"
+      "CREATE Pixabay Content License"
     );
     assert.equal(
       formatCreateMusicLicenseLabel("Creative Commons Attribution 4.0 International (CC BY 4.0)"),
-      "CC BY 4.0"
+      "CREATE CC BY 4.0"
     );
-    assert.equal(formatCreateMusicLicenseLabel("CC0 1.0 Public Domain"), "CC0 Public Domain");
+    assert.equal(
+      formatCreateMusicLicenseLabel("CC0 1.0 Public Domain"),
+      "CREATE CC0 Public Domain"
+    );
     const { formatCreateVisionFindingCategoryLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateVisionFindingCategoryLabel("subtitle"), "Subtitle");
-    assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "Layout");
-    assert.equal(formatCreateVisionFindingCategoryLabel("numeric"), "Numeric");
+    assert.equal(formatCreateVisionFindingCategoryLabel("subtitle"), "CREATE Subtitle");
+    assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "CREATE Layout");
+    assert.equal(formatCreateVisionFindingCategoryLabel("numeric"), "CREATE Numeric");
     const { formatCreateMimeTypeLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateMimeTypeLabel("video/mp4"), "MP4");
     assert.equal(formatCreateMimeTypeLabel("image/png"), "PNG");

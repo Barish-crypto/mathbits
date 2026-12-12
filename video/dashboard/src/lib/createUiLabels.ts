@@ -259,17 +259,17 @@ export function formatCreateVisionFindingCategoryLabel(
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
   if (key === "subtitle" || key === "subtitles" || key === "caption") {
-    return "Subtitle";
+    return "CREATE Subtitle";
   }
-  if (key === "diagram" || key === "chart") return "Diagram";
+  if (key === "diagram" || key === "chart") return "CREATE Diagram";
   if (key === "localization" || key === "i18n" || key === "language") {
-    return "Localization";
+    return "CREATE Localization";
   }
-  if (key === "numeric" || key === "number" || key === "math") return "Numeric";
+  if (key === "numeric" || key === "number" || key === "math") return "CREATE Numeric";
   if (key === "layout" || key === "composition" || key === "framing") {
-    return "Layout";
+    return "CREATE Layout";
   }
-  if (key === "other" || key === "misc" || key === "general") return "Other";
+  if (key === "other" || key === "misc" || key === "general") return "CREATE Other";
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -280,16 +280,20 @@ export function formatCreateMusicLicenseLabel(
   const raw = String(license || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase();
-  if (/pixabay content license/i.test(key)) return "Pixabay Content License";
-  if (/^cc0\b|public domain/i.test(key)) return "CC0 Public Domain";
-  if (/cc by 4\.0|creative commons attribution 4\.0/i.test(key)) return "CC BY 4.0";
-  if (/cc by-sa 4\.0|attribution-sharealike 4\.0/i.test(key)) return "CC BY-SA 4.0";
-  if (/cc by 3\.0/i.test(key)) return "CC BY 3.0";
-  if (/generated locally|ffmpeg lavfi|project-owned/i.test(key)) {
-    return "Local FFmpeg (project-owned)";
+  if (/pixabay content license/i.test(key)) return "CREATE Pixabay Content License";
+  if (/^cc0\b|public domain/i.test(key)) return "CREATE CC0 Public Domain";
+  if (/cc by 4\.0|creative commons attribution 4\.0/i.test(key)) {
+    return "CREATE CC BY 4.0";
   }
-  if (/user-supplied local track/i.test(key)) return "User-supplied local track";
-  if (/epidemic/i.test(key)) return "Epidemic Sound license";
+  if (/cc by-sa 4\.0|attribution-sharealike 4\.0/i.test(key)) {
+    return "CREATE CC BY-SA 4.0";
+  }
+  if (/cc by 3\.0/i.test(key)) return "CREATE CC BY 3.0";
+  if (/generated locally|ffmpeg lavfi|project-owned/i.test(key)) {
+    return "CREATE Local FFmpeg (project-owned)";
+  }
+  if (/user-supplied local track/i.test(key)) return "CREATE user-supplied local track";
+  if (/epidemic/i.test(key)) return "CREATE Epidemic Sound license";
   if (raw.length > 64) return `${raw.slice(0, 61)}…`;
   return raw;
 }
@@ -301,21 +305,20 @@ export function formatCreateMusicProviderLabel(
   const raw = String(provider || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "pixabay") return "Pixabay";
-  if (key === "incompetech") return "Incompetech";
-  if (key === "freepd" || key === "free_pd") return "FreePD";
-  if (key === "freesound") return "Freesound";
-  if (key === "jamendo") return "Jamendo";
+  if (key === "pixabay") return "CREATE Pixabay";
+  if (key === "incompetech") return "CREATE Incompetech";
+  if (key === "freepd" || key === "free_pd") return "CREATE FreePD";
+  if (key === "freesound") return "CREATE Freesound";
+  if (key === "jamendo") return "CREATE Jamendo";
   if (key === "ffmpeg_local" || key === "local" || key === "local_ffmpeg") {
-    return "Local FFmpeg";
+    return "CREATE Local FFmpeg";
   }
-  if (key === "epidemic" || key === "epidemic_sound") return "Epidemic Sound";
+  if (key === "epidemic" || key === "epidemic_sound") return "CREATE Epidemic Sound";
   if (key === "youtube_audio_library" || key === "yt_audio_library") {
-    return "YouTube Audio Library";
+    return "CREATE YouTube Audio Library";
   }
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
-
 /** Humanize Create media video/audio codec codes for MP4 honesty. */
 export function formatCreateCodecLabel(codec?: string | null): string | null {
   const raw = String(codec || "").trim();
