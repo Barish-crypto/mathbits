@@ -73,7 +73,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-cover-preview"/);
     assert.match(
       comp,
-      /Open Valid 9:16 CREATE TikTok cover \(Valid cover\.png artifact only\)/
+      /Open Valid 9:16 CREATE TikTok cover \(Valid CREATE cover\.png artifact only\)/
     );
     assert.match(comp, /Valid 9:16 CREATE TikTok cover \(cover\.png\)/);
     assert.doesNotMatch(comp, /Open Valid Viral STEM TikTok cover/);
@@ -1690,7 +1690,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Invalid CREATE — not downloadable/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked/
+      /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID CREATE artifacts stay blocked/
     );
     assert.doesNotMatch(comp, /title="Viral STEM artifacts must be Valid before download"/);
     assert.match(comp, /formatCreateDedupeNotice/);
@@ -1861,7 +1861,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-no-mp4"/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE gallery job has no Valid MP4 yet \(INVALID or missing\)/
+      /Valid 9:16 CREATE gallery job has no Valid CREATE MP4 yet \(INVALID CREATE or missing\)/
     );
   });
 
@@ -2003,7 +2003,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       comp,
-      /Open Valid 9:16 CREATE TikTok cover \(Valid cover\.png artifact only\)/
+      /Open Valid 9:16 CREATE TikTok cover \(Valid CREATE cover\.png artifact only\)/
     );
   });
 
@@ -2149,7 +2149,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked/
+      /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID CREATE artifacts stay blocked/
     );
   });
 

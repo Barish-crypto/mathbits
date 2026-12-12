@@ -2647,7 +2647,7 @@ export function M811AutonomousCreator() {
                           target="_blank"
                           rel="noreferrer"
                           aria-label="Open Valid 9:16 CREATE cover PNG"
-                          title="Open Valid 9:16 CREATE TikTok cover (Valid cover.png artifact only)"
+                          title="Open Valid 9:16 CREATE TikTok cover (Valid CREATE cover.png artifact only)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2765,7 +2765,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-artifact-invalid"
                             className="text-[11px] text-rose-300/80"
-                            title="Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked"
+                            title="Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID CREATE artifacts stay blocked"
                           >
                             Valid 9:16 CREATE{" "}
                             {formatCreateValidationStatusLabel("INVALID") ||
@@ -3821,7 +3821,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-history-no-mp4"
                             className="text-[11px] text-slate-500"
-                            title="Valid 9:16 CREATE gallery job has no Valid MP4 yet (INVALID or missing)"
+                            title="Valid 9:16 CREATE gallery job has no Valid CREATE MP4 yet (INVALID CREATE or missing)"
                           >
                             No Valid 9:16 CREATE MP4
                           </span>
