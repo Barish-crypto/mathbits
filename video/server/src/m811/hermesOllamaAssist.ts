@@ -5,14 +5,15 @@
  * (`providers.ollama-launch` → http://127.0.0.1:11434/v1), via the project's
  * `ollamaAdapter` — never paid Grok/xAI.
  *
- * Hardware (GTX 1660 6GB / ~64GB RAM):
- * - **Loop default (fast):** Ollama `qwen2.5-coder:7b` — fits GPU, OK for 60s waves.
- * - **Agent quality (opt-in, slower):** Cursor/Hermes Local Models llama.cpp
- *   `Qwen3.8 27B` (system RAM offload). Not the continuous-loop default.
- * - Do NOT default Flash Next or 30GB+ MoE for the loop.
+ * Hardware (GTX 1660 6GB / ~64GB RAM) — dual runtime:
+ * - **Hermes UI Local Models:** llama.cpp `Qwen3.8-27B-UD-Q4_K_M` at :18434
+ *   (Cursor-auth; Singularity cannot call it — 401).
+ * - **Singularity loop bridge:** Ollama tag `qwen3.8:27b` (same family, :11434).
+ * - **Fast fallback:** Ollama `qwen2.5-coder:7b` — fits GPU; OK for 60s waves.
+ * - 27B → use intervalSeconds ≥ 180 so ticks do not thrash.
  *
  * Override: SINGULARITY_OLLAMA_MODEL or config.hermes.model / ollamaModel.
- * Pull: `ollama pull qwen2.5-coder:7b`
+ * Pull: `ollama pull qwen3.8:27b` and/or `ollama pull qwen2.5-coder:7b`
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -21,18 +22,25 @@ import { extractJson } from "../agents/freeLlmAssist.js";
 import { ollamaChat, ollamaHealth, getOllamaBaseUrl } from "../providers/adapters/ollamaAdapter.js";
 import { logger } from "../utils/logger.js";
 
-/** Singularity 60s-loop default — fits GTX 1660 6GB VRAM. */
+/** Fast-loop / fallback — fits GTX 1660 6GB VRAM. */
 export const DEFAULT_CODER_MODEL = "qwen2.5-coder:7b";
-/** Optional Ollama quality (partial offload) — set via SINGULARITY_OLLAMA_MODEL. */
+/** Optional Ollama mid quality (partial offload) — set via SINGULARITY_OLLAMA_MODEL. */
 export const QUALITY_OLLAMA_CODER_MODEL = "qwen2.5-coder:14b";
 /**
- * Cursor/Hermes Local Models (llama.cpp) agent-quality pick from UI recommendation.
- * Uses system RAM on 6GB VRAM — much slower; opt-in only, not loop default.
+ * User active quality (Ollama bridge) — same family as Hermes UI 27B.
+ * Prefer this when config/env pin 27B; interval should be ~180s.
+ */
+export const QUALITY_OLLAMA_27B_MODEL = "qwen3.8:27b";
+/**
+ * Cursor/Hermes Local Models (llama.cpp) id — Hermes UI only (:18434).
+ * Uses system RAM on 6GB VRAM — much slower. Not directly callable by Singularity.
  */
 export const QUALITY_LLAMACPP_AGENT_MODEL = "Qwen3.8-27B-UD-Q4_K_M";
-/** Last-resort same-family tag if preferred missing. */
+/** Last-resort fast tag if preferred missing. */
 export const FALLBACK_CODER_MODEL = "qwen2.5-coder:7b";
 export const HERMES_OLLAMA_PROVIDER = "ollama-launch";
+/** Documented Hermes llama.cpp OpenAI base (auth-gated; loop does not use). */
+export const HERMES_LLAMACPP_BASE_URL = "http://127.0.0.1:18434/v1";
 
 export type HermesModelStatus =
   | "OK"
@@ -120,10 +128,11 @@ export function resolveSingularityOllamaModel(knobs?: HermesConfigKnobs): {
 } {
   const env = (process.env.SINGULARITY_OLLAMA_MODEL || "").trim();
   const preferred = env || (knobs?.model || "").trim() || DEFAULT_CODER_MODEL;
-  // If user opted into 14b, fall back to 7b when 14b is not pulled.
+  // Heavy quality tags fall back to 7b when not pulled.
+  const heavy = /27b|14b/i.test(preferred);
   const fallback =
     (knobs?.fallbackModel || "").trim() ||
-    (preferred.toLowerCase().includes("14b") ? DEFAULT_CODER_MODEL : FALLBACK_CODER_MODEL);
+    (heavy ? DEFAULT_CODER_MODEL : FALLBACK_CODER_MODEL);
   return { preferred, fallback };
 }
 
@@ -286,7 +295,9 @@ export async function hermesOllamaChat(
     knobs?.preferCli === true ||
     (process.env.SINGULARITY_HERMES_CLI || "").trim() === "1";
   const prompt = messages.map((m) => `${m.role.toUpperCase()}:\n${m.content}`).join("\n\n");
-  const timeoutMs = knobs?.timeoutMs ?? Number(process.env.SINGULARITY_OLLAMA_TIMEOUT_MS || 180_000);
+  const heavyModel = /27b|14b/i.test(resolved.model || resolved.preferred || "");
+  const defaultTimeout = heavyModel ? 300_000 : 180_000;
+  const timeoutMs = knobs?.timeoutMs ?? Number(process.env.SINGULARITY_OLLAMA_TIMEOUT_MS || defaultTimeout);
 
   if (preferCli && resolved.hermesBin) {
     try {

@@ -24,11 +24,23 @@ describe("Singularity apply (Hermes/Ollama recursive + reviewable diffs)", () =>
     assert.ok(files.some((f) => f.includes("agentIntegration")));
   });
 
-  it("default config pins qwen2.5-coder:7b for 1660 loop", () => {
+  it("code defaults pin fast 7b; live config may pin Ollama 27B quality", () => {
     const cfg = defaultSingularityConfig();
     assert.equal(cfg.ollamaModel, "qwen2.5-coder:7b");
     assert.equal(cfg.hermes?.model, "qwen2.5-coder:7b");
     assert.match(cfg.hermes?.qualityLlamacppModel || "", /27B/);
+    const livePath = path.join(VIDEO_ROOT, ".evolution", "singularity", "config.json");
+    if (fs.existsSync(livePath)) {
+      const live = JSON.parse(fs.readFileSync(livePath, "utf8")) as {
+        ollamaModel?: string;
+        intervalSeconds?: number;
+        hermes?: { model?: string; qualityLlamacppModel?: string };
+      };
+      if (live.ollamaModel?.includes("27b") || live.hermes?.model?.includes("27b")) {
+        assert.ok((live.intervalSeconds || 0) >= 120, "27B should use interval ≥120s");
+        assert.match(live.hermes?.qualityLlamacppModel || "", /27B/);
+      }
+    }
   });
 
   it("applyWavePlan runs recursive improve and writes wave_diffs + modelAssist", async () => {

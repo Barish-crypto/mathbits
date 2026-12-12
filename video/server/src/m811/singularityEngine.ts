@@ -60,10 +60,13 @@ export interface SingularityConfigFile {
     minEvidenceSignals: number;
     scoreThreshold: number;
   };
-  /** Fast-loop Ollama tag (default qwen2.5-coder:7b for GTX 1660). Env: SINGULARITY_OLLAMA_MODEL */
+  /**
+   * Ollama tag for Singularity loop (Hermes ollama-launch → :11434).
+   * User quality: `qwen3.8:27b`. Fast: `qwen2.5-coder:7b`. Env: SINGULARITY_OLLAMA_MODEL
+   */
   ollamaModel?: string;
   hermes?: {
-    /** Ollama model for recursive code improve (default qwen2.5-coder:7b) */
+    /** Ollama model for recursive code improve (live config may pin qwen3.8:27b) */
     model?: string;
     fallbackModel?: string;
     /** Opt-in Hermes CLI oneshot (heavier); default uses ollama adapter */
@@ -72,10 +75,16 @@ export interface SingularityConfigFile {
     /** When model fails, still promote rails labeled NON_MODEL (default true) */
     allowRailsFallback?: boolean;
     /**
-     * Optional quality note — Cursor/Hermes Local Models llama.cpp Qwen3.8 27B
-     * is agent-quality but system-RAM offload (slow). Not the 60s loop default.
+     * Hermes UI Local Models (llama.cpp) id — e.g. Qwen3.8-27B-UD-Q4_K_M.
+     * Separate from Ollama; Singularity bridges via ollamaModel when possible.
      */
     qualityLlamacppModel?: string;
+    /** Documented llama.cpp OpenAI base (auth-gated; informational) */
+    llamacppBaseUrl?: string;
+    /** User active quality label, e.g. qwen3.8-27b */
+    activeQualityChoice?: string;
+    /** Dual-runtime honesty note */
+    runtimeNote?: string;
   };
 }
 

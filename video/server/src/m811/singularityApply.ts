@@ -607,7 +607,7 @@ export async function applyWavePlan(
     baseline: wantsRecursive ? "hermes-ollama-recursive" : "catalog",
     modelAssist: modelAssist || null,
     intelligenceMode,
-    qualityNote: `Loop default ${DEFAULT_CODER_MODEL}; opt-in llama.cpp ${QUALITY_LLAMACPP_AGENT_MODEL} is slower (system RAM)`,
+    qualityNote: `Loop Ollama bridge may use qwen3.8:27b (user quality) or ${DEFAULT_CODER_MODEL}; Hermes UI llama.cpp ${QUALITY_LLAMACPP_AGENT_MODEL} is separate (:18434, auth-gated)`,
   });
 
   return { ...result, filesChanged: finalFiles, ...paths };
