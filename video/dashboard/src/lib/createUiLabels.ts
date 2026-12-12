@@ -40,6 +40,7 @@ export function formatCreateContentFormatLabel(
   if (format === "myth_vs_fact") return "Valid 9:16 CREATE Myth vs Fact";
   if (format === "quiz_reveal") return "Valid 9:16 CREATE Quiz Reveal";
   if (format === "surprising_number") return "Valid 9:16 CREATE Surprising Number";
+  if (format === "explainer") return "Valid 9:16 CREATE Explainer";
   return null;
 }
 
@@ -198,11 +199,11 @@ export function formatCreateJobStateLabel(state?: string | null): string | null 
     case "SAVING":
       return "CREATE saving";
     case "COMPLETED":
-      return "Completed";
+      return "CREATE completed";
     case "FAILED":
-      return "Failed";
+      return "CREATE failed";
     case "CANCELLED":
-      return "Cancelled";
+      return "CREATE cancelled";
     default:
       return id.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   }
