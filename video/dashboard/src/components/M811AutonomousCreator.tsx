@@ -1113,7 +1113,7 @@ export function M811AutonomousCreator() {
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for Viral STEM 9:16 (Voice + Music)
+                      for Viral STEM Valid 9:16 job (Voice + Music)
                     </>
                   )}
                 </span>
