@@ -865,7 +865,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Create request failed/);
     assert.match(comp, /Viral STEM verifier · Not available/);
     assert.match(comp, /Viral STEM Vision QA · Skipped/);
-    assert.match(comp, /Viral STEM · Skipped/);
+    assert.match(comp, /Viral STEM TikTok · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
   });
@@ -1049,7 +1049,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Viral STEM verification report unavailable for this historical job/
     );
-    assert.match(comp, /Viral STEM · Disabled/);
+    assert.match(comp, /Viral STEM TikTok · Published/);
+    assert.match(comp, /Viral STEM TikTok · Failed/);
+    assert.match(comp, /Viral STEM TikTok · Disabled/);
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
     assert.match(comp, /Viral STEM TikTok publish checked:/);
