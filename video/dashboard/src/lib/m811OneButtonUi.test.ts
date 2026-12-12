@@ -697,7 +697,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-empty"/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /Recent Viral STEM Jobs · Video Gallery/);
-    assert.match(comp, /Viral STEM Topic & Semantics/);
+    assert.match(comp, /Viral STEM job topic & semantics/);
     assert.match(comp, /Viral STEM Run/);
     assert.match(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /produce a Valid\s+9:16 job/);

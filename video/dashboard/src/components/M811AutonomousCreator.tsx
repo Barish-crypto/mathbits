@@ -1534,7 +1534,7 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-cyan-300">Viral STEM Topic & Semantics</span>
+                      <span className="font-semibold text-cyan-300">Viral STEM job topic & semantics</span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
                           {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
