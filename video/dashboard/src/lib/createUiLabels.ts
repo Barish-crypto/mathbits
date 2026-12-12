@@ -603,7 +603,7 @@ export function formatCreateHttpNotice(params: {
     return "This account can view Valid 9:16 jobs but cannot press CREATE — sign in as owner/admin.";
   }
   if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
-    return "Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked; C ignored until the system is back.";
+    return "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back.";
   }
   return null;
 }

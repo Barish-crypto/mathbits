@@ -979,21 +979,21 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create maintenance and submitting feedback name Valid 9:16 Create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
-    assert.match(comp, /Maintenance · Valid 9:16 jobs locked; C ignored/);
-    assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\) — CREATE locked; C ignored/);
-    assert.match(comp, /CREATE locked — Valid 9:16 jobs paused for maintenance; C ignored/);
-    assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
+    assert.match(comp, /Valid 9:16 CREATE is paused for maintenance/);
+    assert.match(comp, /Maintenance · Valid 9:16 CREATE locked; C ignored/);
+    assert.match(comp, /Starting Valid 9:16 CREATE \(topic → research → render\) — CREATE locked; C ignored/);
+    assert.match(comp, /CREATE locked — Valid 9:16 CREATE paused for maintenance; C ignored/);
+    assert.match(comp, /Valid 9:16 CREATE paused for maintenance/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
-      /Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked/
+      /Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked/
     );
     assert.match(comp, /Valid 9:16 Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
-    assert.match(comp, /Loading Valid 9:16 job status/);
-    assert.match(comp, /CREATE locked — loading Valid 9:16 job status; C ignored/);
-    assert.match(comp, /Submitting Valid 9:16 job/);
-    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
+    assert.match(comp, /Loading Valid 9:16 CREATE status/);
+    assert.match(comp, /CREATE locked — loading Valid 9:16 CREATE status; C ignored/);
+    assert.match(comp, /Submitting Valid 9:16 CREATE/);
+    assert.match(comp, /CREATE locked — submitting Valid 9:16 CREATE request; C ignored/);
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /aria-label="Loading Valid 9:16 CREATE history"/);
     assert.match(comp, /View recent Valid 9:16 gallery/);
@@ -1505,7 +1505,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
-    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
+    assert.match(comp, /CREATE locked — submitting Valid 9:16 CREATE request; C ignored/);
     assert.match(
       comp,
       /Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only \(INVALID never play here\)/
@@ -2149,13 +2149,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create submitting state locks CREATE until request finishes", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
+    assert.match(comp, /CREATE locked — submitting Valid 9:16 CREATE request; C ignored/);
     assert.match(comp, /CREATE locked; C ignored until request finishes/);
   });
 
   it("Create running CREATE aria/title admit C ignored; no cancel on /create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /CREATE locked — Valid 9:16 job running/);
+    assert.match(comp, /CREATE locked — Valid 9:16 CREATE running/);
     assert.match(comp, /no cancel on \/create/);
     assert.doesNotMatch(comp, /`CREATE running: \$\{currentStageLabel\}`/);
   });

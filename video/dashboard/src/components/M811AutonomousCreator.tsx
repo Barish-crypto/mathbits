@@ -1011,7 +1011,7 @@ export function M811AutonomousCreator() {
           >
             <strong>Valid 9:16 Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked; C ignored until the system is back."}
+              "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back."}
           </div>
         )}
 
@@ -1035,24 +1035,24 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE locked — Valid 9:16 jobs paused for maintenance; C ignored"
+                  ? "CREATE locked — Valid 9:16 CREATE paused for maintenance; C ignored"
                   : loadingStatus
-                    ? "CREATE locked — loading Valid 9:16 job status; C ignored"
+                    ? "CREATE locked — loading Valid 9:16 CREATE status; C ignored"
                     : submitting
-                      ? "CREATE locked — submitting Valid 9:16 job request; C ignored"
+                      ? "CREATE locked — submitting Valid 9:16 CREATE request; C ignored"
                       : isRunning
-                        ? `CREATE locked — Valid 9:16 job running (${currentStageLabel}); C ignored; no cancel on /create`
+                        ? `CREATE locked — Valid 9:16 CREATE running (${currentStageLabel}); C ignored; no cancel on /create`
                         : "CREATE Valid 9:16 CREATE job with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
-                  ? "Valid 9:16 jobs paused for maintenance; C ignored"
+                  ? "Valid 9:16 CREATE paused for maintenance; C ignored"
                   : loadingStatus
-                    ? "Loading Valid 9:16 job status — CREATE locked; C ignored…"
+                    ? "Loading Valid 9:16 CREATE status — CREATE locked; C ignored…"
                     : submitting
-                      ? "Submitting Valid 9:16 job — CREATE locked; C ignored until request finishes…"
+                      ? "Submitting Valid 9:16 CREATE — CREATE locked; C ignored until request finishes…"
                       : isRunning
-                        ? `Valid 9:16 job running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
+                        ? `Valid 9:16 CREATE running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
                         : "Press CREATE for a Valid 9:16 CREATE job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
@@ -1074,19 +1074,19 @@ export function M811AutonomousCreator() {
             className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
             {isMaintenance ? (
-              <span className="text-amber-300">Maintenance · Valid 9:16 jobs locked; C ignored</span>
+              <span className="text-amber-300">Maintenance · Valid 9:16 CREATE locked; C ignored</span>
             ) : loadingStatus ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
                 <span data-testid="m811-create-loading-hint" className="text-slate-300 font-medium">
-                  Loading Valid 9:16 job status — CREATE locked; C ignored…
+                  Loading Valid 9:16 CREATE status — CREATE locked; C ignored…
                 </span>
               </>
             ) : submitting ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
                 <span className="text-cyan-200 font-medium">
-                  Starting Valid 9:16 job (topic → research → render) — CREATE locked; C ignored until request finishes...
+                  Starting Valid 9:16 CREATE (topic → research → render) — CREATE locked; C ignored until request finishes...
                 </span>
               </>
             ) : isRunning ? (
