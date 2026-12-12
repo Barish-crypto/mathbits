@@ -508,8 +508,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /core generation failed/
     );
     assert.match(
+      formatCreateJobErrorMessage("nope", true, "M811_RETRY_NOT_ALLOWED"),
+      /press CREATE for a new job/
+    );
+    assert.match(
       formatCreateJobErrorMessage("missing", true, "M811_JOB_NOT_FOUND"),
-      /job was not found/
+      /press CREATE for a new job/
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
@@ -525,7 +529,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
-      /Viral STEM Create was cancelled/
+      /ready for a new job/
     );
     assert.match(
       formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
