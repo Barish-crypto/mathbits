@@ -9,6 +9,7 @@ import {
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
+  isCreateViralMixLaneEmpty,
   isCreateViralPoolLow,
 } from "@/lib/createUiLabels";
 
@@ -18,6 +19,7 @@ export {
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
+  isCreateViralMixLaneEmpty,
   isCreateViralPoolLow,
 } from "@/lib/createUiLabels";
 
@@ -587,8 +589,11 @@ export function M811AutonomousCreator() {
       {/* Minimal Hero with EXACTLY ONE PRIMARY CONTROL: CREATE */}
       <section className="ku-studio-hero rounded-2xl border border-slate-800/90 p-7 sm:p-12 text-center space-y-6">
         <div className="space-y-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400">
-            Universal Autonomous Education Creator · M8.11
+          <p
+            data-testid="m811-create-hero-eyebrow"
+            className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400"
+          >
+            MathBits Viral STEM · M8.11
           </p>
           <h1
             data-testid="m811-create-hero-title"
@@ -812,7 +817,11 @@ export function M811AutonomousCreator() {
               ) && (
                 <span
                   data-testid="m811-create-viral-mix-pill"
-                  className="rounded-full border border-slate-700/80 bg-slate-900/80 px-3 py-1 text-slate-300"
+                  className={
+                    isCreateViralMixLaneEmpty(statusData.createDefaults.viralRemainingFormatCounts)
+                      ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
+                      : "rounded-full border border-slate-700/80 bg-slate-900/80 px-3 py-1 text-slate-300"
+                  }
                 >
                   {formatCreateViralFormatMixLabel(
                     statusData.createDefaults.viralFormatCounts,
@@ -846,7 +855,7 @@ export function M811AutonomousCreator() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
-                Active / Latest Autonomous Job
+                Active / Latest Viral STEM Create
               </p>
               <h2 className="text-xl font-semibold text-white">
                 {currentJob.topicSelection?.selectedTopic ?? "Selecting topic autonomously..."}

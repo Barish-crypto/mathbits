@@ -86,6 +86,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-viral-pool-pill"/);
     assert.match(comp, /formatCreateViralPoolLabel/);
     assert.match(comp, /isCreateViralPoolLow/);
+    assert.match(comp, /isCreateViralMixLaneEmpty/);
     assert.match(comp, /formatCreateViralFormatMixLabel/);
     assert.match(comp, /data-testid="m811-create-viral-mix-pill"/);
     assert.match(comp, /viralRemainingTopicsCount/);
@@ -214,6 +215,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateViralPoolLabel,
       formatCreateViralFormatMixLabel,
       isCreateViralPoolLow,
+      isCreateViralMixLaneEmpty,
     } = await import("./createUiLabels.js");
     assert.match(
       formatCreateWarningLabel(
@@ -245,6 +247,22 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(isCreateViralPoolLow(3), true);
     assert.equal(isCreateViralPoolLow(4), false);
     assert.equal(isCreateViralPoolLow(0), true);
+    assert.equal(
+      isCreateViralMixLaneEmpty({
+        myth_vs_fact: 0,
+        quiz_reveal: 5,
+        surprising_number: 4,
+      }),
+      true
+    );
+    assert.equal(
+      isCreateViralMixLaneEmpty({
+        myth_vs_fact: 1,
+        quiz_reveal: 5,
+        surprising_number: 4,
+      }),
+      false
+    );
     assert.equal(
       formatCreateViralFormatMixLabel({
         myth_vs_fact: 16,
@@ -288,9 +306,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create hero and SELECTING_TOPIC stage name Viral STEM formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
+    assert.match(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
     assert.match(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
+    assert.match(comp, /Active \/ Latest Viral STEM Create/);
+    assert.doesNotMatch(comp, /Universal Autonomous Education Creator/);
+    assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /Chọn chủ đề Viral STEM/);

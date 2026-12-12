@@ -93,6 +93,20 @@ export function isCreateViralPoolLow(remaining?: number | null): boolean {
   return typeof remaining === "number" && Number.isFinite(remaining) && remaining <= 3;
 }
 
+/** Amber tone when any Viral STEM format lane has 0 remaining. */
+export function isCreateViralMixLaneEmpty(remaining?: {
+  myth_vs_fact?: number;
+  quiz_reveal?: number;
+  surprising_number?: number;
+} | null): boolean {
+  if (!remaining) return false;
+  return (
+    (Number(remaining.myth_vs_fact) || 0) <= 0 ||
+    (Number(remaining.quiz_reveal) || 0) <= 0 ||
+    (Number(remaining.surprising_number) || 0) <= 0
+  );
+}
+
 /** Humanize Create pipeline warnings for the one-button UI strip. */
 export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();
