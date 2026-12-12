@@ -1714,7 +1714,7 @@ export function M811AutonomousCreator() {
                 {currentJob.quality && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-emerald-300">Viral STEM M8.8 Quality Gate & Audio</span>
+                      <span className="font-semibold text-emerald-300">Valid 9:16 M8.8 Quality Gate & Audio</span>
                       <span className="rounded-full border border-emerald-600/40 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                         {formatCreateReleaseDecisionLabel(
                           currentJob.quality.releaseDecision

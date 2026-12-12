@@ -131,7 +131,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Viral STEM skills:/);
-    assert.match(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
+    assert.match(comp, /Valid 9:16 M8\.8 Quality Gate & Audio/);
+    assert.doesNotMatch(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
     assert.match(comp, /Viral STEM agent execution/);
     assert.match(comp, /data-testid="m811-create-agent-catalog"/);
