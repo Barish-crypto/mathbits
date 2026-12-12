@@ -1949,7 +1949,7 @@ export function M811AutonomousCreator() {
                     {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (
                       <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/25 px-3 py-2.5 text-emerald-100 space-y-1">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                          Valid 9:16 TikTok caption & hashtags (click to select)
+                          Valid 9:16 CREATE TikTok caption & hashtags (click to select)
                         </div>
                         <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
                           {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
@@ -2115,7 +2115,7 @@ export function M811AutonomousCreator() {
                       >
                         {currentJob.agentExecution.growthMetadata.title && (
                           <p>
-                            <strong>Valid 9:16 growth title:</strong>{" "}
+                            <strong>Valid 9:16 CREATE growth title:</strong>{" "}
                             {currentJob.agentExecution.growthMetadata.title}
                           </p>
                         )}
@@ -2124,7 +2124,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-agent-growth-description"
                             className="text-[11px] text-sky-200/80 leading-relaxed"
                           >
-                            Valid 9:16 growth description:{" "}
+                            Valid 9:16 CREATE growth description:{" "}
                             {currentJob.agentExecution.growthMetadata.description.length > 160
                               ? `${currentJob.agentExecution.growthMetadata.description.slice(0, 160)}…`
                               : currentJob.agentExecution.growthMetadata.description}
@@ -2135,7 +2135,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-agent-hashtags"
                             className="select-all text-[11px] text-sky-200/85"
                           >
-                            Valid 9:16 growth hashtags:{" "}
+                            Valid 9:16 CREATE growth hashtags:{" "}
                             {currentJob.agentExecution.growthMetadata.hashtags
                               .map((h) => (h.startsWith("#") ? h : `#${h}`))
                               .join(" ")}
@@ -2145,7 +2145,7 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.agentExecution.workflowId && (
                       <p className="font-mono text-[11px] text-slate-500">
-                        Valid 9:16 workflow: {currentJob.agentExecution.workflowId}
+                        Valid 9:16 CREATE workflow: {currentJob.agentExecution.workflowId}
                       </p>
                     )}
                   </div>
@@ -2193,7 +2193,7 @@ export function M811AutonomousCreator() {
                               : "border-rose-700/50 bg-rose-950/40 text-rose-300"
                           }`}
                         >
-                          Valid 9:16 TikTok Auto-Publish:{" "}
+                          Valid 9:16 CREATE TikTok Auto-Publish:{" "}
                           {currentJob.unifiedVerification.shouldAutoPublishToTikTok
                             ? "TikTok allowed"
                             : "TikTok blocked"}
@@ -3515,7 +3515,7 @@ export function M811AutonomousCreator() {
                                 item.agentExecution.growthMetadata.title
                               }`}
                             >
-                              Valid 9:16 growth:{" "}
+                              Valid 9:16 CREATE growth:{" "}
                               {item.agentExecution.growthMetadata.title.length > 28
                                 ? `${item.agentExecution.growthMetadata.title.slice(0, 28)}…`
                                 : item.agentExecution.growthMetadata.title}

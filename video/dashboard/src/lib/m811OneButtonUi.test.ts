@@ -151,10 +151,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-script-hook"/);
     assert.match(comp, /Valid 9:16 script hook:/);
     assert.match(comp, /data-testid="m811-create-agent-growth"/);
-    assert.match(comp, /Valid 9:16 growth title:/);
+    assert.match(comp, /Valid 9:16 CREATE growth title:/);
     assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
-    assert.match(comp, /Valid 9:16 growth hashtags:/);
-    assert.match(comp, /Valid 9:16 workflow:/);
+    assert.match(comp, /Valid 9:16 CREATE growth hashtags:/);
+    assert.match(comp, /Valid 9:16 CREATE workflow:/);
     assert.match(comp, /agentExecution/);
     assert.match(comp, /data-testid="m811-history"/);
     assert.match(comp, /data-testid="m811-history-details"/);
@@ -1217,8 +1217,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE opening luma unavailable/);
     assert.match(comp, /scene delta/);
     assert.match(comp, /motion delta/);
-    assert.match(comp, /Valid 9:16 TikTok caption & hashtags/);
-    assert.match(comp, /Valid 9:16 TikTok Auto-Publish:/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok caption & hashtags/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok Auto-Publish:/);
     assert.match(
       comp,
       /Valid 9:16 CREATE verification report unavailable for this historical job/
@@ -1455,7 +1455,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-normalized"/);
     assert.match(comp, /item\.musicAttribution\.creditLine/);
     assert.match(comp, /data-testid="m811-history-growth-title"/);
-    assert.match(comp, /Valid 9:16 growth:/);
+    assert.match(comp, /Valid 9:16 CREATE growth:/);
     assert.match(comp, /item\.agentExecution\?\.growthMetadata\?\.title/);
     assert.match(comp, /data-testid="m811-history-topic-rationale"/);
     assert.match(comp, /Valid 9:16 why:/);
@@ -2185,13 +2185,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 script body:/);
     assert.match(comp, /scriptPreview\.body/);
     assert.match(comp, /data-testid="m811-create-agent-growth"/);
-    assert.match(comp, /Valid 9:16 growth title:/);
+    assert.match(comp, /Valid 9:16 CREATE growth title:/);
     assert.match(comp, /data-testid="m811-create-agent-growth-description"/);
-    assert.match(comp, /Valid 9:16 growth description:/);
+    assert.match(comp, /Valid 9:16 CREATE growth description:/);
     assert.match(comp, /growthMetadata\.description/);
     assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
-    assert.match(comp, /Valid 9:16 growth hashtags:/);
-    assert.match(comp, /Valid 9:16 workflow:/);
+    assert.match(comp, /Valid 9:16 CREATE growth hashtags:/);
+    assert.match(comp, /Valid 9:16 CREATE workflow:/);
     assert.match(comp, /Full agent catalog/);
     assert.match(comp, /Partial agent catalog/);
   });
