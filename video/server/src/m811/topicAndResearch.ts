@@ -677,8 +677,8 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 31 high-retention short-form STEM viral topics
- * (14 myth_vs_fact + 8 quiz_reveal + 9 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * 32 high-retention short-form STEM viral topics
+ * (14 myth_vs_fact + 8 quiz_reveal + 10 surprising_number) backed by CURATED_STEM_REGISTRY.
  * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
@@ -713,6 +713,7 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Speed of Sound 343 m/s Number", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "sound", "surprising_number", "viral"] },
   { topic: "Avogadro 6.022e23 Number", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "mole", "surprising_number", "viral"] },
   { topic: "Earth Equator Spin 1670 km/h Number", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "earth", "surprising_number", "viral"] },
+  { topic: "Nerve Signal 100 m/s Number", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "neuroscience", "surprising_number", "viral"] },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {

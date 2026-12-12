@@ -267,6 +267,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   earth_spin_equator_number: ["v = 2πR/T tại xích đạo", "≈ 1.670 km/h (bạn đang 'bay')"],
   lightning_hotter_sun_quiz: ["Kênh sét ≈ 30.000 K", "Nóng hơn quang cầu Mặt Trời"],
   chameleon_camouflage_myth: ["Đổi màu ≠ chỉ ngụy trang", "Tín hiệu xã hội + nhiệt + tâm trạng"],
+  nerve_signal_speed_number: ["Sợi myelin: tới ≈ 100 m/s", "Nhanh hơn xe trong phố"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2413,6 +2414,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Màu sáng: khoe mẽ / tranh chấp / giao phối",
           "Màu tối hơn: stress hoặc điều nhiệt",
           "Ngụy trang có, nhưng không phải mục đích duy nhất",
+        ],
+      },
+    ],
+  },
+  {
+    id: "nerve_signal_speed_number",
+    match:
+      /nerve\s*(?:signal|impulse)(?:\s*speed)?|conduction\s*velocity|nerve.*100\s*m\s*\/?\s*s|100\s*m\s*\/?\s*s.*(?:nerve|axon)|t[oố]c\s*[dđ][oộ]\s*(?:t[ií]n\s*hi[eệ]u|xung)\s*th[aầ]n\s*kinh/i,
+    domain: "biology",
+    contentFormat: "surprising_number",
+    diagramType: "concept_map",
+    viralHookLines: ["Xung thần kinh nhanh cỡ nào?", "≈ 100 m/s trên sợi myelin!"],
+    hookNarration: "Xung thần kinh: ≈ 100 m/s!",
+    keyFormula:
+      "KEY: v_conduction (myelin) ≈ 50–120 m/s  |  Unmyelinated chậm hơn nhiều  |  Saltatory conduction",
+    statPills: [["MYELIN", "≈ 100 m/s"], ["KHÔNG MYELIN", "≈ 0.5–10"], ["CƠ CHẾ", "Nhảy nút"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 100 m/s trên sợi có myelin",
+        purpose:
+          "Xung điện hóa chạy dọc axon myelinated đạt tốc độ ngang xe đô thị — đủ để phản xạ kịp thời.",
+        script:
+          "Xung thần kinh: ≈ 100 m/s! Trên sợi myelin lớn, tín hiệu nhảy giữa các nút Ranvier nhanh ngang xe trong phố!",
+        cards: [
+          "Hook số: v ≈ 50–120 m/s (sợi myelin lớn)",
+          "Nhanh hơn nhiều so với khuếch tán hóa học thuần",
+          "Phản xạ rút tay dựa trên tốc độ này",
+        ],
+      },
+      {
+        title: "2. Cơ chế: saltatory conduction + myelin",
+        purpose:
+          "Myelin cách điện; điện thế 'nhảy' nút Ranvier → tăng tốc và tiết kiệm năng lượng.",
+        script:
+          "Vỏ myelin cách điện; điện thế 'nhảy' từ nút Ranvier này sang nút kia — saltatory conduction — vừa nhanh vừa đỡ tốn ATP!",
+        cards: [
+          "Myelin: bao cách điện quanh axon",
+          "Nút Ranvier: chỗ ion kênh mở để 'tái tạo' xung",
+          "Sợi không myelin: lan truyền liên tục, chậm hơn",
+        ],
+      },
+      {
+        title: "3. Đời thường: tê bì và bệnh demyelin",
+        purpose:
+          "Khi myelin bị tổn thương (ví dụ xơ cứng rải rác), tín hiệu chậm/loạn → yếu, tê, mất phối hợp.",
+        script:
+          "Ngồi lâu 'tê chân' vì đè dây; bệnh làm mất myelin khiến xung chậm hoặc lạc — cơ thể phản ứng chậm hơn bình thường!",
+        cards: [
+          "Chèn ép tạm thời: cảm giác kim châm rồi hết",
+          "Mất myelin mạn: dẫn truyền kém ổn định",
+          "Phản xạ nhanh cần cả tốc độ lẫn khớp nối synapse",
         ],
       },
     ],
