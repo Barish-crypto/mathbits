@@ -302,6 +302,25 @@ export class Publisher {
     };
     this.persistAccount(account);
     this.persistTokens(account.id, tokens);
+    // M8.11 auto-publish reads file store (not only DB) — keep them in sync for TikTok
+    if (platform === "tiktok") {
+      try {
+        const { saveTikTokTokens, resolveTikTokTokenStorePath } = await import(
+          "../m811/tiktokAutoPublisher.js"
+        );
+        const storePath = resolveTikTokTokenStorePath();
+        saveTikTokTokens(storePath, {
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          expiresAt: tokens.expiresAt,
+        });
+        logger.info("Synced TikTok tokens to M811 file store", { storePath });
+      } catch (e) {
+        logger.warn("Failed to sync TikTok tokens to M811 file store", {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
     logger.info("OAuth account connected", { platform, accountId: profile.accountId });
     return account;
   }

@@ -1,14 +1,24 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import { logger } from "../../utils/logger.js";
 import { isUsableSecret, withRetryAndTimeout } from "../../providers/providerUtils.js";
 import {
   expiresAtFromExpiresIn,
   type OAuthAccountProfile,
+  type OAuthAuthorizeOptions,
+  type OAuthExchangeOptions,
   type OAuthTokens,
   type PublishRequest,
   type PublishResult,
   type SocialOAuthAdapter,
 } from "./types.js";
+
+/** RFC 7636 S256 PKCE pair (TikTok Login Kit requires code_challenge). */
+export function createTikTokPkcePair(): { codeVerifier: string; codeChallenge: string } {
+  const codeVerifier = crypto.randomBytes(32).toString("base64url");
+  const codeChallenge = crypto.createHash("sha256").update(codeVerifier).digest("base64url");
+  return { codeVerifier, codeChallenge };
+}
 
 /** Caption = body (description if non-empty else title) + normalized hashtags (deduped, max 2200 chars). */
 export function buildTikTokCaption(title: string, hashtags?: string[], description?: string): string {
@@ -49,35 +59,59 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
     ];
   }
 
-  getAuthorizationUrl(state: string, redirectUri: string): string {
+  getAuthorizationUrl(state: string, redirectUri: string, options?: OAuthAuthorizeOptions): string {
     if (!this.isConfigured()) {
       throw new Error(`TikTok OAuth not configured. ${this.getActivationHints().join("; ")}`);
     }
+    const pkce = options?.codeChallenge
+      ? { codeChallenge: options.codeChallenge }
+      : createTikTokPkcePair();
+    // If caller did not supply challenge, generate but they must use beginAuthorization to keep verifier.
     const url = new URL(this.authBase);
     url.searchParams.set("client_key", this.clientKey);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("scope", process.env.TIKTOK_SCOPES || "user.info.basic,video.upload,video.publish");
     url.searchParams.set("redirect_uri", redirectUri);
     url.searchParams.set("state", state);
+    url.searchParams.set("code_challenge", pkce.codeChallenge);
+    url.searchParams.set("code_challenge_method", options?.codeChallengeMethod || "S256");
     return url.toString();
   }
 
-  async exchangeCode(code: string, redirectUri: string): Promise<OAuthTokens> {
+  /** Preferred TikTok authorize entry — returns URL + PKCE verifier for the token exchange. */
+  beginAuthorization(state: string, redirectUri: string): { url: string; codeVerifier: string } {
+    const { codeVerifier, codeChallenge } = createTikTokPkcePair();
+    const url = this.getAuthorizationUrl(state, redirectUri, {
+      codeChallenge,
+      codeChallengeMethod: "S256",
+    });
+    return { url, codeVerifier };
+  }
+
+  async exchangeCode(
+    code: string,
+    redirectUri: string,
+    options?: OAuthExchangeOptions
+  ): Promise<OAuthTokens> {
     if (!this.isConfigured()) {
       throw new Error(`TikTok OAuth not configured. ${this.getActivationHints().join("; ")}`);
     }
     return withRetryAndTimeout(
       async (signal) => {
+        const body = new URLSearchParams({
+          client_key: this.clientKey,
+          client_secret: this.clientSecret,
+          code,
+          grant_type: "authorization_code",
+          redirect_uri: redirectUri,
+        });
+        if (options?.codeVerifier) {
+          body.set("code_verifier", options.codeVerifier);
+        }
         const response = await fetch(`${this.apiBase}/v2/oauth/token/`, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_key: this.clientKey,
-            client_secret: this.clientSecret,
-            code,
-            grant_type: "authorization_code",
-            redirect_uri: redirectUri,
-          }),
+          body,
           signal,
         });
         if (!response.ok) {

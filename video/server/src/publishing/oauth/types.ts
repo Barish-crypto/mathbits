@@ -47,12 +47,23 @@ export interface PublishResult {
   activationHints?: string[];
 }
 
+export interface OAuthExchangeOptions {
+  /** PKCE code_verifier (required by TikTok Login Kit when authorize used code_challenge). */
+  codeVerifier?: string;
+}
+
+export interface OAuthAuthorizeOptions {
+  /** S256 PKCE code_challenge. When omitted, TikTok adapter generates one and returns verifier via beginAuthorization. */
+  codeChallenge?: string;
+  codeChallengeMethod?: "S256";
+}
+
 export interface SocialOAuthAdapter {
   readonly platform: SocialPlatform;
   isConfigured(): boolean;
   getActivationHints(): string[];
-  getAuthorizationUrl(state: string, redirectUri: string): string;
-  exchangeCode(code: string, redirectUri: string): Promise<OAuthTokens>;
+  getAuthorizationUrl(state: string, redirectUri: string, options?: OAuthAuthorizeOptions): string;
+  exchangeCode(code: string, redirectUri: string, options?: OAuthExchangeOptions): Promise<OAuthTokens>;
   fetchProfile(tokens: OAuthTokens): Promise<OAuthAccountProfile>;
   publish(tokens: OAuthTokens, request: PublishRequest): Promise<PublishResult>;
 }

@@ -103,9 +103,17 @@ describe("OAuth adapters activation", () => {
         YOUTUBE_CLIENT_SECRET: "yt-secret-123",
       },
       () => {
-        const tt = new TikTokOAuthAdapter().getAuthorizationUrl("state-1", "http://127.0.0.1/cb");
+        const tt = new TikTokOAuthAdapter().getAuthorizationUrl("state-1", "http://127.0.0.1/cb", {
+          codeChallenge: "challenge_test_abc",
+          codeChallengeMethod: "S256",
+        });
         assert.match(tt, /client_key=tiktok-key-abc/);
         assert.match(tt, /state=state-1/);
+        assert.match(tt, /code_challenge=challenge_test_abc/);
+        assert.match(tt, /code_challenge_method=S256/);
+        const begun = new TikTokOAuthAdapter().beginAuthorization("state-pkce", "http://127.0.0.1/cb");
+        assert.match(begun.url, /code_challenge=/);
+        assert.ok(begun.codeVerifier.length >= 32);
 
         const ig = new InstagramOAuthAdapter().getAuthorizationUrl("state-2", "http://127.0.0.1/cb");
         assert.match(ig, /client_id=ig-app-123/);
