@@ -644,19 +644,19 @@ export function formatCreateJobErrorMessage(
     return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE job.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
-    return "Valid 9:16 M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
+    return "Valid 9:16 CREATE M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
   }
   if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
-    return "Valid 9:16 subtitle compound issue could not be auto-repaired — this job stopped before release.";
+    return "Valid 9:16 CREATE subtitle compound issue could not be auto-repaired — this job stopped before release.";
   }
   if (/VIDEO_RENDER_FAILED/i.test(hay) || /MP4 render\/validation failed/i.test(raw)) {
-    return "Valid 9:16 MP4 render/validation failed — press CREATE to retry this job with Voice + Music.";
+    return "Valid 9:16 CREATE MP4 render/validation failed — press CREATE to retry this job with Voice + Music.";
   }
   if (/GROK_VISION_QA_BLOCKED/i.test(hay) || /Grok Vision QA BLOCKED/i.test(raw)) {
-    return "Valid 9:16 visual QA blocked this job — review findings, then press CREATE for a fresh job.";
+    return "Valid 9:16 CREATE visual QA blocked this job — review findings, then press CREATE for a fresh job.";
   }
   if (/RECOVERY_BACKEND_RESTART/i.test(hay)) {
-    return "Valid 9:16 recovered after a backend restart — press CREATE to start a fresh job.";
+    return "Valid 9:16 CREATE recovered after a backend restart — press CREATE to start a fresh job.";
   }
   if (/AUTONOMOUS_EXECUTION_FAILED/i.test(hay)) {
     return raw
@@ -673,7 +673,7 @@ export function formatCreateJobErrorMessage(
     return "This Valid 9:16 CREATE job cannot be retried from its current state — press CREATE for a new job.";
   }
   if (/CORE_GENERATION_FAILED/i.test(hay)) {
-    return "Valid 9:16 core generation failed — press CREATE to retry this job with Voice + Music.";
+    return "Valid 9:16 CREATE core generation failed — press CREATE to retry this job with Voice + Music.";
   }
   if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
     return "Valid 9:16 CREATE job was not found — it may have been removed; press CREATE for a new job.";
@@ -683,13 +683,13 @@ export function formatCreateJobErrorMessage(
       hay
     )
   ) {
-    return "Valid 9:16 artifact is missing or Invalid — press CREATE for a fresh job.";
+    return "Valid 9:16 CREATE artifact is missing or Invalid — press CREATE for a fresh job.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
     return "Valid 9:16 CREATE Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
-    return "Valid 9:16 export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
+    return "Valid 9:16 CREATE export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
   }
   if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
     return "Valid 9:16 CREATE was cancelled — press CREATE when ready for a new job.";

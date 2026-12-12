@@ -535,23 +535,23 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("gate blocked", true, "QUALITY_GATE_BLOCKED"),
-      /M8\.8 quality gate blocked this job's release.*no Invalid MP4/
+      /Valid 9:16 CREATE M8\.8 quality gate blocked this job's release.*no Invalid MP4/
     );
     assert.match(
       formatCreateJobErrorMessage("MP4 render/validation failed: boom", true, "VIDEO_RENDER_FAILED"),
-      /MP4 render\/validation failed.*Voice \+ Music/
+      /Valid 9:16 CREATE MP4 render\/validation failed.*Voice \+ Music/
     );
     assert.match(
       formatCreateJobErrorMessage("Grok Vision QA BLOCKED: dark", true, "GROK_VISION_QA_BLOCKED"),
-      /visual QA blocked this job.*fresh job/
+      /Valid 9:16 CREATE visual QA blocked this job.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("subtitle stuck", true, "SUBTITLE_COMPOUND_UNRESOLVED"),
-      /subtitle compound.*this job stopped before release/
+      /Valid 9:16 CREATE subtitle compound.*this job stopped before release/
     );
     assert.match(
       formatCreateJobErrorMessage("restarted", true, "RECOVERY_BACKEND_RESTART"),
-      /recovered after a backend restart.*fresh job/
+      /Valid 9:16 CREATE recovered after a backend restart.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("busy", true, "M811_TENANT_LOCK_BUSY"),
@@ -563,7 +563,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("gen failed", true, "CORE_GENERATION_FAILED"),
-      /core generation failed.*Voice \+ Music/
+      /Valid 9:16 CREATE core generation failed.*Voice \+ Music/
     );
     assert.match(
       formatCreateJobErrorMessage("", true, "AUTONOMOUS_EXECUTION_FAILED"),
@@ -583,7 +583,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
-      /missing or Invalid — press CREATE for a fresh job/
+      /Valid 9:16 CREATE artifact is missing or Invalid — press CREATE for a fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
@@ -595,7 +595,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
-      /Valid MP4 preview may still be available.*retry this job/
+      /Valid 9:16 CREATE export packaging failed.*Valid MP4 preview may still be available.*retry this job/
     );
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
