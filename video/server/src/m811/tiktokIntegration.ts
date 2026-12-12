@@ -178,10 +178,11 @@ function buildContentInputsFromExperience(
     return cueText || (idx === 0 ? sc.purpose : `${sc.title}. ${sc.purpose}`);
   });
   const body = [...new Set(bodyLines.filter(Boolean))].join(" ").trim();
+  // Keep CTA short — repeating the full title made post_ready captions stutter (job 1797090350168).
   const cta =
     locale === "vi"
-      ? `Lưu lại để ôn tập ${localizedTitle} và theo dõi MathBits cho bài trực quan tiếp theo.`
-      : `Save this to review ${localizedTitle} and follow MathBits for the next visual breakdown.`;
+      ? "Lưu lại để ôn tập và theo dõi MathBits cho bài trực quan tiếp theo."
+      : "Save this to review and follow MathBits for the next visual breakdown.";
 
   const fullText = `${hookLine} ${body} ${cta}`.trim();
   const wordCount = fullText.split(/\s+/).filter(Boolean).length;

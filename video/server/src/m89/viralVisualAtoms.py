@@ -46,36 +46,62 @@ def generate_seed_image(
     seed: int,
     accent: Accent,
     accent2: Accent,
+    motif: str = "generic",
 ) -> Image.Image:
-    """Procedural vivid seed image (local, $0). Seed families diversify mosaic look."""
+    """Procedural vivid seed image (local, $0). Motif makes Scene-1 readable STEM, not pure plasma."""
     w = max(32, int(w))
     h = max(32, int(h))
     rng = np.random.default_rng((seed * 2654435761) & 0xFFFFFFFF)
     ys = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
     xs = np.linspace(0.0, 1.0, w, dtype=np.float32)[None, :]
-    # Seed variety families (chip_contrast / plasma / lattice)
+    motif_l = (motif or "generic").strip().lower()
     family = int(seed) % 3
     ph = (seed % 97) * 0.17
-    if family == 0:
-        field = (
-            0.45 * np.sin((xs * 6.2 + ys * 3.1 + ph) * math.pi)
-            + 0.30 * np.cos((xs * 11.0 - ys * 8.5 - ph * 0.7) * math.pi)
-            + 0.25 * np.sin(((xs - 0.5) ** 2 + (ys - 0.4) ** 2) * 18.0 - ph)
-        )
-    elif family == 1:
-        field = (
-            0.50 * np.sin((xs * 9.0 - ys * 2.0 + ph * 1.3) * math.pi)
-            + 0.28 * np.cos((xs * 4.0 + ys * 12.0 - ph) * math.pi)
-            + 0.22 * np.sin((xs * ys * 40.0) + ph)
-        )
+
+    if motif_l in ("brain", "fmri", "neuron", "nao"):
+        # Dual-hemisphere silhouette + hot activity blobs (reads as brain/fMRI, not noise)
+        cx_l, cx_r, cy = 0.36, 0.64, 0.48
+        rx, ry = 0.22, 0.32
+        lobe_l = (((xs - cx_l) / rx) ** 2 + ((ys - cy) / ry) ** 2) <= 1.0
+        lobe_r = (((xs - cx_r) / rx) ** 2 + ((ys - cy) / ry) ** 2) <= 1.0
+        cortex = (lobe_l | lobe_r).astype(np.float32)
+        # Activity blobs (sparse coding metaphor — regions light up, not 10%)
+        blobs = np.zeros((h, w), dtype=np.float32)
+        for i, (bx, by, br) in enumerate(
+            ((0.32, 0.40, 0.10), (0.68, 0.38, 0.09), (0.50, 0.55, 0.08), (0.40, 0.58, 0.07), (0.60, 0.52, 0.07))
+        ):
+            br = br * (0.85 + 0.15 * ((seed + i * 17) % 5) / 4.0)
+            blobs += np.exp(-(((xs - bx) ** 2 + (ys - by) ** 2) / (2.0 * br * br)))
+        blobs = blobs / max(1e-6, float(blobs.max()))
+        field = cortex * (0.35 + 0.65 * blobs) + 0.08 * np.sin((xs * 18 + ys * 9 + ph) * math.pi) * cortex
+    elif motif_l in ("orbit", "planet", "space", "astro"):
+        rr = np.sqrt((xs - 0.5) ** 2 + (ys - 0.48) ** 2)
+        ring = np.exp(-((rr - 0.28) ** 2) / 0.004)
+        core = np.clip(1.0 - rr * 3.2, 0.0, 1.0) ** 2
+        field = 0.55 * core + 0.45 * ring + 0.12 * np.sin((xs * 20 + ph) * math.pi)
     else:
-        field = (
-            0.40 * np.sin((xs * 14.0 + ph) * math.pi) * np.cos((ys * 14.0 - ph) * math.pi)
-            + 0.35 * np.sin(((xs - 0.3) ** 2 + (ys - 0.55) ** 2) * 22.0)
-            + 0.25 * np.cos((xs * 7.5 - ys * 5.5 + ph * 0.5) * math.pi)
-        )
+        # Seed variety families (chip_contrast / plasma / lattice)
+        if family == 0:
+            field = (
+                0.45 * np.sin((xs * 6.2 + ys * 3.1 + ph) * math.pi)
+                + 0.30 * np.cos((xs * 11.0 - ys * 8.5 - ph * 0.7) * math.pi)
+                + 0.25 * np.sin(((xs - 0.5) ** 2 + (ys - 0.4) ** 2) * 18.0 - ph)
+            )
+        elif family == 1:
+            field = (
+                0.50 * np.sin((xs * 9.0 - ys * 2.0 + ph * 1.3) * math.pi)
+                + 0.28 * np.cos((xs * 4.0 + ys * 12.0 - ph) * math.pi)
+                + 0.22 * np.sin((xs * ys * 40.0) + ph)
+            )
+        else:
+            field = (
+                0.40 * np.sin((xs * 14.0 + ph) * math.pi) * np.cos((ys * 14.0 - ph) * math.pi)
+                + 0.35 * np.sin(((xs - 0.3) ** 2 + (ys - 0.55) ** 2) * 22.0)
+                + 0.25 * np.cos((xs * 7.5 - ys * 5.5 + ph * 0.5) * math.pi)
+            )
+
     field = (field - field.min()) / max(1e-6, float(field.max() - field.min()))
-    noise = rng.random((h, w), dtype=np.float32) * 0.12
+    noise = rng.random((h, w), dtype=np.float32) * (0.06 if motif_l in ("brain", "fmri", "neuron", "nao") else 0.12)
     u = np.clip(field * 0.88 + noise, 0.0, 1.0)
 
     a = np.array(accent, dtype=np.float32)
@@ -215,12 +241,15 @@ def render_visual_atoms_into(
     rows: int = 2,
     cols: int = 3,
     mode: str = "assemble",
+    motif: str = "generic",
 ) -> dict:
     """Full generate → slice → animate into canvas box. Returns lightweight QA meta."""
     dx0, dy0, dx1, dy1 = [int(v) for v in box]
     bw, bh = max(64, dx1 - dx0), max(64, dy1 - dy0)
     # Generate at slightly higher res then slice for sharper tiles
-    seed_img = generate_seed_image(max(bw, 240), max(bh, 180), seed, accent, accent2)
+    seed_img = generate_seed_image(
+        max(bw, 240), max(bh, 180), seed, accent, accent2, motif=motif or "generic"
+    )
     atoms = slice_into_atoms(seed_img, rows=rows, cols=cols)
     compose_atoms_frame(
         canvas,
@@ -238,7 +267,8 @@ def render_visual_atoms_into(
         "cols": cols,
         "mode": mode,
         "seed": int(seed),
+        "motif": (motif or "generic").strip().lower() or "generic",
     }
 
 # SINGULARITY_VIRAL_ATOMS_ENGAGE — generate→slice→animate harden target
-# ENGAGE_HARDENED_V2 — ease_out_back + seed families + chip_contrast (free/local)
+# ENGAGE_HARDENED_V3 — topic motif (brain/orbit) + ease_out_back + chip_contrast (free/local)

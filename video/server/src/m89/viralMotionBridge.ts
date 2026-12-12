@@ -58,6 +58,29 @@ export function resolveVisualAtomsMode(
   if (contentFormat === "surprising_number") return "orbit";
   return "assemble";
 }
+
+/**
+ * Topic-semantic atom motif so Scene-1 is not abstract plasma.
+ * Review job m811_job_1797090350168 (10% brain myth): plasma tiles failed STEM readability.
+ */
+export function resolveVisualAtomsMotif(topic: string, title?: string): "brain" | "orbit" | "generic" {
+  const t = `${topic || ""} ${title || ""}`.toLowerCase();
+  if (
+    /n[aã]o\b|brain|fmri|neuron|nơ-?ron|cortex|hippocamp|synapse|xin[aá]p|động kinh|epilep/.test(
+      t
+    )
+  ) {
+    return "brain";
+  }
+  if (
+    /orbit|hành tinh|planet|black\s*hole|lỗ đen|iss|microgravity|thiên văn|astronomy|nasa|gravity|trọng lực/.test(
+      t
+    )
+  ) {
+    return "orbit";
+  }
+  return "generic";
+}
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
 import {
@@ -710,6 +733,7 @@ export async function renderViralMotionVideoOnly(params: {
         resolveExperienceContentFormat(experience.topic, experience.title)
       ),
       visualAtomsSeed: hashTopicSeed(experience.topic || experience.title || "mathbits"),
+      visualAtomsMotif: resolveVisualAtomsMotif(experience.topic || "", experience.title),
       accentAlt: theme.accentAlt,
     };
   });

@@ -58,11 +58,11 @@ export const CONTENT_VISUAL_FORCE_RAILS: Record<ForceSuiteAgentName, string[]> =
   ],
   StoryboardAgent: [
     CREATE_BASELINE_RAIL,
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] S1 vivid concept_map/atoms; S2 mechanism viz; S3 payoff — VI labels, not template filler`,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] S1 topic-semantic atoms (brain/orbit motifs — not abstract plasma); S2 mechanism; S3 payoff — VI labels`,
   ],
   VisualGeneratorAgent: [
     CREATE_BASELINE_RAIL,
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Illustrations + Viral Visual Atoms assemble/cascade/orbit; high contrast; anti-bot motion`,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Viral Visual Atoms with resolveVisualAtomsMotif (brain/orbit/generic); assemble/cascade/orbit; readable chips`,
   ],
   QAInspectorAgent: [
     CREATE_BASELINE_RAIL,

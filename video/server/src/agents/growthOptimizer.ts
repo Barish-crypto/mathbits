@@ -138,9 +138,17 @@ export function buildViralFallbackDescription(
     curatedPunch && curatedPunch.toLowerCase() !== hook.toLowerCase() ? curatedPunch : defaultPunch;
   const lead = hook || punch;
   const rawLead = String(scriptLead || "").replace(/\s+/g, " ").trim();
+  // Drop RetentionEngine filler ("…: ba giây nữa…") and title echos that clutter TikTok captions.
+  const scrubbedLead = rawLead
+    .replace(/:[^.?!]*ba giây nữa bạn sẽ nhìn khác đi\.?/giu, "")
+    .replace(/Save this to review[\s\S]*$/iu, "")
+    .replace(/Lưu lại để ôn tập[\s\S]*$/iu, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const tail =
-    rawLead && !rawLead.toLowerCase().startsWith(lead.toLowerCase().slice(0, Math.min(12, lead.length)))
-      ? truncateWordBoundary(rawLead, 120)
+    scrubbedLead &&
+    !scrubbedLead.toLowerCase().startsWith(lead.toLowerCase().slice(0, Math.min(12, lead.length)))
+      ? truncateWordBoundary(scrubbedLead, 120)
       : punch;
   if (tail && tail.toLowerCase() !== lead.toLowerCase()) {
     return truncateWordBoundary(`${lead} ${tail}`, 260);

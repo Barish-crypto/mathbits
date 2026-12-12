@@ -3686,6 +3686,7 @@ def draw_concept_stage(
             else:
                 accent2 = (99, 102, 241)
             mode = str(meta.get("visualAtomsMode") or "assemble")
+            motif = str(meta.get("visualAtomsMotif") or "generic")
             render_visual_atoms_into(
                 draw._image,
                 diag_box,
@@ -3696,6 +3697,7 @@ def draw_concept_stage(
                 rows=int(meta.get("visualAtomsRows") or 2),
                 cols=int(meta.get("visualAtomsCols") or 3),
                 mode=mode,
+                motif=motif,
             )
             # Readable topic chip over the mosaic (scientific label, not invented data)
             center_lbl = fit_line(concept_center or cards[0], fonts["bold_sm"], max(80, (diag_box[2] - diag_box[0]) - 48))

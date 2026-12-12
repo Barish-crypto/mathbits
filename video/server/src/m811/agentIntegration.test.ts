@@ -161,8 +161,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(Array.isArray(qualityJson.warnings), "quality_and_provenance.json must persist warnings array");
 
       assert.equal(exec.logicAudit.passed, true, `Logic audit failed: ${JSON.stringify(exec.logicAudit.checks)}`);
-      assert.equal(exec.logicAudit.totalChecks, 5);
-      assert.equal(exec.logicAudit.passedCount, 5);
+      // Baseline was 5 core checks; CREATE_BASELINE / content-visual gates may add more.
+      assert.ok(exec.logicAudit.totalChecks >= 5, `expected ≥5 logic checks, got ${exec.logicAudit.totalChecks}`);
+      assert.equal(exec.logicAudit.passedCount, exec.logicAudit.totalChecks);
     } finally {
       if (prevAgentLlm === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prevAgentLlm;

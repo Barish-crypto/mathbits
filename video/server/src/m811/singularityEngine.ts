@@ -546,15 +546,21 @@ export function collectEvidenceSignals(params?: {
     });
   } else {
     const atomsRaw = fs.readFileSync(atomsPy, "utf8");
-    const atomsHardened = /ENGAGE_HARDENED_V2|ease_out_back|chip_contrast/i.test(atomsRaw);
+    const atomsHardened = /ENGAGE_HARDENED_V3|ENGAGE_HARDENED_V2|ease_out_back|chip_contrast|motif/i.test(
+      atomsRaw
+    );
+    const hasTopicMotif = /motif_l in \(\"brain\"|visualAtomsMotif|resolveVisualAtomsMotif/i.test(atomsRaw)
+      || /def generate_seed_image[\s\S]*motif/i.test(atomsRaw);
     signals.push({
-      id: atomsHardened ? "visual_atoms_hardened" : "visual_atoms_ready",
+      id: hasTopicMotif ? "visual_atoms_semantic_motif" : atomsHardened ? "visual_atoms_hardened" : "visual_atoms_ready",
       target: "viral_visual_atoms_engage",
       severity: "medium",
-      score: atomsHardened ? 38 : 52,
-      detail: atomsHardened
-        ? "Visual atoms ENGAGE_HARDENED — continue polish via branch visual_atoms_motion"
-        : "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
+      score: hasTopicMotif ? 28 : atomsHardened ? 38 : 52,
+      detail: hasTopicMotif
+        ? "Visual atoms have topic motifs (brain/orbit) — keep polishing motion + caption honesty"
+        : atomsHardened
+          ? "Visual atoms ENGAGE_HARDENED — add topic-semantic motifs (not abstract plasma) via branch visual_atoms_motion"
+          : "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
       measured: true,
     });
   }
