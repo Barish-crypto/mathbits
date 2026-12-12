@@ -38,6 +38,11 @@ import {
   buildViralFormatQaChecks,
 } from "../agents/qaInspector.js";
 import {
+  VisualGeneratorAgent,
+  applyViralVisualEnrichment,
+  buildViralVisualCraftHint,
+} from "../agents/visualGenerator.js";
+import {
   GrowthOptimizerAgent,
   buildViralFallbackTitle,
   sanitizeHashtags,
@@ -241,6 +246,54 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(computeSceneBudget(15), 3);
     assert.equal(computeSceneBudget(30), 4);
     assert.equal(computeSceneBudget(45), 5);
+  });
+
+  it("VisualGeneratorAgent enriches myth/quiz scenes with curated viral visual craft", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const craft = buildViralVisualCraftHint("ISS Microgravity Myth", "myth_vs_fact", 1);
+      assert.ok(craft);
+      assert.match(craft!, /STEM viral myth_vs_fact/i);
+      assert.match(craft!, /myth bust|diagram:/i);
+
+      const enriched = applyViralVisualEnrichment(
+        [
+          { sceneNumber: 1, visualPrompt: "orbital station" },
+          { sceneNumber: 2, visualPrompt: "free fall" },
+          { sceneNumber: 3, visualPrompt: "earth" },
+        ],
+        "ISS Microgravity Myth",
+        "myth_vs_fact"
+      );
+      assert.match(enriched[0].visualPrompt, /STEM viral myth_vs_fact/i);
+      assert.equal(
+        applyViralVisualEnrichment([{ sceneNumber: 1, visualPrompt: "x" }], "Huffman Coding", "explainer")[0]
+          .visualPrompt,
+        "x"
+      );
+
+      const agent = new VisualGeneratorAgent();
+      const res = await agent.execute(
+        {
+          scenes: [
+            { sceneNumber: 1, visualPrompt: "ISS cabin" },
+            { sceneNumber: 2, visualPrompt: "orbit diagram" },
+            { sceneNumber: 3, visualPrompt: "earth view" },
+          ],
+          topic: "ISS Microgravity Myth",
+          language: "vi",
+          contentFormat: "myth_vs_fact",
+        },
+        { jobId: "j-vg1", workflowId: "w-vg1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(res.success, true);
+      assert.equal(res.data!.assets.length, 3);
+      assert.ok(res.data!.assets.every((a) => /STEM viral myth_vs_fact/i.test(a.prompt)));
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+    }
   });
 
   it("TrendHunterAgent seeds curated myth/quiz viral angles at top rank", async () => {

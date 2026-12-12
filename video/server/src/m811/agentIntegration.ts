@@ -563,11 +563,13 @@ export class M811AgentSession {
       prompt: s.visualPrompt,
     }));
 
+    const contentFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.visualGenerator.execute(
       {
         scenes,
         topic: params.topic,
         language: params.language,
+        contentFormat,
         liveAssets,
       },
       this.ctx

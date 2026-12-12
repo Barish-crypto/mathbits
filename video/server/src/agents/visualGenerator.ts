@@ -5,12 +5,16 @@ import { AgentContext, VisualAsset } from "./types.js";
 import { enrichVisualPromptForStock, stockSearchQueryFromPrompt } from "./agentHelpers.js";
 import { PRODUCTION_PROMPT_VERSION } from "../prompts/productionPrompts.js";
 import { gateVisualPrompt } from "../prompts/promptQualityGates.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "./manager.js";
 
 export interface VisualGeneratorInput {
   scenes: { sceneNumber: number; visualPrompt: string; role?: string }[];
   /** Topic for Pixabay English query enrichment. */
   topic?: string;
   language?: string;
+  /** Viral STEM format — biases prompts toward 3-beat myth/quiz motion graphics. */
+  contentFormat?: CuratedContentFormat;
   /** When set, download stock into this dir (live Pixabay if keyed). */
   workDir?: string;
   /**
@@ -22,6 +26,66 @@ export interface VisualGeneratorInput {
   preferPixabay?: boolean;
   /** M17.1 Prompt Intelligence visual craft hint appended into prompts. */
   promptHints?: { visualHint?: string };
+}
+
+/** Craft line for viral STEM stock/motion prompts (TikTok vertical, no text overlay). */
+export function buildViralVisualCraftHint(
+  topic: string | undefined,
+  contentFormat?: CuratedContentFormat,
+  sceneNumber?: number
+): string | null {
+  if (!topic) return null;
+  const curated = findCuratedStemSpec(topic);
+  const format = contentFormat ?? curated?.contentFormat;
+  if (!isViralContentFormat(format)) return null;
+  const diagram = curated?.diagramType || "concept_map";
+  const formula = curated?.keyFormula ? curated.keyFormula.replace(/^KEY:\s*/i, "").slice(0, 80) : "";
+  const beat =
+    format === "quiz_reveal"
+      ? sceneNumber === 1
+        ? "quiz bet tension freeze-frame"
+        : sceneNumber === 2
+          ? "reveal + governing equation highlight"
+          : "everyday payoff punch"
+      : format === "surprising_number"
+        ? sceneNumber === 1
+          ? "shocking number hero graphic"
+          : sceneNumber === 2
+            ? "mechanism diagram"
+            : "real-world payoff"
+        : sceneNumber === 1
+          ? "myth bust flash contrast"
+          : sceneNumber === 2
+            ? "mechanism + equation"
+            : "everyday analogy payoff";
+  return [
+    `STEM viral ${format}`,
+    `beat: ${beat}`,
+    `diagram:${diagram}`,
+    formula ? `formula:${formula}` : "",
+    "vertical 9:16, high contrast daylight, single subject, NO text overlay, NO watermark",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** Enrich scene prompts with curated viral visual craft (idempotent if already tagged). */
+export function applyViralVisualEnrichment(
+  scenes: { sceneNumber: number; visualPrompt: string; role?: string }[],
+  topic: string | undefined,
+  contentFormat?: CuratedContentFormat
+): { sceneNumber: number; visualPrompt: string; role?: string }[] {
+  if (!topic || !isViralContentFormat(contentFormat ?? findCuratedStemSpec(topic)?.contentFormat)) {
+    return scenes;
+  }
+  return scenes.map((s) => {
+    if (/STEM viral (myth_vs_fact|quiz_reveal|surprising_number)/i.test(s.visualPrompt)) {
+      return s;
+    }
+    const craft = buildViralVisualCraftHint(topic, contentFormat, s.sceneNumber);
+    if (!craft) return s;
+    return { ...s, visualPrompt: `${s.visualPrompt}\n${craft}` };
+  });
 }
 
 export interface VisualGeneratorOutput {
@@ -41,7 +105,7 @@ function agentVisualLiveEnabled(): boolean {
 
 export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, VisualGeneratorOutput> {
   name = "VisualGeneratorAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 120000;
   maxRetries = 2;
 
@@ -49,10 +113,19 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
     input: VisualGeneratorInput,
     ctx: AgentContext
   ): Promise<VisualGeneratorOutput> {
-    const visualHint = (input.promptHints?.visualHint || "").trim();
-    const enrichedScenes = input.scenes.map((s) => {
+    const format = input.contentFormat ?? findCuratedStemSpec(input.topic || "")?.contentFormat;
+    const viralScenes = applyViralVisualEnrichment(input.scenes, input.topic, format);
+    const viralCraft = isViralContentFormat(format)
+      ? buildViralVisualCraftHint(input.topic, format) || ""
+      : "";
+    const visualHint = [input.promptHints?.visualHint || "", viralCraft]
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(" | ")
+      .trim();
+    const enrichedScenes = viralScenes.map((s) => {
       const withHint = visualHint
-        ? `${s.visualPrompt}\nVisual craft: ${visualHint.slice(0, 280)}`
+        ? `${s.visualPrompt}\nVisual craft: ${visualHint.slice(0, 360)}`
         : s.visualPrompt;
       const prompt = enrichVisualPromptForStock(withHint, {
         topic: input.topic,
@@ -61,6 +134,12 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
       });
       return { ...s, visualPrompt: prompt };
     });
+    if (isViralContentFormat(format)) {
+      ctx.logger("info", "VisualGeneratorAgent viral visual enrich", {
+        contentFormat: format,
+        scenes: enrichedScenes.length,
+      });
+    }
     const gateFails = new Set<string>();
     for (const s of enrichedScenes) {
       for (const r of gateVisualPrompt(s.visualPrompt).failReasons) gateFails.add(r);
