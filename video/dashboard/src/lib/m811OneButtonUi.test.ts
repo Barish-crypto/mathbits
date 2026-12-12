@@ -729,11 +729,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-empty"/);
     assert.match(comp, /Voice \+ Music by default/);
-    assert.match(comp, /Recent Viral STEM Valid 9:16 jobs · Video Gallery/);
+    assert.match(comp, /Recent Valid 9:16 jobs · Video Gallery/);
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
     assert.match(comp, /Viral STEM job topic & semantics/);
     assert.match(comp, /Viral STEM Run/);
-    assert.match(comp, /No Viral STEM Valid 9:16 jobs yet/);
+    assert.match(comp, /No Valid 9:16 jobs yet/);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /produce a Valid\s+9:16 job/);
     assert.match(comp, /Selecting Valid 9:16 job topic/);
@@ -762,7 +762,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM · Valid 9:16 job/);
     assert.doesNotMatch(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
-    assert.match(comp, /Active \/ Latest Viral STEM Valid 9:16 job/);
+    assert.match(comp, /Active \/ Latest Valid 9:16 job/);
     assert.doesNotMatch(comp, /Universal Autonomous Education Creator/);
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Create/);
@@ -981,8 +981,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /View Viral STEM gallery/);
     assert.match(comp, /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
     assert.doesNotMatch(comp, /Viral STEM · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
-    assert.match(comp, /Valid 9:16 Viral STEM jobs with inline MP4 preview/);
-    assert.doesNotMatch(comp, /Valid Viral STEM jobs with inline MP4 preview/);
+    assert.match(comp, /Valid 9:16 jobs with inline MP4 preview/);
+    assert.doesNotMatch(comp, /Valid 9:16 Viral STEM jobs with inline MP4 preview/);
   });
 
   it("Create applies createDefaults from error.details so pool pills refresh on failure", () => {

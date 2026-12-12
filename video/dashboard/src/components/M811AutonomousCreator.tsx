@@ -1339,7 +1339,7 @@ export function M811AutonomousCreator() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
-                Active / Latest Viral STEM Valid 9:16 job
+                Active / Latest Valid 9:16 job
               </p>
               <h2 className="text-xl font-semibold text-white">
                 {currentJob.topicSelection?.selectedTopic ?? "Selecting Valid 9:16 job topic..."}
@@ -2691,10 +2691,10 @@ export function M811AutonomousCreator() {
           <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300 group-hover:text-white transition">
-                Recent Viral STEM Valid 9:16 jobs · Video Gallery
+                Recent Valid 9:16 jobs · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Valid 9:16 Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
+                Valid 9:16 jobs with inline MP4 preview, format + audio labels, and direct downloads.
               </p>
               {statusData && (
                 <p
@@ -2748,9 +2748,9 @@ export function M811AutonomousCreator() {
                 data-testid="m811-history-empty"
                 className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5"
               >
-                <p className="text-sm font-medium text-slate-300">No Viral STEM Valid 9:16 jobs yet</p>
+                <p className="text-sm font-medium text-slate-300">No Valid 9:16 jobs yet</p>
                 <p className="text-xs text-slate-500">
-                  Click CREATE above to pick a Viral STEM topic, research and verify facts, then produce a Valid
+                  Click CREATE above to pick a Valid 9:16 topic, research and verify facts, then produce a Valid
                   9:16 job (Voice + Music by default).
                 </p>
                 {statusData?.createDefaults && (
