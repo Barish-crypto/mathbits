@@ -2163,7 +2163,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Valid 9:16 Content Verifier</span>
+                    <span className="font-semibold text-slate-200">Valid 9:16 CREATE Content Verifier</span>
                     {currentJob.unifiedVerification ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -2179,7 +2179,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Valid 9:16 verifier · Not available
+                        Valid 9:16 CREATE verifier · Not available
                       </span>
                     )}
                   </div>
@@ -2281,7 +2281,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Valid 9:16 Vision QA</span>
+                    <span className="font-semibold text-slate-200">Valid 9:16 CREATE Vision QA</span>
                     {currentJob.grokVisionQa ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -2299,7 +2299,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Valid 9:16 Vision QA · Skipped
+                        Valid 9:16 CREATE Vision QA · Skipped
                       </span>
                     )}
                   </div>
@@ -2412,7 +2412,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Valid 9:16 TikTok Publish</span>
+                    <span className="font-semibold text-slate-200">Valid 9:16 CREATE TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                         Valid 9:16 TikTok · Published

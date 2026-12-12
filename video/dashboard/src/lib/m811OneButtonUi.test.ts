@@ -591,7 +591,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("blocked", true, "UNIFIED_VERIFICATION_BLOCKED"),
-      /Valid 9:16 Content Verifier blocked release.*fresh job/
+      /Valid 9:16 CREATE Content Verifier blocked release.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
@@ -971,8 +971,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE poll requires sign-in — refresh the session, then reload \/create to resume this CREATE job/
     );
     assert.match(comp, /Valid 9:16 CREATE request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
-    assert.match(comp, /Valid 9:16 verifier · Not available/);
-    assert.match(comp, /Valid 9:16 Vision QA · Skipped/);
+    assert.match(comp, /Valid 9:16 CREATE verifier · Not available/);
+    assert.match(comp, /Valid 9:16 CREATE Vision QA · Skipped/);
     assert.match(comp, /Valid 9:16 TikTok · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
@@ -1186,8 +1186,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create verification strip cards name Valid 9:16 verifier, vision QA, and TikTok publish", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 Content Verifier/);
-    assert.match(comp, /Valid 9:16 Vision QA/);
+    assert.match(comp, /Valid 9:16 CREATE Content Verifier/);
+    assert.match(comp, /Valid 9:16 CREATE Vision QA/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok Publish/);
     assert.match(comp, /Paid Grok\/xAI Vision is off by default for Valid 9:16 CREATE \(cost control\)/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
     assert.match(comp, /Valid 9:16 provider:/);
@@ -1208,7 +1209,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 Vision QA error:/);
     assert.match(comp, /data-testid="m811-create-vision-checked-at"/);
     assert.match(comp, /Valid 9:16 Vision QA checked:/);
-    assert.match(comp, /Valid 9:16 TikTok Publish/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok Publish/);
     assert.match(comp, /off by default for Valid 9:16 CREATE/);
     assert.match(comp, /Valid 9:16 Frame QA/);
     assert.match(comp, /Valid 9:16 CREATE opening luma .* black-frame check passed/);

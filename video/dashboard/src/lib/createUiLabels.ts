@@ -686,7 +686,7 @@ export function formatCreateJobErrorMessage(
     return "Valid 9:16 artifact is missing or Invalid — press CREATE for a fresh job.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
-    return "Valid 9:16 Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
+    return "Valid 9:16 CREATE Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
     return "Valid 9:16 export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
