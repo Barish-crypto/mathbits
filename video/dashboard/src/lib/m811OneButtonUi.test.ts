@@ -990,7 +990,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 gallery · \{statusData\?\.recentHistory\.length \?\? 0\} recent \(not lifetime total\)/
     );
-    assert.match(comp, /title="Gallery shows recentHistory only — lifetime totals are listed above"/);
+    assert.match(
+      comp,
+      /title="Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above"/
+    );
     assert.doesNotMatch(
       comp,
       /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/
@@ -1545,6 +1548,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create gallery recent-count and topic-source titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-gallery-recent-count"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above/
+    );
+    assert.match(comp, /data-testid="m811-history-topic-source"/);
+    assert.match(comp, /Valid 9:16 CREATE topic source/);
   });
 
   it("Create history stages title names CREATE duration honesty", () => {

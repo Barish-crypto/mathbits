@@ -2763,7 +2763,11 @@ export function M811AutonomousCreator() {
               )}
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400" title="Gallery shows recentHistory only — lifetime totals are listed above">
+              <span
+                data-testid="m811-create-gallery-recent-count"
+                className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
+                title="Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above"
+              >
                 Valid 9:16 gallery · {statusData?.recentHistory.length ?? 0} recent (not lifetime total)
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
@@ -2893,8 +2897,9 @@ export function M811AutonomousCreator() {
                                   data-testid="m811-history-topic-source"
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                                   title={
-                                    item.topicSelection?.sourcePriorityUsed ||
-                                    "Valid 9:16 topic source"
+                                    item.topicSelection?.sourcePriorityUsed
+                                      ? `Valid 9:16 CREATE topic source: ${item.topicSelection.sourcePriorityUsed}`
+                                      : "Valid 9:16 CREATE topic source"
                                   }
                                 >
                                   {formatCreateTopicSourceLabel(
