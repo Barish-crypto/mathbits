@@ -964,7 +964,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
     assert.match(comp, /Maintenance · Valid 9:16 jobs locked/);
     assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\) — CREATE locked/);
-    assert.match(comp, /CREATE locked — Valid 9:16 jobs paused for maintenance/);
+    assert.match(comp, /CREATE locked — Valid 9:16 jobs paused for maintenance; C ignored/);
     assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
@@ -973,9 +973,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
     assert.match(comp, /Loading Valid 9:16 job status/);
-    assert.match(comp, /CREATE locked — loading Valid 9:16 job status/);
+    assert.match(comp, /CREATE locked — loading Valid 9:16 job status; C ignored/);
     assert.match(comp, /Submitting Valid 9:16 job/);
-    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request/);
+    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /aria-label="Loading Valid 9:16 job history"/);
     assert.match(comp, /View recent Valid 9:16 gallery/);
@@ -1463,7 +1463,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
-    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request/);
+    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
     assert.match(comp, /Valid 9:16 job preview \(Valid artifact stream\)/);
     assert.match(comp, /aria-label="Valid 9:16 job preview"/);
     assert.match(comp, /Open Valid 9:16 cover PNG/);
@@ -1530,11 +1530,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create submitting state locks CREATE until request finishes", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request/);
+    assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
     assert.match(comp, /CREATE locked until this request finishes/);
   });
 
-  it("Create running CREATE aria/title admit no cancel on /create", () => {
+  it("Create running CREATE aria/title admit C ignored; no cancel on /create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /CREATE locked — Valid 9:16 job running/);
     assert.match(comp, /no cancel on \/create/);

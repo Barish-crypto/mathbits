@@ -761,7 +761,7 @@ export function M811AutonomousCreator() {
     return () => window.clearInterval(timer);
   }, [currentJob?.createdAt, isRunning]);
 
-  // Keyboard shortcut: press "C" to trigger CREATE when idle; Escape clears Create notices
+  // Keyboard: "C" triggers CREATE when unlocked; ignored while locked/loading/maintenance. Escape clears notice only.
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
@@ -1007,13 +1007,13 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE locked — Valid 9:16 jobs paused for maintenance"
+                  ? "CREATE locked — Valid 9:16 jobs paused for maintenance; C ignored"
                   : loadingStatus
-                    ? "CREATE locked — loading Valid 9:16 job status"
+                    ? "CREATE locked — loading Valid 9:16 job status; C ignored"
                     : submitting
-                      ? "CREATE locked — submitting Valid 9:16 job request"
+                      ? "CREATE locked — submitting Valid 9:16 job request; C ignored"
                       : isRunning
-                        ? `CREATE locked — Valid 9:16 job running (${currentStageLabel}); no cancel on /create`
+                        ? `CREATE locked — Valid 9:16 job running (${currentStageLabel}); C ignored; no cancel on /create`
                         : "CREATE Valid 9:16 job with Voice and Music (shortcut: C)"
               }
               title={
@@ -1022,9 +1022,9 @@ export function M811AutonomousCreator() {
                   : loadingStatus
                     ? "Loading Valid 9:16 job status — CREATE locked…"
                     : submitting
-                      ? "Submitting Valid 9:16 job — CREATE locked until this request finishes…"
+                      ? "Submitting Valid 9:16 job — CREATE locked; C ignored until request finishes…"
                       : isRunning
-                        ? `Valid 9:16 job running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; no cancel on /create`
+                        ? `Valid 9:16 job running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
                         : "Press CREATE for Valid 9:16 job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
