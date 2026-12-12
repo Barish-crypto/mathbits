@@ -1157,11 +1157,8 @@ export function M811AutonomousCreator() {
               title="Viral STEM Create default audio mode from createDefaults"
             >
               Viral STEM default:{" "}
-              {statusData.createDefaults.defaultAudioMode === "voice_and_music"
-                ? "Voice + Music"
-                : statusData.createDefaults.defaultAudioMode === "music_only"
-                  ? "Music Only"
-                  : statusData.createDefaults.defaultAudioMode}
+              {formatCreateAudioModeLabel(statusData.createDefaults.defaultAudioMode) ||
+                statusData.createDefaults.defaultAudioMode}
             </span>
           )}
           <span
@@ -2551,11 +2548,11 @@ export function M811AutonomousCreator() {
                         })
                       : "Viral STEM curated pool off"}
                     {" · "}
-                    {statusData.createDefaults.defaultAudioMode === "voice_and_music"
-                      ? "default Voice + Music"
-                      : statusData.createDefaults.defaultAudioMode === "music_only"
-                        ? "default Music Only"
-                        : `default ${statusData.createDefaults.defaultAudioMode}`}
+                    {`default ${
+                      formatCreateAudioModeLabel(
+                        statusData.createDefaults.defaultAudioMode
+                      ) || statusData.createDefaults.defaultAudioMode
+                    }`}
                   </p>
                 )}
               </div>
