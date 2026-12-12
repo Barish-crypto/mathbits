@@ -444,6 +444,15 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.doesNotMatch(typesSrc, /prioritize viral myth_vs_fact \/ quiz_reveal STEM topics/);
   });
 
+  it("Create service header JSDoc names Valid 9:16 CREATE lock/lifecycle honesty", () => {
+    const creatorSrc = fs.readFileSync(path.join(m811Dir, "autonomousCreator.ts"), "utf8");
+    assert.match(creatorSrc, /One-Click Valid 9:16 CREATE Service/);
+    assert.match(creatorSrc, /Atomic per-tenant CREATE lock/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE status \+ active job \+ CREATE history/);
+    assert.match(creatorSrc, /ZERO-CONFIGURATION Valid 9:16 CREATE entry point/);
+    assert.doesNotMatch(creatorSrc, /Atomic per-tenant creation lock & rapid/);
+  });
+
   it("OpenAPI Create routes document Valid 9:16 CREATE createDefaults and Voice+Music", async () => {
     const { M69_V1_ROUTE_CATALOG } = await import("../m69/openapi.js");
     const status = M69_V1_ROUTE_CATALOG.find(

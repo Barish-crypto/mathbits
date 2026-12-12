@@ -1,7 +1,7 @@
 /**
- * M8.11 — Zero-Configuration One-Click Autonomous Creator Service
+ * M8.11 — Zero-Configuration One-Click Valid 9:16 CREATE Service
  *
- * Orchestrates the entire zero-input production workflow on top of existing:
+ * Orchestrates the entire zero-input Valid 9:16 CREATE workflow on top of existing:
  *   - Autonomous topic selector & domain fact verifier (`topicAndResearch.ts`)
  *   - M8.10 Universal Experience Creator (`M810UniversalExperienceCreator`)
  *   - M7.9/M7.10 canonical semantics & all 17 canonical Skills
@@ -10,10 +10,10 @@
  *   - M8.9 real FFmpeg 9:16 video rendering & offline experience packaging (with FFprobe + frame decode)
  *
  * Guarantees:
- *   - 15-state validated persistent job lifecycle (`IDLE` -> ... -> `COMPLETED` | `FAILED` | `CANCELLED`)
- *   - Atomic per-tenant creation lock & rapid duplicate-click protection + `Idempotency-Key` replay
- *   - Backend restart crash recovery (stuck in-flight jobs transitioned honestly to `FAILED`)
- *   - Multi-tenant isolation, SHA-256 verified immutable artifacts, zero silent paid API switching
+ *   - 15-state validated persistent CREATE job lifecycle (`IDLE` -> ... -> `COMPLETED` | `FAILED` | `CANCELLED`)
+ *   - Atomic per-tenant CREATE lock & rapid duplicate-click protection + `Idempotency-Key` replay
+ *   - Backend restart crash recovery (stuck in-flight CREATE jobs transitioned honestly to `FAILED`)
+ *   - Multi-tenant isolation, SHA-256 verified immutable Valid CREATE artifacts, zero silent paid API switching
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -329,7 +329,7 @@ export class M811AutonomousCreatorService {
   }
 
   /**
-   * Minimal informational system status + active job + creation history for a tenant.
+   * Minimal informational Valid 9:16 CREATE status + active job + CREATE history for a tenant.
    */
   getStatus(tenantId: string) {
     const history = this.listJobs(tenantId);
@@ -480,9 +480,9 @@ export class M811AutonomousCreatorService {
   }
 
   /**
-   * Single-click ZERO-CONFIGURATION entry point.
-   * Acquires an atomic per-tenant creation lock, enforces idempotency and duplicate-click protection,
-   * and executes the entire 15-state autonomous pipeline.
+   * Single-click ZERO-CONFIGURATION Valid 9:16 CREATE entry point.
+   * Acquires an atomic per-tenant CREATE lock, enforces idempotency and duplicate-click protection,
+   * and executes the entire 15-state Valid 9:16 CREATE pipeline.
    */
   async triggerAutonomousCreate(opts: M811TriggerOptions): Promise<M811TriggerResult> {
     const tenantId = opts.tenantId;
