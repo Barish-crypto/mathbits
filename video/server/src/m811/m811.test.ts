@@ -501,6 +501,11 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(ownerCreate.status, 202);
     const createdJob = (ownerCreate.payload.data as { job: M811AutonomousJob }).job;
     assert.equal(createdJob.state, "COMPLETED");
+    const createEcho = (ownerCreate.payload.data as { createDefaults?: { preferViralFormats: boolean; defaultAudioMode: string } })
+      .createDefaults;
+    assert.ok(createEcho, "CREATE response must echo createDefaults for /create pool pills");
+    assert.equal(createEcho.preferViralFormats, true);
+    assert.equal(createEcho.defaultAudioMode, "voice_and_music");
 
     // Cross-tenant GET job returns 403
     const crossTenant = await callApi({
@@ -1160,7 +1165,14 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         res
       );
       assert.equal(handled, true);
-      return { status, payload: payload as { success: boolean; error?: { code: string } } };
+      return {
+        status,
+        payload: payload as {
+          success: boolean;
+          error?: { code: string };
+          data?: { createDefaults?: { preferViralFormats: boolean; defaultAudioMode: string } };
+        },
+      };
     };
 
     const bad = await call({ sync: true, produceVideo: false, audioMode: "surround_sound" });
@@ -1174,10 +1186,13 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(captured.length, 1);
     assert.equal(captured[0].audioMode, "voice_and_music");
     assert.equal(captured[0].preferViralFormats, true);
+    assert.ok(ok.payload.data?.createDefaults, "Expected createDefaults echo on CREATE");
+    assert.equal(ok.payload.data?.createDefaults?.preferViralFormats, true);
 
     const defaults = await call({ sync: true, produceVideo: false });
     assert.equal(defaults.payload.success, true);
     assert.equal(captured[1].audioMode, undefined);
     assert.equal(captured[1].preferViralFormats, undefined);
+    assert.ok(defaults.payload.data?.createDefaults, "Empty-body CREATE must still echo createDefaults");
   });
 });

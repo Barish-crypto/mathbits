@@ -719,7 +719,8 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const audioMode = rawAudioMode as "music_only" | "voice_and_music" | undefined;
     const preferViralFormats = typeof b.preferViralFormats === "boolean" ? b.preferViralFormats : undefined;
     try {
-      const result = await getSharedM811AutonomousCreator().triggerAutonomousCreate({
+      const svc = getSharedM811AutonomousCreator();
+      const result = await svc.triggerAutonomousCreate({
         tenantId: user.id,
         ownerId: user.id,
         idempotencyKey: idempKey,
@@ -729,7 +730,9 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         audioMode,
         preferViralFormats,
       });
-      sendOk(result, { status: result.deduplicated ? 200 : 202 });
+      // Echo Create pool defaults so /create can refresh Viral STEM pills without waiting on status poll.
+      const createDefaults = svc.getStatus(user.id).createDefaults;
+      sendOk({ ...result, createDefaults }, { status: result.deduplicated ? 200 : 202 });
     } catch (err) {
       sendErr("INTERNAL_ERROR", err instanceof Error ? err.message : "Autonomous creation failed", {});
     }

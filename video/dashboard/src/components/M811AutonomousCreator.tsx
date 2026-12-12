@@ -506,13 +506,25 @@ export function M811AutonomousCreator() {
       });
       const json = (await res.json()) as {
         success?: boolean;
-        data?: { job: M811AutonomousJob; deduplicated: boolean; reason: string };
+        data?: {
+          job: M811AutonomousJob;
+          deduplicated: boolean;
+          reason: string;
+          createDefaults?: M811StatusPayload["createDefaults"];
+        };
         error?: { message?: string };
       };
       if (!res.ok || !json.success || !json.data?.job) {
         throw new Error(json.error?.message || `Creation request failed (HTTP ${res.status})`);
       }
       setCurrentJob(json.data.job);
+      if (json.data.createDefaults) {
+        setStatusData((prev) =>
+          prev
+            ? { ...prev, createDefaults: json.data!.createDefaults, activeJob: json.data!.job }
+            : prev
+        );
+      }
       void loadStatus();
     } catch (e) {
       setNetworkError(e instanceof Error ? e.message : String(e));
@@ -858,7 +870,7 @@ export function M811AutonomousCreator() {
                 Active / Latest Viral STEM Create
               </p>
               <h2 className="text-xl font-semibold text-white">
-                {currentJob.topicSelection?.selectedTopic ?? "Selecting topic autonomously..."}
+                {currentJob.topicSelection?.selectedTopic ?? "Selecting Viral STEM topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <span className="font-mono text-slate-500">{currentJob.jobId}</span>
@@ -1420,7 +1432,7 @@ export function M811AutonomousCreator() {
                 data-testid="m811-history-empty"
                 className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5"
               >
-                <p className="text-sm font-medium text-slate-300">No autonomous creations yet</p>
+                <p className="text-sm font-medium text-slate-300">No Viral STEM creates yet</p>
                 <p className="text-xs text-slate-500">
                   Click CREATE above to pick a Viral STEM topic, research and verify facts, then render a 9:16 video
                   (Voice + Music by default).
