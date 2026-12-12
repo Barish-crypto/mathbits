@@ -871,7 +871,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", status: res\.status \}\)/);
     assert.match(labels, /temporarily unavailable/);
-    assert.match(labels, /Retry CREATE shortly/);
+    assert.match(labels, /Retry CREATE for a fresh job shortly/);
   });
 
   it("Create maps HTTP 401/403 to Viral STEM sign-in notices", () => {

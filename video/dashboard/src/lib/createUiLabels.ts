@@ -578,7 +578,7 @@ export function formatCreateHttpNotice(params: {
     if (ctx === "status") {
       return `Viral STEM Create status API is temporarily unavailable (HTTP ${status}).`;
     }
-    return `Viral STEM Create API is temporarily unavailable (HTTP ${status}). Retry CREATE shortly.`;
+    return `Viral STEM Create API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
   }
   if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
     if (ctx === "status") {
