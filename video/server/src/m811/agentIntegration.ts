@@ -7,7 +7,7 @@
  * auditable logical consistency receipts.
  */
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
-import { isValidTopologicalPlan, ManagerAgent } from "../agents/manager.js";
+import { isValidTopologicalPlan, isViralContentFormat, ManagerAgent } from "../agents/manager.js";
 import { TrendHunterAgent } from "../agents/trendHunter.js";
 import { ResearchAgent } from "../agents/research.js";
 import { ScriptwriterAgent } from "../agents/scriptwriter.js";
@@ -400,9 +400,18 @@ export class M811AgentSession {
     }
   }
 
-  async runTrendHunter(params: { topic: string; language: string }): Promise<void> {
+  async runTrendHunter(params: { topic: string; language: string; preferViralFormats?: boolean }): Promise<void> {
+    const contentFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.trendHunter.execute(
-      { topic: params.topic, language: params.language },
+      {
+        topic: params.topic,
+        language: params.language,
+        contentFormat,
+        preferViralFormats:
+          params.preferViralFormats === true ||
+          isViralContentFormat(contentFormat) ||
+          process.env.M811_PREFER_VIRAL === "1",
+      },
       this.ctx
     );
     const data = this.recordResult("trend_hunter", "SELECTING_TOPIC", res, (d) => {

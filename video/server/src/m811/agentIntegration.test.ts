@@ -14,7 +14,11 @@ import {
   resolveViralDurationTargetSec,
   ManagerAgent,
 } from "../agents/manager.js";
-import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
+import {
+  classifyTopicDomain,
+  TrendHunterAgent,
+  buildViralTrendAngles,
+} from "../agents/trendHunter.js";
 import {
   ResearchAgent,
   buildCuratedViralResearchClaims,
@@ -237,6 +241,53 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(computeSceneBudget(15), 3);
     assert.equal(computeSceneBudget(30), 4);
     assert.equal(computeSceneBudget(45), 5);
+  });
+
+  it("TrendHunterAgent seeds curated myth/quiz viral angles at top rank", async () => {
+    const prev = process.env.AGENT_LLM;
+    const prevViral = process.env.M811_PREFER_VIRAL;
+    process.env.AGENT_LLM = "off";
+    delete process.env.M811_PREFER_VIRAL;
+    try {
+      const built = buildViralTrendAngles("ISS Microgravity Myth", "vi", "myth_vs_fact");
+      assert.ok(built.length >= 3);
+      assert.match(built[0].topic, /Không trọng lực trên ISS\? SAI!/i);
+      assert.equal(built[0].metadata.contentFormat, "myth_vs_fact");
+      assert.ok(built[0].confidence >= 0.9);
+
+      const hunter = new TrendHunterAgent();
+      const myth = await hunter.execute(
+        {
+          topic: "ISS Microgravity Myth",
+          language: "vi",
+          contentFormat: "myth_vs_fact",
+          preferViralFormats: true,
+        },
+        { jobId: "j-th1", workflowId: "w-th1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(myth.success, true);
+      assert.match(myth.data!.trends[0].topic, /Không trọng lực trên ISS\? SAI!/i);
+      assert.equal(myth.data!.trends[0].metadata.contentFormat, "myth_vs_fact");
+      assert.ok(myth.data!.trends[0].confidence >= myth.data!.trends[1].confidence);
+
+      const quiz = await hunter.execute(
+        {
+          topic: "Vacuum Fall Feather vs Hammer Quiz",
+          language: "vi",
+          contentFormat: "quiz_reveal",
+          preferViralFormats: true,
+        },
+        { jobId: "j-th2", workflowId: "w-th2", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(quiz.success, true);
+      assert.equal(quiz.data!.trends[0].metadata.contentFormat, "quiz_reveal");
+      assert.ok(/quiz|đoán|\?/i.test(quiz.data!.trends[0].topic));
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+      if (prevViral === undefined) delete process.env.M811_PREFER_VIRAL;
+      else process.env.M811_PREFER_VIRAL = prevViral;
+    }
   });
 
   it("TrendHunterAgent classifies STEM domains and ranks deduplicated angles", async () => {
