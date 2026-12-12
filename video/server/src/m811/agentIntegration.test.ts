@@ -543,6 +543,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(expCreate);
     assert.match(expCreate.summary, /Valid 9:16 CREATE a semantic-driven M8\.3/);
     assert.match(expCreate.summary, /CREATE simulations/);
+    const simCreate = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "POST" && r.path === "/api/v1/simulations/experiments"
+    );
+    assert.ok(simCreate);
+    assert.match(simCreate.summary, /Valid 9:16 CREATE, execute/);
+    assert.match(simCreate.summary, /CREATE simulation experiment/);
+    const exportProfiles = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "POST" && r.path === "/api/v1/exports/profiles"
+    );
+    assert.ok(exportProfiles);
+    assert.match(exportProfiles.summary, /Valid 9:16 CREATE or update/);
+    assert.match(exportProfiles.summary, /CREATE export profile/);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );
