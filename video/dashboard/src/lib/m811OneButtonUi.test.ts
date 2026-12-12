@@ -1750,7 +1750,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE impressions ·/);
     assert.match(comp, /CREATE clicks`/);
     assert.match(comp, /credits remaining/);
-    assert.match(comp, /this period/);
+    assert.match(comp, /CREATE used \$\{revenueStatus\.saas\.creditsUsedThisPeriod\} this period/);
     assert.match(comp, /stripeConnected/);
     assert.match(comp, /data-testid="m811-revenue-next-actions"/);
     assert.match(comp, /revenueStatus\.nextActions/);
