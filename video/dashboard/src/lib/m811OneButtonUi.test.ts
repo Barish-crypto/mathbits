@@ -366,9 +366,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreatePipelineStageLabel("RENDERING"),
       "Render Valid 9:16 Viral STEM · 60 FPS · Voice+Music"
     );
-    assert.equal(formatCreatePipelineStageLabel("FAILED"), "Viral STEM job failed");
-    assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Viral STEM job complete");
-    assert.equal(formatCreatePipelineStageLabel("CANCELLED"), "Viral STEM job cancelled");
+    assert.equal(formatCreatePipelineStageLabel("FAILED"), "Valid 9:16 job failed");
+    assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Valid 9:16 job complete");
+    assert.equal(formatCreatePipelineStageLabel("CANCELLED"), "Valid 9:16 job cancelled");
     const { formatCreateAudioStatusLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateAudioStatusLabel("DEGRADED_OPTIONAL_AUDIO"),
@@ -772,13 +772,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(stageLabels, /Viral STEM simulate & graphics/);
     assert.match(stageLabels, /Queue Valid 9:16 Viral STEM job/);
     assert.match(stageLabels, /Compose Viral STEM Valid 9:16 job/);
-    assert.match(stageLabels, /Viral STEM M8\.8 quality gate/);
-    assert.match(stageLabels, /Viral STEM auto-repair/);
+    assert.match(stageLabels, /Valid 9:16 M8\.8 quality gate/);
+    assert.match(stageLabels, /Valid 9:16 auto-repair/);
     assert.match(stageLabels, /Render Valid 9:16 Viral STEM · 60 FPS · Voice\+Music/);
     assert.match(stageLabels, /Package Valid 9:16 Viral STEM job/);
     assert.doesNotMatch(stageLabels, /Package Viral STEM experience/);
-    assert.match(stageLabels, /Viral STEM frame QA & knowledge/);
-    assert.match(stageLabels, /Viral STEM job complete/);
+    assert.match(stageLabels, /Valid 9:16 frame QA & knowledge/);
+    assert.match(stageLabels, /Valid 9:16 job complete/);
+    assert.doesNotMatch(stageLabels, /return "Viral STEM auto-repair"/);
+    assert.doesNotMatch(stageLabels, /return "Viral STEM frame QA & knowledge"/);
+    assert.doesNotMatch(stageLabels, /return "Viral STEM job complete"/);
+    assert.doesNotMatch(stageLabels, /return "Viral STEM M8\.8 quality gate"/);
     assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /data-testid="m811-create-stage-detail"/);
     assert.match(comp, /Viral STEM stage:/);
