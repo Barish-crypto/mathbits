@@ -784,7 +784,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const nav = readSrc("lib/navGroups.ts");
     assert.match(nav, /Viral STEM Home/);
     assert.match(nav, /Viral STEM Create/);
-    assert.match(nav, /Viral STEM Create Reel/);
+    assert.match(nav, /Viral STEM Valid 9:16 job/);
     assert.doesNotMatch(nav, /label: "Create Viral Reel"/);
   });
 

@@ -38,7 +38,7 @@ export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   },
   {
     href: "/create",
-    label: "Viral STEM Create Reel",
+    label: "Viral STEM Valid 9:16 job",
     category: "Pipeline",
     description: "Launch zero-config Viral STEM 9:16 production (Voice + Music default)",
   },
