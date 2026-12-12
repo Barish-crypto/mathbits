@@ -395,7 +395,7 @@ export function formatCreateReleaseDecisionLabel(
     return "Blocked for CREATE release";
   }
   if (key === "HOLD" || key === "REVIEW") return "Hold for CREATE review";
-  return raw.replace(/_/g, " ");
+  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create providerPolicy codes for status/performance honesty. */
@@ -412,7 +412,7 @@ export function formatCreateProviderPolicyLabel(
   if (key === "PAID_ALLOWED" || key === "PAID_ENABLED") {
     return "CREATE paid APIs allowed";
   }
-  return raw.replace(/_/g, " ").toLowerCase();
+  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create topic domain/subdomain codes for pills and history. */
@@ -502,7 +502,7 @@ export function formatCreateVerifierLayerLabel(layer?: string | null): string | 
   if (/SUBTITLE/.test(key)) return "CREATE Subtitles";
   if (/AUDIO/.test(key)) return "CREATE Audio";
   if (/TIKTOK|PUBLISH/.test(key)) return "CREATE TikTok publish";
-  return raw.replace(/_/g, " ");
+  return `CREATE ${raw.replace(/_/g, " ")}`;
 }
 
 /** Humanize Create QA / verifier status codes (PASS, PASSED, WARN, BLOCKED…). */
@@ -520,7 +520,7 @@ export function formatCreateQaStatusLabel(status?: string | null): string | null
     return "CREATE QA in progress";
   }
   if (key === "N/A" || key === "NA" || key === "NONE") return "CREATE QA N/A";
-  return raw.replace(/_/g, " ");
+  return `CREATE ${raw.replace(/_/g, " ")}`;
 }
 
 /** Humanize TikTok privacyLevel codes for Create publish honesty. */
@@ -540,7 +540,7 @@ export function formatCreateTikTokPrivacyLabel(level?: string | null): string | 
   if (key === "SELF_ONLY" || key === "PRIVATE") {
     return "CREATE private (self only)";
   }
-  return raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  return `CREATE ${raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Compact Create audioMode code → human label (MP4 meta / history). */
