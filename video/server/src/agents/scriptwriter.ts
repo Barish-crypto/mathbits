@@ -45,6 +45,43 @@ export function buildViralScriptFormatHint(
   return "";
 }
 
+/** Word-budget pads: STEM hygiene for curated viral topics; generic tips only for explainers. */
+export function resolveScriptPadBits(topic: string | undefined, vi: boolean, research: string): string[] {
+  const curated = topic ? findCuratedStemSpec(topic) : null;
+  const viral =
+    curated?.contentFormat === "myth_vs_fact" ||
+    curated?.contentFormat === "quiz_reveal" ||
+    curated?.contentFormat === "surprising_number";
+  if (viral) {
+    return vi
+      ? [
+          research.slice(0, 220),
+          `Giữ đơn vị SI rõ ràng, không dùng dấu '~' trước số (dùng ≈ hoặc 'khoảng').`,
+          `Nhắc lại công thức cốt lõi một lần ở nhịp giữa để người xem kịp ghi nhớ.`,
+          `Kết bằng một hệ quả đời thường ngắn, tránh danh sách mẹo chung chung.`,
+        ]
+      : [
+          research.slice(0, 220),
+          `Keep SI units explicit and avoid ASCII '~' before numbers (use ≈).`,
+          `Restate the governing formula once mid-script so viewers can retain it.`,
+          `End with one everyday payoff — never generic productivity tips.`,
+        ];
+  }
+  return vi
+    ? [
+        research.slice(0, 220),
+        `Tiếp theo, áp dụng ngay một bước nhỏ liên quan chủ đề này trong năm phút.`,
+        `Ghi lại kết quả, so sánh với cách cũ, rồi lặp lại ngày mai để tạo đà.`,
+        `Tránh làm quá nhiều việc cùng lúc — một thói quen rõ ràng thắng danh sách dài.`,
+      ]
+    : [
+        research.slice(0, 220),
+        `Next, apply one small step on this topic for five focused minutes.`,
+        `Write down the result, compare with your old approach, then repeat tomorrow.`,
+        `Avoid doing everything at once — one clear habit beats a long checklist.`,
+      ];
+}
+
 /** Deterministic viral STEM fallback: curated hook + scene scripts (never generic self-help tips). */
 export function buildCuratedViralScriptFallback(
   topic: string,
@@ -197,7 +234,8 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
           ),
           dur,
           vi,
-          research
+          research,
+          input.topic
         );
         const gates = gateScriptOutput({
           hook: script.hook,
@@ -245,7 +283,8 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
           ),
           dur,
           vi,
-          research
+          research,
+          input.topic
         );
         return { script, promptVersion: rendered.version };
       }
@@ -274,24 +313,18 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
   }
 
   /** Expand body with research/filler beats when LLM undershoots word budget. */
-  private padIfShort(script: Script, dur: number, vi: boolean, research: string): Script {
+  private padIfShort(
+    script: Script,
+    dur: number,
+    vi: boolean,
+    research: string,
+    topic?: string
+  ): Script {
     const joined = `${script.hook} ${script.body} ${script.cta}`;
     const need = spokenWordBudget(dur);
     const have = joined.trim().split(/\s+/).filter(Boolean).length;
     if (have >= need * 0.85) return script;
-    const extraBits = vi
-      ? [
-          research.slice(0, 220),
-          `Tiếp theo, áp dụng ngay một bước nhỏ liên quan ${script.language === "vi" ? "chủ đề này" : "this topic"} trong năm phút.`,
-          `Ghi lại kết quả, so sánh với cách cũ, rồi lặp lại ngày mai để tạo đà.`,
-          `Tránh làm quá nhiều việc cùng lúc — một thói quen rõ ràng thắng danh sách dài.`,
-        ]
-      : [
-          research.slice(0, 220),
-          `Next, apply one small step on this topic for five focused minutes.`,
-          `Write down the result, compare with your old approach, then repeat tomorrow.`,
-          `Avoid doing everything at once — one clear habit beats a long checklist.`,
-        ];
+    const extraBits = resolveScriptPadBits(topic, vi, research);
     let body = script.body;
     for (const bit of extraBits) {
       if (!bit.trim()) continue;

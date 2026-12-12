@@ -31,6 +31,7 @@ import {
   ScriptwriterAgent,
   buildCuratedViralScriptFallback,
   buildViralScriptFormatHint,
+  resolveScriptPadBits,
 } from "../agents/scriptwriter.js";
 import {
   StoryboardAgent,
@@ -808,6 +809,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         "curated scene scripts must lead body before research filler"
       );
       assert.equal(buildViralScriptFormatHint("Huffman Coding Compression", "explainer"), "");
+      const viralPads = resolveScriptPadBits("Sneeze Speed 160 km/h Number", true, "v≈160 km/h");
+      assert.ok(viralPads.some((p) => /SI|≈|công thức/i.test(p)));
+      assert.ok(!viralPads.some((p) => /năm phút|thói quen rõ ràng|lặp lại ngày mai/i.test(p)));
+      const explainerPads = resolveScriptPadBits("Huffman Coding Compression", true, "");
+      assert.ok(explainerPads.some((p) => /năm phút|thói quen/i.test(p)));
 
       const agent = new ScriptwriterAgent();
       const myth = await agent.execute(
