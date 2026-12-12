@@ -259,8 +259,8 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/autonomous-creator/jobs/{id}", tag: "ZeroConfigAutonomousCreator", summary: "Inspect Viral STEM Create job: state machine + stage details, topic rationale, research facts/fabricatedCitations, skill routing, quality, music attribution, agentExecution (catalog/logicAudit/growth hashtags), unifiedVerification layersRun, Vision QA, trendingClaimed, performance & artifacts", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/autonomous-creator/jobs/{id}/video", tag: "ZeroConfigAutonomousCreator", summary: "Stream validated Viral STEM Create MP4 for an authorized job", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
   { method: "GET", path: "/api/v1/autonomous-creator/jobs/{id}/download", tag: "ZeroConfigAutonomousCreator", summary: "Download a validated SHA-256 Viral STEM Create artifact", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
-  { method: "POST", path: "/api/v1/autonomous-creator/jobs/{id}/cancel", tag: "ZeroConfigAutonomousCreator", summary: "Cancel an active Viral STEM Create job", auth: "jwt_required", roles: ["admin", "owner"] },
-  { method: "POST", path: "/api/v1/autonomous-creator/jobs/{id}/retry", tag: "ZeroConfigAutonomousCreator", summary: "Safely retry a FAILED Viral STEM Create job (bounded retries)", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "POST", path: "/api/v1/autonomous-creator/jobs/{id}/cancel", tag: "ZeroConfigAutonomousCreator", summary: "Cancel an active Viral STEM Create job (owner/admin); transitions to CANCELLED and frees the per-tenant Create lock", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "POST", path: "/api/v1/autonomous-creator/jobs/{id}/retry", tag: "ZeroConfigAutonomousCreator", summary: "Safely retry a FAILED Viral STEM Create job (bounded retries); rejects non-FAILED states and M811_RETRY_LIMIT_EXCEEDED", auth: "jwt_required", roles: ["admin", "owner"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

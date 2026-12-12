@@ -2308,8 +2308,17 @@ export function M811AutonomousCreator() {
                           <div className="text-xs font-medium text-emerald-200">
                             Viral STEM TikTok cover (cover.png)
                           </div>
-                          <div className="font-mono text-[10px] text-slate-400">
+                          <div
+                            data-testid="m811-cover-meta"
+                            className="font-mono text-[10px] text-slate-400"
+                            title={`Viral STEM cover sha256:${coverArt.sha256.slice(0, 12)}`}
+                          >
                             9:16 · {formatBytes(coverArt.bytes)}
+                            {coverArt.mediaDetails?.width && coverArt.mediaDetails?.height
+                              ? ` · ${coverArt.mediaDetails.width}×${coverArt.mediaDetails.height}`
+                              : ""}
+                            {" · "}
+                            sha256:{coverArt.sha256.slice(0, 12)}
                           </div>
                         </div>
                       </div>
@@ -2426,6 +2435,27 @@ export function M811AutonomousCreator() {
                   Click CREATE above to pick a Viral STEM topic, research and verify facts, then render a 9:16 video
                   (Voice + Music by default).
                 </p>
+                {statusData?.createDefaults && (
+                  <p
+                    data-testid="m811-history-empty-defaults"
+                    className="pt-1 text-[11px] text-slate-500"
+                  >
+                    {statusData.createDefaults.preferViralFormats !== false
+                      ? formatCreateViralPoolLabel({
+                          viralTopicsCount: statusData.createDefaults.viralTopicsCount,
+                          viralRemainingTopicsCount:
+                            statusData.createDefaults.viralRemainingTopicsCount,
+                          viralPoolMode: statusData.createDefaults.viralPoolMode,
+                        })
+                      : "Viral STEM curated pool off"}
+                    {" · "}
+                    {statusData.createDefaults.defaultAudioMode === "voice_and_music"
+                      ? "default Voice + Music"
+                      : statusData.createDefaults.defaultAudioMode === "music_only"
+                        ? "default Music Only"
+                        : `default ${statusData.createDefaults.defaultAudioMode}`}
+                  </p>
+                )}
               </div>
             ) : (
               <div
