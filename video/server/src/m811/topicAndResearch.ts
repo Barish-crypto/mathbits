@@ -75,7 +75,7 @@ export function resolveM811PreferViral(params: {
   return true;
 }
 
-/** Viral STEM shorts always target a fixed 3-beat board. */
+/** Valid 9:16 CREATE shorts always target a fixed 3-beat board. */
 export function resolveM811SceneCount(params: {
   topic?: string;
   fallbackSceneCount?: number;
@@ -127,7 +127,7 @@ export function auditViralCuratedTopicRegistry(): {
   return { ok: failures.length === 0, failures, counts };
 }
 
-/** Remaining unused Viral STEM topics by format (Create pool honesty). */
+/** Remaining unused Valid 9:16 CREATE topics by format (Create pool honesty). */
 export function countViralRemainingByFormat(
   producedTopicsLower: Iterable<string>
 ): { myth_vs_fact: number; quiz_reveal: number; surprising_number: number } {

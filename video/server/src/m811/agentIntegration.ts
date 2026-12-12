@@ -720,7 +720,7 @@ export class M811AgentSession {
           : `scriptOk=${scriptOk}, scenes=${sbScenes.length}, duration=${sbDuration}s vs target=${this.durationTargetSec}s`,
     });
 
-    // 4b. Viral STEM 3-beat board (when curated format is myth/quiz/number)
+    // 4b. Valid 9:16 CREATE 3-beat board (when curated format is myth/quiz/number)
     const viralFormat = findCuratedStemSpec(this.topic)?.contentFormat;
     if (isViralContentFormat(viralFormat)) {
       const threeBeat = sbScenes.length === 3;

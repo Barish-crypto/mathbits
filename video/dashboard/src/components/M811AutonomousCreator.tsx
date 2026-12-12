@@ -136,7 +136,7 @@ interface M811AutonomousJob {
     sourcePriorityUsed: string;
     rationale: string;
     trendingClaimed: boolean;
-    /** Valid 9:16 Create reused a produced curated topic after pool exhaustion. */
+    /** Valid 9:16 CREATE reused a produced curated topic after pool exhaustion. */
     rotationUsed?: boolean;
   } | null;
   research: {

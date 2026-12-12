@@ -431,7 +431,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
   });
 
-  it("OpenAPI Create routes document viral createDefaults and Voice+Music CREATE", async () => {
+  it("OpenAPI Create routes document Valid 9:16 CREATE createDefaults and Voice+Music", async () => {
     const { M69_V1_ROUTE_CATALOG } = await import("../m69/openapi.js");
     const status = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/status"
