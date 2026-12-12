@@ -1384,7 +1384,10 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection?.selectedTopic ?? "Selecting Valid 9:16 job topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                <span className="font-mono text-slate-500" title="Valid 9:16 job id">
+                <span
+                  className="font-mono text-slate-500"
+                  title="Valid 9:16 CREATE job id — stable handle for status polls and gallery lookup"
+                >
                   {currentJob.jobId}
                 </span>
                 <span
@@ -1403,7 +1406,7 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection?.domain && (
                   <span
                     className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300"
-                    title="Valid 9:16 domain"
+                    title="Valid 9:16 CREATE topic domain for this job (subject area from topic selection)"
                   >
                     {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
                       currentJob.topicSelection.domain}

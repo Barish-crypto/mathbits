@@ -1529,6 +1529,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create active job id and domain titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job id — stable handle for status polls and gallery lookup/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE topic domain for this job \(subject area from topic selection\)/
+    );
+  });
+
   it("Create format pill titles CREATE content-format honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-format-pill"/);
