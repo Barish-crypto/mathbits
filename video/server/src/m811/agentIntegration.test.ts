@@ -8,6 +8,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
 import {
+  buildViralManagerBeatNote,
   computeSceneBudget,
   isValidTopologicalPlan,
   isViralContentFormat,
@@ -241,6 +242,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(resolveViralDurationTargetSec(30, "myth_vs_fact"), 18);
     assert.equal(resolveViralDurationTargetSec(15, "quiz_reveal"), 15);
     assert.equal(resolveViralDurationTargetSec(30, "explainer"), 30);
+    assert.match(buildViralManagerBeatNote("myth_vs_fact", 18, true), /lật lầm tưởng|myth_vs_fact/i);
+    assert.match(buildViralManagerBeatNote("quiz_reveal", 18, true), /A-vs-B|thử thách/i);
+    assert.match(buildViralManagerBeatNote("surprising_number", 18, false), /shocking number|formula/i);
+    assert.equal(buildViralManagerBeatNote("explainer", 30, true), "");
 
     const prev = process.env.AGENT_LLM;
     process.env.AGENT_LLM = "off";

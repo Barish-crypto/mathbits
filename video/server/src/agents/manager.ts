@@ -81,9 +81,33 @@ export function computeSceneBudget(
   return Math.min(8, Math.max(5, Math.round(durationTargetSec / 9)));
 }
 
+/** Format-specific 3-beat note injected into Manager FreeLLM planning prompts. */
+export function buildViralManagerBeatNote(
+  contentFormat: CuratedContentFormat | undefined,
+  durationTargetSec: number,
+  vi: boolean
+): string {
+  if (!isViralContentFormat(contentFormat)) return "";
+  const beats =
+    contentFormat === "quiz_reveal"
+      ? vi
+        ? "thử thách A-vs-B → đáp án + định luật → quy luật đời thường"
+        : "A-vs-B bet → reveal + law → everyday rule"
+      : contentFormat === "surprising_number"
+        ? vi
+          ? "con số sốc → công thức/cơ chế → hệ quả đời thường"
+          : "shocking number → formula/mechanism → everyday payoff"
+        : vi
+          ? "lật lầm tưởng → chứng minh + công thức → hệ quả đời thường"
+          : "myth bust → proof + formula → everyday payoff";
+  return vi
+    ? ` Format ${contentFormat}: đúng 3 cảnh (${beats}), ~${durationTargetSec}s.`
+    : ` Format ${contentFormat}: exactly 3 scenes (${beats}), ~${durationTargetSec}s.`;
+}
+
 export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
   name = "ManagerAgent";
-  version = "1.5.0";
+  version = "1.5.1";
   timeoutMs = 90000;
   maxRetries = 2;
 
@@ -102,11 +126,7 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
     let rationale = `Free $0 plan for ${durationTargetSec}s (${sceneBudget} scenes) · mode=${input.mode}${formatTag}`;
 
     const vi = (input.language || "").toLowerCase().startsWith("vi");
-    const viralBeatNote = isViralContentFormat(input.contentFormat)
-      ? vi
-        ? ` Format ${input.contentFormat}: đúng 3 cảnh (hook → cơ chế → payoff), ~${durationTargetSec}s.`
-        : ` Format ${input.contentFormat}: exactly 3 scenes (hook → mechanism → payoff), ~${durationTargetSec}s.`
-      : "";
+    const viralBeatNote = buildViralManagerBeatNote(input.contentFormat, durationTargetSec, vi);
     const prompt = vi
       ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).${viralBeatNote}
 Trả JSON: {"rationale":"1-2 câu","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
