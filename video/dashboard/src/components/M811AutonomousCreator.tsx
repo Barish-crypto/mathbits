@@ -1215,7 +1215,7 @@ export function M811AutonomousCreator() {
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
             title="Valid 9:16 skills available for CREATE routing on this host (count/17 catalog slots)"
           >
-            Valid 9:16 skills:{" "}
+            Valid 9:16 CREATE skills:{" "}
             <strong className="text-white">
               {statusData?.createDefaults?.skillsAvailableCount ??
                 statusData?.skillsAvailableCount ??
@@ -1746,7 +1746,7 @@ export function M811AutonomousCreator() {
                           })
                           .join(" · ")}`}
                       >
-                        <strong>Valid 9:16 skills:</strong>{" "}
+                        <strong>Valid 9:16 CREATE skills:</strong>{" "}
                         {currentJob.skillRouting
                           .slice(0, 4)
                           .map(
@@ -2763,9 +2763,9 @@ export function M811AutonomousCreator() {
                   data-testid="m811-history-summary-totals"
                   className="pt-1 text-[11px] font-mono text-slate-500"
                 >
-                  Valid 9:16 lifetime totals · completed {statusData.totalCompleted} · failed{" "}
+                  Valid 9:16 CREATE lifetime · completed {statusData.totalCompleted} · failed{" "}
                   {statusData.totalFailed} · cancelled {statusData.totalCancelled ?? 0}
-                  {" · total jobs "}
+                  {" · total "}
                   {statusData.totalJobs}
                 </p>
               )}
@@ -2776,10 +2776,10 @@ export function M811AutonomousCreator() {
                 className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
                 title="Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above"
               >
-                Valid 9:16 gallery · {statusData?.recentHistory.length ?? 0} recent (not lifetime total)
+                Valid 9:16 CREATE gallery · {statusData?.recentHistory.length ?? 0} recent (not lifetime total)
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
-                <span>View recent Valid 9:16 gallery</span>
+                <span>View recent Valid 9:16 CREATE gallery</span>
                 <span
                   aria-hidden="true"
                   className="inline-block transition-transform duration-200 group-open:rotate-180"
@@ -3494,7 +3494,7 @@ export function M811AutonomousCreator() {
                                 })
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 skills: {item.skillRouting.length}
+                              Valid 9:16 CREATE skills: {item.skillRouting.length}
                             </span>
                           )}
                           {item.research?.fabricatedCitations && (

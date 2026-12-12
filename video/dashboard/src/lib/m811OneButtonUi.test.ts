@@ -90,7 +90,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE cancelled:/);
     assert.doesNotMatch(comp, /Viral STEM cancelled:/);
     assert.match(comp, /totalCancelled/);
-    assert.match(comp, /Valid 9:16 skills:/);
+    assert.match(comp, /Valid 9:16 CREATE skills:/);
     assert.match(comp, /Valid 9:16 CREATE job routes/);
     assert.match(comp, /Valid 9:16 · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Valid 9:16 M8\.8 ·/);
@@ -138,7 +138,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 scenes:/);
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
     assert.match(comp, /requiredCapability/);
-    assert.match(comp, /Valid 9:16 skills:/);
+    assert.match(comp, /Valid 9:16 CREATE skills:/);
     assert.match(comp, /Valid 9:16 M8\.8 Quality Gate & Audio/);
     assert.doesNotMatch(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
@@ -996,11 +996,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE locked — submitting Valid 9:16 CREATE request; C ignored/);
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /aria-label="Loading Valid 9:16 CREATE history"/);
-    assert.match(comp, /View recent Valid 9:16 gallery/);
+    assert.match(comp, /View recent Valid 9:16 CREATE gallery/);
     assert.doesNotMatch(comp, /View Viral STEM job gallery/);
     assert.match(
       comp,
-      /Valid 9:16 gallery · \{statusData\?\.recentHistory\.length \?\? 0\} recent \(not lifetime total\)/
+      /Valid 9:16 CREATE gallery · \{statusData\?\.recentHistory\.length \?\? 0\} recent \(not lifetime total\)/
     );
     assert.match(
       comp,
@@ -1339,7 +1339,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /requiredCapability/);
-    assert.match(comp, /Valid 9:16 skills: \{item\.skillRouting\.length\}/);
+    assert.match(comp, /Valid 9:16 CREATE skills: \{item\.skillRouting\.length\}/);
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
     assert.match(
       comp,
@@ -1491,9 +1491,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateCodecLabel/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /data-testid="m811-history-summary-totals"/);
-    assert.match(comp, /Valid 9:16 lifetime totals · completed/);
+    assert.match(comp, /Valid 9:16 CREATE lifetime · completed/);
     assert.doesNotMatch(comp, /Viral STEM job totals · completed/);
-    assert.match(comp, /total jobs/);
+    assert.match(comp, /\{\s*" · total "\s*\}/);
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
     assert.match(comp, /Valid 9:16 Invalid — not downloadable/);
