@@ -467,4 +467,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreateTopicSourceLabel/);
   });
+
+  it("Create clears system notices on Escape without adding a second button", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /ev\.key === "Escape"/);
+    assert.match(comp, /setSystemNotice\(null\)/);
+    const buttonMatches = comp.replace(/\/\*[\s\S]*?\*\//g, "").match(/<button\b/gi) ?? [];
+    assert.equal(buttonMatches.length, 1, "Escape dismiss must not add a second <button>");
+  });
 });

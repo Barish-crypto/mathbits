@@ -591,12 +591,16 @@ export function M811AutonomousCreator() {
     return () => window.clearInterval(timer);
   }, [currentJob?.createdAt, isRunning]);
 
-  // Keyboard shortcut: press "C" to trigger CREATE when idle
+  // Keyboard shortcut: press "C" to trigger CREATE when idle; Escape clears Create notices
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
       const target = ev.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      if (ev.key === "Escape") {
+        setSystemNotice(null);
         return;
       }
       if (ev.key.toLowerCase() === "c") {
