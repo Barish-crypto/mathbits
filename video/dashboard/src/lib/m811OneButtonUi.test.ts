@@ -372,4 +372,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /fresh Viral STEM run/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
   });
+
+  it("Create surfaces Viral STEM dedupe notices for ACTIVE_LOCK and idempotency replay", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /ACTIVE_LOCK_DEDUP/);
+    assert.match(comp, /IDEMPOTENCY_REPLAY/);
+    assert.match(comp, /Viral STEM create is already running/);
+    assert.match(comp, /existing Viral STEM job/);
+    assert.match(comp, /systemNotice/);
+    assert.match(comp, /Create notice:/);
+    assert.match(comp, /prev\?\.tone === "info"/);
+  });
 });

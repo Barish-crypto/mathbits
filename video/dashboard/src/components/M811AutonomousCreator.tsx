@@ -386,7 +386,9 @@ export function M811AutonomousCreator() {
   const [currentJob, setCurrentJob] = useState<M811AutonomousJob | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [networkError, setNetworkError] = useState<string | null>(null);
+  const [systemNotice, setSystemNotice] = useState<{ message: string; tone: "error" | "info" } | null>(
+    null
+  );
   const [elapsedSec, setElapsedSec] = useState(0);
   const pollTimerRef = useRef<number | null>(null);
   const pollInFlightRef = useRef(false);
@@ -423,7 +425,7 @@ export function M811AutonomousCreator() {
         throw new Error(json.error?.message || `Status unavailable (HTTP ${res.status})`);
       }
       setStatusData(json.data);
-      setNetworkError(null);
+      setSystemNotice((prev) => (prev?.tone === "info" ? prev : null));
       if (json.data.activeJob) {
         setCurrentJob(json.data.activeJob);
       } else if (json.data.recentHistory.length > 0) {
@@ -431,7 +433,10 @@ export function M811AutonomousCreator() {
       }
       void loadRevenue();
     } catch (e) {
-      setNetworkError(e instanceof Error ? e.message : String(e));
+      setSystemNotice({
+        message: e instanceof Error ? e.message : String(e),
+        tone: "error",
+      });
     } finally {
       setLoadingStatus(false);
     }
@@ -452,7 +457,7 @@ export function M811AutonomousCreator() {
         const json = (await res.json()) as { success?: boolean; data?: M811AutonomousJob; error?: { message?: string } };
         if (!res.ok || !json.success || !json.data) return;
         setCurrentJob(json.data);
-        setNetworkError(null);
+        setSystemNotice((prev) => (prev?.tone === "info" ? prev : null));
         if (!ACTIVE_STATES.has(json.data.state)) {
           await loadStatus();
         }
@@ -493,7 +498,7 @@ export function M811AutonomousCreator() {
   const handleCreateClick = useCallback(async () => {
     if (submitting || isRunning || isMaintenance) return;
     setSubmitting(true);
-    setNetworkError(null);
+    setSystemNotice(null);
     try {
       const idempotencyKey = `m811-click-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const res = await fetch("/api/v1/autonomous-creator/create", {
@@ -525,9 +530,26 @@ export function M811AutonomousCreator() {
             : prev
         );
       }
+      if (json.data.deduplicated) {
+        const reason = json.data.reason || "";
+        setSystemNotice({
+          tone: "info",
+          message:
+            reason === "ACTIVE_LOCK_DEDUP"
+              ? "A Viral STEM create is already running — continuing that job (no duplicate started)."
+              : reason === "IDEMPOTENCY_REPLAY"
+                ? "Replayed the same CREATE request — showing the existing Viral STEM job."
+                : `Create deduplicated (${reason || "existing job"}).`,
+        });
+      } else {
+        setSystemNotice(null);
+      }
       void loadStatus();
     } catch (e) {
-      setNetworkError(e instanceof Error ? e.message : String(e));
+      setSystemNotice({
+        tone: "error",
+        message: e instanceof Error ? e.message : String(e),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -848,12 +870,17 @@ export function M811AutonomousCreator() {
           </span>
         </div>
 
-        {networkError && (
+        {systemNotice && (
           <div
-            role="alert"
-            className="rounded-xl border border-rose-700/70 bg-rose-950/50 px-4 py-3 text-left text-sm text-rose-200"
+            role={systemNotice.tone === "info" ? "status" : "alert"}
+            className={
+              systemNotice.tone === "info"
+                ? "rounded-xl border border-cyan-700/70 bg-cyan-950/40 px-4 py-3 text-left text-sm text-cyan-100"
+                : "rounded-xl border border-rose-700/70 bg-rose-950/50 px-4 py-3 text-left text-sm text-rose-200"
+            }
           >
-            <strong>System notice:</strong> {networkError}
+            <strong>{systemNotice.tone === "info" ? "Create notice:" : "System notice:"}</strong>{" "}
+            {systemNotice.message}
           </div>
         )}
       </section>
