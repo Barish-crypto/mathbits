@@ -676,6 +676,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         numberSeeded.some((c) => /7[,.]?5|299|c\s*≈|vòng/i.test(c.claim)),
         `Expected light-speed magnitude claim, got: ${numberSeeded.map((c) => c.claim).join(" | ")}`
       );
+      const earthSpinSeeded = buildCuratedViralResearchClaims("Earth Equator Spin 1670 km/h Number");
+      assert.ok(
+        earthSpinSeeded.some((c) => /1[,.]?670|v XÍCH ĐẠO|465/i.test(c.claim)),
+        `Expected equator spin pill/magnitude claim, got: ${earthSpinSeeded.map((c) => c.claim).join(" | ")}`
+      );
 
       assert.match(buildViralResearchFormatHint("ISS Microgravity Myth", "myth_vs_fact"), /myth_vs_fact|misconception/i);
       assert.match(buildViralResearchFormatHint("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal"), /quiz_reveal|A-vs-B|bet/i);

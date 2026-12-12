@@ -47,6 +47,12 @@ export function buildCuratedViralResearchClaims(topic: string): ResearchClaim[] 
   };
   if (curated.hookNarration) push(curated.hookNarration, 0.92);
   if (curated.keyFormula) push(curated.keyFormula.replace(/^KEY:\s*/i, "").trim(), 0.9);
+  // Surprising-number boards: surface SI magnitude pills before long scene scripts.
+  if (format === "surprising_number") {
+    for (const [label, value] of curated.statPills.slice(0, 2)) {
+      push(`${label}: ${value}`, 0.91);
+    }
+  }
   for (const scene of curated.scenes.slice(0, 3)) {
     push(scene.script, 0.88);
     for (const card of scene.cards.slice(0, 2)) push(card, 0.84);
