@@ -265,6 +265,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   ice_floats_quiz: ["Băng: mạng H-bond rỗng", "ρ_băng < ρ_nước lỏng"],
   blood_blue_veins_myth: ["Máu luôn đỏ (Hb-O₂/deoxy)", "Da + tán xạ làm tĩnh mạch xanh"],
   earth_spin_equator_number: ["v = 2πR/T tại xích đạo", "≈ 1.670 km/h (bạn đang 'bay')"],
+  lightning_hotter_sun_quiz: ["Kênh sét ≈ 30.000 K", "Nóng hơn quang cầu Mặt Trời"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2309,6 +2310,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Cùng hệ quay → cảm giác đứng yên",
           "Sân bay vũ trụ gần xích đạo tận dụng v_eq",
           "Coriolis xuất hiện khi chuyển động tương đối",
+        ],
+      },
+    ],
+  },
+  {
+    id: "lightning_hotter_sun_quiz",
+    match:
+      /lightning\s*(?:hotter|temperature)|sét\s*n[oó]ng\s*h[oơ]n|30[,.]?000\s*K|hotter\s*than\s*(?:the\s*)?sun.*lightning|lightning.*sun\s*surface/i,
+    domain: "physics",
+    contentFormat: "quiz_reveal",
+    diagramType: "concept_map",
+    viralHookLines: ["Sét nóng hơn Mặt Trời?", "Có — kênh ≈ 30.000 K!"],
+    hookNarration: "Sét nóng hơn Mặt Trời?",
+    keyFormula:
+      "KEY: T_sét ≈ 20.000–30.000 K  |  Quang cầu Mặt Trời ≈ 5.772 K  |  Plasma kênh sét ion hóa mạnh",
+    statPills: [["T SÉT", "≈ 30.000 K"], ["T MẶT TRỜI", "≈ 5.772 K"], ["ΔT", "Gấp ≈ 5×"]],
+    scenes: [
+      {
+        title: "1. Thử thách 2 giây: Sét có nóng hơn bề mặt Mặt Trời?",
+        purpose:
+          "Trực giác thường nghĩ Mặt Trời luôn 'nóng nhất' — nhưng kênh plasma sét đạt nhiệt độ cực cao trong tích tắc.",
+        script:
+          "Sét nóng hơn Mặt Trời? Một tia sét kéo dài chưa đầy một giây — liệu lõi kênh đó có thể nóng hơn quang cầu Mặt Trời không?",
+        cards: [
+          "Quang cầu Mặt Trời ≈ 5.772 K",
+          "Sét: dòng điện khổng lồ qua không khí",
+          "Bạn đoán: sét mát hơn, ngang bằng, hay nóng hơn?",
+        ],
+      },
+      {
+        title: "2. Đáp án: CÓ — kênh sét ≈ 20.000–30.000 K",
+        purpose:
+          "Dòng cực mạnh đốt nóng và ion hóa không khí thành plasma; nhiệt độ kênh vượt xa bề mặt Mặt Trời nhìn thấy.",
+        script:
+          "Đáp án: Có! Kênh sét đạt khoảng 20.000–30.000 K — nóng gấp khoảng 5 lần quang cầu Mặt Trời — dù chỉ tồn tại trong tích tắc!",
+        cards: [
+          "T_sét ≈ 20.000–30.000 K (plasma kênh)",
+          "T_quang cầu ≈ 5.772 K",
+          "Lõi Mặt Trời vẫn nóng hơn nhiều (≈ 15×10⁶ K)",
+        ],
+      },
+      {
+        title: "3. Đời thường: tiếng nổ và ánh chớp",
+        purpose:
+          "Không khí nở nóng tạo sóng xung kích (sấm); ánh sáng xanh-trắng từ plasma nóng cực nhanh.",
+        script:
+          "Không khí bị nung nở đột ngột tạo sóng xung kích — đó là tiếng sấm. Ánh chớp trắng-xanh chính là bức xạ từ plasma siêu nóng đó!",
+        cards: [
+          "Sấm = sóng xung kích từ không khí nở nóng",
+          "Ánh chớp: bức xạ continuum + vạch khí ion hóa",
+          "An toàn: tránh chỗ cao/hở khi có sét",
         ],
       },
     ],
