@@ -1039,7 +1039,8 @@ const VI_COMPOUND_PAIRS = new Set([
 export function localizeViralStatPillValue(rawVal: string, locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE): string {
   const base = localizeMetricValue(rawVal, locale);
   if (locale !== "vi") return base;
-  return base.replace(/^~\s*/, "\u2248 ");
+  // Leading ~ and ~ used as "approximately" before digits/paren/idents (not a minus sign).
+  return base.replace(/^~\s*/, "\u2248 ").replace(/~\s*(?=[\d(A-Za-zÀ-ỹ])/g, "\u2248");
 }
 
 /** Per-scene KEY footer line when a curated stem exposes multiple pipe-separated takeaways. */

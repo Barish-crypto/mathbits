@@ -945,6 +945,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
 
   it("localizeViralStatPillValue replaces leading tilde with ≈ for Vietnamese pills", () => {
     assert.match(localizeViralStatPillValue("~150 TRIỆU °C", "vi"), /^≈\s*150/);
+    assert.match(localizeViralStatPillValue("Lệch ~(N-1)/N", "vi"), /≈\(N-1\)\/N|≈\(N/);
+    assert.match(localizeViralStatPillValue("(~10⁸–10¹⁵ Gauss)", "vi"), /\(≈10/);
     assert.equal(localizeViralStatPillValue("~50% BIT ĐẢO", "en"), "~50% BIT ĐẢO");
     assert.equal(localizeViralStatPillValue("-70 mV", "vi"), "-70 mV");
   });
