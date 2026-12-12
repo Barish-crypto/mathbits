@@ -817,7 +817,7 @@ export function M811AutonomousCreator() {
       })
     : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
         statusData?.createDefaults?.preferViralFormats !== false
-      ? "Viral STEM · Voice + Music default"
+      ? "Valid 9:16 · Voice + Music default"
       : "Music Only · No Voice";
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat
