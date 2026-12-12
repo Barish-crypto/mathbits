@@ -112,6 +112,35 @@ export function buildContentFormatPromptGuidance(
       ],
     };
   }
+  if (contentFormat === "surprising_number") {
+    const sampleHook = curated?.hookNarration ?? "Con số này sẽ làm bạn giật mình!";
+    if (role === "GrowthOptimizerAgent") {
+      return {
+        contentFormat,
+        patches: [
+          `[format:surprising_number] TikTok title leads with the shocking quantitative hook; include #MotConSo / #STEMShock / #STEMViral.`,
+        ],
+      };
+    }
+    if (role === "ScriptwriterAgent") {
+      return {
+        contentFormat,
+        hookHint: `Surprising-Number <=2s hook (<=6-10 words, e.g. "${sampleHook}") -> state the verified magnitude immediately -> mechanism/formula -> everyday scale payoff.`,
+        patches: [
+          `[format:surprising_number] Open in <=2.0s with one counterintuitive magnitude, prove it with governing equation/units, then land an everyday-scale payoff.`,
+          `[format:vi_hygiene] Never use ASCII '~' before numbers (use '≈' or 'khoảng') and keep SI units explicit.`,
+        ],
+      };
+    }
+    return {
+      contentFormat,
+      storyboardHint:
+        "3 scenes x 6s (18s): Scene 1 = Shocking number hero; Scene 2 = Mechanism & equation; Scene 3 = Everyday scale payoff.",
+      patches: [
+        `[format:surprising_number] Structure 3 scenes in 18s: S1 Number Hook -> S2 Mechanism & Formula -> S3 Everyday Payoff.`,
+      ],
+    };
+  }
   return { contentFormat, patches: [] };
 }
 

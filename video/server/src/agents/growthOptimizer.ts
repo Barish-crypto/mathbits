@@ -93,7 +93,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -115,7 +115,11 @@ export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, Growth
           ? vi
             ? "\nĐịnh dạng: quiz_reveal — title dạng thử thách 2 giây + đáp án; hashtag gồm #ThuThach2Giay."
             : "\nFormat: quiz_reveal — title as 2s quiz + reveal; include #TwoSecondQuiz."
-          : "";
+          : format === "surprising_number"
+            ? vi
+              ? "\nĐịnh dạng: surprising_number — title dẫn bằng con số sốc; hashtag gồm #MotConSo #STEMShock."
+              : "\nFormat: surprising_number — lead title with the shocking number; include #ShockingNumber #STEMShock."
+            : "";
     const prompt = vi
       ? `Metadata đăng ${input.platform} cho video về "${input.topic}".
 Script: ${input.script.slice(0, 400)}${craft}${formatHint}

@@ -1049,10 +1049,32 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       producedTopics: [],
       preferViralFormats: true,
     });
-    assert.equal(VIRAL_CURATED_TOPICS.length, 15);
+    assert.equal(VIRAL_CURATED_TOPICS.length, 18);
     assert.ok(
       VIRAL_CURATED_TOPICS.some((v) => v.topic === viralPick.selectedTopic),
       `Expected preferViralFormats to select from VIRAL_CURATED_TOPICS, got "${viralPick.selectedTopic}"`
     );
+
+    const numberScript = buildContentFormatPromptGuidance(
+      "Light Travels Earth 7.5 Laps Number",
+      "ScriptwriterAgent"
+    );
+    assert.equal(numberScript.contentFormat, "surprising_number");
+    assert.ok(numberScript.hookHint && /Surprising-Number|<=2s/i.test(numberScript.hookHint));
+    assert.ok(numberScript.patches.some((p) => p.includes("[format:surprising_number]")));
+
+    const numberGrowth = buildContentFormatPromptGuidance(
+      "Honeybee Wingbeat 230 Hz Number",
+      "GrowthOptimizerAgent"
+    );
+    assert.equal(numberGrowth.contentFormat, "surprising_number");
+    assert.ok(numberGrowth.patches.some((p) => /MotConSo|STEMShock|STEMViral/.test(p)));
+
+    const numberStory = buildContentFormatPromptGuidance(
+      "Human Body 7e27 Atoms Number",
+      "StoryboardAgent"
+    );
+    assert.equal(numberStory.contentFormat, "surprising_number");
+    assert.ok(numberStory.storyboardHint && /Shocking number|18s/i.test(numberStory.storyboardHint));
   });
 });

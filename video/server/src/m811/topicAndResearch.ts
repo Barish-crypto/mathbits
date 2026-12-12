@@ -625,9 +625,9 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 15 high-retention short-form STEM viral topics (10 myth_vs_fact + 5 quiz_reveal)
- * backed by CURATED_STEM_REGISTRY. Opt-in via `preferViralFormats: true` or `M811_PREFER_VIRAL=1`
- * so autonomous creation prioritizes viral formats without breaking the 66-topic baseline catalog.
+ * 18 high-retention short-form STEM viral topics
+ * (10 myth_vs_fact + 5 quiz_reveal + 3 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "ISS Microgravity Myth", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "space", "myth_vs_fact", "viral"] },
@@ -645,6 +645,9 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Birthday Paradox 23 People Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "probability", "quiz_reveal", "viral"] },
   { topic: "Mpemba Hot Water Freeze Quiz", domain: "physics", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["physics", "thermodynamics", "quiz_reveal", "viral"] },
   { topic: "Sound in Space Explosion Quiz", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "waves", "quiz_reveal", "viral"] },
+  { topic: "Light Travels Earth 7.5 Laps Number", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "light", "surprising_number", "viral"] },
+  { topic: "Honeybee Wingbeat 230 Hz Number", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "insects", "surprising_number", "viral"] },
+  { topic: "Human Body 7e27 Atoms Number", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "atoms", "surprising_number", "viral"] },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {
