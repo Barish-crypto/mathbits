@@ -263,6 +263,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   speed_of_sound_number: ["Không khí 20°C ≈ 343 m/s", "v ≈ √(γRT/M)"],
   avogadro_number: ["N_A ≈ 6.022×10²³ / mol", "1 mol = đúng N_A thực thể"],
   ice_floats_quiz: ["Băng: mạng H-bond rỗng", "ρ_băng < ρ_nước lỏng"],
+  blood_blue_veins_myth: ["Máu luôn đỏ (Hb-O₂/deoxy)", "Da + tán xạ làm tĩnh mạch xanh"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2205,6 +2206,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Băng mặt hồ = lớp cách nhiệt tự nhiên",
           "Nước đặc nhất quanh ≈ 4°C chìm xuống đáy",
           "Ngoại lệ của nước nuôi sống hệ sinh thái mùa đông",
+        ],
+      },
+    ],
+  },
+  {
+    id: "blood_blue_veins_myth",
+    match:
+      /blood\s*(?:is\s*)?blue|blue\s*veins?|m[aá]u\s*xanh|t[iĩ]nh\s*m[aạ]ch\s*xanh|veins?\s*blue\s*myth/i,
+    domain: "biology",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Máu trong tĩnh mạch xanh?", "SAI — máu vẫn đỏ!"],
+    hookNarration: "Máu tĩnh mạch xanh? SAI!",
+    keyFormula:
+      "KEY: Hb-O₂ đỏ tươi | deoxy-Hb đỏ thẫm  |  'Xanh' = tán xạ ánh sáng qua da + thành mạch",
+    statPills: [["ĐỘNG MẠCH", "Đỏ tươi"], ["TĨNH MẠCH", "Đỏ thẫm"], ["NHÌN XANH", "Ảo giác da"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: máu xanh trong tĩnh mạch?",
+        purpose:
+          "Nhiều sơ đồ sách vẽ tĩnh mạch xanh và động mạch đỏ — người xem hiểu nhầm máu đổi màu thành xanh.",
+        script:
+          "Máu tĩnh mạch xanh? SAI! Máu thiếu oxy vẫn đỏ thẫm, không phải xanh — màu xanh bạn thấy dưới da là ảo giác quang học!",
+        cards: [
+          "Lầm tưởng: sơ đồ xanh/đỏ = máu đổi thành xanh",
+          "Máu rút từ tĩnh mạch thực tế vẫn đỏ sẫm",
+          "Không có 'máu xanh' kiểu cua móng ngựa ở người",
+        ],
+      },
+      {
+        title: "2. Cơ chế: hemoglobin + tán xạ qua da",
+        purpose:
+          "Oxy gắn Hb làm đỏ tươi; deoxy-Hb đỏ sẫm hơn. Da hấp thụ đỏ và tán xạ xanh nên mạch nông trông xanh.",
+        script:
+          "Hemoglobin mang oxy thì đỏ tươi; thiếu oxy vẫn đỏ thẫm. Ánh sáng đỏ bị da hấp thụ nhiều hơn — ánh xanh tán xạ ra khiến tĩnh mạch trông xanh!",
+        cards: [
+          "Hb-O₂: đỏ tươi | deoxy-Hb: đỏ thẫm (không xanh)",
+          "Da + mô: tán xạ Rayleigh/Mie lệch về xanh",
+          "Độ sâu mạch nông càng làm lệch màu quan sát",
+        ],
+      },
+      {
+        title: "3. Đời thường: sách giáo khoa và xét nghiệm",
+        purpose:
+          "Mã màu đỏ/xanh trên hình minh họa chỉ để phân biệt chiều dòng chảy, không phải màu máu thật.",
+        script:
+          "Sơ đồ xanh/đỏ giúp học sinh nhớ chiều máu — không phải màu ống nghiệm. Lấy máu tĩnh mạch, bạn luôn thấy đỏ!",
+        cards: [
+          "Minh họa xanh/đỏ = chiều dòng, không phải sắc máu",
+          "Ống nghiệm máu tĩnh mạch: đỏ sẫm rõ ràng",
+          "Cua móng ngựa mới dùng hemocyanin xanh đồng",
         ],
       },
     ],
