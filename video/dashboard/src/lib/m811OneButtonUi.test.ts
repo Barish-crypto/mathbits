@@ -1520,6 +1520,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create singularity pill titles armed vs braked honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Valid 9:16 singularity loop is armed \(Safe Fast ticks continue\)/);
+    assert.match(comp, /Valid 9:16 singularity loop is braked \(no autonomous unbounded spend\)/);
+    assert.match(comp, /loop armed/);
+    assert.match(comp, /loop braked/);
+  });
+
   it("Create SaaS Stripe pill titles live charges off honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(

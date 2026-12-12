@@ -940,7 +940,14 @@ export function M811AutonomousCreator() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">Singularity planner</span>
-                <span className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+                <span
+                  className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200"
+                  title={
+                    singularityStatus?.config.armed
+                      ? "Valid 9:16 singularity loop is armed (Safe Fast ticks continue)"
+                      : "Valid 9:16 singularity loop is braked (no autonomous unbounded spend)"
+                  }
+                >
                   {formatCreateSingularityProfileLabel(
                     singularityStatus?.config.profile
                   ) ||
