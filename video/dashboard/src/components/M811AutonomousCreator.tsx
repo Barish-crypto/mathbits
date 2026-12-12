@@ -3076,17 +3076,17 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.unifiedVerification.layersRun?.length
-                                    ? `Valid 9:16 layers: ${item.unifiedVerification.layersRun
+                                    ? `Valid 9:16 CREATE layers: ${item.unifiedVerification.layersRun
                                         .map(
                                           (layer) =>
                                             formatCreateVerifierLayerLabel(layer) || layer
                                         )
                                         .join(" · ")}`
                                     : item.unifiedVerification.summary ||
-                                      "Valid 9:16 Content Verifier",
+                                      "Valid 9:16 CREATE Content Verifier",
                                   item.unifiedVerification.shouldAutoPublishToTikTok
-                                    ? "TikTok auto-publish allowed"
-                                    : "TikTok auto-publish blocked by verifier",
+                                    ? "CREATE TikTok auto-publish allowed"
+                                    : "CREATE TikTok auto-publish blocked by verifier",
                                 ].join(" · ")}
                               >
                                 Valid 9:16 verifier ·{" "}
@@ -3122,10 +3122,10 @@ export function M811AutonomousCreator() {
                                 title={[
                                   item.tiktokAutoPublish.error ||
                                     (item.tiktokAutoPublish.published
-                                      ? "Valid 9:16 TikTok published"
+                                      ? "Valid 9:16 CREATE TikTok published"
                                       : item.tiktokAutoPublish.enabled
-                                        ? "Valid 9:16 TikTok enabled"
-                                        : "Valid 9:16 TikTok auto-publish disabled"),
+                                        ? "Valid 9:16 CREATE TikTok enabled"
+                                        : "Valid 9:16 CREATE TikTok auto-publish disabled"),
                                   item.tiktokAutoPublish.privacyLevel
                                     ? `privacy ${
                                         formatCreateTikTokPrivacyLabel(
@@ -3177,8 +3177,8 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.visualFrameQa.openingLuma !== null
-                                    ? `Opening luma ${item.visualFrameQa.openingLuma} · black-frame check passed`
-                                    : "Opening luma unavailable",
+                                    ? `Valid 9:16 CREATE opening luma ${item.visualFrameQa.openingLuma} · black-frame check passed`
+                                    : "Valid 9:16 CREATE opening luma unavailable",
                                   item.visualFrameQa.avgSceneDelta !== null
                                     ? `scene delta ${item.visualFrameQa.avgSceneDelta}`
                                     : null,

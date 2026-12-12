@@ -1197,8 +1197,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 TikTok Publish/);
     assert.match(comp, /off by default for Valid 9:16 jobs/);
     assert.match(comp, /Valid 9:16 Frame QA/);
-    assert.match(comp, /Opening luma .* black-frame check passed/);
-    assert.match(comp, /Opening luma unavailable/);
+    assert.match(comp, /Valid 9:16 CREATE opening luma .* black-frame check passed/);
+    assert.match(comp, /Valid 9:16 CREATE opening luma unavailable/);
     assert.match(comp, /scene delta/);
     assert.match(comp, /motion delta/);
     assert.match(comp, /Valid 9:16 TikTok caption & hashtags/);
@@ -1220,6 +1220,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
     assert.match(comp, /Valid 9:16 layers:/);
+    assert.match(comp, /Valid 9:16 CREATE layers:/);
     assert.match(comp, /layersRun/);
     assert.match(comp, /data-testid="m811-create-verifier-issues"/);
     assert.match(comp, /auto-repairable/);
@@ -1328,7 +1329,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
     assert.match(
       comp,
-      /Opening luma \$\{item\.visualFrameQa\.openingLuma\} · black-frame check passed/
+      /Valid 9:16 CREATE opening luma \$\{item\.visualFrameQa\.openingLuma\} · black-frame check passed/
     );
     assert.match(comp, /Valid 9:16 Frame QA ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
@@ -1366,7 +1367,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-growth-hashtags"/);
     assert.match(comp, /Valid 9:16 hashtags:/);
     assert.match(comp, /item\.unifiedVerification\.layersRun/);
-    assert.match(comp, /Valid 9:16 layers:/);
+    assert.match(comp, /Valid 9:16 CREATE layers:/);
     assert.match(comp, /item\.quality\.criticalFailureCount/);
     assert.match(comp, /item\.quality\.repairsApplied/);
     assert.match(comp, /data-testid="m811-history-research"/);
@@ -1548,6 +1549,21 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create history verifier/TikTok/frame-qa titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-verifier"/);
+    assert.match(comp, /Valid 9:16 CREATE layers:/);
+    assert.match(comp, /Valid 9:16 CREATE Content Verifier/);
+    assert.match(comp, /CREATE TikTok auto-publish allowed/);
+    assert.match(comp, /CREATE TikTok auto-publish blocked by verifier/);
+    assert.match(comp, /data-testid="m811-history-tiktok"/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok published/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok enabled/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish disabled/);
+    assert.match(comp, /data-testid="m811-history-frame-qa"/);
+    assert.match(comp, /Valid 9:16 CREATE opening luma/);
   });
 
   it("Create revenue next-actions and singularity rationale titles name CREATE honesty", () => {
