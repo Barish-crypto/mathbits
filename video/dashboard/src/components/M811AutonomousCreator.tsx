@@ -3483,10 +3483,10 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-growth-title"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={
+                              title={`Valid 9:16 CREATE growth metadata: ${
                                 item.agentExecution.growthMetadata.description ||
                                 item.agentExecution.growthMetadata.title
-                              }
+                              }`}
                             >
                               Valid 9:16 growth:{" "}
                               {item.agentExecution.growthMetadata.title.length > 28
@@ -3498,9 +3498,9 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-growth-hashtags"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={item.agentExecution.growthMetadata.hashtags
+                              title={`Valid 9:16 CREATE growth hashtags: ${item.agentExecution.growthMetadata.hashtags
                                 .slice(0, 6)
-                                .join(" ")}
+                                .join(" ")}`}
                             >
                               Valid 9:16 hashtags:{" "}
                               {item.agentExecution.growthMetadata.hashtags.length}

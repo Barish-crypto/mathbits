@@ -1544,6 +1544,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create history growth titles name CREATE metadata honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-growth-title"/);
+    assert.match(comp, /Valid 9:16 CREATE growth metadata:/);
+    assert.match(comp, /data-testid="m811-history-growth-hashtags"/);
+    assert.match(comp, /Valid 9:16 CREATE growth hashtags:/);
+  });
+
   it("Create history topic-rationale title names CREATE selection honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-topic-rationale"/);
