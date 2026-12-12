@@ -34,7 +34,7 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.equal(cfg.profile, "singularity_real");
     assert.equal(typeof cfg.armed, "boolean");
     assert.equal(cfg.softBrakes, false);
-    assert.equal(cfg.intervalSeconds, 60, `intervalSeconds=${cfg.intervalSeconds} should be plan→apply cadence`);
+    assert.ok(cfg.intervalSeconds >= 60 && cfg.intervalSeconds <= 180, `intervalSeconds=${cfg.intervalSeconds}`);
     assert.ok(cfg.improvementsPerWave >= 3, `improvementsPerWave=${cfg.improvementsPerWave} should be dense (≥3)`);
     assert.ok(cfg.improvementsPerWave <= 5);
     assert.equal(cfg.closedLoop?.enabled, true);

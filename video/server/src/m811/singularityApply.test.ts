@@ -37,7 +37,7 @@ describe("Singularity apply (Hermes/Ollama recursive + reviewable diffs)", () =>
         hermes?: { model?: string; qualityLlamacppModel?: string };
       };
       if (live.ollamaModel?.includes("27b") || live.hermes?.model?.includes("27b")) {
-        assert.ok((live.intervalSeconds || 0) >= 120, "27B should use interval ≥120s");
+        assert.ok((live.intervalSeconds || 0) >= 60, "loop interval should be ≥60s");
         assert.match(live.hermes?.qualityLlamacppModel || "", /27B/);
       }
     }

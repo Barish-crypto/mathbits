@@ -330,9 +330,11 @@ export async function hermesOllamaChat(
   }
 
   try {
-    // Temporarily raise predict budget for code JSON patches
+    // Temporarily raise predict budget + timeout for code JSON patches
     const prevPredict = process.env.OLLAMA_NUM_PREDICT;
+    const prevTimeout = process.env.OLLAMA_TIMEOUT_MS;
     if (!prevPredict) process.env.OLLAMA_NUM_PREDICT = "2048";
+    if (!prevTimeout) process.env.OLLAMA_TIMEOUT_MS = String(timeoutMs);
     try {
       const r = await ollamaChat(messages, resolved.model);
       if (!r.content?.trim()) {
@@ -355,6 +357,8 @@ export async function hermesOllamaChat(
     } finally {
       if (!prevPredict) delete process.env.OLLAMA_NUM_PREDICT;
       else process.env.OLLAMA_NUM_PREDICT = prevPredict;
+      if (!prevTimeout) delete process.env.OLLAMA_TIMEOUT_MS;
+      else process.env.OLLAMA_TIMEOUT_MS = prevTimeout;
     }
   } catch (e) {
     return {

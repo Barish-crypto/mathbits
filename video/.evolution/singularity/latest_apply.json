@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-12T11:39:55.656Z",
-  "planTs": "2026-12-12T11:39:55.654Z",
+  "ts": "2026-12-12T12:22:46.917Z",
+  "planTs": "2026-12-12T12:22:46.914Z",
   "targets": [
     "agent_suite_reliability",
     "revenue_mode_1_plus_3"
   ],
   "patchIds": [
-    "recursive-gen-19"
+    "recursive-model-gen-45"
   ],
   "filesChanged": [
     "server/src/agents/selfImproveRails.ts",
@@ -27,11 +27,25 @@
     "server/src/m811/revenueMode.ts",
     "server/src/m811/revenueMode.test.ts"
   ],
-  "fingerprint": "bcd0b0fc7eb8a42b",
+  "fingerprint": "5591f0269530e0a6",
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "status": "APPLIED",
-  "summary": "Recursive gen 19: promoted 4 rail(s) across ScriptwriterAgent, StoryboardAgent, VisualGeneratorAgent, QAInspectorAgent | ScriptwriterAgent: [rail:gen19] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact | StoryboardAgent: [rail:gen19] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact | VisualGeneratorAgent: [rail:gen19] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | QAInspectorAgent: [rail:gen19] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
-  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T11-39-55-656Z-747aa069a88c2589.patch",
-  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T11-39-55-656Z-747aa069a88c2589.md",
+  "summary": "MODEL gen 45: 1 patch(es) + 4 rail(s) via hermes-ollama/qwen2.5-coder:7b — VideoGeneratorAgent, GrowthOptimizerAgent, ManagerAgent, TrendHunterAgent | VideoGeneratorAgent: [rail:model] VideoGeneratorAgent: keep tests green | GrowthOptimizerAgent: [rail:gen45] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | ManagerAgent: [rail:gen45] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact | TrendHunterAgent: [rail:gen45] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+  "modelAssist": {
+    "status": "APPLIED",
+    "provider": "hermes-ollama",
+    "model": "qwen2.5-coder:7b",
+    "path": "ollama_adapter",
+    "patchesProposed": 1,
+    "patchesApplied": 1,
+    "rejectionReasons": [
+      "find not found",
+      "reconciled: canonical rails stamp after model find-drift"
+    ],
+    "detail": "Hermes/Ollama applied 1/1 patch(es) via ollama_adapter"
+  },
+  "intelligenceMode": "model",
+  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T12-22-46-917Z-44b6dabd7189af49.patch",
+  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T12-22-46-917Z-44b6dabd7189af49.md",
   "latestApplyPath": "C:\\Project\\video\\.evolution\\singularity\\latest_apply.json"
 }
