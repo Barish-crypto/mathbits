@@ -560,6 +560,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateMusicProviderLabel("pixabay"), "CREATE Pixabay");
     assert.equal(formatCreateMusicProviderLabel("ffmpeg_local"), "CREATE Local FFmpeg");
     assert.equal(formatCreateMusicProviderLabel("incompetech"), "CREATE Incompetech");
+    assert.equal(formatCreateMusicProviderLabel("custom_bed"), "CREATE Custom Bed");
     const { formatCreateMusicLicenseLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateMusicLicenseLabel("Pixabay Content License"),
@@ -577,6 +578,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateVisionFindingCategoryLabel("subtitle"), "CREATE Subtitle");
     assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "CREATE Layout");
     assert.equal(formatCreateVisionFindingCategoryLabel("numeric"), "CREATE Numeric");
+    assert.equal(
+      formatCreateVisionFindingCategoryLabel("custom_finding"),
+      "CREATE Custom Finding"
+    );
+    assert.equal(
+      formatCreateMusicLicenseLabel("Custom Studio License"),
+      "CREATE Custom Studio License"
+    );
     const { formatCreateMimeTypeLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateMimeTypeLabel("video/mp4"), "CREATE MP4");
     assert.equal(formatCreateMimeTypeLabel("image/png"), "CREATE PNG");
