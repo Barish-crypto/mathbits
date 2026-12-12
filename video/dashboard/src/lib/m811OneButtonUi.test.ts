@@ -1314,6 +1314,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM agents:/);
     assert.match(comp, /data-testid="m811-create-agent-failed-count"/);
     assert.match(comp, /Viral STEM agent failures:/);
+    assert.match(comp, /of \{currentJob\.agentExecution\.executedCount\} agents/);
     assert.match(comp, /Viral STEM logic audit:/);
     assert.match(comp, /Viral STEM script hook:/);
     assert.match(comp, /data-testid="m811-create-agent-script-cta"/);

@@ -1993,7 +1993,7 @@ export function M811AutonomousCreator() {
                         Viral STEM agent failures:{" "}
                         {currentJob.agentExecution.executedCount -
                           currentJob.agentExecution.succeededCount}{" "}
-                        of {currentJob.agentExecution.executedCount} runs
+                        of {currentJob.agentExecution.executedCount} agents
                       </p>
                     )}
                     {currentJob.agentExecution.logicAudit && (
