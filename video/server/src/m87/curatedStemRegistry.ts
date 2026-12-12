@@ -251,6 +251,17 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   birthday_paradox_quiz: ["23 người = 253 cặp ghép", "Xác suất trùng đạt 50.7%"],
   hot_water_freeze_quiz: ["Hiệu ứng Mpemba đặc thù", "Bay hơi + đối lưu + siêu lạnh"],
   sound_in_space_quiz: ["Chân không vũ trụ: 0 hạt khí", "Sóng âm không thể lan truyền"],
+  tongue_taste_map_myth: ["Thụ thể T1R/T2R khắp lưỡi", "Bản đồ vùng vị = đơn giản hóa sai"],
+  swallow_spiders_myth: ["Giấc ngủ: nuốt nhện? Không", "Nhện tránh rung động người"],
+  mirror_left_right_quiz: ["Phản xạ: đảo trước ↔ sau", "Trái/phải là ảo giác quay người"],
+  light_earth_laps_number: ["c ≈ 3×10⁸ m/s", "≈ 7.5 vòng Trái Đất / giây"],
+  bee_wingbeat_number: ["Ong mật ≈ 230 Hz", "Tiếng vo ve = tần số cánh"],
+  human_atoms_number: ["≈ 7×10²⁷ nguyên tử", "N = n · N_A từ khối lượng mol"],
+  dna_length_number: ["DNA 1 tế bào ≈ 2 m", "Cuộn trong nhân micromet"],
+  heart_daily_volume_number: ["≈ 7.500 L máu / ngày", "CO × nhịp × thể tích nhát đập"],
+  neutron_star_teaspoon_number: ["ρ ≈ mật độ hạt nhân", "1 thìa ≈ 110 triệu tấn"],
+  speed_of_sound_number: ["Không khí 20°C ≈ 343 m/s", "v ≈ √(γRT/M)"],
+  avogadro_number: ["N_A ≈ 6.022×10²³ / mol", "1 mol = đúng N_A thực thể"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -1061,7 +1072,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /cosmic\s*microwave|big\s*bang/i,
     domain: "astronomy",
     keyFormula: "KEY: T_CMB = 2.725 K  |  Phát ra lúc t ≈ 380,000 năm (z ≈ 1100)",
-    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "≈ 10⁻⁵ (Mầm thiên hà)"]],
+    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "≈ 10⁻⁵ (mầm TG)"]],
     scenes: [
       {
         title: "1. Bức ảnh 'em bé' của vũ trụ lúc mới 380.000 năm tuổi!",
@@ -1821,7 +1832,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         cards: [
           "Pháp tuyến gương: tọa độ z → −z (trước↔sau)",
           "Trục x (ngang) và y (đứng) không bị đảo bởi phản xạ phẳng",
-          "Chữ ngược vì bạn quay tờ giấy (hoặc tưởng tượng quay người) quanh trục đứng",
+          "Chữ ngược vì bạn quay tờ giấy quanh trục đứng",
         ],
       },
       {
@@ -2003,8 +2014,8 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     viralHookLines: ["1 thìa sao neutron?", "≈ 110 triệu tấn!"],
     hookNarration: "1 thìa neutron: 110 triệu tấn!",
     keyFormula:
-      "KEY: m ≈ ρ_nuc · V  |  ρ_nuc ∼ 10¹⁷–10¹⁸ kg/m³  |  V_thìa ≈ 5 mL → m ∼ 10¹¹–10¹² kg (≈ 10⁸–10⁹ tấn)",
-    statPills: [["ρ HẠT NHÂN", "∼ 10¹⁷ kg/m³"], ["V THÌA", "≈ 5 mL"], ["KHỐI LƯỢNG", "≈ 110×10⁶ t"]],
+      "KEY: m ≈ ρ_nuc · V  |  ρ_nuc ≈ 10¹⁷–10¹⁸ kg/m³  |  V_thìa ≈ 5 mL → m ≈ 10¹¹–10¹² kg (≈ 10⁸–10⁹ tấn)",
+    statPills: [["ρ HẠT NHÂN", "≈ 10¹⁷ kg/m³"], ["V THÌA", "≈ 5 mL"], ["KHỐI LƯỢNG", "≈ 110×10⁶ t"]],
     scenes: [
       {
         title: "1. Con số sốc: ≈ 110 triệu tấn trong một thìa",
@@ -2014,7 +2025,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "1 thìa neutron: 110 triệu tấn! Vật chất sao neutron đặc gần mức hạt nhân — chỉ khoảng 5 mililit đã nặng cỡ hàng trăm triệu tấn!",
         cards: [
           "Hook số: ≈ 110 triệu tấn / thìa (bậc độ lớn phổ biến)",
-          "ρ ∼ 10¹⁷ kg/m³ (gần mật độ hạt nhân)",
+          "ρ ≈ 10¹⁷ kg/m³ (gần mật độ hạt nhân)",
           "V_thìa ≈ 5 cm³ = 5×10⁻⁶ m³",
         ],
       },
@@ -2027,7 +2038,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         cards: [
           "e⁻ + p⁺ → n + ν (trong lõi sụp)",
           "Áp suất suy biến fermion chống hấp dẫn",
-          "Khối lượng điển hình ∼ 1.4 M_☉; bán kính ∼ 10–14 km",
+          "Khối lượng điển hình ≈ 1.4 M_Sun; bán kính ≈ 10–14 km",
         ],
       },
       {
@@ -2091,6 +2102,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Quy tắc sấm: ≈ 1 km mỗi 3 giây trễ",
           "Mach 1 ≈ tốc độ âm tại điều kiện địa phương",
           "Độ cao/nhiệt độ thay đổi Mach 1 trên máy bay",
+        ],
+      },
+    ],
+  },
+  {
+    id: "avogadro_number",
+    match:
+      /avogadro|6[,.]?022\s*[×x*]?\s*10\s*\^?\s*23|s[oố]\s*avogadro|m[oộ]t\s*mol.*10\s*\^?\s*23/i,
+    domain: "chemistry",
+    contentFormat: "surprising_number",
+    diagramType: "concept_map",
+    viralHookLines: ["Một mol có bao nhiêu?", "6,022×10²³ hạt!"],
+    hookNarration: "Một mol: 6,022×10²³!",
+    keyFormula:
+      "KEY: N_A ≈ 6.02214076×10²³ mol⁻¹  |  Định nghĩa SI: 1 mol chứa đúng N_A thực thể",
+    statPills: [["N_A", "6.022×10²³"], ["1 MOL", "N_A hạt"], ["SI", "Định nghĩa cố định"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: 6,022×10²³ hạt trong một mol",
+        purpose:
+          "Hằng số Avogadro biến gam trên bàn cân thành số hạt khổng lồ — cầu nối khối lượng vĩ mô và nguyên tử.",
+        script:
+          "Một mol: 6,022×10²³! Đó là số nguyên tử carbon-12 trong đúng 12 gam — nhiều hơn số cát trên mọi bãi biển bạn tưởng tượng!",
+        cards: [
+          "Hook số: N_A ≈ 6,022×10²³ / mol",
+          "1 mol C-12 = 12 g chứa đúng N_A nguyên tử",
+          "Con số lớn đến mức không đếm tay được trong đời người",
+        ],
+      },
+      {
+        title: "2. Cơ chế: định nghĩa SI neo vào N_A",
+        purpose:
+          "Từ 2019, mol được định nghĩa bằng cách cố định N_A — không còn phụ thuộc 'khối lượng nguyên tử carbon' theo kiểu cũ.",
+        script:
+          "Hệ SI neo N_A = 6.02214076×10²³ mol⁻¹. Một mol là lượng chất chứa đúng bấy nhiêu thực thể — nguyên tử, phân tử, hay ion!",
+        cards: [
+          "N_A cố định theo định nghĩa SI (2019)",
+          "Khối lượng mol M nối gam ↔ số hạt qua n = N/N_A",
+          "Dùng cho khí lý tưởng, dung dịch, phản ứng hóa học",
+        ],
+      },
+      {
+        title: "3. Đời thường: viên thuốc và hơi thở",
+        purpose:
+          "Một thìa muối hay một hơi thở chứa hàng tỷ tỷ phân tử — hóa học định lượng bắt đầu từ N_A.",
+        script:
+          "Một thìa muối ăn cũng chứa hàng tỷ tỷ phân tử NaCl. Biết N_A, bạn chuyển từ 'gam trên cân' sang 'số hạt đang phản ứng'!",
+        cards: [
+          "Dược sĩ/kỹ sư dùng mol để định lượng chính xác",
+          "Phương trình hóa học cân bằng theo mol, không theo gam",
+          "N_A là cầu nối thế giới nhìn thấy và thế giới nguyên tử",
         ],
       },
     ],
