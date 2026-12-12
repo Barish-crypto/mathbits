@@ -1415,7 +1415,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
     assert.match(comp, /Viral STEM Invalid — not downloadable/);
-    assert.match(comp, /must be Valid before download/);
+    assert.match(comp, /Valid 9:16 Viral STEM artifacts must be Valid before download/);
+    assert.doesNotMatch(comp, /title="Viral STEM artifacts must be Valid before download"/);
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);

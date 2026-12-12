@@ -2667,7 +2667,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-artifact-invalid"
                             className="text-[11px] text-rose-300/80"
-                            title="Viral STEM artifacts must be Valid before download"
+                            title="Valid 9:16 Viral STEM artifacts must be Valid before download"
                           >
                             Viral STEM Invalid — not downloadable
                           </span>
