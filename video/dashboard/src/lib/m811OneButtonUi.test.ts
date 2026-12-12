@@ -447,8 +447,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM create is already running/);
     assert.match(comp, /existing Viral STEM job/);
     assert.match(comp, /systemNotice/);
-    assert.match(comp, /Create notice:/);
+    assert.match(comp, /Viral STEM Create notice:/);
+    assert.match(comp, /Viral STEM notice:/);
     assert.match(comp, /prev\?\.tone === "info"/);
+  });
+
+  it("Create status pill uses Viral STEM MAINTENANCE label", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM: MAINTENANCE/);
+    assert.doesNotMatch(comp, /STATUS: MAINTENANCE/);
   });
 
   it("Create TOPIC_POOL_EXHAUSTED copy is Viral STEM rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {

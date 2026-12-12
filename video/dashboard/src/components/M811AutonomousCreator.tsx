@@ -923,7 +923,7 @@ export function M811AutonomousCreator() {
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             {isMaintenance
-              ? "STATUS: MAINTENANCE"
+              ? "Viral STEM: MAINTENANCE"
               : isRunning
                 ? `Viral STEM: ${currentJob?.state}`
                 : `Viral STEM: ${statusData?.systemState ?? "IDLE"}`}
@@ -1003,7 +1003,11 @@ export function M811AutonomousCreator() {
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 flex-1">
-                <strong>{systemNotice.tone === "info" ? "Create notice:" : "System notice:"}</strong>{" "}
+                <strong>
+                  {systemNotice.tone === "info"
+                    ? "Viral STEM Create notice:"
+                    : "Viral STEM notice:"}
+                </strong>{" "}
                 {systemNotice.message}
               </p>
               <span
