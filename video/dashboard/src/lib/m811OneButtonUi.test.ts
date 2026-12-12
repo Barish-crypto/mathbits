@@ -851,7 +851,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /All Studios & Modules/);
     assert.doesNotMatch(comp, /legacy studios/i);
     const nav = readSrc("lib/navGroups.ts");
-    assert.match(nav, /Valid 9:16 home/);
+    assert.match(nav, /Valid 9:16 CREATE home/);
     assert.doesNotMatch(nav, /label: "Viral STEM Home"/);
     assert.match(nav, /href: "\/create", label: "Valid 9:16 CREATE"/);
     assert.match(nav, /label: "Valid 9:16 CREATE"/);

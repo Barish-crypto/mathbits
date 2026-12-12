@@ -2238,8 +2238,8 @@ export function M811AutonomousCreator() {
                           ))}
                           {currentJob.unifiedVerification.issues.length > 2 && (
                             <li className="text-slate-500">
-                              +{currentJob.unifiedVerification.issues.length - 2} more Valid 9:16
-                              CREATE verifier issues
+                              +{currentJob.unifiedVerification.issues.length - 2} more Valid 9:16 CREATE
+                              verifier issues
                             </li>
                           )}
                         </ul>
@@ -2365,8 +2365,8 @@ export function M811AutonomousCreator() {
                           ))}
                           {currentJob.grokVisionQa.findings.length > 2 && (
                             <li className="text-slate-500">
-                              +{currentJob.grokVisionQa.findings.length - 2} more Valid 9:16
-                              CREATE Vision QA findings
+                              +{currentJob.grokVisionQa.findings.length - 2} more Valid 9:16 CREATE
+                              Vision QA findings
                             </li>
                           )}
                         </ul>
