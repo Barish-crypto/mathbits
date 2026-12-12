@@ -105,7 +105,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM job duration/);
     assert.match(comp, /data-testid="m811-create-research-facts"/);
     assert.match(comp, /Viral STEM research facts/);
-    assert.match(comp, /fabricated citations were flagged/);
+    assert.match(
+      comp,
+      /possible fabricated citations were flagged and withheld from this job/
+    );
     assert.match(comp, /data-testid="m811-create-domain-checks"/);
     assert.match(comp, /Viral STEM domain checks/);
     assert.match(comp, /data-testid="m811-create-model-assumptions"/);
@@ -1203,6 +1206,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.grokVisionQa\.highCount/);
     assert.match(comp, /High \$\{item\.grokVisionQa\.highCount\}/);
     assert.match(comp, /data-testid="m811-history-fabricated-citations"/);
+    assert.match(
+      comp,
+      /title="Viral STEM research flagged possible fabricated citations and withheld them from this job"/
+    );
     assert.match(comp, /Viral STEM citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);

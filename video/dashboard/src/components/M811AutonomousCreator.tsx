@@ -1619,7 +1619,7 @@ export function M811AutonomousCreator() {
                         </ul>
                         {currentJob.research.fabricatedCitations && (
                           <p className="text-[11px] text-amber-300">
-                            Viral STEM note: fabricated citations were flagged and withheld.
+                            Viral STEM note: possible fabricated citations were flagged and withheld from this job.
                           </p>
                         )}
                       </div>
@@ -3414,7 +3414,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-fabricated-citations"
                               className="rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                              title="Viral STEM research flagged fabricated citations and withheld them"
+                              title="Viral STEM research flagged possible fabricated citations and withheld them from this job"
                             >
                               Viral STEM citations flagged
                             </span>
