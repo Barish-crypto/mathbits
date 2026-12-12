@@ -404,7 +404,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateTikTokPrivacyLabel("SELF_ONLY"),
       "Private (self only)"
     );
-    assert.equal(formatCreateTikTokPrivacyLabel("PUBLIC_TO_EVERYONE"), "Public");
+    assert.equal(formatCreateTikTokPrivacyLabel("PUBLIC_TO_EVERYONE"), "Public to everyone");
+    assert.equal(formatCreateTikTokPrivacyLabel("FRIENDS"), "Friends only");
+    assert.equal(formatCreateTikTokPrivacyLabel("FOLLOWERS"), "Followers only");
     const { formatCreateQaStatusLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateQaStatusLabel("PASSED"), "QA passed");
     assert.equal(formatCreateQaStatusLabel("PASS"), "QA passed");
