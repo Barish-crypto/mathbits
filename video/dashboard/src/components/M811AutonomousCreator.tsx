@@ -500,7 +500,7 @@ export function M811AutonomousCreator() {
       const json = (await res.json()) as { success?: boolean; data?: M811RevenueStatus };
       if (json.success && json.data) setRevenueStatus(json.data);
     } catch {
-      // Revenue strip is informational — never block Create.
+      // Revenue strip is informational — never block CREATE.
     }
     try {
       const res = await fetch("/api/v1/singularity/status", { cache: "no-store" });
@@ -508,7 +508,7 @@ export function M811AutonomousCreator() {
       const json = (await res.json()) as { success?: boolean; data?: M811SingularityStatus };
       if (json.success && json.data) setSingularityStatus(json.data);
     } catch {
-      // Singularity strip is informational — never block Create.
+      // Singularity strip is informational — never block CREATE.
     }
   }, []);
 
@@ -781,7 +781,7 @@ export function M811AutonomousCreator() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleCreateClick]);
 
-  // Clear informational Create notices once the tracked job leaves active pipeline states.
+  // Clear informational CREATE notices once the tracked job leaves active pipeline states.
   useEffect(() => {
     if (!currentJob || ACTIVE_STATES.has(currentJob.state)) return;
     setSystemNotice((prev) => (prev?.tone === "info" ? null : prev));

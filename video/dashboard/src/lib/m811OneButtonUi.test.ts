@@ -228,7 +228,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-tiktok-autopublish-card"/);
     assert.match(comp, /shouldAutoPublishToTikTok/);
     assert.match(comp, /coverApplied/);
-    // Revenue Mode 1+3 (funnel digital product + SaaS credits) — informational strip, no extra Create buttons
+    // Revenue Mode 1+3 (funnel digital product + SaaS credits) — informational strip, no extra CREATE buttons
     assert.match(comp, /data-testid="m811-revenue-strip"/);
     assert.match(comp, /data-testid="m811-revenue-funnel-card"/);
     assert.match(comp, /data-testid="m811-revenue-saas-card"/);
@@ -1617,6 +1617,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /CREATE next action:/);
     assert.match(comp, /more CREATE actions/);
+    assert.match(comp, /never block CREATE/);
+    assert.match(comp, /Clear informational CREATE notices/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
   });
