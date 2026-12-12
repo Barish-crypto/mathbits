@@ -514,4 +514,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /sign in as owner\/admin/);
     assert.match(comp, /RESOURCE_UNAVAILABLE\|maintenance/);
   });
+
+  it("Create tolerates non-JSON CREATE responses and humanizes network failures", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /non-JSON response/);
+    assert.match(comp, /Failed to fetch\|NetworkError\|Load failed/);
+    assert.match(comp, /Cannot reach Viral STEM Create API/);
+  });
 });

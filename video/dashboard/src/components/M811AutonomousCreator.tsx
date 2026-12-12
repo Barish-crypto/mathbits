@@ -516,7 +516,7 @@ export function M811AutonomousCreator() {
         },
         body: "{}",
       });
-      const json = (await res.json()) as {
+      let json: {
         success?: boolean;
         data?: {
           job: M811AutonomousJob;
@@ -528,7 +528,19 @@ export function M811AutonomousCreator() {
           message?: string;
           details?: { createDefaults?: M811StatusPayload["createDefaults"] };
         };
-      };
+      } = {};
+      try {
+        json = (await res.json()) as typeof json;
+      } catch {
+        if (res.status === 429) {
+          throw new Error(
+            "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again."
+          );
+        }
+        throw new Error(
+          `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE.`
+        );
+      }
       const errorDefaults = json.error?.details?.createDefaults;
       if (errorDefaults) {
         setStatusData((prev) => (prev ? { ...prev, createDefaults: errorDefaults } : prev));
@@ -576,6 +588,12 @@ export function M811AutonomousCreator() {
       } else if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
         message =
           "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back.";
+      } else if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
+        message =
+          "Cannot reach Viral STEM Create API — check the local server is running, then press CREATE again.";
+      } else if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
+        message =
+          "Viral STEM Create returned an unexpected response — retry CREATE in a moment.";
       }
       setSystemNotice({
         tone: "error",
