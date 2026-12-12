@@ -487,7 +487,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", false),
-      /USER_TOPIC_QUEUE/
+      /USER_TOPIC_QUEUE before the next CREATE job/
     );
     assert.match(
       formatCreateJobErrorMessage("gate blocked", true, "QUALITY_GATE_BLOCKED"),

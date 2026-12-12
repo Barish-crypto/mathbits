@@ -641,7 +641,7 @@ export function formatCreateJobErrorMessage(
     if (preferViralFormats !== false) {
       return "Viral STEM pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
     }
-    return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
+    return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE job.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
     return "Viral STEM M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
