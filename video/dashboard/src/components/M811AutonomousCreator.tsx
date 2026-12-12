@@ -702,7 +702,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Viral STEM job request failed (HTTP ${res.status}) — press CREATE to retry.`
+          `Valid 9:16 job request failed (HTTP ${res.status}) — press CREATE to retry.`
         );
       }
       setCurrentJob(json.data.job);
@@ -732,7 +732,7 @@ export function M811AutonomousCreator() {
       let message = raw;
       if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
         message =
-          "Viral STEM pool needs a moment — no fresh unused topic right now. Jobs rotate the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
+          "Valid 9:16 pool needs a moment — no fresh unused topic right now. Jobs rotate the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
       } else {
         message = formatCreateHttpNotice({ context: "create", raw }) || raw;
       }
@@ -1011,7 +1011,7 @@ export function M811AutonomousCreator() {
                   : loadingStatus
                     ? "CREATE disabled — loading Valid 9:16 job status"
                     : submitting
-                      ? "CREATE submitting Viral STEM job request"
+                      ? "CREATE submitting Valid 9:16 job request"
                       : isRunning
                         ? `CREATE running: ${currentStageLabel}`
                         : "CREATE Viral STEM Valid 9:16 job with Voice and Music (shortcut: C)"
@@ -1022,7 +1022,7 @@ export function M811AutonomousCreator() {
                   : loadingStatus
                     ? "Loading Valid 9:16 job status…"
                     : submitting
-                      ? "Submitting Viral STEM job…"
+                      ? "Submitting Valid 9:16 job…"
                       : isRunning
                         ? `Viral STEM Valid 9:16 running: ${currentStageLabel} (${formattedElapsed})`
                         : "Press CREATE for Viral STEM Valid 9:16 job · Voice + Music (shortcut: C)"
@@ -1471,7 +1471,7 @@ export function M811AutonomousCreator() {
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
-                    ? "Viral STEM pool needs a moment — no fresh unused topic right now"
+                    ? "Valid 9:16 pool needs a moment — no fresh unused topic right now"
                     : "No unused topics left in the catalog (duplicate-safe)"
                   : `Valid 9:16 failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||

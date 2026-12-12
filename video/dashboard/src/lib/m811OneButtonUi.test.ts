@@ -906,7 +906,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create TOPIC_POOL_EXHAUSTED copy is Viral STEM rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM pool needs a moment/);
+    assert.match(comp, /Valid 9:16 pool needs a moment/);
     assert.match(comp, /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs/);
     assert.match(comp, /no USER_TOPIC_QUEUE setup required for Viral STEM/);
     assert.match(
@@ -950,7 +950,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       labels,
       /Viral STEM job poll requires sign-in — refresh the session, then reload \/create to resume this job/
     );
-    assert.match(comp, /Viral STEM job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
+    assert.match(comp, /Valid 9:16 job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
     assert.match(comp, /Viral STEM verifier · Not available/);
     assert.match(comp, /Viral STEM Vision QA · Skipped/);
     assert.match(comp, /Viral STEM TikTok · Skipped/);
@@ -973,8 +973,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
     assert.match(comp, /Loading Valid 9:16 job status/);
     assert.match(comp, /CREATE disabled — loading Valid 9:16 job status/);
-    assert.match(comp, /Submitting Viral STEM job/);
-    assert.match(comp, /CREATE submitting Viral STEM job request/);
+    assert.match(comp, /Submitting Valid 9:16 job/);
+    assert.match(comp, /CREATE submitting Valid 9:16 job request/);
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /aria-label="Loading Valid 9:16 job history"/);
     assert.match(comp, /View Valid 9:16 job gallery/);
@@ -1455,7 +1455,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
-    assert.match(comp, /CREATE submitting Viral STEM job request/);
+    assert.match(comp, /CREATE submitting Valid 9:16 job request/);
     assert.match(comp, /Viral STEM Valid 9:16 job preview \(Valid artifact stream\)/);
     assert.match(comp, /aria-label="Viral STEM Valid 9:16 job preview"/);
     assert.match(comp, /Open Viral STEM cover PNG/);
