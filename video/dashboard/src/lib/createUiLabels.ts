@@ -624,8 +624,8 @@ export function formatCreateDedupeNotice(reason?: string | null): string {
 /** Humanize CREATE started notice (topic known or still selecting). */
 export function formatCreateStartedNotice(selectedTopic?: string | null): string {
   const topic = String(selectedTopic || "").trim();
-  if (topic) return `Viral STEM Create started — working on "${topic}".`;
-  return "Viral STEM Create started — selecting topic, then research → render.";
+  if (topic) return `Viral STEM Valid 9:16 job started — working on "${topic}".`;
+  return "Viral STEM Valid 9:16 job started — selecting topic, then research → render.";
 }
 
 /** Humanize Create job error messages for history cards and notices. */

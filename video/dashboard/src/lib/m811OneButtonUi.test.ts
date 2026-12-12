@@ -320,11 +320,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(formatCreateDedupeNotice(""), /deduplicated \(existing job\)/);
     assert.match(
       formatCreateStartedNotice("Orbit Myth"),
-      /working on "Orbit Myth"/
+      /Viral STEM Valid 9:16 job started — working on "Orbit Myth"/
     );
     assert.match(
       formatCreateStartedNotice(null),
-      /selecting topic/
+      /Viral STEM Valid 9:16 job started — selecting topic/
     );
     const { formatCreateHttpNotice, formatCreatePipelineStageLabel } = await import(
       "./createUiLabels.js"
