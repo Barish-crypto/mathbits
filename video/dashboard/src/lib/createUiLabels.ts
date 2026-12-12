@@ -489,6 +489,17 @@ export function formatCreateSkillIdLabel(skillId?: string | null): string | null
   return `CREATE ${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
+
+/** Humanize Create skillRouting.requiredCapability for honesty titles. */
+export function formatCreateCapabilityLabel(capability?: string | null): string | null {
+  const raw = String(capability || "").trim();
+  if (!raw) return null;
+  if (/\bCREATE\b/i.test(raw) || /Valid 9:16 CREATE/i.test(raw)) return raw;
+  const spaced = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!spaced) return null;
+  return `CREATE ${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
+}
+
 /** Humanize unifiedVerification.layersRun codes for Create verifier honesty. */
 export function formatCreateVerifierLayerLabel(layer?: string | null): string | null {
   const raw = String(layer || "").trim();

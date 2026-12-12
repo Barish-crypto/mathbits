@@ -490,6 +490,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateSkillIdLabel("storyboard_architect"),
       "CREATE Storyboard Architect"
     );
+    const { formatCreateCapabilityLabel } = await import("./createUiLabels.js");
+    assert.equal(
+      formatCreateCapabilityLabel("2d_motion_graphics"),
+      "CREATE 2d Motion Graphics"
+    );
+    assert.equal(
+      formatCreateCapabilityLabel("CREATE already prefixed"),
+      "CREATE already prefixed"
+    );
     const { formatCreateLanguageLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateLanguageLabel("en"), "CREATE English");
     assert.equal(formatCreateLanguageLabel("vi"), "CREATE Vietnamese");
@@ -1614,6 +1623,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateReleaseDecisionLabel/);
     assert.match(comp, /formatCreateVerifierLayerLabel/);
     assert.match(comp, /formatCreateSkillIdLabel/);
+    assert.match(comp, /formatCreateCapabilityLabel/);
+    assert.match(comp, /formatCreateCapabilityLabel\(s\.requiredCapability\)/);
     assert.match(comp, /formatCreateLanguageLabel/);
     assert.match(comp, /formatCreateModelEngineLabel/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
