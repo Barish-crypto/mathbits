@@ -14,7 +14,7 @@ import { ScriptwriterAgent } from "../agents/scriptwriter.js";
 import { StoryboardAgent } from "../agents/storyboard.js";
 import { VisualGeneratorAgent } from "../agents/visualGenerator.js";
 import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
-import { QAInspectorAgent } from "../agents/qaInspector.js";
+import { buildViralFormatQaChecks, QAInspectorAgent } from "../agents/qaInspector.js";
 import { GrowthOptimizerAgent } from "../agents/growthOptimizer.js";
 import { auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
 import type {
@@ -904,6 +904,16 @@ export class M811AgentSession {
         ...res.data.metadata,
         hashtags: cleanGrowthHashtags(res.data.metadata.hashtags, params.topic),
       };
+      // Post-growth packaging gate: viral STEM shorts need format hashtags for TikTok paste.
+      if (isViralContentFormat(formatGuidance.contentFormat)) {
+        const tagAudit = buildViralFormatQaChecks({
+          contentFormat: formatGuidance.contentFormat,
+          hashtags: res.data.metadata.hashtags,
+        }).find((c) => c.checkType === "viral_hashtag_mix");
+        if (tagAudit && !tagAudit.passed) {
+          this.warnings.push(`Viral hashtag mix: ${tagAudit.details}`);
+        }
+      }
     }
     const data = this.recordResult("growth_optimizer", "SAVING", res, (d) => {
       this.lastGrowthMetadata = d.metadata;

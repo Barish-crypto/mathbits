@@ -1256,6 +1256,29 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     }
   });
 
+  it("M811AgentSession growth keeps viral format hashtags without hashtag-mix warnings", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    const warnings: string[] = [];
+    try {
+      const session = new M811AgentSession({
+        jobId: "job-viral-tag-audit",
+        userId: "owner-viral-tag-audit",
+        warnings,
+      });
+      await session.runGrowthOptimizer({ topic: "ISS Microgravity Myth", language: "vi" });
+      const tags = session.buildSummary().growthMetadata?.hashtags ?? [];
+      assert.ok(tags.some((t) => /LamTuongVsSuThat|STEMViral/i.test(t)), `Expected viral myth tags, got ${tags.join(",")}`);
+      assert.ok(
+        !warnings.some((w) => /Viral hashtag mix/i.test(w)),
+        `Unexpected hashtag-mix warning: ${warnings.join(" | ")}`
+      );
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+    }
+  });
+
   it("recordGrokVisionQa deduplicates repeated High/Medium findings in shared warnings", () => {
     const warnings: string[] = [];
     const session = new M811AgentSession({
