@@ -74,18 +74,41 @@ export function formatCreateViralFormatMixLabel(
 export function formatCreateViralPoolLabel(params: {
   viralTopicsCount: number;
   viralRemainingTopicsCount?: number | null;
+  viralPoolMode?: "curated_rotate" | "catalog_exhaust" | string | null;
 }): string {
   const total =
     typeof params.viralTopicsCount === "number" && Number.isFinite(params.viralTopicsCount)
       ? Math.max(0, Math.floor(params.viralTopicsCount))
       : 0;
+  const curatedRotate = params.viralPoolMode === "curated_rotate";
   if (typeof params.viralRemainingTopicsCount === "number" && Number.isFinite(params.viralRemainingTopicsCount)) {
     const left = Math.max(0, Math.floor(params.viralRemainingTopicsCount));
-    if (left <= 0) return `Viral STEM pool · 0/${total} left · rotating`;
+    if (left <= 0) {
+      return curatedRotate
+        ? `Viral STEM pool · 0/${total} left · curated rotate`
+        : `Viral STEM pool · 0/${total} left · rotating`;
+    }
     if (left <= 3) return `Viral STEM pool · ${left}/${total} left · low`;
-    return `Viral STEM pool · ${left}/${total} left`;
+    return curatedRotate
+      ? `Viral STEM pool · ${left}/${total} left · curated`
+      : `Viral STEM pool · ${left}/${total} left`;
   }
-  return `Viral STEM pool · ${total} topics`;
+  return curatedRotate
+    ? `Viral STEM pool · ${total} topics · curated rotate`
+    : `Viral STEM pool · ${total} topics`;
+}
+
+/** Title/tooltip for Create viral-pool pill (API viralPoolMode honesty). */
+export function formatCreateViralPoolTitle(params: {
+  viralPoolMode?: "curated_rotate" | "catalog_exhaust" | string | null;
+}): string {
+  if (params.viralPoolMode === "curated_rotate") {
+    return "Viral STEM Create stays in the curated myth/quiz/number pool and rotates when remaining hits 0.";
+  }
+  if (params.viralPoolMode === "catalog_exhaust") {
+    return "Non-viral Create uses the STEM catalog and fails loudly when the pool is exhausted.";
+  }
+  return "Viral STEM topic pool for one-click Create.";
 }
 
 /** Amber tone when Create viral pool is low or rotating. */

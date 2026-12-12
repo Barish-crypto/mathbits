@@ -9,6 +9,7 @@ import {
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
+  formatCreateViralPoolTitle,
   formatCreateWarningLabel,
   isCreateViralMixLaneEmpty,
   isCreateViralPoolLow,
@@ -20,6 +21,7 @@ export {
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
+  formatCreateViralPoolTitle,
   formatCreateWarningLabel,
   isCreateViralMixLaneEmpty,
   isCreateViralPoolLow,
@@ -896,6 +898,9 @@ export function M811AutonomousCreator() {
             <>
               <span
                 data-testid="m811-create-viral-pool-pill"
+                title={formatCreateViralPoolTitle({
+                  viralPoolMode: statusData.createDefaults.viralPoolMode,
+                })}
                 className={
                   isCreateViralPoolLow(statusData.createDefaults.viralRemainingTopicsCount)
                     ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
@@ -905,6 +910,7 @@ export function M811AutonomousCreator() {
                 {formatCreateViralPoolLabel({
                   viralTopicsCount: statusData.createDefaults.viralTopicsCount,
                   viralRemainingTopicsCount: statusData.createDefaults.viralRemainingTopicsCount,
+                  viralPoolMode: statusData.createDefaults.viralPoolMode,
                 })}
               </span>
               {formatCreateViralFormatMixLabel(

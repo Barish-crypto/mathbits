@@ -214,6 +214,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel,
       formatCreateTopicSourceLabel,
       formatCreateViralPoolLabel,
+      formatCreateViralPoolTitle,
       formatCreateViralFormatMixLabel,
       isCreateViralPoolLow,
       isCreateViralMixLaneEmpty,
@@ -222,6 +223,26 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "STEM catalog");
     assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
     assert.equal(formatCreateTopicSourceLabel(null), null);
+    assert.equal(
+      formatCreateViralPoolLabel({
+        viralTopicsCount: 39,
+        viralRemainingTopicsCount: 12,
+        viralPoolMode: "curated_rotate",
+      }),
+      "Viral STEM pool · 12/39 left · curated"
+    );
+    assert.equal(
+      formatCreateViralPoolLabel({
+        viralTopicsCount: 39,
+        viralRemainingTopicsCount: 0,
+        viralPoolMode: "curated_rotate",
+      }),
+      "Viral STEM pool · 0/39 left · curated rotate"
+    );
+    assert.match(
+      formatCreateViralPoolTitle({ viralPoolMode: "curated_rotate" }),
+      /rotates when remaining hits 0/
+    );
     assert.match(
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"
@@ -479,5 +500,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create status typing includes viralPoolMode curated_rotate", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /viralPoolMode\?: "curated_rotate" \| "catalog_exhaust"/);
+  });
+
+  it("Create viral pool pill uses viralPoolMode label and title", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /formatCreateViralPoolTitle/);
+    assert.match(comp, /viralPoolMode: statusData\.createDefaults\.viralPoolMode/);
   });
 });
