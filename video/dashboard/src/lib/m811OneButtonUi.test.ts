@@ -249,6 +249,26 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", false),
       /USER_TOPIC_QUEUE/
     );
+    assert.match(
+      formatCreateJobErrorMessage("gate blocked", true, "QUALITY_GATE_BLOCKED"),
+      /M8\.8 quality gate blocked/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("MP4 render/validation failed: boom", true, "VIDEO_RENDER_FAILED"),
+      /MP4 render\/validation failed/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("Grok Vision QA BLOCKED: dark", true, "GROK_VISION_QA_BLOCKED"),
+      /visual QA blocked/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("subtitle stuck", true, "SUBTITLE_COMPOUND_UNRESOLVED"),
+      /subtitle compound/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("restarted", true, "RECOVERY_BACKEND_RESTART"),
+      /backend restart/
+    );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Viral STEM catalog");
     assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
@@ -620,6 +640,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create history cards humanize job errors via formatCreateJobErrorMessage", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreateJobErrorMessage/);
+    assert.match(comp, /currentJob\.error\.code/);
+    assert.match(comp, /item\.error\.code/);
     assert.match(comp, /no invalid Viral STEM artifact was released/);
     assert.match(comp, /Viral STEM artifact/);
   });

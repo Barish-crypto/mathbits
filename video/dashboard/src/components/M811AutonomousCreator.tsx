@@ -1143,7 +1143,8 @@ export function M811AutonomousCreator() {
                     : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
                   : formatCreateJobErrorMessage(
                       currentJob.error.message,
-                      statusData?.createDefaults?.preferViralFormats
+                      statusData?.createDefaults?.preferViralFormats,
+                      currentJob.error.code
                     )}
               </p>
               <p className="text-xs text-rose-300/80">
@@ -1745,7 +1746,8 @@ export function M811AutonomousCreator() {
                           <p className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5">
                             {formatCreateJobErrorMessage(
                               item.error.message,
-                              statusData?.createDefaults?.preferViralFormats
+                              statusData?.createDefaults?.preferViralFormats,
+                              item.error.code
                             )}
                           </p>
                         )}

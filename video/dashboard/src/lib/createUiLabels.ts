@@ -133,16 +133,39 @@ export function isCreateViralMixLaneEmpty(remaining?: {
 /** Humanize Create job error messages for history cards and notices. */
 export function formatCreateJobErrorMessage(
   message?: string | null,
-  preferViralFormats?: boolean | null
+  preferViralFormats?: boolean | null,
+  code?: string | null
 ): string {
   const raw = String(message || "").trim();
-  if (!raw) return raw;
-  if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
+  const c = String(code || "").trim().toUpperCase();
+  const hay = `${c} ${raw}`;
+  if (/TOPIC_POOL_EXHAUSTED/i.test(hay)) {
     if (preferViralFormats !== false) {
       return "Viral STEM pool needed rotation — curated myth / quiz / number topics were already produced for this run.";
     }
     return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
   }
+  if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
+    return "Viral STEM M8.8 quality gate blocked release — no invalid MP4 was published.";
+  }
+  if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
+    return "Viral STEM subtitle compound issue could not be auto-repaired — CREATE stopped before release.";
+  }
+  if (/VIDEO_RENDER_FAILED/i.test(hay) || /MP4 render\/validation failed/i.test(raw)) {
+    return "Viral STEM MP4 render/validation failed — press CREATE to retry Voice + Music.";
+  }
+  if (/GROK_VISION_QA_BLOCKED/i.test(hay) || /Grok Vision QA BLOCKED/i.test(raw)) {
+    return "Viral STEM visual QA blocked this run — review findings, then press CREATE for a fresh attempt.";
+  }
+  if (/RECOVERY_BACKEND_RESTART/i.test(hay)) {
+    return "Viral STEM Create recovered after a backend restart — press CREATE to continue.";
+  }
+  if (/AUTONOMOUS_EXECUTION_FAILED/i.test(hay)) {
+    return raw
+      ? `Viral STEM Create failed: ${raw}`
+      : "Viral STEM Create failed during pipeline execution — press CREATE to retry.";
+  }
+  if (!raw) return raw;
   return raw;
 }
 
