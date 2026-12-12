@@ -136,7 +136,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   if (!id) return null;
   switch (id) {
     case "QUEUED":
-      return "Queue Valid 9:16 job";
+      return "Queue Valid 9:16 CREATE";
     case "SELECTING_TOPIC":
       return "Pick Valid 9:16 topic";
     case "RESEARCHING":
@@ -146,7 +146,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "GENERATING":
       return "Valid 9:16 simulate & graphics";
     case "COMPOSING":
-      return "Compose Valid 9:16 job";
+      return "Compose Valid 9:16 CREATE";
     case "VALIDATING":
       return "Valid 9:16 M8.8 quality gate";
     case "REPAIRING":
@@ -154,15 +154,15 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "RENDERING":
       return "Render Valid 9:16 · 60 FPS · Voice+Music";
     case "EXPORTING":
-      return "Package Valid 9:16 job";
+      return "Package Valid 9:16 CREATE";
     case "SAVING":
       return "Valid 9:16 frame QA & knowledge";
     case "COMPLETED":
-      return "Valid 9:16 job complete";
+      return "Valid 9:16 CREATE complete";
     case "FAILED":
-      return "Valid 9:16 job failed";
+      return "Valid 9:16 CREATE failed";
     case "CANCELLED":
-      return "Valid 9:16 job cancelled";
+      return "Valid 9:16 CREATE cancelled";
     default:
       return id.replace(/_/g, " ");
   }
