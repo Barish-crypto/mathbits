@@ -743,7 +743,16 @@ export function formatCreateErrorCodeLabel(code?: string | null): string | null 
     return "CREATE export package failed";
   }
   if (key === "CANCELLED_BY_REQUEST" || key === "JOB_CANCELLED") return "CREATE cancelled";
-  return raw.replace(/_/g, " ").toLowerCase();
+  if (key === "TIKTOK_PUBLISH_FAILED" || key === "TIKTOK_AUTO_PUBLISH_FAILED") {
+    return "CREATE TikTok publish failed";
+  }
+  if (key === "FRAME_QA_BLOCKED" || key === "VISUAL_FRAME_QA_BLOCKED") {
+    return "CREATE Frame QA blocked";
+  }
+  if (key === "AUDIO_MIX_FAILED" || key === "NARRATION_FAILED") {
+    return "CREATE audio mix failed";
+  }
+  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Human label for Create topic source priority (hide internal queue codes). */

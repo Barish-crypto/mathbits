@@ -459,6 +459,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateErrorCodeLabel("VIDEO_RENDER_FAILED"), "CREATE MP4 render failed");
     assert.equal(formatCreateErrorCodeLabel("QUALITY_GATE_BLOCKED"), "CREATE quality gate blocked");
     assert.equal(formatCreateErrorCodeLabel("M811_TENANT_LOCK_BUSY"), "CREATE job already running");
+    assert.equal(formatCreateErrorCodeLabel("TIKTOK_PUBLISH_FAILED"), "CREATE TikTok publish failed");
+    assert.equal(formatCreateErrorCodeLabel("FRAME_QA_BLOCKED"), "CREATE Frame QA blocked");
+    assert.equal(formatCreateErrorCodeLabel("UNKNOWN_STAGE_BOOM"), "CREATE unknown stage boom");
     const { formatCreateCodecLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateCodecLabel("h264"), "H.264");
     assert.equal(formatCreateCodecLabel("aac"), "AAC");
