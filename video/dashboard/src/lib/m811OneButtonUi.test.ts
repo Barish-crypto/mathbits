@@ -459,8 +459,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(formatCreateVerifierLayerLabel("FRAME_QA"), "CREATE Frame QA");
     const { formatCreateSkillIdLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateSkillIdLabel("algorithm-animator"), "Algorithm Animator");
-    assert.equal(formatCreateSkillIdLabel("storyboard_architect"), "Storyboard Architect");
+    assert.equal(
+      formatCreateSkillIdLabel("algorithm-animator"),
+      "CREATE Algorithm Animator"
+    );
+    assert.equal(
+      formatCreateSkillIdLabel("storyboard_architect"),
+      "CREATE Storyboard Architect"
+    );
     const { formatCreateLanguageLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateLanguageLabel("en"), "CREATE English");
     assert.equal(formatCreateLanguageLabel("vi"), "CREATE Vietnamese");
@@ -478,9 +484,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(formatCreateProviderPolicyLabel("PAID_ALLOWED"), "CREATE paid APIs allowed");
     const { formatCreateDomainLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateDomainLabel("mathematics"), "Mathematics");
-    assert.equal(formatCreateDomainLabel("computer_science"), "Computer Science");
-    assert.equal(formatCreateDomainLabel("linear_algebra"), "Linear Algebra");
+    assert.equal(formatCreateDomainLabel("mathematics"), "CREATE Mathematics");
+    assert.equal(
+      formatCreateDomainLabel("computer_science"),
+      "CREATE Computer Science"
+    );
+    assert.equal(formatCreateDomainLabel("linear_algebra"), "CREATE Linear Algebra");
     const { formatCreateErrorCodeLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateErrorCodeLabel("TOPIC_POOL_EXHAUSTED"), "CREATE topic pool exhausted");
     assert.equal(formatCreateErrorCodeLabel("VIDEO_RENDER_FAILED"), "CREATE MP4 render failed");
@@ -514,7 +523,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(
       formatCreateSingularityTargetLabel("free_local_qa_layout"),
-      "Free local CREATE QA layout"
+      "CREATE free local QA layout"
     );
     const { formatCreateMusicProviderLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateMusicProviderLabel("pixabay"), "CREATE Pixabay");

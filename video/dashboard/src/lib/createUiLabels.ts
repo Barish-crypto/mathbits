@@ -244,7 +244,7 @@ export function formatCreateSingularityTargetLabel(
   if (key === "viral_formats_myth_quiz_number") {
     return "CREATE formats (myth / quiz / number)";
   }
-  if (key === "free_local_qa_layout") return "Free local CREATE QA layout";
+  if (key === "free_local_qa_layout") return "CREATE free local QA layout";
   if (key === "agent_suite_reliability") return "CREATE agent suite reliability";
   if (key === "skill_15_docs_registry") return "CREATE skill docs registry";
   if (key === "cost_control_grok_off") return "CREATE cost control (Grok off)";
@@ -419,30 +419,30 @@ export function formatCreateDomainLabel(domain?: string | null): string | null {
   const raw = String(domain || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "cs" || key === "computer_science") return "Computer Science";
-  if (key === "ai" || key === "artificial_intelligence") return "AI";
-  if (key === "ml" || key === "machine_learning") return "Machine Learning";
-  if (key === "math" || key === "mathematics") return "Mathematics";
-  if (key === "physics") return "Physics";
-  if (key === "biology" || key === "bio") return "Biology";
-  if (key === "chemistry" || key === "chem") return "Chemistry";
+  if (key === "cs" || key === "computer_science") return "CREATE Computer Science";
+  if (key === "ai" || key === "artificial_intelligence") return "CREATE AI";
+  if (key === "ml" || key === "machine_learning") return "CREATE Machine Learning";
+  if (key === "math" || key === "mathematics") return "CREATE Mathematics";
+  if (key === "physics") return "CREATE Physics";
+  if (key === "biology" || key === "bio") return "CREATE Biology";
+  if (key === "chemistry" || key === "chem") return "CREATE Chemistry";
   if (key === "astronomy" || key === "astro" || key === "astrophysics") {
-    return "Astronomy";
+    return "CREATE Astronomy";
   }
-  if (key === "algorithms" || key === "algorithm") return "Algorithms";
-  if (key === "cryptography" || key === "crypto") return "Cryptography";
-  if (key === "geometry") return "Geometry";
-  if (key === "calculus") return "Calculus";
-  if (key === "statistics" || key === "stats") return "Statistics";
-  if (key === "probability") return "Probability";
-  if (key === "number_theory") return "Number Theory";
-  if (key === "linear_algebra") return "Linear Algebra";
-  if (key === "data_structures") return "Data Structures";
-  if (key === "networking" || key === "computer_networks") return "Networking";
-  if (key === "quantum" || key === "quantum_mechanics") return "Quantum";
-  return raw
+  if (key === "algorithms" || key === "algorithm") return "CREATE Algorithms";
+  if (key === "cryptography" || key === "crypto") return "CREATE Cryptography";
+  if (key === "geometry") return "CREATE Geometry";
+  if (key === "calculus") return "CREATE Calculus";
+  if (key === "statistics" || key === "stats") return "CREATE Statistics";
+  if (key === "probability") return "CREATE Probability";
+  if (key === "number_theory") return "CREATE Number Theory";
+  if (key === "linear_algebra") return "CREATE Linear Algebra";
+  if (key === "data_structures") return "CREATE Data Structures";
+  if (key === "networking" || key === "computer_networks") return "CREATE Networking";
+  if (key === "quantum" || key === "quantum_mechanics") return "CREATE Quantum";
+  return `CREATE ${raw
     .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create modelsExecuted.engine codes for result/history strips. */
@@ -485,7 +485,7 @@ export function formatCreateSkillIdLabel(skillId?: string | null): string | null
   if (!raw) return null;
   const spaced = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   if (!spaced) return null;
-  return spaced.replace(/\b\w/g, (c) => c.toUpperCase());
+  return `CREATE ${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize unifiedVerification.layersRun codes for Create verifier honesty. */
