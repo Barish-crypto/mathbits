@@ -2515,10 +2515,10 @@ export function M811AutonomousCreator() {
                       <a
                         href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
                         download={videoArtifact.fileName}
-                        aria-label="Download Valid Viral STEM MP4"
+                        aria-label="Download Valid 9:16 Viral STEM MP4"
                         className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                       >
-                        Download Valid Viral STEM MP4
+                        Download Valid 9:16 Viral STEM MP4
                       </a>
                       {coverArt && (
                         <a
