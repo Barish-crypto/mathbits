@@ -567,7 +567,7 @@ export function formatCreateHttpNotice(params: {
   }
   if (status === 401 || status === 403) {
     if (ctx === "status") {
-      return "Viral STEM Create status requires sign-in — refresh the session, then reload /create.";
+      return "Viral STEM Create status requires sign-in — refresh the session, then reload /create to resume job status.";
     }
     if (ctx === "job_poll") {
       return "Viral STEM job poll requires sign-in — refresh the session, then reload /create to resume this job.";
