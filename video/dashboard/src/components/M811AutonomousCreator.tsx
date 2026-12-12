@@ -3025,7 +3025,7 @@ export function M811AutonomousCreator() {
                                   ? ` · High ${item.unifiedVerification.highCount}`
                                   : ""}
                                 {item.unifiedVerification.shouldAutoPublishToTikTok
-                                  ? " · TikTok ok"
+                                  ? " · TikTok allowed"
                                   : " · TikTok blocked"}
                               </span>
                             )}

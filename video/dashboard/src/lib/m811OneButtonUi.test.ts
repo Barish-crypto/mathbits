@@ -1182,7 +1182,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-stages"/);
     assert.match(comp, /item\.performance\?\.stageDurationsMs/);
     assert.match(comp, /item\.unifiedVerification\.shouldAutoPublishToTikTok/);
-    assert.match(comp, /TikTok ok|TikTok blocked/);
+    assert.match(comp, /TikTok allowed|TikTok blocked/);
+    assert.doesNotMatch(comp, /TikTok ok/);
     assert.match(comp, /formatCreateValidationStatusLabel/);
     assert.match(comp, /formatCreateArtifactKindLabel/);
     assert.match(comp, /formatCreateMimeTypeLabel/);
