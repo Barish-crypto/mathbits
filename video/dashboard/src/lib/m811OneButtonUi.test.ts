@@ -1109,7 +1109,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Esc · dismiss Valid 9:16 notice only \(does not cancel job\)/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
-    assert.match(comp, /Valid 9:16 job timestamps/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job timestamps — created · updated · completed \(when finished\)/
+    );
     assert.match(comp, /currentJob\.completedAt/);
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
@@ -1524,6 +1527,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create job-timestamps pill titles created/updated/completed honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-job-timestamps"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job timestamps — created · updated · completed \(when finished\)/
+    );
   });
 
   it("Create brand pill titles MathBits Valid 9:16 product honesty", () => {
