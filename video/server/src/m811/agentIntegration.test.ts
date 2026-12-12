@@ -501,6 +501,19 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(composerCreate, "Expected composer create route in OpenAPI catalog");
     assert.match(composerCreate.summary, /Valid 9:16 CREATE compose/);
     assert.match(composerCreate.summary, /CREATE Validation/);
+    const universalCreate = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "POST" && r.path === "/api/v1/universal-creator/create"
+    );
+    assert.ok(universalCreate, "Expected universal-creator create route in OpenAPI catalog");
+    assert.match(universalCreate.summary, /Valid 9:16 CREATE end-to-end/);
+    assert.match(universalCreate.summary, /CREATE Skills/);
+    assert.match(universalCreate.summary, /CREATE M8\.8 Quality Gate/);
+    const universalJobs = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "GET" && r.path === "/api/v1/universal-creator/jobs"
+    );
+    assert.ok(universalJobs);
+    assert.match(universalJobs.summary, /Valid 9:16 CREATE M8\.10 jobs/);
+    assert.match(universalJobs.summary, /CREATE progress/);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );
