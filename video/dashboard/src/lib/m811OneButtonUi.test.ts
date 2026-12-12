@@ -351,23 +351,23 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     } = await import("./createUiLabels.js");
     assert.match(
       formatCreateDedupeNotice("ACTIVE_LOCK_DEDUP"),
-      /Viral STEM Valid 9:16 job is already running/
+      /Valid 9:16 job is already running/
     );
     assert.match(
       formatCreateDedupeNotice("IDEMPOTENCY_REPLAY"),
-      /existing Viral STEM Valid 9:16 job/
+      /existing Valid 9:16 job/
     );
     assert.match(
       formatCreateDedupeNotice(""),
-      /Viral STEM Valid 9:16 job deduplicated \(existing job\)/
+      /Valid 9:16 job deduplicated \(existing job\)/
     );
     assert.match(
       formatCreateStartedNotice("Orbit Myth"),
-      /Viral STEM Valid 9:16 job started — working on "Orbit Myth"/
+      /Valid 9:16 job started — working on "Orbit Myth"/
     );
     assert.match(
       formatCreateStartedNotice(null),
-      /Viral STEM Valid 9:16 job started — selecting topic/
+      /Valid 9:16 job started — selecting topic/
     );
     const { formatCreateHttpNotice, formatCreatePipelineStageLabel } = await import(
       "./createUiLabels.js"
@@ -894,7 +894,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
     assert.match(labels, /IDEMPOTENCY_REPLAY/);
     assert.match(labels, /Viral STEM Valid 9:16 job is already running/);
-    assert.match(labels, /existing Viral STEM Valid 9:16 job/);
+    assert.match(labels, /existing Valid 9:16 job/);
   });
 
   it("Create status pill uses Viral STEM Maintenance label", () => {
@@ -1073,7 +1073,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", raw \}/);
     assert.match(labels, /PERMISSION_DENIED\|Viewers cannot trigger/);
-    assert.match(labels, /can view Viral STEM jobs but cannot press CREATE/);
+    assert.match(labels, /can view Valid 9:16 jobs but cannot press CREATE/);
     assert.match(labels, /sign in as owner\/admin/);
     assert.match(labels, /RESOURCE_UNAVAILABLE\|maintenance/);
   });

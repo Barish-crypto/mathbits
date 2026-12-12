@@ -600,7 +600,7 @@ export function formatCreateHttpNotice(params: {
     return "Valid 9:16 job returned an unexpected response — retry CREATE in a moment.";
   }
   if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
-    return "This account can view Viral STEM jobs but cannot press CREATE — sign in as owner/admin.";
+    return "This account can view Valid 9:16 jobs but cannot press CREATE — sign in as owner/admin.";
   }
   if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
     return "Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked until the system is back.";
@@ -612,20 +612,20 @@ export function formatCreateHttpNotice(params: {
 export function formatCreateDedupeNotice(reason?: string | null): string {
   const r = String(reason || "").trim().toUpperCase();
   if (r === "ACTIVE_LOCK_DEDUP") {
-    return "A Viral STEM Valid 9:16 job is already running — continuing that job (no duplicate started).";
+    return "A Valid 9:16 job is already running — continuing that job (no duplicate started).";
   }
   if (r === "IDEMPOTENCY_REPLAY") {
-    return "Replayed the same CREATE request — showing the existing Viral STEM Valid 9:16 job.";
+    return "Replayed the same CREATE request — showing the existing Valid 9:16 job.";
   }
-  if (!r) return "Viral STEM Valid 9:16 job deduplicated (existing job).";
-  return `Viral STEM Valid 9:16 job deduplicated (${r}).`;
+  if (!r) return "Valid 9:16 job deduplicated (existing job).";
+  return `Valid 9:16 job deduplicated (${r}).`;
 }
 
 /** Humanize CREATE started notice (topic known or still selecting). */
 export function formatCreateStartedNotice(selectedTopic?: string | null): string {
   const topic = String(selectedTopic || "").trim();
-  if (topic) return `Viral STEM Valid 9:16 job started — working on "${topic}".`;
-  return "Viral STEM Valid 9:16 job started — selecting topic, then research → render.";
+  if (topic) return `Valid 9:16 job started — working on "${topic}".`;
+  return "Valid 9:16 job started — selecting topic, then research → render.";
 }
 
 /** Humanize Create job error messages for history cards and notices. */
