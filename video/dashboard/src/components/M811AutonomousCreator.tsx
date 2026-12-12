@@ -220,6 +220,7 @@ interface M811StatusPayload {
     preferViralFormats: boolean;
     defaultAudioMode: "music_only" | "voice_and_music" | string;
     viralTopicsCount: number;
+    viralRemainingTopicsCount?: number;
   };
 }
 
@@ -766,7 +767,10 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-viral-pool-pill"
               className="rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
             >
-              Viral STEM pool · {statusData.createDefaults.viralTopicsCount} topics
+              Viral STEM pool ·{" "}
+              {typeof statusData.createDefaults.viralRemainingTopicsCount === "number"
+                ? `${statusData.createDefaults.viralRemainingTopicsCount}/${statusData.createDefaults.viralTopicsCount} left`
+                : `${statusData.createDefaults.viralTopicsCount} topics`}
             </span>
           )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">

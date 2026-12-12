@@ -356,6 +356,10 @@ export class M811AutonomousCreatorService {
       envAudioMode: process.env.M811_AUDIO_MODE,
       preferViralFormats,
     });
+    const viralTopicsCount = VIRAL_CURATED_TOPICS.length;
+    const viralRemainingTopicsCount = VIRAL_CURATED_TOPICS.filter(
+      (e) => !producedSet.has(e.topic.toLowerCase())
+    ).length;
 
     return {
       schemaVersion: M811_SCHEMA_VERSION,
@@ -373,7 +377,8 @@ export class M811AutonomousCreatorService {
       createDefaults: {
         preferViralFormats,
         defaultAudioMode,
-        viralTopicsCount: VIRAL_CURATED_TOPICS.length,
+        viralTopicsCount,
+        viralRemainingTopicsCount,
       },
     };
   }

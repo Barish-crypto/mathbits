@@ -522,11 +522,18 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       preferViralFormats: boolean;
       defaultAudioMode: string;
       viralTopicsCount: number;
+      viralRemainingTopicsCount: number;
     } } | undefined)?.createDefaults;
     assert.ok(createDefaults, "Expected createDefaults on Create status for idle /create strip");
     assert.equal(createDefaults.preferViralFormats, true);
     assert.equal(createDefaults.defaultAudioMode, "voice_and_music");
     assert.ok(createDefaults.viralTopicsCount >= 15);
+    assert.ok(
+      typeof createDefaults.viralRemainingTopicsCount === "number" &&
+        createDefaults.viralRemainingTopicsCount >= 0 &&
+        createDefaults.viralRemainingTopicsCount <= createDefaults.viralTopicsCount,
+      "Expected viralRemainingTopicsCount within viral pool size"
+    );
     setSharedM811AutonomousCreatorForTests(null);
   });
 
