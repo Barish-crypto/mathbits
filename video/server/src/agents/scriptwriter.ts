@@ -66,10 +66,14 @@ export function buildCuratedViralScriptFallback(
   const cta = vi
     ? format === "quiz_reveal"
       ? "Bình luận đáp án bạn đoán lúc đầu — follow để thử thách STEM tiếp!"
-      : "Save nếu bạn từng tin lầm tưởng này — follow để lật thêm sự thật STEM!"
+      : format === "surprising_number"
+        ? "Save con số sốc này — follow để thêm STEM shocking number!"
+        : "Save nếu bạn từng tin lầm tưởng này — follow để lật thêm sự thật STEM!"
     : format === "quiz_reveal"
       ? "Comment your first guess — follow for the next STEM quiz!"
-      : "Save if this myth got you — follow for more STEM fact checks!";
+      : format === "surprising_number"
+        ? "Save this shocking number — follow for more STEM magnitude drops!"
+        : "Save if this myth got you — follow for more STEM fact checks!";
   const need = spokenWordBudget(dur);
   const pads = vi
     ? [

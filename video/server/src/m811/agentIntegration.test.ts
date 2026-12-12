@@ -749,6 +749,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         buildViralScriptFormatHint("Neutron Star Teaspoon 110 Mt Number", "surprising_number"),
         /surprising_number|shocking magnitude/i
       );
+      const numberScript = buildCuratedViralScriptFallback(
+        "Earth Equator Spin 1670 km/h Number",
+        "vi",
+        "v_eq ≈ 1.670 km/h",
+        18
+      );
+      assert.ok(numberScript);
+      assert.match(numberScript!.hook, /1[,.]?670/i);
+      assert.match(numberScript!.cta, /con số sốc|shocking number/i);
+      assert.ok(!/lầm tưởng/i.test(numberScript!.cta), "surprising_number CTA must not reuse myth CTA");
       assert.equal(buildViralScriptFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new ScriptwriterAgent();
