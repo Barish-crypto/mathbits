@@ -2346,7 +2346,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Paid Grok/xAI Vision is off by default for Viral STEM Create (cost control). Free local layout QA
+                      Paid Grok/xAI Vision is off by default for Viral STEM jobs (cost control). Free local layout QA
                       still runs.
                     </p>
                   )}
