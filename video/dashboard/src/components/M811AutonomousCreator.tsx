@@ -530,9 +530,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "status",
-            raw: `Viral STEM job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`,
+            raw: `Valid 9:16 job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`,
           }) ||
-            `Viral STEM job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`
+            `Valid 9:16 job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`
         );
       }
       if (!res.ok || !json.success || !json.data) {
@@ -540,7 +540,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Viral STEM job status unavailable (HTTP ${res.status}) — job status will retry shortly.`
+          `Valid 9:16 job status unavailable (HTTP ${res.status}) — job status will retry shortly.`
         );
       }
       setStatusData(json.data);
@@ -588,9 +588,9 @@ export function M811AutonomousCreator() {
             message:
               formatCreateHttpNotice({
                 context: "job_poll",
-                raw: `Viral STEM job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
+                raw: `Valid 9:16 job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
               }) ||
-              `Viral STEM job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
+              `Valid 9:16 job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
           });
           return;
         }
@@ -688,9 +688,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "create",
-            raw: `Viral STEM job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
+            raw: `Valid 9:16 job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
           }) ||
-            `Viral STEM job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
+            `Valid 9:16 job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
           );
       }
       const errorDefaults = json.error?.details?.createDefaults;

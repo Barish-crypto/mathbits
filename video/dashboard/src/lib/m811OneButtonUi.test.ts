@@ -505,14 +505,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         context: "create",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Viral STEM job API.*press CREATE for a fresh job/
+      /Cannot reach Valid 9:16 job API.*press CREATE for a fresh job/
     );
     assert.match(
       formatCreateHttpNotice({
         context: "job_poll",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Viral STEM job poll.*CREATE will keep retrying this job/
+      /Cannot reach Valid 9:16 job poll.*CREATE will keep retrying this job/
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
@@ -1085,7 +1085,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /retry CREATE for a fresh job/);
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create"/);
     assert.match(labels, /Failed to fetch\|NetworkError\|Load failed/);
-    assert.match(labels, /Cannot reach Viral STEM job API.*press CREATE for a fresh job/);
+    assert.match(labels, /Cannot reach Valid 9:16 job API.*press CREATE for a fresh job/);
   });
 
   it("Create system notice shows Esc to dismiss hint without a second button", () => {
@@ -1112,16 +1112,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "status"/);
     assert.match(
       labels,
-      /Viral STEM job status returned a non-JSON response — retry job status in a moment/
+      /Valid 9:16 job status returned a non-JSON response — retry job status in a moment/
     );
     assert.match(comp, /retry job status in a moment/);
     assert.match(
       labels,
-      /Cannot reach Viral STEM job status — check the local server is running to resume job status/
+      /Cannot reach Valid 9:16 job status — check the local server is running to resume job status/
     );
     assert.match(
       labels,
-      /Viral STEM job status API is temporarily unavailable \(HTTP \$\{status\}\) — job status will retry shortly/
+      /Valid 9:16 job status API is temporarily unavailable \(HTTP \$\{status\}\) — job status will retry shortly/
     );
   });
 
@@ -1463,11 +1463,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /memory RSS/);
     assert.match(comp, /JS heap/);
     assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);
-    assert.match(comp, /Viral STEM job poll returned a non-JSON response.*retrying this job shortly/);
-    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM job poll.*retrying this job/);
+    assert.match(comp, /Valid 9:16 job poll returned a non-JSON response.*retrying this job shortly/);
+    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Valid 9:16 job poll.*retrying this job/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
-      /Viral STEM job poll returned a non-JSON response — retrying this job shortly/
+      /Valid 9:16 job poll returned a non-JSON response — retrying this job shortly/
     );
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);

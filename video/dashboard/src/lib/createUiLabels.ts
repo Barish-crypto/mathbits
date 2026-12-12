@@ -576,28 +576,28 @@ export function formatCreateHttpNotice(params: {
   }
   if (status === 502 || status === 503 || status === 504) {
     if (ctx === "status") {
-      return `Viral STEM job status API is temporarily unavailable (HTTP ${status}) — job status will retry shortly.`;
+      return `Valid 9:16 job status API is temporarily unavailable (HTTP ${status}) — job status will retry shortly.`;
     }
-    return `Viral STEM job API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
+    return `Valid 9:16 job API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
   }
   if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
     if (ctx === "status") {
-      return "Cannot reach Viral STEM job status — check the local server is running to resume job status.";
+      return "Cannot reach Valid 9:16 job status — check the local server is running to resume job status.";
     }
     if (ctx === "job_poll") {
-      return "Cannot reach Viral STEM job poll — check the local server is running; CREATE will keep retrying this job.";
+      return "Cannot reach Valid 9:16 job poll — check the local server is running; CREATE will keep retrying this job.";
     }
-    return "Cannot reach Viral STEM job API — check the local server is running, then press CREATE for a fresh job.";
+    return "Cannot reach Valid 9:16 job API — check the local server is running, then press CREATE for a fresh job.";
   }
   if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
     if (raw) return raw;
     if (ctx === "status") {
-      return "Viral STEM job status returned a non-JSON response — retry job status in a moment.";
+      return "Valid 9:16 job status returned a non-JSON response — retry job status in a moment.";
     }
     if (ctx === "job_poll") {
-      return "Viral STEM job poll returned a non-JSON response — retrying this job shortly.";
+      return "Valid 9:16 job poll returned a non-JSON response — retrying this job shortly.";
     }
-    return "Viral STEM job returned an unexpected response — retry CREATE in a moment.";
+    return "Valid 9:16 job returned an unexpected response — retry CREATE in a moment.";
   }
   if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
     return "This account can view Viral STEM jobs but cannot press CREATE — sign in as owner/admin.";
