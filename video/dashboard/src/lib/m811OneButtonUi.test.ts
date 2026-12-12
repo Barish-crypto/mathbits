@@ -754,6 +754,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM verification report unavailable/);
     assert.match(comp, /Viral STEM · DISABLED/);
     assert.match(comp, /Viral STEM TikTok auto-publish disabled/);
+    assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
+    assert.match(comp, /Viral STEM TikTok checked:/);
+    assert.match(comp, /not attempted/);
+    assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
     assert.match(comp, /Viral STEM layers:/);
     assert.match(comp, /layersRun/);

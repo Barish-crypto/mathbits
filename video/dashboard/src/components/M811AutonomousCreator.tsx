@@ -2046,6 +2046,18 @@ export function M811AutonomousCreator() {
                         "Viral STEM TikTok auto-publish disabled (M811_TIKTOK_AUTO_PUBLISH is off)."}
                     </p>
                   )}
+                  {currentJob.tiktokAutoPublish?.checkedAt && (
+                    <p
+                      data-testid="m811-create-tiktok-checked-at"
+                      className="font-mono text-[10px] text-slate-600"
+                    >
+                      Viral STEM TikTok checked:{" "}
+                      {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
+                      {currentJob.tiktokAutoPublish.attempted
+                        ? " · attempted"
+                        : " · not attempted"}
+                    </p>
+                  )}
                 </div>
               </div>
 
