@@ -32,15 +32,15 @@ export type QuickAccessHubItem = {
 export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   {
     href: "/",
-    label: "Autonomous Creator",
+    label: "Viral STEM Creator",
     category: "Studio",
-    description: "One-button M8.11 zero-configuration educational video studio",
+    description: "One-button M8.11 Viral STEM shorts (myth · quiz · number) with Voice + Music",
   },
   {
     href: "/create",
-    label: "Create Reel",
+    label: "Create Viral Reel",
     category: "Pipeline",
-    description: "Direct route to launch autonomous M8.11 video production",
+    description: "Launch zero-config Viral STEM 9:16 production (Voice + Music default)",
   },
 ];
 

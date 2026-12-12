@@ -34,6 +34,12 @@ describe("AppNav IA groups (M8.11 pruned)", () => {
     for (const item of QUICK_ACCESS_HUB) {
       assert.ok(item.label.trim().length > 0, `Missing label for ${item.href}`);
       assert.ok(item.description.trim().length > 0, `Missing description for ${item.href}`);
+      assert.match(item.label, /Viral/i, `Create hub label must name Viral STEM (${item.href})`);
+      assert.match(
+        item.description,
+        /Viral STEM|Voice \+ Music/i,
+        `Create hub description must name Viral STEM / Voice + Music (${item.href})`
+      );
     }
   });
 });
