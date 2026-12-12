@@ -3635,10 +3635,14 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                               title={`Valid 9:16 CREATE models: ${item.modelsExecuted
                                 .slice(0, 4)
-                                .map(
-                                  (m) =>
-                                    `${formatCreateModelEngineLabel(m.engine) || m.engine}:${m.modelId}`
-                                )
+                                .map((m) => {
+                                  const engine =
+                                    formatCreateModelEngineLabel(m.engine) || m.engine;
+                                  const model = String(m.modelId || "").trim();
+                                  return model
+                                    ? `${engine} · CREATE model ${model}`
+                                    : engine;
+                                })
                                 .join(" · ")}`}
                             >
                               Valid 9:16 CREATE models: {item.modelsExecuted.length}
