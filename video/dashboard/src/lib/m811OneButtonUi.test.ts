@@ -987,7 +987,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Create job id/);
     assert.match(comp, /item\.sceneCount/);
     assert.match(comp, /data-testid="m811-history-verifier"/);
-    assert.match(comp, /Viral STEM verifier · \{item\.unifiedVerification\.status\}/);
+    assert.match(comp, /Viral STEM verifier ·/);
+    assert.match(
+      comp,
+      /formatCreateQaStatusLabel\(item\.unifiedVerification\.status\)/
+    );
     assert.match(comp, /item\.unifiedVerification\.highCount/);
     assert.match(comp, /data-testid="m811-history-tiktok"/);
     assert.match(comp, /Viral STEM TikTok · PUBLISHED/);
@@ -1005,7 +1009,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
     assert.match(comp, /data-testid="m811-history-vision-qa"/);
-    assert.match(comp, /Viral STEM Vision · \{item\.grokVisionQa\.status\}/);
+    assert.match(comp, /Viral STEM Vision ·/);
+    assert.match(comp, /formatCreateQaStatusLabel\(item\.grokVisionQa\.status\)/);
     assert.match(comp, /item\.grokVisionQa\.highCount/);
     assert.match(comp, /data-testid="m811-history-fabricated-citations"/);
     assert.match(comp, /Viral STEM citations flagged/);

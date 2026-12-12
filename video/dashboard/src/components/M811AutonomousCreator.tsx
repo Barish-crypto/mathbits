@@ -2830,7 +2830,9 @@ export function M811AutonomousCreator() {
                                     : "TikTok auto-publish blocked by verifier",
                                 ].join(" · ")}
                               >
-                                Viral STEM verifier · {item.unifiedVerification.status}
+                                Viral STEM verifier ·{" "}
+                                {formatCreateQaStatusLabel(item.unifiedVerification.status) ||
+                                  item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
                                   ? ` · ${item.unifiedVerification.layersRun.length}L`
                                   : ""}
@@ -2951,7 +2953,9 @@ export function M811AutonomousCreator() {
                                   `Viral STEM Vision QA · ${item.grokVisionQa.provider || item.grokVisionQa.model}`
                                 }
                               >
-                                Viral STEM Vision · {item.grokVisionQa.status}
+                                Viral STEM Vision ·{" "}
+                                {formatCreateQaStatusLabel(item.grokVisionQa.status) ||
+                                  item.grokVisionQa.status}
                                 {item.grokVisionQa.highCount > 0
                                   ? ` · H${item.grokVisionQa.highCount}`
                                   : ""}
