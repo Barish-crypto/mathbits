@@ -2695,8 +2695,9 @@ export function M811AutonomousCreator() {
                   data-testid="m811-history-summary-totals"
                   className="pt-1 text-[11px] font-mono text-slate-500"
                 >
-                  Viral STEM totals · done {statusData.totalCompleted} · failed{" "}
-                  {statusData.totalFailed} · cancelled {statusData.totalCancelled ?? 0} · jobs{" "}
+                  Viral STEM totals · completed {statusData.totalCompleted} · failed{" "}
+                  {statusData.totalFailed} · cancelled {statusData.totalCancelled ?? 0}
+                  {" · total jobs "}
                   {statusData.totalJobs}
                 </p>
               )}
