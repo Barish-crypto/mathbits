@@ -1787,6 +1787,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above/
     );
+    assert.match(comp, /\} Valid CREATE`/);
+    assert.match(comp, /\} Invalid CREATE`/);
     assert.match(comp, /data-testid="m811-history-topic-source"/);
     assert.match(comp, /Valid 9:16 CREATE topic source/);
   });

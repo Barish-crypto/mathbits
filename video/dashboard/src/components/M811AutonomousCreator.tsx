@@ -3731,13 +3731,13 @@ export function M811AutonomousCreator() {
                               ? ` · ${
                                   item.artifacts.filter((a) => a.validationStatus === "VALID")
                                     .length
-                                } Valid`
+                                } Valid CREATE`
                               : ""}
                             {item.artifacts.some((a) => a.validationStatus === "INVALID")
                               ? ` · ${
                                   item.artifacts.filter((a) => a.validationStatus === "INVALID")
                                     .length
-                                } Invalid`
+                                } Invalid CREATE`
                               : ""}
                             {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
                             {itemVideo?.mediaDetails?.width && itemVideo?.mediaDetails?.height
