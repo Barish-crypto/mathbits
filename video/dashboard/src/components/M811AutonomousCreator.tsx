@@ -1251,7 +1251,7 @@ export function M811AutonomousCreator() {
                     formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                     statusData.providerPolicy
                   }`
-                : "Valid 9:16 CREATE provider policy defaults to local/free preferred with $0 paid switch until status loads"
+                : "Valid 9:16 CREATE provider policy defaults to local/free preferred with $0 CREATE paid switch until status loads"
             }
           >
             {statusData?.providerPolicy
@@ -1259,7 +1259,7 @@ export function M811AutonomousCreator() {
                   formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                   statusData.providerPolicy
                 }`
-              : "Valid 9:16 CREATE · local/free preferred · $0 paid switch"}
+              : "Valid 9:16 CREATE · local/free preferred · $0 CREATE paid switch"}
           </span>
           {statusData?.createDefaults?.defaultAudioMode && !currentJob && (
             <span

@@ -99,7 +99,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-performance"/);
     assert.match(comp, /data-testid="m811-create-stage-durations"/);
     assert.match(comp, /Valid 9:16 CREATE policy:/);
-    assert.match(comp, /Valid 9:16 CREATE · local\/free preferred · \$0 paid switch/);
+    assert.match(comp, /Valid 9:16 CREATE · local\/free preferred · \$0 CREATE paid switch/);
     assert.match(comp, /Valid 9:16 CREATE policy:/);
     assert.match(comp, /Valid 9:16 CREATE stages:/);
     assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
@@ -208,7 +208,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
-      /local\/free preferred · \$0 paid switch/
+      /local\/free preferred · \$0 CREATE paid switch/
     );
     assert.match(comp, /server\/data\/m811_autonomous\/artifacts\//);
     assert.match(comp, /data-testid="m811-create-feedback"/);
@@ -449,8 +449,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateProviderPolicyLabel } = await import("./createUiLabels.js");
     assert.match(
       formatCreateProviderPolicyLabel("LOCAL_FREE_PREFERRED_NO_PAID_SWITCH") || "",
-      /local\/free preferred/
+      /local\/free preferred · \$0 CREATE paid switch/
     );
+    assert.equal(
+      formatCreateProviderPolicyLabel("LOCAL_FREE_ONLY"),
+      "local/free only · no CREATE paid APIs"
+    );
+    assert.equal(formatCreateProviderPolicyLabel("PAID_ALLOWED"), "CREATE paid APIs allowed");
     const { formatCreateDomainLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateDomainLabel("mathematics"), "Mathematics");
     assert.equal(formatCreateDomainLabel("computer_science"), "Computer Science");
@@ -2121,9 +2126,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE provider policy controls paid API spend:/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE provider policy defaults to local\/free preferred with \$0 paid switch until status loads/
+      /Valid 9:16 CREATE provider policy defaults to local\/free preferred with \$0 CREATE paid switch until status loads/
     );
-    assert.match(comp, /local\/free preferred · \$0 paid switch/);
+    assert.match(comp, /local\/free preferred · \$0 CREATE paid switch/);
   });
 
   it("Create SaaS credits line titles credit-gate honesty", () => {
