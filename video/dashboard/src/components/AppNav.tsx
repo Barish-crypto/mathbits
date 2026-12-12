@@ -30,7 +30,7 @@ export function AppNav() {
                 MathBits
               </div>
               <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                Autonomous Universal Creator · M8.11
+                Viral STEM Creator · M8.11
               </div>
             </div>
           </Link>
@@ -59,9 +59,12 @@ export function AppNav() {
             })}
           </nav>
 
-          <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400 whitespace-nowrap">
+          <span
+            data-testid="m811-nav-mode-pill"
+            className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400 whitespace-nowrap"
+          >
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Zero-Configuration Mode
+            Viral STEM · Zero-Config
           </span>
         </div>
       </header>

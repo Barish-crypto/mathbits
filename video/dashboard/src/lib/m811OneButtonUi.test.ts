@@ -131,10 +131,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const rawNav = readSrc("components/AppNav.tsx");
     const nav = rawNav.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
-    assert.match(nav, /Zero-Configuration Mode/);
+    assert.match(nav, /Viral STEM · Zero-Config/);
+    assert.match(nav, /Viral STEM Creator · M8\.11/);
+    assert.match(nav, /data-testid="m811-nav-mode-pill"/);
     assert.match(nav, /STUDIO_MODULE_NAV/);
     assert.match(nav, /MORE_MODULES_NAV/);
     assert.match(nav, /data-testid="m811-module-nav"/);
+    assert.doesNotMatch(
+      nav,
+      /Zero-Configuration Mode/,
+      "Create AppNav must name Viral STEM Zero-Config, not generic Zero-Configuration Mode"
+    );
 
     // Extract the / and /create branch of AppNav and verify it renders ZERO <button>, <input>, <select>, or <form>
     const m811BranchMatch = nav.match(
