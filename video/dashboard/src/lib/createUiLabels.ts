@@ -788,7 +788,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Viral STEM narration track was missing — job finished with available audio only.";
   }
   if (/music_track_missing|no_music_selected/i.test(w)) {
-    return "Viral STEM music track was unavailable — Create continued without a licensed bed.";
+    return "Viral STEM music track was unavailable — this job continued without a licensed bed.";
   }
   if (/scene_duration_drift|timing_drift/i.test(w)) {
     return "Viral STEM scene timing drifted slightly from the planned board (job continued).";

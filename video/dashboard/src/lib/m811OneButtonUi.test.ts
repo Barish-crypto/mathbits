@@ -621,7 +621,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("music_track_missing: none"),
-      /music track was unavailable/
+      /music track was unavailable — this job continued without a licensed bed/
     );
     assert.match(
       formatCreateWarningLabel("scene_duration_drift ms=120"),
