@@ -7,7 +7,13 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
-import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js";
+import {
+  computeSceneBudget,
+  isValidTopologicalPlan,
+  isViralContentFormat,
+  resolveViralDurationTargetSec,
+  ManagerAgent,
+} from "../agents/manager.js";
 import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
 import {
   ResearchAgent,
@@ -118,6 +124,42 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       if (prevAgentLlm === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prevAgentLlm;
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("ManagerAgent locks viral formats to 3-beat ~18s scene budgets", async () => {
+    assert.equal(isViralContentFormat("myth_vs_fact"), true);
+    assert.equal(isViralContentFormat("explainer"), false);
+    assert.equal(computeSceneBudget(30, "myth_vs_fact"), 3);
+    assert.equal(computeSceneBudget(45, "quiz_reveal"), 3);
+    assert.equal(computeSceneBudget(30), 4);
+    assert.equal(resolveViralDurationTargetSec(30, "myth_vs_fact"), 18);
+    assert.equal(resolveViralDurationTargetSec(15, "quiz_reveal"), 15);
+    assert.equal(resolveViralDurationTargetSec(30, "explainer"), 30);
+
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const agent = new ManagerAgent();
+      const myth = await agent.execute(
+        {
+          jobId: "j-mgr1",
+          userId: "u",
+          topic: "ISS Microgravity Myth",
+          mode: "m811_autonomous",
+          language: "vi",
+          durationTargetSec: 30,
+          contentFormat: "myth_vs_fact",
+        },
+        { jobId: "j-mgr1", workflowId: "w-mgr1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(myth.success, true);
+      assert.equal(myth.data!.sceneBudget, 3);
+      assert.equal(myth.data!.durationTargetSec, 18);
+      assert.match(myth.data!.rationale || "", /myth_vs_fact|3-beat/i);
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
     }
   });
 

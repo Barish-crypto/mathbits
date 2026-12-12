@@ -3,6 +3,7 @@ import { AgentContext } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { AGENT_CATALOG } from "./agentRegistry.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
+import type { CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 
 export interface ManagerInput {
   jobId: string;
@@ -12,6 +13,8 @@ export interface ManagerInput {
   language: string;
   /** Target duration — informs plan notes / scene budget. */
   durationTargetSec?: number;
+  /** Viral STEM formats lock to a fixed 3-beat board. */
+  contentFormat?: CuratedContentFormat;
 }
 
 export interface ManagerOutput {
@@ -44,8 +47,34 @@ export function isValidTopologicalPlan(candidateStages: string[]): boolean {
   return true;
 }
 
+const VIRAL_SCENE_FORMATS: ReadonlySet<CuratedContentFormat> = new Set([
+  "myth_vs_fact",
+  "quiz_reveal",
+  "surprising_number",
+]);
+
+export function isViralContentFormat(format?: CuratedContentFormat): boolean {
+  return Boolean(format && VIRAL_SCENE_FORMATS.has(format));
+}
+
+/** Prefer ~18s TikTok STEM shorts for viral formats when caller left default/long targets. */
+export function resolveViralDurationTargetSec(
+  durationTargetSec: number,
+  contentFormat?: CuratedContentFormat
+): number {
+  const dur = normalizeRequestedDurationSec(durationTargetSec);
+  if (!isViralContentFormat(contentFormat)) return dur;
+  // Keep explicit short targets; clamp long/default (≥25s) down to 18s viral beat.
+  if (dur >= 25) return 18;
+  return dur;
+}
+
 /** Compute an optimal scene count budget for the requested video duration. */
-export function computeSceneBudget(durationTargetSec: number): number {
+export function computeSceneBudget(
+  durationTargetSec: number,
+  contentFormat?: CuratedContentFormat
+): number {
+  if (isViralContentFormat(contentFormat)) return 3;
   if (durationTargetSec <= 20) return 3;
   if (durationTargetSec <= 35) return 4;
   if (durationTargetSec <= 50) return 5;
@@ -54,27 +83,35 @@ export function computeSceneBudget(durationTargetSec: number): number {
 
 export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
   name = "ManagerAgent";
-  version = "1.4.0";
+  version = "1.5.0";
   timeoutMs = 90000;
   maxRetries = 2;
 
   protected async executeInternal(input: ManagerInput, ctx: AgentContext): Promise<ManagerOutput> {
-    const durationTargetSec = normalizeRequestedDurationSec(
+    const rawDuration =
       typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
         ? input.durationTargetSec
-        : 30
-    );
-    const sceneBudget = computeSceneBudget(durationTargetSec);
+        : 30;
+    const durationTargetSec = resolveViralDurationTargetSec(rawDuration, input.contentFormat);
+    const sceneBudget = computeSceneBudget(durationTargetSec, input.contentFormat);
     const canonicalPlan = AGENT_CATALOG.map((a) => a.stage);
     let plan = [...canonicalPlan];
-    let rationale = `Free $0 plan for ${durationTargetSec}s (${sceneBudget} scenes) · mode=${input.mode}`;
+    const formatTag = isViralContentFormat(input.contentFormat)
+      ? ` · format=${input.contentFormat} · 3-beat viral`
+      : "";
+    let rationale = `Free $0 plan for ${durationTargetSec}s (${sceneBudget} scenes) · mode=${input.mode}${formatTag}`;
 
     const vi = (input.language || "").toLowerCase().startsWith("vi");
+    const viralBeatNote = isViralContentFormat(input.contentFormat)
+      ? vi
+        ? ` Format ${input.contentFormat}: đúng 3 cảnh (hook → cơ chế → payoff), ~${durationTargetSec}s.`
+        : ` Format ${input.contentFormat}: exactly 3 scenes (hook → mechanism → payoff), ~${durationTargetSec}s.`
+      : "";
     const prompt = vi
-      ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).
+      ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).${viralBeatNote}
 Trả JSON: {"rationale":"1-2 câu","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
 Giữ đúng các stage đã cho và đúng thứ tự phụ thuộc.`
-      : `Plan a faceless TikTok pipeline for "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} scenes).
+      : `Plan a faceless TikTok pipeline for "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} scenes).${viralBeatNote}
 JSON: {"rationale":"1-2 sentences","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
 Keep all required stages in valid dependency order.`;
 

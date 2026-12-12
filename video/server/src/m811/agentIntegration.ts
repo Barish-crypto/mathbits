@@ -369,6 +369,7 @@ export class M811AgentSession {
   async runManager(params: { topic: string; language: string; durationTargetSec?: number }): Promise<void> {
     this.topic = params.topic;
     this.durationTargetSec = params.durationTargetSec ?? 30;
+    const contentFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.manager.execute(
       {
         jobId: this.ctx.jobId,
@@ -377,6 +378,7 @@ export class M811AgentSession {
         mode: "m811_autonomous",
         language: params.language,
         durationTargetSec: this.durationTargetSec,
+        contentFormat,
       },
       this.ctx
     );
