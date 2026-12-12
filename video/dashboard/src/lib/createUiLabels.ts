@@ -33,7 +33,7 @@ export function formatCreateAudioLabel(params: {
   return base;
 }
 
-/** Human label for curated viral Create formats. */
+/** Human label for curated Valid 9:16 CREATE formats (myth / quiz / number). */
 export function formatCreateContentFormatLabel(
   format?: string | null
 ): string | null {
@@ -70,7 +70,7 @@ export function formatCreateViralFormatMixLabel(
   return `Valid 9:16 CREATE mix · ${myth} myth · ${quiz} quiz · ${number} number`;
 }
 
-/** Idle Create viral-pool pill: remaining vs total, with rotation honesty at 0. */
+/** Idle Create Valid 9:16 CREATE pool pill: remaining vs total, with rotation honesty at 0. */
 export function formatCreateViralPoolLabel(params: {
   viralTopicsCount: number;
   viralRemainingTopicsCount?: number | null;
@@ -98,7 +98,7 @@ export function formatCreateViralPoolLabel(params: {
     : `Valid 9:16 CREATE pool · ${total} topics`;
 }
 
-/** Title/tooltip for Create viral-pool pill (API viralPoolMode honesty). */
+/** Title/tooltip for Create Valid 9:16 CREATE pool pill (API viralPoolMode honesty). */
 export function formatCreateViralPoolTitle(params: {
   viralPoolMode?: "curated_rotate" | "catalog_exhaust" | string | null;
 }): string {
@@ -111,7 +111,7 @@ export function formatCreateViralPoolTitle(params: {
   return "Valid 9:16 CREATE topic pool for one-click CREATE jobs.";
 }
 
-/** Amber tone when Create viral pool is low or rotating. */
+/** Amber tone when Create Valid 9:16 CREATE pool is low or rotating. */
 export function isCreateViralPoolLow(remaining?: number | null): boolean {
   return typeof remaining === "number" && Number.isFinite(remaining) && remaining <= 3;
 }
