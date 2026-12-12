@@ -1024,7 +1024,7 @@ export function M811AutonomousCreator() {
                     : submitting
                       ? "Submitting Viral STEM job…"
                       : isRunning
-                        ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
+                        ? `Viral STEM Valid 9:16 running: ${currentStageLabel} (${formattedElapsed})`
                         : "Press CREATE for Viral STEM Valid 9:16 job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
@@ -1065,7 +1065,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-cyan-200 font-medium">
-                  Viral STEM running: {currentStageLabel}
+                  Viral STEM Valid 9:16 running: {currentStageLabel}
                   {currentJob?.topicSelection?.selectedTopic
                     ? ` · ${currentJob.topicSelection.selectedTopic}`
                     : ""}

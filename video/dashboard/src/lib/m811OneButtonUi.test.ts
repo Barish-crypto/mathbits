@@ -987,7 +987,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /curated pool was fully used — this job rotated to a least-used domain topic/
     );
     assert.match(comp, /Viral STEM pool rotated/);
-    assert.match(comp, /Viral STEM running:/);
+    assert.match(comp, /Viral STEM Valid 9:16 running:/);
+    assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
     assert.match(comp, /Press CREATE for Viral STEM Valid 9:16 job/);
   });
