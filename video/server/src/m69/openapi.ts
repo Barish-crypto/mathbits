@@ -53,12 +53,12 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/scheduler", tag: "Scheduler", summary: "Read queue status, resource availability, workers, active allocations, resource pressure, and admission control", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Artifacts (Phase F)
-  { method: "GET", path: "/api/v1/artifacts", tag: "Artifacts", summary: "List and search M6.4 artifacts with pagination and owner isolation", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/artifacts/{id}", tag: "Artifacts", summary: "Read artifact metadata, media metadata, QC status, and separated 4-axis verification matrix", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/artifacts/{id}/versions", tag: "Artifacts", summary: "List immutable versions for an artifact logical key", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "POST", path: "/api/v1/artifacts/{id}/verify", tag: "Artifacts", summary: "Re-verify physical SHA256 integrity of an artifact (does NOT auto-mark scientifically validated)", auth: "jwt_required", roles: ["admin", "owner"] },
-  { method: "GET", path: "/api/v1/artifacts/{id}/lineage", tag: "Artifacts", summary: "Inspect artifact dependencies, dependents, stale downstream impact, and DAG validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/artifacts/{id}/download", tag: "Artifacts", summary: "Stream authorized artifact bytes with path-traversal protection", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "GET", path: "/api/v1/artifacts", tag: "Artifacts", summary: "List and search Valid 9:16 CREATE M6.4 artifacts with pagination and owner isolation", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/artifacts/{id}", tag: "Artifacts", summary: "Read Valid 9:16 CREATE artifact metadata, media metadata, QC status, and separated 4-axis CREATE verification matrix", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/artifacts/{id}/versions", tag: "Artifacts", summary: "List immutable versions for a Valid 9:16 CREATE artifact logical key", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/artifacts/{id}/verify", tag: "Artifacts", summary: "Re-verify physical SHA256 integrity of a Valid 9:16 CREATE artifact (does NOT auto-mark scientifically validated)", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/artifacts/{id}/lineage", tag: "Artifacts", summary: "Inspect Valid 9:16 CREATE artifact dependencies, dependents, stale downstream impact, and CREATE DAG validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/artifacts/{id}/download", tag: "Artifacts", summary: "Stream authorized Valid 9:16 CREATE artifact bytes with path-traversal protection", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
 
   // Knowledge (Phase F)
   { method: "GET", path: "/api/v1/knowledge/overview", tag: "Knowledge", summary: "Read M6.5 knowledge entities, relations, sources, evidence, claims, and contradictions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
