@@ -1082,9 +1082,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /Valid 9:16 CREATE paused for CREATE Maintenance/);
     assert.match(
-      readSrc("lib/createUiLabels.ts"),
+      comp,
       /Valid 9:16 CREATE is paused for CREATE Maintenance — one-click CREATE stays locked/
     );
+    assert.match(comp, /until CREATE is back/);
     assert.match(comp, /Valid 9:16 CREATE Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
     assert.match(comp, /Loading Valid 9:16 CREATE status/);
