@@ -2533,11 +2533,11 @@ export function M811AutonomousCreator() {
                             videoArtifact.validationStatus,
                           typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
                             ? videoArtifact.mediaDetails.frameDecoded
-                              ? "frame decoded"
-                              : "frame not decoded"
+                              ? "CREATE frame decoded"
+                              : "CREATE frame not decoded"
                             : null,
                           formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
-                            ? `audio ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
+                            ? `CREATE audio ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
                             : null,
                         ]
                           .filter(Boolean)
@@ -2553,17 +2553,17 @@ export function M811AutonomousCreator() {
                             videoArtifact.mediaDetails?.audioCodec,
                         ]
                           .filter(Boolean)
-                          .join(" / ") || "codecs unavailable"}{" "}
+                          .join(" / ") || "CREATE codecs unavailable"}{" "}
                         · {formatBytes(videoArtifact.bytes)}
                         {typeof videoArtifact.mediaDetails?.voiceUsed === "boolean"
                           ? videoArtifact.mediaDetails.voiceUsed
-                            ? " · voice track"
-                            : " · no voice track"
+                            ? " · CREATE voice track"
+                            : " · CREATE no voice track"
                           : ""}
                         {typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
                           ? videoArtifact.mediaDetails.frameDecoded
-                            ? " · frame decoded"
-                            : " · frame not decoded"
+                            ? " · CREATE frame decoded"
+                            : " · CREATE frame not decoded"
                           : ""}
                         {formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
                           ? ` · ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
@@ -3710,16 +3710,16 @@ export function M811AutonomousCreator() {
                                 null,
                               typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
                                 ? itemVideo.mediaDetails.frameDecoded
-                                  ? "frame decoded"
-                                  : "frame not decoded"
+                                  ? "CREATE frame decoded"
+                                  : "CREATE frame not decoded"
                                 : null,
                               formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
-                                ? `audio ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
+                                ? `CREATE audio ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
                                 : null,
                               typeof itemVideo?.mediaDetails?.voiceUsed === "boolean"
                                 ? itemVideo.mediaDetails.voiceUsed
-                                  ? "voice track"
-                                  : "no voice track"
+                                  ? "CREATE voice track"
+                                  : "CREATE no voice track"
                                 : null,
                             ]
                               .filter(Boolean)
@@ -3751,8 +3751,8 @@ export function M811AutonomousCreator() {
                               : ""}
                             {typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
                               ? itemVideo.mediaDetails.frameDecoded
-                                ? " · frame decoded"
-                                : " · frame not decoded"
+                                ? " · CREATE frame decoded"
+                                : " · CREATE frame not decoded"
                               : ""}
                             {formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
                               ? ` · ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`

@@ -1342,7 +1342,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateReleaseDecisionLabel\(item\.quality\.releaseDecision\)/);
     assert.match(comp, /data-testid="m811-history-paid"/);
     assert.match(comp, /Valid 9:16 CREATE paid API calls: \$0/);
-    assert.match(comp, /codecs unavailable/);
+    assert.match(comp, /CREATE codecs unavailable/);
     assert.match(comp, /externalPaidApiCalls/);
     assert.match(comp, /estimatedPaidCostUsd/);
     assert.match(
@@ -1534,8 +1534,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /videoArtifact\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /videoArtifact\.validationStatus/);
     assert.match(comp, /videoArtifact\.mediaDetails\?\.frameDecoded/);
-    assert.match(comp, /frame decoded|frame not decoded/);
-    assert.match(comp, /voice track|no voice track/);
+    assert.match(comp, /CREATE frame decoded|CREATE frame not decoded/);
+    assert.match(comp, /CREATE voice track|CREATE no voice track/);
+    assert.match(comp, /CREATE audio \$\{/);
     assert.match(comp, /formatCreateAudioModeLabel\(videoArtifact\.mediaDetails\?\.audioMode\)/);
     assert.match(comp, /formatCreateCodecLabel/);
     assert.match(comp, /data-testid="m811-output-path"/);
