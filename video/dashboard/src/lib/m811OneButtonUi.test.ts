@@ -1042,7 +1042,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
     assert.match(
       comp,
-      /title="Viral STEM catalog remaining vs total \(broader than curated viral pool\)"/
+      /title="Valid 9:16 catalog remaining vs total \(broader than curated viral pool\)"/
     );
     assert.match(comp, /catalogTotalCount/);
     assert.match(comp, /remainingTopicsCount/);
