@@ -2513,10 +2513,10 @@ export function M811AutonomousCreator() {
                       <a
                         href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
                         download={videoArtifact.fileName}
-                        aria-label="Download Viral STEM MP4"
+                        aria-label="Download Valid Viral STEM MP4"
                         className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                       >
-                        Download Viral STEM MP4
+                        Download Valid Viral STEM MP4
                       </a>
                       {coverArt && (
                         <a
@@ -3672,10 +3672,10 @@ export function M811AutonomousCreator() {
                           <a
                             href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
                             download={itemVideo.fileName}
-                            aria-label="Download Viral STEM MP4"
+                            aria-label="Download Valid Viral STEM MP4"
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
-                            Download Viral STEM MP4
+                            Download Valid Viral STEM MP4
                             {itemVideo.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
                               : ""}
