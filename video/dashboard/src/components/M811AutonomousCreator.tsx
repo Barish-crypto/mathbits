@@ -730,7 +730,7 @@ export function M811AutonomousCreator() {
       let message = raw;
       if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
         message =
-          "Viral STEM pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool; try again shortly.";
+          "Viral STEM pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool after recent jobs; try again shortly.";
       } else {
         message = formatCreateHttpNotice({ context: "create", raw }) || raw;
       }

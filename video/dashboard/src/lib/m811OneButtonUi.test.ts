@@ -885,7 +885,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\/TOPIC_POOL_EXHAUSTED\/i\.test\(raw\)/);
     assert.match(
       comp,
-      /CREATE rotates the curated myth \/ quiz \/ number pool; try again shortly/
+      /CREATE rotates the curated myth \/ quiz \/ number pool after recent jobs; try again shortly/
     );
   });
 
