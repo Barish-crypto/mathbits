@@ -300,7 +300,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Root layout metadata names Valid 9:16 Voice+Music (not music-only-only)", () => {
     const layout = readSrc("app/layout.tsx");
-    assert.match(layout, /Valid 9:16 job/);
+    assert.match(layout, /MathBits — Valid 9:16 CREATE/);
+    assert.match(layout, /one-button Valid 9:16 CREATE/);
     assert.match(layout, /Voice \+ Music/);
     assert.match(layout, /myth · quiz · surprising number/);
     assert.match(layout, /Valid artifacts/);
@@ -766,7 +767,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create hero and SELECTING_TOPIC stage name Valid 9:16 formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
-    assert.match(comp, /MathBits Valid 9:16 job · M8\.11/);
+    assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11/);
+    assert.doesNotMatch(comp, /MathBits Valid 9:16 job · M8\.11/);
     assert.doesNotMatch(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
     assert.match(comp, /Valid 9:16 job/);
@@ -1156,10 +1158,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("/create layout metadata names Valid 9:16 Create", () => {
     const layout = readSrc("app/create/layout.tsx");
-    assert.match(layout, /Valid 9:16 job — MathBits/);
-    assert.match(layout, /One-click Valid 9:16 job/);
+    assert.match(layout, /Valid 9:16 CREATE — MathBits/);
+    assert.match(layout, /One-click Valid 9:16 CREATE/);
     assert.match(layout, /Voice \+ Music/);
     assert.doesNotMatch(layout, /Create — MathBits Viral STEM/);
+    assert.doesNotMatch(layout, /Valid 9:16 job — MathBits/);
   });
 
   it("Create status pill prefixes Valid 9:16 for idle and running states", () => {
@@ -1552,6 +1555,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create hero and layout metadata name Valid 9:16 CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11/);
+    assert.doesNotMatch(comp, /MathBits Valid 9:16 job · M8\.11/);
+    const root = readSrc("app/layout.tsx");
+    assert.match(root, /MathBits — Valid 9:16 CREATE/);
+    assert.match(root, /one-button Valid 9:16 CREATE/);
+    const createLayout = readSrc("app/create/layout.tsx");
+    assert.match(createLayout, /Valid 9:16 CREATE — MathBits/);
+    assert.match(createLayout, /One-click Valid 9:16 CREATE/);
   });
 
   it("Create AppNav brand and aria name Valid 9:16 CREATE honesty", () => {

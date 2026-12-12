@@ -835,7 +835,7 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-eyebrow"
             className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400"
           >
-            MathBits Valid 9:16 job · M8.11
+            MathBits Valid 9:16 CREATE · M8.11
           </p>
           <h1
             data-testid="m811-create-hero-title"

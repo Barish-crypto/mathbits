@@ -23,9 +23,9 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MathBits — Valid 9:16 job",
+  title: "MathBits — Valid 9:16 CREATE",
   description:
-    "MathBits M8.11: one-button Valid 9:16 job (myth · quiz · surprising number) with Voice + Music, Valid artifacts, and M8.8 quality gate.",
+    "MathBits M8.11: one-button Valid 9:16 CREATE (myth · quiz · surprising number) with Voice + Music, Valid artifacts, and M8.8 quality gate.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
