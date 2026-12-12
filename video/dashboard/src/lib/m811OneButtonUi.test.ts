@@ -1551,6 +1551,21 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create history audio pill and tracks titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-audio-pill"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE audio degraded — Voice\+Music was requested but this gallery job finished Music Only \(amber\)/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE audio mode for this gallery job \(Voice\+Music or Music Only\)/
+    );
+    assert.match(comp, /data-testid="m811-history-audio-tracks"/);
+    assert.match(comp, /Valid 9:16 CREATE narration tracks and subtitle cues/);
+  });
+
   it("Create history vision-qa and paid-policy titles name CREATE honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-vision-qa"/);

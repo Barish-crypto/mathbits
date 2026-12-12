@@ -3304,6 +3304,11 @@ export function M811AutonomousCreator() {
                         <div className="flex flex-wrap items-center gap-2 text-[11px]">
                           <span
                             data-testid="m811-history-audio-pill"
+                            title={
+                              itemAudioDegraded
+                                ? "Valid 9:16 CREATE audio degraded — Voice+Music was requested but this gallery job finished Music Only (amber)"
+                                : "Valid 9:16 CREATE audio mode for this gallery job (Voice+Music or Music Only)"
+                            }
                             className={
                               itemAudioDegraded
                                 ? "rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
@@ -3318,7 +3323,7 @@ export function M811AutonomousCreator() {
                               data-testid="m811-history-audio-tracks"
                               className="rounded-md border border-indigo-800/40 bg-indigo-950/30 px-2 py-0.5 text-indigo-200/80"
                               title={[
-                                "Valid 9:16 narration tracks and subtitle cues",
+                                "Valid 9:16 CREATE narration tracks and subtitle cues",
                                 formatCreateAudioStatusLabel(
                                   item.audioSubtitleStatus.status
                                 ),
