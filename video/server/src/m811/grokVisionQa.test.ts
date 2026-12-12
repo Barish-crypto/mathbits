@@ -3,7 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { parseGrokVisionQaJson, resolveXaiVisionModel, runGrokVisionQa } from "./grokVisionQa.js";
+import {
+  isGrokVisionQaEnabled,
+  isXaiVisionPaidEnabled,
+  parseGrokVisionQaJson,
+  resolveXaiVisionModel,
+  runGrokVisionQa,
+} from "./grokVisionQa.js";
 
 describe("M8.11 Grok Vision QA", () => {
   it("auto model selection picks the cheapest image-capable text model from the catalog", async () => {
@@ -55,11 +61,56 @@ describe("M8.11 Grok Vision QA", () => {
     assert.equal(parsed.findings.length, 1);
   });
 
+  it("does not enable or call paid xAI just because an API key file/env exists", async () => {
+    const prevKey = process.env.XAI_API_KEY;
+    const prevPaid = process.env.M811_XAI_VISION_PAID;
+    const prevGrok = process.env.M811_GROK_VISION_QA;
+    const prevLocal = process.env.LOCAL_VISION_FALLBACK;
+    process.env.XAI_API_KEY = "xai-test-key-not-placeholder";
+    delete process.env.M811_XAI_VISION_PAID;
+    delete process.env.M811_GROK_VISION_QA;
+    delete process.env.LOCAL_VISION_FALLBACK;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "grok-qa-off-"));
+    const qaDir = path.join(tmp, "qa_frames");
+    fs.mkdirSync(qaDir, { recursive: true });
+    fs.writeFileSync(path.join(qaDir, "t_0_15s.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    let fetchCalled = false;
+    try {
+      assert.equal(isXaiVisionPaidEnabled(), false);
+      assert.equal(isGrokVisionQaEnabled(), false);
+      const res = await runGrokVisionQa({
+        qaFramesDir: qaDir,
+        topic: "Sao Neutron",
+        domain: "astronomy",
+        subtitleExcerpt: "phát hiện sóng hấp dẫn",
+        fetchImpl: async () => {
+          fetchCalled = true;
+          return new Response("should not call", { status: 500 });
+        },
+      });
+      assert.equal(res.status, "SKIPPED");
+      assert.match(res.reviewerSummary, /cost control|disabled/i);
+      assert.equal(fetchCalled, false);
+    } finally {
+      if (prevKey === undefined) delete process.env.XAI_API_KEY;
+      else process.env.XAI_API_KEY = prevKey;
+      if (prevPaid === undefined) delete process.env.M811_XAI_VISION_PAID;
+      else process.env.M811_XAI_VISION_PAID = prevPaid;
+      if (prevGrok === undefined) delete process.env.M811_GROK_VISION_QA;
+      else process.env.M811_GROK_VISION_QA = prevGrok;
+      if (prevLocal === undefined) delete process.env.LOCAL_VISION_FALLBACK;
+      else process.env.LOCAL_VISION_FALLBACK = prevLocal;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it("runGrokVisionQa calls xAI with mock fetch and frames from qa_frames", async () => {
     const prevKey = process.env.XAI_API_KEY;
+    const prevPaid = process.env.M811_XAI_VISION_PAID;
     process.env.XAI_API_KEY = "xai-test-key-not-placeholder";
+    process.env.M811_XAI_VISION_PAID = "1";
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "grok-qa-"));
-  const qaDir = path.join(tmp, "qa_frames");
+    const qaDir = path.join(tmp, "qa_frames");
     fs.mkdirSync(qaDir, { recursive: true });
     fs.writeFileSync(path.join(qaDir, "t_0_15s.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
 
@@ -94,16 +145,20 @@ describe("M8.11 Grok Vision QA", () => {
     } finally {
       if (prevKey === undefined) delete process.env.XAI_API_KEY;
       else process.env.XAI_API_KEY = prevKey;
+      if (prevPaid === undefined) delete process.env.M811_XAI_VISION_PAID;
+      else process.env.M811_XAI_VISION_PAID = prevPaid;
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 
   it("runGrokVisionQa falls back to local Ollama Vision when LOCAL_VISION_FALLBACK=1 and xAI returns 429", async () => {
     const prevKey = process.env.XAI_API_KEY;
+    const prevPaid = process.env.M811_XAI_VISION_PAID;
     const prevFallback = process.env.LOCAL_VISION_FALLBACK;
     const prevBase = process.env.LOCAL_VISION_BASE_URL;
     const prevModel = process.env.LOCAL_VISION_MODEL;
     process.env.XAI_API_KEY = "xai-test-key-not-placeholder";
+    process.env.M811_XAI_VISION_PAID = "1";
     process.env.LOCAL_VISION_FALLBACK = "1";
     process.env.LOCAL_VISION_BASE_URL = "http://127.0.0.1:11434/v1";
     process.env.LOCAL_VISION_MODEL = "qwen2.5vl:7b";
@@ -167,6 +222,8 @@ describe("M8.11 Grok Vision QA", () => {
     } finally {
       if (prevKey === undefined) delete process.env.XAI_API_KEY;
       else process.env.XAI_API_KEY = prevKey;
+      if (prevPaid === undefined) delete process.env.M811_XAI_VISION_PAID;
+      else process.env.M811_XAI_VISION_PAID = prevPaid;
       if (prevFallback === undefined) delete process.env.LOCAL_VISION_FALLBACK;
       else process.env.LOCAL_VISION_FALLBACK = prevFallback;
       if (prevBase === undefined) delete process.env.LOCAL_VISION_BASE_URL;

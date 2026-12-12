@@ -969,13 +969,13 @@ export function M811AutonomousCreator() {
                   )}
                 </div>
 
-                {/* 2. Grok Vision QA */}
+                {/* 2. Vision QA (Grok/xAI paid OFF by default) */}
                 <div
                   data-testid="m811-grok-vision-qa-card"
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Grok Vision QA</span>
+                    <span className="font-semibold text-slate-200">Vision QA</span>
                     {currentJob.grokVisionQa ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -1015,7 +1015,9 @@ export function M811AutonomousCreator() {
                       </p>
                     </>
                   ) : (
-                    <p className="text-slate-500">Grok Vision QA was not enabled or did not run for this job.</p>
+                    <p className="text-slate-500">
+                      Paid Grok/xAI Vision is off by default (cost control). Free local layout QA still runs.
+                    </p>
                   )}
                 </div>
 

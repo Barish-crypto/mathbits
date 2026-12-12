@@ -1,8 +1,11 @@
 /**
- * M8.11 — Grok/xAI Vision QA (human-style frame + subtitle review)
+ * M8.11 — Vision QA (optional; paid Grok/xAI OFF by default)
  *
- * Uses xAI Chat Completions with vision when XAI_API_KEY or data/.xai_api_key is set.
- * Does not log secrets. Skips honestly when no key or fetch fails.
+ * Cost control: xAI/Grok Vision does NOT run just because a key exists.
+ * - Default: disabled (local layout QA + Unified Verifier remain free).
+ * - Free local: LOCAL_VISION_FALLBACK=1 (Ollama).
+ * - Paid xAI: M811_XAI_VISION_PAID=1 + usable XAI_API_KEY (explicit opt-in only).
+ * Does not log secrets. Skips honestly when disabled / no provider / fetch fails.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -40,7 +43,15 @@ function isLocalVisionFallbackEnabled(): boolean {
   return process.env.LOCAL_VISION_FALLBACK === "1";
 }
 
+/** Explicit opt-in for paid xAI/Grok Vision API calls (costs money). */
+export function isXaiVisionPaidEnabled(): boolean {
+  const v = (process.env.M811_XAI_VISION_PAID || "").trim().toLowerCase();
+  return v === "1" || v === "true" || v === "on" || v === "yes";
+}
+
 export function getXaiApiKey(): string | undefined {
+  // Never auto-load paid credentials unless paid vision is explicitly armed.
+  if (!isXaiVisionPaidEnabled()) return undefined;
   const fromEnv = process.env.XAI_API_KEY?.trim();
   if (isUsableSecret(fromEnv)) return fromEnv;
   const candidates = [
@@ -64,11 +75,24 @@ export function getXaiApiKey(): string | undefined {
   return undefined;
 }
 
+/**
+ * Vision QA gate for the autonomous pipeline.
+ * Default OFF — having `.xai_api_key` alone must NOT spend money.
+ */
 export function isGrokVisionQaEnabled(): boolean {
   if (process.env.M811_GROK_VISION_QA === "0" || process.env.M811_GROK_VISION_QA === "off") {
     return false;
   }
-  return Boolean(getXaiApiKey()) || isLocalVisionFallbackEnabled();
+  // Legacy kill-switch inverted: require explicit enable OR free local Ollama.
+  const explicitOn =
+    process.env.M811_GROK_VISION_QA === "1" ||
+    process.env.M811_GROK_VISION_QA === "on" ||
+    process.env.M811_GROK_VISION_QA === "true";
+  if (isLocalVisionFallbackEnabled()) return true;
+  if (explicitOn && isXaiVisionPaidEnabled() && Boolean(getXaiApiKey())) return true;
+  // Paid path also allowed when M811_XAI_VISION_PAID=1 alone (implies intentional spend).
+  if (isXaiVisionPaidEnabled() && Boolean(getXaiApiKey())) return true;
+  return false;
 }
 
 export function parseGrokVisionQaJson(raw: string): {
@@ -315,7 +339,8 @@ export async function runGrokVisionQa(params: {
   fetchImpl?: typeof fetch;
 }): Promise<M811GrokVisionQaResult> {
   const checkedAt = new Date().toISOString();
-  const apiKey = getXaiApiKey();
+  const paidXai = isXaiVisionPaidEnabled();
+  const apiKey = paidXai ? getXaiApiKey() : undefined;
   const localFallback = isLocalVisionFallbackEnabled();
   if (!apiKey && !localFallback) {
     return {
@@ -327,7 +352,8 @@ export async function runGrokVisionQa(params: {
       highCount: 0,
       mediumCount: 0,
       lowCount: 0,
-      reviewerSummary: "Grok Vision QA skipped: no XAI_API_KEY",
+      reviewerSummary:
+        "Grok/xAI Vision QA disabled (cost control). Set LOCAL_VISION_FALLBACK=1 for free Ollama, or M811_XAI_VISION_PAID=1 to spend on xAI.",
       checkedAt,
     };
   }
@@ -365,7 +391,8 @@ export async function runGrokVisionQa(params: {
     };
   });
 
-  if (!apiKey && localFallback) {
+  // Prefer free local Ollama whenever armed — never spend xAI unless paid flag is on.
+  if (localFallback && !apiKey) {
     return runLocalOllamaVisionQa({
       prompt,
       imageParts,
@@ -374,9 +401,23 @@ export async function runGrokVisionQa(params: {
       fetchImpl: params.fetchImpl,
     });
   }
+  if (!apiKey) {
+    return {
+      status: "SKIPPED",
+      model: DEFAULT_MODEL,
+      provider: "xai",
+      framesReviewed: frameNames,
+      findings: [],
+      highCount: 0,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "Paid xAI Vision not armed (M811_XAI_VISION_PAID!=1)",
+      checkedAt,
+    };
+  }
 
   const baseUrl = (process.env.XAI_BASE_URL || DEFAULT_BASE).replace(/\/$/, "");
-  const model = await resolveXaiVisionModel({ apiKey: apiKey!, baseUrl, fetchImpl: params.fetchImpl });
+  const model = await resolveXaiVisionModel({ apiKey, baseUrl, fetchImpl: params.fetchImpl });
 
   const fetchFn = params.fetchImpl ?? fetch;
   try {
