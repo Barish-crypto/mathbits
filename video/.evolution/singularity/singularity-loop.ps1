@@ -75,10 +75,21 @@ Write-Loop @{
   softBrakes = $false
   terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
 }
-Write-Output "singularity-loop started pid=$PID interval=$($cfg.intervalSeconds)s improvementsPerWave=$($cfg.improvementsPerWave) softBrakes=false"
+# Pin Ollama model for this process (config.ollamaModel / hermes.model); default keep env if already set
+$modelPin = $null
+if ($cfg.ollamaModel) { $modelPin = [string]$cfg.ollamaModel }
+elseif ($cfg.hermes -and $cfg.hermes.model) { $modelPin = [string]$cfg.hermes.model }
+if ($modelPin) {
+  $env:SINGULARITY_OLLAMA_MODEL = $modelPin
+  Write-Output "singularity-loop SINGULARITY_OLLAMA_MODEL=$modelPin"
+}
+
+Write-Output "singularity-loop started pid=$PID interval=$($cfg.intervalSeconds)s improvementsPerWave=$($cfg.improvementsPerWave) softBrakes=false model=$($env:SINGULARITY_OLLAMA_MODEL)"
 
 while ($true) {
   $cfg = Read-Config
+  if ($cfg.ollamaModel) { $env:SINGULARITY_OLLAMA_MODEL = [string]$cfg.ollamaModel }
+  elseif ($cfg.hermes -and $cfg.hermes.model) { $env:SINGULARITY_OLLAMA_MODEL = [string]$cfg.hermes.model }
   if (-not $cfg -or -not $cfg.armed) {
     Write-Loop @{
       pid = $null

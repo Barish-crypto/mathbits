@@ -3,18 +3,18 @@
   "profile": "singularity_real",
   "armed": true,
   "softBrakes": false,
-  "intervalSeconds": 90,
+  "intervalSeconds": 180,
   "improvementsPerWave": 4,
-  "ollamaModel": "qwen2.5-coder:7b",
+  "ollamaModel": "qwen3.8:27b",
   "hermes": {
-    "model": "qwen2.5-coder:7b",
+    "model": "qwen3.8:27b",
     "fallbackModel": "qwen2.5-coder:7b",
     "preferCli": false,
     "allowRailsFallback": true,
     "qualityLlamacppModel": "Qwen3.8-27B-UD-Q4_K_M",
     "llamacppBaseUrl": "http://127.0.0.1:18434/v1",
-    "activeQualityChoice": "hermes-ui-27b-loop-7b",
-    "runtimeNote": "Hermes Desktop chat = Qwen3.8 27B llama.cpp :18434. Singularity loop MUST use Ollama qwen2.5-coder:7b (fits GTX 1660) — dual 27B (UI+Ollama) aborts with OLLAMA_UNAVAILABLE. Opt-in loop 27B: SINGULARITY_OLLAMA_MODEL=qwen3.8:27b only when Hermes UI is idle."
+    "activeQualityChoice": "loop-ollama-27b",
+    "runtimeNote": "Singularity loop pinned to Ollama qwen3.8:27b (user request). Fallback 7b if 27b unloadable. Prefer idle Hermes UI :18434 to free VRAM on GTX 1660. intervalSeconds=180."
   },
   "scope": [
     "C:/Project/video",
@@ -65,6 +65,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T12:15:00.000Z",
-  "notes": "Hermes UI keeps Qwen3.8 27B. Loop uses Ollama qwen2.5-coder:7b so modelAssist patches actually run (27b+27b was aborting). intervalSeconds=90. Opt-in SINGULARITY_OLLAMA_MODEL=qwen3.8:27b when Hermes idle. softBrakes=false. HARD rails + kill switch kept."
+  "updatedAt": "2026-12-12T13:02:00.000Z",
+  "notes": "User requested loop 27B: ollamaModel=qwen3.8:27b, intervalSeconds=180, fallback 7b. softBrakes=false. HARD rails + kill switch kept."
 }

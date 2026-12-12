@@ -35,6 +35,12 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.equal(typeof cfg.armed, "boolean");
     assert.equal(cfg.softBrakes, false);
     assert.ok(cfg.intervalSeconds >= 60 && cfg.intervalSeconds <= 180, `intervalSeconds=${cfg.intervalSeconds}`);
+    const liveModel = (cfg as { ollamaModel?: string; hermes?: { model?: string } }).ollamaModel
+      || (cfg as { hermes?: { model?: string } }).hermes?.model
+      || "";
+    if (/27b/i.test(liveModel)) {
+      assert.ok(cfg.intervalSeconds >= 180, `27b loop needs intervalSeconds≥180, got ${cfg.intervalSeconds}`);
+    }
     assert.ok(cfg.improvementsPerWave >= 3, `improvementsPerWave=${cfg.improvementsPerWave} should be dense (≥3)`);
     assert.ok(cfg.improvementsPerWave <= 5);
     assert.equal(cfg.closedLoop?.enabled, true);
