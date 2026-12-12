@@ -558,9 +558,13 @@ export function M811AutonomousCreator() {
       }
       void loadStatus();
     } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      const message = /TOPIC_POOL_EXHAUSTED/i.test(raw)
+        ? "Viral STEM pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool; try again shortly."
+        : raw;
       setSystemNotice({
         tone: "error",
-        message: e instanceof Error ? e.message : String(e),
+        message,
       });
     } finally {
       setSubmitting(false);

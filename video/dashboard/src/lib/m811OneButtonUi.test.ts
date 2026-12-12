@@ -439,4 +439,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /errorDefaults/);
     assert.match(comp, /createDefaults: errorDefaults/);
   });
+
+  it("Create humanizes TOPIC_POOL_EXHAUSTED in the system notice catch path", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /\/TOPIC_POOL_EXHAUSTED\/i\.test\(raw\)/);
+    assert.match(
+      comp,
+      /CREATE rotates the curated myth \/ quiz \/ number pool; try again shortly/
+    );
+  });
 });
