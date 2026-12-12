@@ -587,7 +587,7 @@ export function formatCreateHttpNotice(params: {
     if (ctx === "job_poll") {
       return "Cannot reach Viral STEM Create job poll — check the local server is running; CREATE will keep retrying.";
     }
-    return "Cannot reach Viral STEM Create API — check the local server is running, then press CREATE again.";
+    return "Cannot reach Viral STEM Create API — check the local server is running, then press CREATE for a fresh job.";
   }
   if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
     if (raw) return raw;

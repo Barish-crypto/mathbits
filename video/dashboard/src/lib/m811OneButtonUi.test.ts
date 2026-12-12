@@ -472,7 +472,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         context: "create",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Viral STEM Create API/
+      /Cannot reach Viral STEM Create API.*press CREATE for a fresh job/
     );
     assert.match(
       formatCreateHttpNotice({
@@ -1006,7 +1006,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /retry CREATE for a fresh job/);
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create"/);
     assert.match(labels, /Failed to fetch\|NetworkError\|Load failed/);
-    assert.match(labels, /Cannot reach Viral STEM Create API/);
+    assert.match(labels, /Cannot reach Viral STEM Create API.*press CREATE for a fresh job/);
   });
 
   it("Create system notice shows Esc to dismiss hint without a second button", () => {
