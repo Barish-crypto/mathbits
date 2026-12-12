@@ -825,6 +825,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM failed at \{item\.error\.stage/);
     assert.match(comp, /recoverable — rerun CREATE/);
     assert.match(comp, /not recoverable/);
+    assert.match(comp, /data-testid="m811-history-job-id"/);
+    assert.match(comp, /Viral STEM job: \{item\.jobId\}/);
+    assert.match(comp, /Viral STEM Create job id/);
+    assert.match(comp, /item\.sceneCount/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {
