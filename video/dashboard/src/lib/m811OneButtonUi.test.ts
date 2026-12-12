@@ -259,8 +259,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
     assert.match(nav, /Valid 9:16/);
     assert.doesNotMatch(nav, /Viral STEM · Zero-Config/);
-    assert.match(nav, /Valid 9:16 job · M8\.11/);
-    assert.match(nav, /Valid 9:16 job navigation/);
+    assert.match(nav, /Valid 9:16 CREATE · M8\.11/);
+    assert.match(nav, /Valid 9:16 CREATE navigation/);
+    assert.match(nav, /Valid 9:16 CREATE/);
+    assert.doesNotMatch(nav, /Valid 9:16 job · M8\.11/);
+    assert.doesNotMatch(nav, /Valid 9:16 job navigation/);
     assert.doesNotMatch(nav, /Viral STEM Primary Navigation/);
     assert.doesNotMatch(nav, /Viral STEM Creator · M8\.11/);
     assert.doesNotMatch(nav, /Viral STEM Create Navigation/);
@@ -1549,6 +1552,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create AppNav brand and aria name Valid 9:16 CREATE honesty", () => {
+    const nav = readSrc("components/AppNav.tsx");
+    assert.match(nav, /Valid 9:16 CREATE · M8\.11/);
+    assert.match(nav, /aria-label="Valid 9:16 CREATE navigation"/);
+    assert.match(nav, /Valid 9:16 CREATE/);
+    assert.doesNotMatch(nav, /Valid 9:16 job · M8\.11/);
+    assert.doesNotMatch(nav, /Valid 9:16 job navigation/);
   });
 
   it("Create navGroups labels name Valid 9:16 CREATE honesty", () => {
