@@ -1240,7 +1240,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /videoArtifact\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /videoArtifact\.validationStatus/);
     assert.match(comp, /videoArtifact\.mediaDetails\?\.frameDecoded/);
-    assert.match(comp, /frame ok|frame fail/);
+    assert.match(comp, /frame decoded|frame not decoded/);
+    assert.match(comp, /voice track|no voice track/);
     assert.match(comp, /formatCreateAudioModeLabel\(videoArtifact\.mediaDetails\?\.audioMode\)/);
     assert.match(comp, /formatCreateCodecLabel/);
     assert.match(comp, /data-testid="m811-output-path"/);

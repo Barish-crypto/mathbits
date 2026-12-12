@@ -2487,13 +2487,13 @@ export function M811AutonomousCreator() {
                         · {formatBytes(videoArtifact.bytes)}
                         {typeof videoArtifact.mediaDetails?.voiceUsed === "boolean"
                           ? videoArtifact.mediaDetails.voiceUsed
-                            ? " · voice"
-                            : " · no voice"
+                            ? " · voice track"
+                            : " · no voice track"
                           : ""}
                         {typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
                           ? videoArtifact.mediaDetails.frameDecoded
-                            ? " · frame ok"
-                            : " · frame fail"
+                            ? " · frame decoded"
+                            : " · frame not decoded"
                           : ""}
                         {formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
                           ? ` · ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
@@ -3612,8 +3612,8 @@ export function M811AutonomousCreator() {
                                 : null,
                               typeof itemVideo?.mediaDetails?.voiceUsed === "boolean"
                                 ? itemVideo.mediaDetails.voiceUsed
-                                  ? "voice"
-                                  : "no voice"
+                                  ? "voice track"
+                                  : "no voice track"
                                 : null,
                             ]
                               .filter(Boolean)
@@ -3638,15 +3638,15 @@ export function M811AutonomousCreator() {
                               ? ` · ${itemVideo.mediaDetails.width}×${itemVideo.mediaDetails.height}`
                               : ""}
                             {itemVideo?.mediaDetails?.fps
-                              ? ` · ${itemVideo.mediaDetails.fps}fps`
+                              ? ` · ${itemVideo.mediaDetails.fps} FPS`
                               : ""}
                             {itemVideo?.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
                               : ""}
                             {typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
                               ? itemVideo.mediaDetails.frameDecoded
-                                ? " · frame ok"
-                                : " · frame fail"
+                                ? " · frame decoded"
+                                : " · frame not decoded"
                               : ""}
                             {formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
                               ? ` · ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
