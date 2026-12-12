@@ -22,6 +22,7 @@ import {
 import {
   ResearchAgent,
   buildCuratedViralResearchClaims,
+  buildViralResearchFormatHint,
   refineResearchClaims,
   scoreClaimRelevance,
 } from "../agents/research.js";
@@ -594,6 +595,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         numberSeeded.some((c) => /7[,.]?5|299|c\s*≈|vòng/i.test(c.claim)),
         `Expected light-speed magnitude claim, got: ${numberSeeded.map((c) => c.claim).join(" | ")}`
       );
+
+      assert.match(buildViralResearchFormatHint("ISS Microgravity Myth", "myth_vs_fact"), /myth_vs_fact|misconception/i);
+      assert.match(buildViralResearchFormatHint("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal"), /quiz_reveal|A-vs-B|bet/i);
+      assert.match(
+        buildViralResearchFormatHint("Honeybee Wingbeat 230 Hz Number", "surprising_number"),
+        /surprising_number|shocking magnitude/i
+      );
+      assert.equal(buildViralResearchFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new ResearchAgent();
       const myth = await agent.execute(

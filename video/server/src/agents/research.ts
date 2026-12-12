@@ -122,9 +122,27 @@ export function refineResearchClaims(rawClaims: ResearchClaim[], topic: string):
   });
 }
 
+/** Prompt note so FreeLLM claims follow the curated viral beat (myth / quiz / number). */
+export function buildViralResearchFormatHint(
+  topic: string,
+  contentFormat?: CuratedContentFormat
+): string {
+  const format = contentFormat ?? findCuratedStemSpec(topic)?.contentFormat;
+  if (format === "surprising_number") {
+    return `\nViral STEM format surprising_number: seed claims must open with the shocking magnitude (SI units), include the governing formula, and one everyday-scale payoff. Prefer quantitative claims over slogans.`;
+  }
+  if (format === "quiz_reveal") {
+    return `\nViral STEM format quiz_reveal: seed claims must include the A-vs-B bet/question, the verified reveal with SI units or governing law, and one general-rule payoff. Prefer quantitative claims over slogans.`;
+  }
+  if (format === "myth_vs_fact") {
+    return `\nViral STEM format myth_vs_fact: seed claims must include the misconception hook, the verified counter-fact with SI units/formula, and one everyday payoff. Prefer quantitative claims over slogans.`;
+  }
+  return "";
+}
+
 export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
   name = "ResearchAgent";
-  version = "1.5.1";
+  version = "1.5.2";
   timeoutMs = 120000;
   maxRetries = 3;
 
@@ -133,10 +151,7 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
     const curatedViral = buildCuratedViralResearchClaims(input.topic);
     const formatHint =
       curatedViral.length > 0
-        ? input.contentFormat === "surprising_number" ||
-          findCuratedStemSpec(input.topic)?.contentFormat === "surprising_number"
-          ? `\nViral STEM format surprising_number: seed claims must open with the shocking magnitude (SI units), include the governing formula, and one everyday-scale payoff. Prefer quantitative claims over slogans.`
-          : `\nViral STEM format: seed claims must include the misconception/quiz hook, the verified counter-fact with SI units/formula, and one everyday payoff. Prefer quantitative claims over slogans.`
+        ? buildViralResearchFormatHint(input.topic, input.contentFormat)
         : "";
     const craft = input.promptHints?.researchHint
       ? `\nCraft guidance (sanitized): ${input.promptHints.researchHint.slice(0, 360)}`
