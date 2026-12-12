@@ -1012,7 +1012,7 @@ export function M811AutonomousCreator() {
                       ? "CREATE submitting Viral STEM Create request"
                       : isRunning
                         ? `CREATE running: ${currentStageLabel}`
-                        : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
+                        : "CREATE Viral STEM Valid 9:16 job with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
@@ -1023,7 +1023,7 @@ export function M811AutonomousCreator() {
                       ? "Submitting Viral STEM Create…"
                       : isRunning
                         ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
-                        : "Press CREATE for Viral STEM 9:16 · Voice + Music (shortcut: C)"
+                        : "Press CREATE for Viral STEM Valid 9:16 job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance

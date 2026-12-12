@@ -771,7 +771,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM quality report:/);
     assert.match(comp, /data-testid="m811-history-audio-pill"/);
     assert.match(comp, /itemAudioDegraded/);
-    assert.match(comp, /CREATE Viral STEM 9:16 video with Voice and Music/);
+    assert.match(comp, /CREATE Viral STEM Valid 9:16 job with Voice and Music/);
     assert.doesNotMatch(
       comp,
       /CREATE autonomous educational video \(shortcut: C\)/,
@@ -899,7 +899,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM pool rotated/);
     assert.match(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
-    assert.match(comp, /Press CREATE for Viral STEM 9:16/);
+    assert.match(comp, /Press CREATE for Viral STEM Valid 9:16 job/);
   });
 
   it("Create humanizes topic source via formatCreateTopicSourceLabel", () => {
