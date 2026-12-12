@@ -813,6 +813,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         buildViralStoryboardFormatHint("Neutron Star Teaspoon 110 Mt Number", "surprising_number"),
         /shocking magnitude|surprising_number/i
       );
+      const numberBoard = buildCuratedViralStoryboardFallback(
+        "Earth Equator Spin 1670 km/h Number",
+        "vi",
+        18
+      );
+      assert.ok(numberBoard);
+      assert.match(
+        numberBoard!.scenes[0].visualPrompt,
+        /hero magnitude|1[,.]?670|v XÍCH ĐẠO/i
+      );
       assert.equal(buildViralStoryboardFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new StoryboardAgent();

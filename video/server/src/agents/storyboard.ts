@@ -72,15 +72,22 @@ export function buildCuratedViralStoryboardFallback(
   let scenes: SceneSpec[] = curated.scenes.map((scene, i) => {
     const role = roles[i] ?? "visual";
     const cards = scene.cards.join(" | ");
+    const heroPill =
+      format === "surprising_number" && i === 0 && curated.statPills[0]
+        ? `hero magnitude: ${curated.statPills[0][0]} ${curated.statPills[0][1]}`
+        : "";
     const raw = [
       "bright vertical TikTok still",
       "vivid daylight, high contrast, no black frame",
       `STEM ${format} beat: ${role}`,
+      heroPill,
       `diagram archetype: ${curated.diagramType || "concept_map"}`,
       `scene title: ${scene.title}`,
       `cards: ${cards}`,
       "single clear subject centered, photoreal, no text overlay",
-    ].join(", ");
+    ]
+      .filter(Boolean)
+      .join(", ");
     return {
       sceneNumber: i + 1,
       description: `${scene.title}: ${scene.purpose}`.slice(0, 160),
