@@ -1551,6 +1551,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create gallery job-state and preview titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-job-state"/);
+    assert.match(comp, /Valid 9:16 CREATE gallery job state: \$\{/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE gallery preview — streams Valid MP4 only \(INVALID never play here\)/
+    );
+    assert.match(comp, /aria-label="Valid 9:16 CREATE gallery job preview"/);
+  });
+
   it("Create quick-access hub titles name CREATE route honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-quick-access-hub"/);

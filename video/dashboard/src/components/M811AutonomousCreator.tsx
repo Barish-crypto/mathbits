@@ -3281,12 +3281,16 @@ export function M811AutonomousCreator() {
                               </span>
                             )}
                             <span
+                              data-testid="m811-history-job-state"
                               className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
                                 item.state === "COMPLETED"
                                   ? "border-emerald-800/70 bg-emerald-950/40 text-emerald-300"
                                   : item.state === "FAILED" || item.state === "CANCELLED"
                                     ? "border-rose-800/70 bg-rose-950/40 text-rose-300"
                                     : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
+                              }`}
+                              title={`Valid 9:16 CREATE gallery job state: ${
+                                formatCreateJobStateLabel(item.state) || item.state
                               }`}
                             >
                               Valid 9:16 ·{" "}
@@ -3296,13 +3300,17 @@ export function M811AutonomousCreator() {
                         </div>
 
                         {itemVideo ? (
-                          <div className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md">
+                          <div
+                            className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md"
+                            title="Valid 9:16 CREATE gallery preview — streams Valid MP4 only (INVALID never play here)"
+                          >
                             <video
                               controls
                               playsInline
                               preload="metadata"
                               className="h-full w-full object-cover"
                               src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
+                              aria-label="Valid 9:16 CREATE gallery job preview"
                             />
                           </div>
                         ) : null}
