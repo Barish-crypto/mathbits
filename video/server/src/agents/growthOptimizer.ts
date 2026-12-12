@@ -119,7 +119,8 @@ export function buildViralFallbackDescription(
   if (!isViralGrowthFormat(format)) return "";
   const curated = findCuratedStemSpec(topic);
   const hook = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
-  const punch =
+  const curatedPunch = (curated?.viralHookLines?.[1] || "").trim();
+  const defaultPunch =
     format === "myth_vs_fact"
       ? vi
         ? "Lật lầm tưởng STEM trong ≈ 18 giây."
@@ -131,6 +132,8 @@ export function buildViralFallbackDescription(
         : vi
           ? "Một con số khiến bạn nhìn STEM khác đi."
           : "One number that reframes STEM.";
+  const punch =
+    curatedPunch && curatedPunch.toLowerCase() !== hook.toLowerCase() ? curatedPunch : defaultPunch;
   const lead = hook || punch;
   const rawLead = String(scriptLead || "").replace(/\s+/g, " ").trim();
   const tail =

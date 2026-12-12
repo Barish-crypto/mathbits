@@ -945,6 +945,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         buildViralFallbackDescription("Honeybee Wingbeat 230 Hz Number", "surprising_number", true),
         /230|con số|STEM/i
       );
+      assert.match(
+        buildViralFallbackDescription("Human Blink 15-20 per Minute Number", "surprising_number", true),
+        /15–20|15-20|lần mỗi phút/i
+      );
+      assert.match(
+        buildViralFallbackDescription("Chameleon Camouflage Myth", "myth_vs_fact", true),
+        /Đổi màu để ẩn\? SAI!/i
+      );
+      assert.match(
+        buildViralFallbackDescription("Chameleon Camouflage Myth", "myth_vs_fact", true),
+        /SAI — để giao tiếp!/i
+      );
       assert.equal(buildViralFallbackDescription("Huffman Coding", "explainer", true), "");
       assert.match(
         resolveViralGrowthTitle("ISS Microgravity Myth", "myth_vs_fact", true, "Video khoa học về ISS"),
