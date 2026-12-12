@@ -194,7 +194,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /createDefaults/);
     assert.match(comp, /formatCreateContentFormatLabel/);
     assert.doesNotMatch(comp, /Procedural Ambient Loop/);
-    assert.match(comp, /Brand: MathBits Valid 9:16/);
+    assert.match(comp, /Brand: MathBits Valid 9:16 CREATE/);
     assert.match(comp, /aspect-\[9\/16\]/);
     assert.match(comp, /max-w-\[300px\]/);
     assert.match(comp, /max-w-\[240px\]/);
@@ -811,9 +811,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(stageLabels, /return "Viral STEM frame QA & knowledge"/);
     assert.doesNotMatch(stageLabels, /return "Viral STEM job complete"/);
     assert.doesNotMatch(stageLabels, /return "Viral STEM M8\.8 quality gate"/);
-    assert.match(comp, /Valid 9:16 failed at/);
+    assert.match(comp, /Valid 9:16 CREATE failed at/);
     assert.match(comp, /data-testid="m811-create-stage-detail"/);
-    assert.match(comp, /Valid 9:16 stage:/);
+    assert.match(comp, /Valid 9:16 CREATE stage:/);
     assert.doesNotMatch(comp, /Viral STEM stage:/);
     assert.match(comp, /currentStageDetail/);
     assert.doesNotMatch(
@@ -2022,9 +2022,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-brand-pill"/);
     assert.match(
       comp,
-      /MathBits Valid 9:16 is the CREATE product brand — vertical 9:16 educational reels with Valid artifacts/
+      /MathBits Valid 9:16 CREATE is the product brand — vertical 9:16 educational reels with Valid artifacts/
     );
-    assert.match(comp, /Brand: MathBits Valid 9:16/);
+    assert.match(comp, /Brand: MathBits Valid 9:16 CREATE/);
   });
 
   it("Create viral-mix pill titles CREATE lane remaining honesty", () => {

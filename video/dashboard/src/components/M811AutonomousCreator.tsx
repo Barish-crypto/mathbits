@@ -1342,9 +1342,9 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-brand-pill"
             className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300"
-            title="MathBits Valid 9:16 is the CREATE product brand — vertical 9:16 educational reels with Valid artifacts"
+            title="MathBits Valid 9:16 CREATE is the product brand — vertical 9:16 educational reels with Valid artifacts"
           >
-            Brand: MathBits Valid 9:16
+            Brand: MathBits Valid 9:16 CREATE
           </span>
         </div>
 
@@ -1472,7 +1472,7 @@ export function M811AutonomousCreator() {
                       : "bg-cyan-950 text-cyan-300 border border-cyan-700/60"
                 }`}
               >
-                Valid 9:16 ·{" "}
+                Valid 9:16 CREATE ·{" "}
                 {formatCreateJobStateLabel(currentJob.state) || currentJob.state}
               </span>
             </div>
@@ -1508,7 +1508,7 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-stage-detail"
               className="rounded-lg border border-cyan-800/40 bg-cyan-950/25 px-3 py-2 text-xs text-cyan-100/90"
             >
-              <strong className="text-cyan-200">Valid 9:16 stage:</strong> {currentStageDetail}
+              <strong className="text-cyan-200">Valid 9:16 CREATE stage:</strong> {currentStageDetail}
             </p>
           )}
 
@@ -1523,9 +1523,9 @@ export function M811AutonomousCreator() {
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
-                    ? "Valid 9:16 pool needs a moment — no fresh unused topic right now"
+                    ? "Valid 9:16 CREATE pool needs a moment — no fresh unused topic right now"
                     : "No unused topics left in the catalog (duplicate-safe)"
-                  : `Valid 9:16 failed at ${
+                  : `Valid 9:16 CREATE failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||
                       currentJob.error.stage ||
                       "Unknown stage"
@@ -1574,7 +1574,7 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-warnings"
               className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200"
             >
-              <strong>Valid 9:16 warnings:</strong>{" "}
+              <strong>Valid 9:16 CREATE warnings:</strong>{" "}
               {currentJob.warnings.map(formatCreateWarningLabel).join(" · ")}
             </div>
           )}
