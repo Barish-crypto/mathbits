@@ -981,7 +981,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Esc · dismiss Viral STEM notice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
-    assert.match(comp, /Viral STEM Create timestamps/);
+    assert.match(comp, /Viral STEM job timestamps/);
     assert.match(comp, /currentJob\.completedAt/);
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);

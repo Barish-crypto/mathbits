@@ -1353,7 +1353,7 @@ export function M811AutonomousCreator() {
                 <span
                   data-testid="m811-create-job-timestamps"
                   className="rounded-full border border-slate-800 bg-slate-900/80 px-2.5 py-0.5 text-[11px] text-slate-400"
-                  title="Viral STEM Create timestamps"
+                  title="Viral STEM job timestamps"
                 >
                   {formatIso(currentJob.createdAt)}
                   {currentJob.updatedAt && currentJob.updatedAt !== currentJob.createdAt
