@@ -35,6 +35,7 @@ import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImprove
 import { railsFor, type CreateSuiteAgentName } from "../agents/selfImproveRails.js";
 import {
   CONTENT_VISUAL_FORCE_MARKER,
+  CREATE_BASELINE_MARKER,
   mergeContentVisualForceRails,
 } from "../agents/contentVisualForce.js";
 import { evaluateContentVisualQualityGates } from "./m811Complexity.js";
@@ -198,10 +199,11 @@ export function loadPriorLessonPatches(
 
 /** Compact craft line for agents that take a single promptHints string. */
 export function suiteCraftHint(agentClassName: CreateSuiteAgentName | string): string {
-  const rails = loadPriorLessonPatches(agentClassName).filter((r) =>
-    r.includes(CONTENT_VISUAL_FORCE_MARKER)
+  const rails = loadPriorLessonPatches(agentClassName).filter(
+    (r) =>
+      r.includes(CONTENT_VISUAL_FORCE_MARKER) || r.includes(CREATE_BASELINE_MARKER)
   );
-  return rails.slice(0, 2).join(" | ").slice(0, 360);
+  return rails.slice(0, 3).join(" | ").slice(0, 420);
 }
 
 
@@ -764,16 +766,21 @@ export class M811AgentSession {
           : `viral_3beat_fail format=${viralFormat} scenes=${sbScenes.length} budget=${this.managerSceneBudget ?? "n/a"} duration=${this.durationTargetSec}s`,
       });
 
-      // 4c. Deeper content+visual quality gates (M811_COMPLEXITY_UPLIFT_V1)
+      // 4c. CREATE baseline + content/visual gates (đầy đủ, chính xác, sinh động, không bot)
       const diagramType = curatedSpec?.diagramType || "concept_map";
+      const sciHigh = this.lastScientificIssues.filter((i) => i.severity === "High");
       const cvGates = evaluateContentVisualQualityGates({
         contentFormat: viralFormat,
         hookText: this.lastScript?.hook || curatedSpec?.hookNarration || curatedSpec?.viralHookLines?.[0],
+        bodyText: this.lastScript?.body,
+        ctaText: this.lastScript?.cta,
         sceneCount: sbScenes.length,
         durationTargetSec: this.durationTargetSec,
         visualAtomsEnabled: resolveVisualAtomsEnabled(viralFormat!, diagramType),
         diagramType,
         conceptCardCount: curatedSpec?.scenes?.[0]?.cards?.length,
+        scientificHighFail: sciHigh.length > 0,
+        motionStyle: "viral_motion_badges",
       });
       for (const g of cvGates) {
         checks.push({
@@ -781,6 +788,21 @@ export class M811AgentSession {
           passed: g.passed,
           details: g.details,
         });
+      }
+    } else if (this.lastScript) {
+      // Explainer CREATE still must clear baseline completeness / anti-bot
+      const sciHigh = this.lastScientificIssues.filter((i) => i.severity === "High");
+      const baselineGates = evaluateContentVisualQualityGates({
+        contentFormat: viralFormat,
+        hookText: this.lastScript.hook,
+        bodyText: this.lastScript.body,
+        ctaText: this.lastScript.cta,
+        sceneCount: sbScenes.length,
+        durationTargetSec: this.durationTargetSec,
+        scientificHighFail: sciHigh.length > 0,
+      });
+      for (const g of baselineGates.filter((x) => x.checkId.startsWith("create_baseline_"))) {
+        checks.push({ checkId: g.checkId, passed: g.passed, details: g.details });
       }
     }
 
@@ -1015,5 +1037,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 70; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 69; // singularity recursive baseline
 

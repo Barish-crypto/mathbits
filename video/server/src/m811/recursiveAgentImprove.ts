@@ -302,7 +302,7 @@ export function pickAgentsForWave(params: {
   return out;
 }
 
-/** Ensure every agent keeps CONTENT_VISUAL_FORCE rails after a recursive rewrite. */
+/** Ensure every agent keeps CREATE_BASELINE + CONTENT_VISUAL_FORCE rails after a recursive rewrite. */
 export function ensureContentVisualForceInRails(
   rails: Record<string, string[]>
 ): { rails: Record<string, string[]>; injected: number } {
@@ -311,12 +311,12 @@ export function ensureContentVisualForceInRails(
   for (const agent of CREATE_SUITE_AGENT_ORDER) {
     const list = [...(next[agent] || [])];
     const forced = CONTENT_VISUAL_FORCE_RAILS[agent] || [];
-    for (const rail of forced) {
-      if (!list.some((r) => r.includes(CONTENT_VISUAL_FORCE_MARKER) && r === rail)) {
-        if (!list.some((r) => r.includes(CONTENT_VISUAL_FORCE_MARKER))) {
-          list.unshift(rail);
-          injected += 1;
-        }
+    // Prepend any missing durable force rails (baseline + content/visual)
+    for (let i = forced.length - 1; i >= 0; i--) {
+      const rail = forced[i]!;
+      if (!list.includes(rail)) {
+        list.unshift(rail);
+        injected += 1;
       }
     }
     // Cap growth — keep newest + force rails

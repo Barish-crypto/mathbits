@@ -6,6 +6,9 @@
  * SYNTHETIC all import from here.
  *
  * Local / free — never invent science; never arm paid Grok.
+ *
+ * CREATE_BASELINE (user bar): mỗi CREATE phải ra video đầy đủ nội dung, chính xác
+ * khoa học, minh họa/visualize/animation trực quan sinh động — không giống bot.
  */
 
 /** Canonical CREATE suite — duplicated here so force module stays independent of rails rewrites. */
@@ -26,34 +29,52 @@ export type ForceSuiteAgentName = (typeof FORCE_SUITE_AGENT_ORDER)[number];
 /** Marker scanned by Singularity evidence + suite audits. */
 export const CONTENT_VISUAL_FORCE_MARKER = "CONTENT_VISUAL_FORCE";
 
-/** Per-agent sticky force rails (hook ≤2s + Viral Visual Atoms / concept_map). */
+/** CREATE product baseline — every job must clear this bar (not optional polish). */
+export const CREATE_BASELINE_MARKER = "CREATE_BASELINE";
+
+export const CREATE_BASELINE_BAR =
+  "Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot";
+
+/** Shared baseline rail prepended to every agent. */
+export const CREATE_BASELINE_RAIL = `[rail:${CREATE_BASELINE_MARKER}] ${CREATE_BASELINE_BAR}`;
+
+/** Per-agent sticky force rails (hook ≤2s + Viral Visual Atoms / concept_map + baseline). */
 export const CONTENT_VISUAL_FORCE_RAILS: Record<ForceSuiteAgentName, string[]> = {
   ManagerAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Plan 3-beat viral (~18s): hook ≤2s + Viral Visual Atoms Scene-1; refuse unpaid Grok`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Plan complete CREATE→MP4: 3-beat (~18s), hook ≤2s, vivid Scene-1 atoms; refuse unpaid Grok`,
   ],
   TrendHunterAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Rank myth/quiz/number angles with ≤2s conflict hook; reject tip-list clickbait`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Rank myth/quiz/number with ≤2s conflict hook; reject tip-list / bot-generic angles`,
   ],
   ResearchAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Ground hook claims with SI/units — never invent numbers for shock value`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Ground every on-screen claim with SI/units — accuracy → hoàn hảo; never invent numbers`,
   ],
   ScriptwriterAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Hook ≤2s (6–10 words); clear concept cards; no generic tips; ≈ not ASCII '~'`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Hook ≤2s + full story spine (mechanism→payoff); no generic tips; ≈ not ASCII '~'`,
   ],
   StoryboardAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] S1 concept_map + Visual Atoms energy; S2 mechanism; S3 payoff — VI labels`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] S1 vivid concept_map/atoms; S2 mechanism viz; S3 payoff — VI labels, not template filler`,
   ],
   VisualGeneratorAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Prefer Viral Visual Atoms assemble/cascade/orbit on concept_map Scene-1; high contrast chips`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Illustrations + Viral Visual Atoms assemble/cascade/orbit; high contrast; anti-bot motion`,
   ],
   QAInspectorAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Fail weak hooks (>2s / tip-list) and missing viral 3-beat / atoms when format is myth|quiz|number`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Fail incomplete MP4, weak hooks, dry slides, missing atoms/3-beat, scientific High issues`,
   ],
   VideoGeneratorAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Compose viral_motion + Visual Atoms for concept_map Scene-1; duck BGM; keep 9:16 punch`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Deliver complete 9:16 MP4: viral_motion + atoms + readable chips; duck BGM; no placeholder frames`,
   ],
   GrowthOptimizerAgent: [
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Title = curated ≤2s hook; hashtags match contentFormat; never invent views/$`,
+    CREATE_BASELINE_RAIL,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Title = curated ≤2s hook reflecting real content; never invent views/$`,
   ],
 };
 

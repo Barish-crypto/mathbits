@@ -117,17 +117,23 @@ describe("M8.11 complexity uplift", () => {
     const pass = evaluateContentVisualQualityGates({
       contentFormat: "myth_vs_fact",
       hookText: "Không trọng lực trên ISS? SAI!",
+      bodyText:
+        "Ở 400 km, g(h) ≈ 8.69 m/s² khoảng 89% mặt đất; ISS bay 7.66 km/s nên rơi tự do liên tục.",
+      ctaText: "Vi trọng lực ≠ hết trọng lực — nhớ công thức g(h).",
       sceneCount: 3,
       durationTargetSec: 18,
       visualAtomsEnabled: true,
       diagramType: "concept_map",
       conceptCardCount: 3,
+      motionStyle: "viral_motion_badges",
     });
     assert.ok(pass.every((g) => g.passed), JSON.stringify(pass));
 
     const fail = evaluateContentVisualQualityGates({
       contentFormat: "quiz_reveal",
       hookText: "Hôm nay chúng ta tìm hiểu về thuật toán",
+      bodyText: "todo visual",
+      ctaText: "",
       sceneCount: 5,
       durationTargetSec: 45,
       visualAtomsEnabled: false,
@@ -135,6 +141,8 @@ describe("M8.11 complexity uplift", () => {
       conceptCardCount: 1,
     });
     assert.ok(fail.some((g) => !g.passed));
+    assert.ok(fail.some((g) => g.checkId === "create_baseline_full_content" && !g.passed));
+    assert.ok(fail.some((g) => g.checkId === "create_baseline_anti_bot" && !g.passed));
   });
 
   it("validateStageAgentCoverage reports missing agents", () => {

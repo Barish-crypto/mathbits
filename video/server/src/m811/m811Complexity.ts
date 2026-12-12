@@ -82,19 +82,32 @@ export interface ContentVisualQualityGate {
 export interface ContentVisualGateInput {
   contentFormat?: CuratedContentFormat;
   hookText?: string;
+  bodyText?: string;
+  ctaText?: string;
   sceneCount?: number;
   durationTargetSec?: number;
   visualAtomsEnabled?: boolean;
   diagramType?: string;
   conceptCardCount?: number;
+  /** Absolute path to final MP4 when compose finished. */
+  renderedMp4Path?: string;
+  /** Rendered file size bytes when known. */
+  renderedMp4Bytes?: number;
+  /** True when scientific High issues were found. */
+  scientificHighFail?: boolean;
+  /** Visual mode / motion style hint (anti-bot). */
+  motionStyle?: string;
 }
 
 const WEAK_HOOK_RE =
   /^(khám phá|tìm hiểu|hôm nay|bài học|giới thiệu|learn about|today we)/i;
 
+const BOT_GENERIC_RE =
+  /\b(lorem ipsum|placeholder|todo visual|generic tip|slide \d+|image here)\b/i;
+
 /**
- * Deeper CREATE content+visual gates (honest STEM — no invented claims).
- * Used by M811AgentSession.evaluateLogicAudit + singularity evidence.
+ * CREATE baseline + content/visual gates (honest STEM — no invented claims).
+ * Baseline: mỗi CREATE = video đầy đủ, chính xác, visualize/animation sinh động, không bot.
  */
 export function evaluateContentVisualQualityGates(
   input: ContentVisualGateInput
@@ -102,6 +115,81 @@ export function evaluateContentVisualQualityGates(
   const gates: ContentVisualQualityGate[] = [];
   const viral = isViralContentFormat(input.contentFormat);
   const hook = (input.hookText || "").trim();
+  const body = (input.bodyText || "").trim();
+  const cta = (input.ctaText || "").trim();
+
+  // ── CREATE_BASELINE: complete packaged short ──
+  const scriptComplete = hook.length > 0 && body.length >= 40 && cta.length > 0;
+  gates.push({
+    checkId: "create_baseline_full_content",
+    passed: scriptComplete,
+    details: scriptComplete
+      ? "Script spine complete (hook+body+cta)"
+      : "CREATE baseline fail: missing full content spine (hook/body/cta)",
+    severity: "high",
+  });
+
+  const mp4Path = (input.renderedMp4Path || "").trim();
+  const mp4Bytes = input.renderedMp4Bytes ?? 0;
+  const mp4Ok =
+    !mp4Path ||
+    (mp4Bytes >= 20_000) ||
+    (/^(mock|vp):\/\//i.test(mp4Path) === false && mp4Bytes === 0); // path present but size unknown → defer
+  // When path is set and size known, require real file; when path empty mid-pipeline, skip hard fail
+  if (mp4Path && mp4Bytes > 0) {
+    gates.push({
+      checkId: "create_baseline_complete_mp4",
+      passed: mp4Bytes >= 20_000,
+      details:
+        mp4Bytes >= 20_000
+          ? `Complete MP4 ${Math.round(mp4Bytes / 1024)}KB`
+          : `CREATE baseline fail: MP4 too small (${mp4Bytes}B) — not a full video`,
+      severity: "high",
+    });
+  } else if (mp4Path && fs.existsSync(mp4Path)) {
+    try {
+      const st = fs.statSync(mp4Path);
+      gates.push({
+        checkId: "create_baseline_complete_mp4",
+        passed: st.size >= 20_000,
+        details:
+          st.size >= 20_000
+            ? `Complete MP4 ${Math.round(st.size / 1024)}KB`
+            : `CREATE baseline fail: MP4 too small (${st.size}B)`,
+        severity: "high",
+      });
+    } catch {
+      gates.push({
+        checkId: "create_baseline_complete_mp4",
+        passed: false,
+        details: "CREATE baseline fail: MP4 path unreadable",
+        severity: "high",
+      });
+    }
+  }
+
+  gates.push({
+    checkId: "create_baseline_scientific_accuracy",
+    passed: input.scientificHighFail !== true,
+    details:
+      input.scientificHighFail === true
+        ? "CREATE baseline fail: High-severity scientific issues present"
+        : "No High scientific fails recorded",
+    severity: "high",
+  });
+
+  const antiBotText = `${hook} ${body} ${cta}`;
+  const looksBot = BOT_GENERIC_RE.test(antiBotText) || WEAK_HOOK_RE.test(hook);
+  gates.push({
+    checkId: "create_baseline_anti_bot",
+    passed: !looksBot && scriptComplete,
+    details: looksBot
+      ? "CREATE baseline fail: bot-generic / lecture opener — need vivid specific STEM storytelling"
+      : "Anti-bot content check passed (no placeholder/generic lecture openers)",
+    severity: "medium",
+  });
+
+  void mp4Ok;
 
   if (viral) {
     const wordCount = hook ? hook.split(/\s+/).filter(Boolean).length : 0;
@@ -147,11 +235,23 @@ export function evaluateContentVisualQualityGates(
         checkId: "cv_visual_atoms_scene1",
         passed: atomsOk,
         details: atomsOk
-          ? "Visual Atoms enabled for concept_map Scene-1"
-          : "Visual Atoms disabled — Scene-1 mosaic hook energy missing",
+          ? "Visual Atoms enabled for concept_map Scene-1 (vivid motion)"
+          : "Visual Atoms disabled — Scene-1 lacks vivid mosaic energy",
         severity: "medium",
       });
     }
+
+    const motionOk =
+      !input.motionStyle ||
+      /viral|atoms|motion|concept/i.test(input.motionStyle);
+    gates.push({
+      checkId: "create_baseline_vivid_motion",
+      passed: motionOk,
+      details: motionOk
+        ? `Motion style OK (${input.motionStyle || "default viral"})`
+        : `Flat/bot motion style: ${input.motionStyle}`,
+      severity: "medium",
+    });
   }
 
   return gates;

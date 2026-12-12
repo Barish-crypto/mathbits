@@ -88,7 +88,7 @@ export const RECURSION_BRANCHES: RecursionBranchDef[] = [
       "VideoGeneratorAgent",
     ],
     purpose:
-      "Raise real M8.11 complexity: typed stage/branch contracts, deeper CREATE content+visual gates (not obfuscation)",
+      "Raise M8.11 complexity toward CREATE baseline: full accurate video + vivid anti-bot viz/animation (typed contracts/gates)",
   },
   {
     id: "storyboard_clarity",
