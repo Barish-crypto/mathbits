@@ -1964,7 +1964,7 @@ export function M811AutonomousCreator() {
                         className="space-y-1 text-slate-500"
                       >
                         <p>
-                          Valid 9:16 completed in{" "}
+                          Valid 9:16 CREATE completed in{" "}
                           {Number.isFinite(currentJob.performance.totalDurationMs)
                             ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
                             : "—"}{" "}
@@ -1981,7 +1981,7 @@ export function M811AutonomousCreator() {
                               : ""}
                         </p>
                         <p className="text-[11px] text-slate-500/90">
-                          Valid 9:16 policy:{" "}
+                          Valid 9:16 CREATE policy:{" "}
                           {formatCreateProviderPolicyLabel(
                             currentJob.performance.providerPolicy
                           ) || currentJob.performance.providerPolicy}
@@ -1992,7 +1992,7 @@ export function M811AutonomousCreator() {
                               data-testid="m811-create-stage-durations"
                               className="font-mono text-[11px] text-slate-500"
                             >
-                              Valid 9:16 stages:{" "}
+                              Valid 9:16 CREATE stages:{" "}
                               {Object.entries(currentJob.performance.stageDurationsMs)
                                 .sort((a, b) => b[1] - a[1])
                                 .slice(0, 4)
@@ -2015,7 +2015,7 @@ export function M811AutonomousCreator() {
                     className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2 text-sm"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-sky-300">Valid 9:16 agent execution</span>
+                      <span className="font-semibold text-sky-300">Valid 9:16 CREATE agent execution</span>
                       <span
                         data-testid="m811-create-agent-catalog"
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -2030,7 +2030,7 @@ export function M811AutonomousCreator() {
                       </span>
                     </div>
                     <p className="text-slate-200">
-                      Valid 9:16 agents: {currentJob.agentExecution.succeededCount}/
+                      Valid 9:16 CREATE agents: {currentJob.agentExecution.succeededCount}/
                       {currentJob.agentExecution.executedCount} succeeded · agents executed{" "}
                       {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
@@ -2045,7 +2045,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-failed-count"
                         className="text-amber-200/90"
                       >
-                        Valid 9:16 agent failures:{" "}
+                        Valid 9:16 CREATE agent failures:{" "}
                         {currentJob.agentExecution.executedCount -
                           currentJob.agentExecution.succeededCount}{" "}
                         of {currentJob.agentExecution.executedCount} agents
@@ -2060,7 +2060,7 @@ export function M811AutonomousCreator() {
                             : "text-amber-200/90"
                         }
                       >
-                        Valid 9:16 logic audit:{" "}
+                        Valid 9:16 CREATE logic audit:{" "}
                         {currentJob.agentExecution.logicAudit.passedCount}/
                         {currentJob.agentExecution.logicAudit.totalChecks} checks
                         {currentJob.agentExecution.logicAudit.passed
