@@ -31,6 +31,7 @@ import {
   AUTONOMOUS_CURATED_CATALOG,
   VIRAL_CURATED_TOPICS,
   auditViralCuratedTopicRegistry,
+  countViralRemainingByFormat,
   conductAutonomousResearch,
   resolveM811AudioMode,
   resolveM811PreferViral,
@@ -362,6 +363,7 @@ export class M811AutonomousCreatorService {
       (e) => !producedSet.has(e.topic.toLowerCase())
     ).length;
     const viralFormatCounts = auditViralCuratedTopicRegistry().counts;
+    const viralRemainingFormatCounts = countViralRemainingByFormat(producedSet);
 
     return {
       schemaVersion: M811_SCHEMA_VERSION,
@@ -382,6 +384,7 @@ export class M811AutonomousCreatorService {
         viralTopicsCount,
         viralRemainingTopicsCount,
         viralFormatCounts,
+        viralRemainingFormatCounts,
       },
     };
   }

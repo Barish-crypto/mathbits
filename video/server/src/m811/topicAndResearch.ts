@@ -127,6 +127,24 @@ export function auditViralCuratedTopicRegistry(): {
   return { ok: failures.length === 0, failures, counts };
 }
 
+/** Remaining unused Viral STEM topics by format (Create pool honesty). */
+export function countViralRemainingByFormat(
+  producedTopicsLower: Iterable<string>
+): { myth_vs_fact: number; quiz_reveal: number; surprising_number: number } {
+  const produced = new Set(
+    [...producedTopicsLower].map((t) => String(t || "").trim().toLowerCase()).filter(Boolean)
+  );
+  const remaining = { myth_vs_fact: 0, quiz_reveal: 0, surprising_number: 0 };
+  for (const entry of VIRAL_CURATED_TOPICS) {
+    if (produced.has(entry.topic.toLowerCase())) continue;
+    const format = findCuratedStemSpec(entry.topic)?.contentFormat;
+    if (format === "myth_vs_fact" || format === "quiz_reveal" || format === "surprising_number") {
+      remaining[format] += 1;
+    }
+  }
+  return remaining;
+}
+
 export interface M811TopicQueueState {
   userQueue: string[];
   savedBacklog: string[];

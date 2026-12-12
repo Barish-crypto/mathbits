@@ -96,6 +96,7 @@ import {
   selectAutonomousTopic,
   viralSceneCountMismatchWarning,
   auditViralCuratedTopicRegistry,
+  countViralRemainingByFormat,
 } from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
@@ -402,6 +403,17 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       resolveM811AudioMode({ preferViralFormats: true, envAudioMode: "music_only" }),
       "music_only"
     );
+  });
+
+  it("countViralRemainingByFormat matches unused VIRAL_CURATED_TOPICS by format", () => {
+    const full = countViralRemainingByFormat([]);
+    const audited = auditViralCuratedTopicRegistry().counts;
+    assert.deepEqual(full, audited);
+    const first = VIRAL_CURATED_TOPICS[0]!.topic;
+    const afterOne = countViralRemainingByFormat([first.toLowerCase()]);
+    const totalLeft =
+      afterOne.myth_vs_fact + afterOne.quiz_reveal + afterOne.surprising_number;
+    assert.equal(totalLeft, VIRAL_CURATED_TOPICS.length - 1);
   });
 
   it("Create pipeline preserves requestedAudioMode and preferViralFormats on later audio resolves", () => {

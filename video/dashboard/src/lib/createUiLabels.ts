@@ -44,16 +44,29 @@ export function formatCreateContentFormatLabel(
 }
 
 /** Compact Create mix label for myth / quiz / number pool composition. */
-export function formatCreateViralFormatMixLabel(counts?: {
-  myth_vs_fact?: number;
-  quiz_reveal?: number;
-  surprising_number?: number;
-} | null): string | null {
+export function formatCreateViralFormatMixLabel(
+  counts?: {
+    myth_vs_fact?: number;
+    quiz_reveal?: number;
+    surprising_number?: number;
+  } | null,
+  remaining?: {
+    myth_vs_fact?: number;
+    quiz_reveal?: number;
+    surprising_number?: number;
+  } | null
+): string | null {
   if (!counts) return null;
   const myth = Number(counts.myth_vs_fact) || 0;
   const quiz = Number(counts.quiz_reveal) || 0;
   const number = Number(counts.surprising_number) || 0;
   if (myth + quiz + number <= 0) return null;
+  if (remaining) {
+    const rm = Number(remaining.myth_vs_fact) || 0;
+    const rq = Number(remaining.quiz_reveal) || 0;
+    const rn = Number(remaining.surprising_number) || 0;
+    return `${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
+  }
   return `${myth} myth · ${quiz} quiz · ${number} number`;
 }
 

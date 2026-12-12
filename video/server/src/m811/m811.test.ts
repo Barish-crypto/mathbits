@@ -525,6 +525,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       viralTopicsCount: number;
       viralRemainingTopicsCount: number;
       viralFormatCounts: { myth_vs_fact: number; quiz_reveal: number; surprising_number: number };
+      viralRemainingFormatCounts: { myth_vs_fact: number; quiz_reveal: number; surprising_number: number };
     } } | undefined)?.createDefaults;
     assert.ok(createDefaults, "Expected createDefaults on Create status for idle /create strip");
     assert.equal(createDefaults.preferViralFormats, true);
@@ -542,6 +543,16 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         createDefaults.viralFormatCounts.quiz_reveal +
         createDefaults.viralFormatCounts.surprising_number,
       createDefaults.viralTopicsCount
+    );
+    assert.ok(
+      createDefaults.viralRemainingFormatCounts,
+      "Expected viralRemainingFormatCounts on Create status"
+    );
+    assert.equal(
+      createDefaults.viralRemainingFormatCounts.myth_vs_fact +
+        createDefaults.viralRemainingFormatCounts.quiz_reveal +
+        createDefaults.viralRemainingFormatCounts.surprising_number,
+      createDefaults.viralRemainingTopicsCount
     );
     setSharedM811AutonomousCreatorForTests(null);
   });

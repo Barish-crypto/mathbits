@@ -232,6 +232,11 @@ interface M811StatusPayload {
       quiz_reveal: number;
       surprising_number: number;
     };
+    viralRemainingFormatCounts?: {
+      myth_vs_fact: number;
+      quiz_reveal: number;
+      surprising_number: number;
+    };
   };
 }
 
@@ -798,12 +803,18 @@ export function M811AutonomousCreator() {
                   viralRemainingTopicsCount: statusData.createDefaults.viralRemainingTopicsCount,
                 })}
               </span>
-              {formatCreateViralFormatMixLabel(statusData.createDefaults.viralFormatCounts) && (
+              {formatCreateViralFormatMixLabel(
+                statusData.createDefaults.viralFormatCounts,
+                statusData.createDefaults.viralRemainingFormatCounts
+              ) && (
                 <span
                   data-testid="m811-create-viral-mix-pill"
                   className="rounded-full border border-slate-700/80 bg-slate-900/80 px-3 py-1 text-slate-300"
                 >
-                  {formatCreateViralFormatMixLabel(statusData.createDefaults.viralFormatCounts)}
+                  {formatCreateViralFormatMixLabel(
+                    statusData.createDefaults.viralFormatCounts,
+                    statusData.createDefaults.viralRemainingFormatCounts
+                  )}
                 </span>
               )}
             </>
