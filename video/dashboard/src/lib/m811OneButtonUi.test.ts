@@ -527,7 +527,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /rotationUsed/);
     assert.match(comp, /data-testid="m811-create-rotation-pill"/);
-    assert.match(comp, /Pool rotated/);
+    assert.match(comp, /Viral STEM pool rotated/);
+    assert.match(comp, /Viral STEM running:/);
+    assert.match(comp, /Press CREATE for Viral STEM 9:16/);
   });
 
   it("Create humanizes topic source via formatCreateTopicSourceLabel", () => {

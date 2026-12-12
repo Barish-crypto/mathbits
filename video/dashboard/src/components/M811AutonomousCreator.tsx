@@ -830,8 +830,8 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "Viral STEM Create paused for maintenance"
                   : isRunning
-                    ? `Đang chạy: ${currentStageLabel} (${formattedElapsed})`
-                    : "Nhấn để tạo video Viral STEM 9:16 · Voice + Music (phím tắt: C)"
+                    ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
+                    : "Press CREATE for Viral STEM 9:16 · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance
@@ -864,7 +864,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-cyan-200 font-medium">
-                  Đang chạy: {currentStageLabel}
+                  Viral STEM running: {currentStageLabel}
                   {currentJob?.topicSelection?.selectedTopic
                     ? ` · ${currentJob.topicSelection.selectedTopic}`
                     : ""}
@@ -1062,7 +1062,7 @@ export function M811AutonomousCreator() {
                     className="rounded-full border border-amber-700/70 bg-amber-950/50 px-2.5 py-0.5 text-[11px] text-amber-200"
                     title="Viral STEM curated pool was fully used — this CREATE rotated to a least-used domain topic"
                   >
-                    Pool rotated
+                    Viral STEM pool rotated
                   </span>
                 )}
               </div>
@@ -1123,14 +1123,14 @@ export function M811AutonomousCreator() {
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "Viral STEM pool needs a moment — no fresh unused topic right now"
-                    : "Đã hết chủ đề mới chưa sản xuất (tránh trùng nội dung)"
+                    : "No unused topics left in the catalog (duplicate-safe)"
                   : `Viral STEM failed at ${currentJob.error.stage} (${currentJob.error.code})`}
               </div>
               <p>
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "CREATE rotates the curated myth / quiz / number pool after recent runs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Viral STEM."
-                    : "Toàn bộ chủ đề hiện có đã được tạo video. Vui lòng thêm chủ đề mới vào hàng đợi (USER_TOPIC_QUEUE) trước khi bấm CREATE."
+                    : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
                   : formatCreateJobErrorMessage(
                       currentJob.error.message,
                       statusData?.createDefaults?.preferViralFormats
@@ -1678,7 +1678,7 @@ export function M811AutonomousCreator() {
                               )}
                               {item.topicSelection?.rotationUsed && (
                                 <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200">
-                                  Pool rotated
+                                  Viral STEM pool rotated
                                 </span>
                               )}
                               <span className="text-slate-500">{formatIso(item.createdAt)}</span>
