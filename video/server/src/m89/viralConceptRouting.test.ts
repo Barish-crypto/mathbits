@@ -1033,11 +1033,11 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(blob, /≈\s*50 kg ATP/);
   });
 
-  it("VIRAL FORMATS STATIC AUDIT (30 topics: 13 myth + 8 quiz + 9 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
+  it("VIRAL FORMATS STATIC AUDIT (31 topics: 14 myth + 8 quiz + 9 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");
     const numberSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "surprising_number");
-    assert.equal(mythSpecs.length, 13, "Expected 13 myth_vs_fact curated STEM specs");
+    assert.equal(mythSpecs.length, 14, "Expected 14 myth_vs_fact curated STEM specs");
     assert.equal(quizSpecs.length, 8, "Expected 8 quiz_reveal curated STEM specs");
     assert.equal(numberSpecs.length, 9, "Expected 9 surprising_number curated STEM specs");
     const viralSpecs = [...mythSpecs, ...quizSpecs, ...numberSpecs];

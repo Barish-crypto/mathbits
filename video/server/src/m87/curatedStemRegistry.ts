@@ -266,6 +266,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   blood_blue_veins_myth: ["Máu luôn đỏ (Hb-O₂/deoxy)", "Da + tán xạ làm tĩnh mạch xanh"],
   earth_spin_equator_number: ["v = 2πR/T tại xích đạo", "≈ 1.670 km/h (bạn đang 'bay')"],
   lightning_hotter_sun_quiz: ["Kênh sét ≈ 30.000 K", "Nóng hơn quang cầu Mặt Trời"],
+  chameleon_camouflage_myth: ["Đổi màu ≠ chỉ ngụy trang", "Tín hiệu xã hội + nhiệt + tâm trạng"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2361,6 +2362,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Sấm = sóng xung kích từ không khí nở nóng",
           "Ánh chớp: bức xạ continuum + vạch khí ion hóa",
           "An toàn: tránh chỗ cao/hở khi có sét",
+        ],
+      },
+    ],
+  },
+  {
+    id: "chameleon_camouflage_myth",
+    match:
+      /chameleon\s*camouflage|chameleon\s*color|t[aă]c\s*k[eè]\s*(?:[dđ][oổ]i\s*m[aà]u|ng[uụ]y\s*trang)|camouflage\s*chameleon/i,
+    domain: "biology",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Đổi màu để ẩn nấp?", "SAI — để giao tiếp!"],
+    hookNarration: "Đổi màu để ẩn? SAI!",
+    keyFormula:
+      "KEY: Sắc tố + tinh thể iridophore  |  Đổi màu = tín hiệu xã hội / nhiệt / tâm trạng > ngụy trang thuần",
+    statPills: [["NGỤY TRANG", "Phụ"], ["TÍN HIỆU", "Chính"], ["CƠ CHẾ", "Iridophore"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: đổi màu chỉ để ngụy trang?",
+        purpose:
+          "Phim ảnh gắn tắc kè với 'biến hình theo nền' — thực tế ưu tiên giao tiếp và điều nhiệt hơn là khớp màu nền mọi lúc.",
+        script:
+          "Đổi màu để ẩn? SAI! Chúng đổi màu chủ yếu để báo hiệu đồng loại, thể hiện tâm trạng và điều nhiệt — không phải sao chép màu nền!",
+        cards: [
+          "Lầm tưởng: luôn khớp màu lá/đất như áo tàng hình",
+          "Quan sát thực địa: tín hiệu xã hội rõ hơn 'copy nền'",
+          "Nhiều loài vẫn lộ hình khi đứng yên trên nền tương phản",
+        ],
+      },
+      {
+        title: "2. Cơ chế: iridophore + tế bào sắc tố",
+        purpose:
+          "Lớp tinh thể nano đổi khoảng cách → phản xạ bước sóng khác; melanophore/chromatophore điều chỉnh độ tối.",
+        script:
+          "Dưới da có iridophore: tinh thể nano xếp lại khoảng cách để đổi màu phản xạ. Kết hợp sắc tố, chúng 'vẽ' tín hiệu chứ không quét nền theo thời gian thực!",
+        cards: [
+          "Iridophore: tinh thể chỉnh khoảng cách → đổi màu",
+          "Melanophore làm tối/sáng nhanh",
+          "Não + hormone điều khiển theo ngữ cảnh xã hội",
+        ],
+      },
+      {
+        title: "3. Đời thường: xem đúng tín hiệu, đừng chờ 'tàng hình'",
+        purpose:
+          "Đỏ/vàng có thể báo hung hăng hoặc giao phối; xanh/nhạt liên quan nhiệt và stress.",
+        script:
+          "Thấy tắc kè sáng màu giữa hai con đực? Đó thường là tín hiệu tranh chấp hoặc khoe mẽ — không phải đang 'ẩn' khỏi bạn!",
+        cards: [
+          "Màu sáng: khoe mẽ / tranh chấp / giao phối",
+          "Màu tối hơn: stress hoặc điều nhiệt",
+          "Ngụy trang có, nhưng không phải mục đích duy nhất",
         ],
       },
     ],
