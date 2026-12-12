@@ -275,4 +275,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "SELECTING_TOPIC must say Viral STEM, not generic STEM"
     );
   });
+
+  it("Create idle ready hint names Viral STEM Voice + Music", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-ready-hint"/);
+    assert.match(comp, /Viral STEM 9:16 \(Voice \+ Music\)/);
+    assert.match(comp, /Viral STEM 9:16 · Voice \+ Music/);
+  });
 });

@@ -697,7 +697,7 @@ export function M811AutonomousCreator() {
                   ? "Hệ thống đang bảo trì"
                   : isRunning
                     ? `Đang chạy: ${currentStageLabel} (${formattedElapsed})`
-                    : "Nhấn để tạo video STEM 9:16 tự động (phím tắt: C)"
+                    : "Nhấn để tạo video Viral STEM 9:16 · Voice + Music (phím tắt: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance
@@ -741,12 +741,12 @@ export function M811AutonomousCreator() {
             ) : (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
-                <span>
+                <span data-testid="m811-create-ready-hint">
                   Sẵn sàng · Nhấn <strong className="text-white">CREATE</strong> hoặc phím{" "}
                   <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                     C
                   </kbd>{" "}
-                  để tự động tạo video 9:16
+                  để tạo video Viral STEM 9:16 (Voice + Music)
                 </span>
               </>
             )}
