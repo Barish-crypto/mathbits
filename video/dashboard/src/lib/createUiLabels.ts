@@ -561,7 +561,7 @@ export function formatCreateHttpNotice(params: {
       return "Viral STEM Create status is rate-limited — pausing polls for a few seconds.";
     }
     if (ctx === "job_poll") {
-      return "Viral STEM Create job poll is rate-limited — pausing for a few seconds.";
+      return "Viral STEM job poll is rate-limited — pausing polls for this job for a few seconds.";
     }
     return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Viral STEM job.";
   }

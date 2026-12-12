@@ -457,7 +457,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateHttpNotice({ context: "job_poll", status: 429 }) || "",
-      /job poll is rate-limited/
+      /Viral STEM job poll is rate-limited.*pausing polls for this job/
     );
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 401 }) || "",
@@ -863,7 +863,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /CREATE is rate-limited/);
     assert.match(labels, /try CREATE again for a fresh Viral STEM job/);
     assert.match(labels, /Viral STEM Create status is rate-limited/);
-    assert.match(labels, /Viral STEM Create job poll is rate-limited/);
+    assert.match(labels, /Viral STEM job poll is rate-limited.*pausing polls for this job/);
   });
 
   it("Create maps HTTP 502/503/504 to a temporary Viral STEM API unavailable notice", () => {
