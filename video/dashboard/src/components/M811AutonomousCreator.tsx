@@ -3560,7 +3560,7 @@ export function M811AutonomousCreator() {
                               title={`Viral STEM error stage ${
                                 formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
-                                "unknown"
+                                "Unknown stage"
                               } · ${
                                 formatCreateErrorCodeLabel(item.error.code) ||
                                 item.error.code ||
@@ -3570,7 +3570,7 @@ export function M811AutonomousCreator() {
                               Viral STEM failed at{" "}
                               {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
-                                "unknown"}
+                                "Unknown stage"}
                               {item.error.code
                                 ? ` · ${
                                     formatCreateErrorCodeLabel(item.error.code) ||
