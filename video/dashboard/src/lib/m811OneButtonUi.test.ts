@@ -1042,7 +1042,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM TikTok Publish/);
     assert.match(comp, /off by default for Viral STEM Create/);
     assert.match(comp, /Viral STEM Frame QA/);
-    assert.match(comp, /Opening luma/);
+    assert.match(comp, /Opening luma .* black-frame check passed/);
+    assert.match(comp, /Opening luma unavailable/);
+    assert.match(comp, /scene delta/);
+    assert.match(comp, /motion delta/);
     assert.match(comp, /Viral STEM TikTok caption & hashtags/);
     assert.match(comp, /Viral STEM TikTok Auto-Publish:/);
     assert.match(

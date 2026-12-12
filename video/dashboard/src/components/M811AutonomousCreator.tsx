@@ -1885,13 +1885,13 @@ export function M811AutonomousCreator() {
                           ):
                         </strong>{" "}
                         {currentJob.visualFrameQa.openingLuma !== null
-                          ? `Opening luma ${currentJob.visualFrameQa.openingLuma} (no black frame)`
-                          : "Opening frame checked"}
+                          ? `Opening luma ${currentJob.visualFrameQa.openingLuma} · black-frame check passed`
+                          : "Opening luma unavailable"}
                         {currentJob.visualFrameQa.avgSceneDelta !== null
-                          ? ` · Scene delta Δ=${currentJob.visualFrameQa.avgSceneDelta}`
+                          ? ` · scene delta ${currentJob.visualFrameQa.avgSceneDelta}`
                           : ""}
                         {currentJob.visualFrameQa.motionDelta !== null
-                          ? ` · Motion delta Δ=${currentJob.visualFrameQa.motionDelta}`
+                          ? ` · motion delta ${currentJob.visualFrameQa.motionDelta}`
                           : ""}
                       </div>
                     )}
