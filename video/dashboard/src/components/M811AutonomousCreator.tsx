@@ -3582,14 +3582,14 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-stages"
                                 className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                title={Object.entries(item.performance.stageDurationsMs)
+                                title={`Valid 9:16 CREATE stage durations: ${Object.entries(item.performance.stageDurationsMs)
                                   .slice(0, 5)
                                   .map(([stage, ms]) => {
                                     const label =
                                       formatCreatePipelineStageLabel(stage) || stage;
                                     return `${label} ${(Number(ms) / 1000).toFixed(1)}s`;
                                   })
-                                  .join(" · ")}
+                                  .join(" · ")}`}
                               >
                                 Valid 9:16 stages:{" "}
                                 {Object.keys(item.performance.stageDurationsMs).length}
