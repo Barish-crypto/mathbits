@@ -2677,6 +2677,37 @@ export function M811AutonomousCreator() {
                           >
                             {itemAudioLabel}
                           </span>
+                          {(item.audioSubtitleStatus?.narrationTracks > 0 ||
+                            item.audioSubtitleStatus?.subtitleCues > 0) && (
+                            <span
+                              data-testid="m811-history-audio-tracks"
+                              className="rounded-md border border-indigo-800/40 bg-indigo-950/30 px-2 py-0.5 text-indigo-200/80"
+                              title="Viral STEM narration tracks and subtitle cues"
+                            >
+                              Viral STEM audio:{" "}
+                              {item.audioSubtitleStatus.narrationTracks} narr ·{" "}
+                              {item.audioSubtitleStatus.subtitleCues} cues
+                            </span>
+                          )}
+                          {item.quality?.reportId && (
+                            <span
+                              data-testid="m811-history-quality-report"
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-slate-500"
+                              title="Viral STEM quality report id"
+                            >
+                              QA {item.quality.reportId.slice(0, 12)}
+                              {item.quality.reportId.length > 12 ? "…" : ""}
+                            </span>
+                          )}
+                          {item.semanticTruth?.coreConcepts?.length > 0 && (
+                            <span
+                              data-testid="m811-history-concepts"
+                              className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
+                              title={item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}
+                            >
+                              Viral STEM concepts: {item.semanticTruth.coreConcepts.length}
+                            </span>
+                          )}
                           {item.musicAttribution?.title && (
                             <span
                               data-testid="m811-history-music"
