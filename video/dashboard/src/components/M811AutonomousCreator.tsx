@@ -913,7 +913,7 @@ export function M811AutonomousCreator() {
             Skills ready: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
           </span>
           <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
-            Local / Free Policy · $0 Paid APIs
+            Viral STEM · Local / Free · $0 Paid APIs
           </span>
           <span
             data-testid="m811-create-audio-pill"
@@ -1500,7 +1500,7 @@ export function M811AutonomousCreator() {
                 data-testid="m811-output-folder"
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
               >
-                <span className="text-slate-400">Output Folder</span>
+                <span className="text-slate-400">Viral STEM Create output</span>
                 <code className="font-mono text-cyan-300 break-all">
                   server/data/m811_autonomous/artifacts/{currentJob.jobId}/
                 </code>
@@ -1510,7 +1510,7 @@ export function M811AutonomousCreator() {
               {currentJob.artifacts.length > 0 && (
                 <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-2.5">
                   <div className="text-xs font-semibold text-slate-300">
-                    Stored & SHA-256 Verified Artifacts ({currentJob.artifacts.length})
+                    Viral STEM verified artifacts ({currentJob.artifacts.length})
                   </div>
                   <ul className="space-y-1.5 text-xs">
                     {currentJob.artifacts.map((art) => (
