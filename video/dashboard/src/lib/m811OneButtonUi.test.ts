@@ -1547,6 +1547,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create history semanticTruth titles name CREATE concept honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-concepts"/);
+    assert.match(comp, /Valid 9:16 CREATE core concepts:/);
+    assert.match(comp, /data-testid="m811-history-normalized"/);
+    assert.match(comp, /Valid 9:16 CREATE normalized topic:/);
+    assert.match(comp, /data-testid="m811-history-excludes"/);
+    assert.match(comp, /Valid 9:16 CREATE excluded concepts:/);
+  });
+
   it("Create TikTok open titles name CREATE external/Valid honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(

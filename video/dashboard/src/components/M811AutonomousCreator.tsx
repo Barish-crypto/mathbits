@@ -3374,7 +3374,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-concepts"
                               className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
-                              title={item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}
+                              title={`Valid 9:16 CREATE core concepts: ${item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}`}
                             >
                               Valid 9:16 concepts: {item.semanticTruth.coreConcepts.length}
                             </span>
@@ -3444,7 +3444,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-normalized"
                                 className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
-                                title={item.semanticTruth.normalizedTopic}
+                                title={`Valid 9:16 CREATE normalized topic: ${item.semanticTruth.normalizedTopic}`}
                               >
                                 Valid 9:16 normalized:{" "}
                                 {item.semanticTruth.normalizedTopic.length > 32
@@ -3545,7 +3545,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-excludes"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
+                              title={`Valid 9:16 CREATE excluded concepts: ${item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}`}
                             >
                               Valid 9:16 excludes: {item.semanticTruth.excludedConcepts.length}
                             </span>
