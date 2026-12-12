@@ -143,7 +143,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-quick-access-hub"/);
     assert.match(comp, /QUICK_ACCESS_HUB/);
     assert.match(comp, /Download Valid Viral STEM MP4/);
-    assert.match(comp, /Verified Viral STEM MP4/);
+    assert.match(comp, /Valid Viral STEM MP4 \(\{videoArtifact\.fileName\}\)/);
     assert.match(comp, /Download Valid Viral STEM Cover/);
     assert.match(comp, /Download Valid Viral STEM cover PNG/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
@@ -882,7 +882,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /View Viral STEM gallery/);
     assert.match(comp, /Viral STEM · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
-    assert.match(comp, /Verified Viral STEM jobs with inline MP4 preview/);
+    assert.match(comp, /Valid Viral STEM jobs with inline MP4 preview/);
   });
 
   it("Create applies createDefaults from error.details so pool pills refresh on failure", () => {

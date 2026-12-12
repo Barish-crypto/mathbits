@@ -2454,7 +2454,7 @@ export function M811AutonomousCreator() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white">
-                        Verified Viral STEM MP4 ({videoArtifact.fileName})
+                        Valid Viral STEM MP4 ({videoArtifact.fileName})
                       </span>
                       <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
                         Brand: MathBits Viral STEM
@@ -2692,7 +2692,7 @@ export function M811AutonomousCreator() {
                 Recent Viral STEM Jobs · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Verified Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
+                Valid Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
               </p>
               {statusData && (
                 <p
