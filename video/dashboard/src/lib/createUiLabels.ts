@@ -576,7 +576,7 @@ export function formatCreateHttpNotice(params: {
   }
   if (status === 502 || status === 503 || status === 504) {
     if (ctx === "status") {
-      return `Viral STEM Create status API is temporarily unavailable (HTTP ${status}).`;
+      return `Viral STEM Create status API is temporarily unavailable (HTTP ${status}) — job status will retry shortly.`;
     }
     return `Viral STEM Create API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
   }

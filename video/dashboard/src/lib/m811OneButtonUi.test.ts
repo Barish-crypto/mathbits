@@ -1046,7 +1046,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       labels,
       /Cannot reach Viral STEM Create status — check the local server is running to resume job status/
     );
-    assert.match(labels, /Viral STEM Create status API is temporarily unavailable/);
+    assert.match(
+      labels,
+      /Viral STEM Create status API is temporarily unavailable \(HTTP \$\{status\}\) — job status will retry shortly/
+    );
   });
 
   it("/create layout metadata names Viral STEM Create", () => {

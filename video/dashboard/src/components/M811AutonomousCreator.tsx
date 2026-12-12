@@ -539,7 +539,8 @@ export function M811AutonomousCreator() {
         const mapped = formatCreateHttpNotice({ context: "status", status: res.status });
         if (mapped) throw new Error(mapped);
         throw new Error(
-          json.error?.message || `Viral STEM Create status unavailable (HTTP ${res.status}).`
+          json.error?.message ||
+          `Viral STEM Create status unavailable (HTTP ${res.status}) — job status will retry shortly.`
         );
       }
       setStatusData(json.data);
