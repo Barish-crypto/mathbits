@@ -1102,7 +1102,8 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     const numberSfx = buildTransitionSfxFilter([6, 6, 6], { contentFormat: "surprising_number" });
     assert.ok(numberSfx && numberSfx.includes("frequency=392") && numberSfx.includes("volume=0.3"));
     assert.ok(sfxFilter && !sfxFilter.includes("frequency=520"));
-    assert.equal(resolveViralTtsRatePercent("myth_vs_fact"), 18);
+    assert.equal(resolveViralTtsRatePercent("myth_vs_fact"), 16);
+    assert.equal(resolveViralTtsRatePercent("quiz_reveal"), 20);
     assert.equal(resolveViralTtsRatePercent("surprising_number"), 18);
     assert.equal(resolveViralTtsRatePercent("explainer"), 12);
     assert.equal(resolveViralTtsRatePercent(undefined), 12);

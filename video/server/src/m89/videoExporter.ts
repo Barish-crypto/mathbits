@@ -214,6 +214,9 @@ export function resolveViralTransitionSfxProfile(contentFormat?: CuratedContentF
 
 /** Slightly faster Edge TTS for viral STEM shorts (TikTok pacing); explainer stays calmer. */
 export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat): number {
+  if (contentFormat === "quiz_reveal") return 20; // punchy bet/reveal VO
+  if (contentFormat === "surprising_number") return 18;
+  if (contentFormat === "myth_vs_fact") return 16; // clearer myth-bust diction
   if (isViralContentFormat(contentFormat)) return 18;
   return 12;
 }

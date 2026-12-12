@@ -843,7 +843,7 @@ export function selectAutonomousTopic(params: {
   queueState.savedBacklog.forEach((t, i) => addCandidate(t, "SAVED_BACKLOG", 0.92, 0.94, 0.9, i));
   queueState.configuredSeries.forEach((t, i) => addCandidate(t, "CONFIGURED_SERIES", 0.92, 0.94, 0.9, i));
 
-  // Optional viral-first pool (myth_vs_fact + quiz_reveal) when explicitly enabled or M811_PREFER_VIRAL=1
+  // Viral-first pool (myth_vs_fact + quiz_reveal + surprising_number); kill via preferViralFormats:false or M811_PREFER_VIRAL=0
   const preferViral =
     params.preferViralFormats === true ||
     (params.preferViralFormats !== false && process.env.M811_PREFER_VIRAL === "1");
