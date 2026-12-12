@@ -1973,6 +1973,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE warnings:/);
     assert.match(comp, /data-testid="m811-history-models"/);
     assert.match(comp, /Valid 9:16 CREATE models:/);
+    assert.match(comp, /CREATE model \$\{model\}/);
   });
 
   it("Create history semanticTruth titles name CREATE concept honesty", () => {
