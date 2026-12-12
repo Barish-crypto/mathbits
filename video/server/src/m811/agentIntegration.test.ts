@@ -559,16 +559,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
     assert.match(creatorSrc, /skillsAvailableCount,/);
     assert.match(creatorSrc, /listCanonicalSkills\(\)/);
-    assert.match(creatorSrc, /Viral STEM Create cancelled by request/);
-    assert.match(creatorSrc, /Viral STEM Create cancelled while queued/);
-    assert.match(creatorSrc, /Viral STEM Create safe retry attempt/);
-    assert.match(creatorSrc, /Viral STEM Create lock acquired/);
-    assert.match(creatorSrc, /Viral STEM Create evaluating topic sources/);
-    assert.match(creatorSrc, /Viral STEM researching & fact-checking/);
-    assert.match(creatorSrc, /Viral STEM evaluating mandatory M8\.8/);
-    assert.match(creatorSrc, /Viral STEM completed "/);
-    assert.match(creatorSrc, /Viral STEM rendering 9:16 MP4 \(Voice \+ Music/);
-    assert.match(creatorSrc, /Viral STEM Create failed:/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE cancelled by request/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE cancelled while queued/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE safe retry attempt/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE lock acquired/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE evaluating topic sources/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE researching & fact-checking/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE evaluating mandatory M8\.8/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE completed "/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE rendering 9:16 MP4 \(Voice \+ Music/);
+    assert.match(creatorSrc, /Valid 9:16 CREATE failed:/);
   });
 
   it("Create jobs list echoes createDefaults and Valid 9:16 CREATE totals", async () => {

@@ -321,7 +321,7 @@ export class M811AutonomousCreatorService {
   private checkCancelled(job: M811AutonomousJob, stageStartedMs: number): boolean {
     if (!this.cancelFlags.has(job.jobId)) return false;
     if (job.state !== "CANCELLED" && job.state !== "COMPLETED" && job.state !== "FAILED") {
-      this.transition(job, "CANCELLED", stageStartedMs, "Viral STEM Create cancelled by request");
+      this.transition(job, "CANCELLED", stageStartedMs, "Valid 9:16 CREATE cancelled by request");
     }
     this.cancelFlags.delete(job.jobId);
     return true;
@@ -389,7 +389,7 @@ export class M811AutonomousCreatorService {
         viralRemainingTopicsCount,
         viralFormatCounts,
         viralRemainingFormatCounts,
-        /** Viral STEM Create stays in curated pool and rotates when remaining hits 0. */
+        /** Valid 9:16 CREATE stays in curated pool and rotates when remaining hits 0. */
         viralPoolMode: preferViralFormats ? ("curated_rotate" as const) : ("catalog_exhaust" as const),
         /** Echo skills readiness so /create clients refresh without a second status call. */
         skillsAvailableCount,
@@ -445,7 +445,7 @@ export class M811AutonomousCreatorService {
           job,
           "CANCELLED",
           performance.now(),
-          "Viral STEM Create cancelled while queued"
+          "Valid 9:16 CREATE cancelled while queued"
         );
         this.releaseTenantLock(tenantId, jobId);
       }
@@ -565,7 +565,7 @@ export class M811AutonomousCreatorService {
       job,
       "QUEUED",
       performance.now(),
-      "Viral STEM Create lock acquired; job queued"
+      "Valid 9:16 CREATE lock acquired; job queued"
     );
 
     const runPromise = this.executeJobLifecycle(job, opts).finally(() => {
@@ -605,7 +605,7 @@ export class M811AutonomousCreatorService {
       job,
       "QUEUED",
       performance.now(),
-      `Viral STEM Create safe retry attempt #${priorRetries + 1}`
+      `Valid 9:16 CREATE safe retry attempt #${priorRetries + 1}`
     );
 
     const retryOpts: M811TriggerOptions = {
@@ -674,7 +674,7 @@ export class M811AutonomousCreatorService {
         job,
         "SELECTING_TOPIC",
         stageStart,
-        "Viral STEM Create evaluating topic sources & deduplicating"
+        "Valid 9:16 CREATE evaluating topic sources & deduplicating"
       );
 
       const previouslyProduced = [...this.jobs.values()]
@@ -736,7 +736,7 @@ export class M811AutonomousCreatorService {
         job,
         "RESEARCHING",
         stageStart,
-        `Viral STEM researching & fact-checking "${selection.selectedTopic}"`
+        `Valid 9:16 CREATE researching & fact-checking "${selection.selectedTopic}"`
       );
 
       const canonicalSemantic = buildM810SemanticTruth(selection.selectedTopic, selection.language);
@@ -757,7 +757,7 @@ export class M811AutonomousCreatorService {
         job,
         "PLANNING",
         stageStart,
-        "Viral STEM planning concepts, learning objectives, skills & scenes"
+        "Valid 9:16 CREATE planning concepts, learning objectives, skills & scenes"
       );
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
@@ -782,7 +782,7 @@ export class M811AutonomousCreatorService {
         job,
         "GENERATING",
         stageStart,
-        "Viral STEM executing domain models, visualizations & narration"
+        "Valid 9:16 CREATE executing domain models, visualizations & narration"
       );
 
       const injectDefect =
@@ -840,7 +840,7 @@ export class M811AutonomousCreatorService {
         job,
         "COMPOSING",
         stageStart,
-        "Viral STEM composing 9:16 scenes & synchronized timeline"
+        "Valid 9:16 CREATE composing 9:16 scenes & synchronized timeline"
       );
 
       if (m810Job.experience) {
@@ -892,7 +892,7 @@ export class M811AutonomousCreatorService {
         job,
         "VALIDATING",
         stageStart,
-        "Viral STEM evaluating mandatory M8.8 quality gate"
+        "Valid 9:16 CREATE evaluating mandatory M8.8 quality gate"
       );
 
       const qr = m810Job.qualityReport;
@@ -914,7 +914,7 @@ export class M811AutonomousCreatorService {
           job,
           "REPAIRING",
           repStart,
-          `Viral STEM applied ${m810Job.repairAppliedCount} bounded safe automatic repair(s) and revalidated`
+          `Valid 9:16 CREATE applied ${m810Job.repairAppliedCount} bounded safe automatic repair(s) and revalidated`
         );
         recordStageDur("REPAIRING", repStart);
         const revalStart = performance.now();
@@ -922,7 +922,7 @@ export class M811AutonomousCreatorService {
           job,
           "VALIDATING",
           revalStart,
-          "Viral STEM re-verifying post-repair M8.8 release gate"
+          "Valid 9:16 CREATE re-verifying post-repair M8.8 release gate"
         );
         recordStageDur("REVALIDATING", revalStart);
       } else {
@@ -981,7 +981,7 @@ export class M811AutonomousCreatorService {
             job,
             "VALIDATING",
             revalStart,
-            "Viral STEM re-verifying subtitle cues after auto-repair"
+            "Valid 9:16 CREATE re-verifying subtitle cues after auto-repair"
           );
           recordStageDur("REVALIDATING_SUBTITLES", revalStart);
           if (!postRepairAudit.passed || repair.unresolved.length > 0) {
@@ -1062,8 +1062,8 @@ export class M811AutonomousCreatorService {
           "RENDERING",
           stageStart,
           requestedAudioMode === "voice_and_music"
-            ? "Viral STEM rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
-            : "Viral STEM rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
+            ? "Valid 9:16 CREATE rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
+            : "Valid 9:16 CREATE rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
         );
 
         const mp4Export = await this.m810.exportFromJob({
@@ -1501,7 +1501,7 @@ export class M811AutonomousCreatorService {
         job,
         "EXPORTING",
         stageStart,
-        "Viral STEM packaging validated experience"
+        "Valid 9:16 CREATE packaging validated experience"
       );
 
       const offlineExport = await this.m810.exportFromJob({
@@ -1560,7 +1560,7 @@ export class M811AutonomousCreatorService {
         job,
         "SAVING",
         stageStart,
-        "Viral STEM persisting artifacts, provenance & knowledge"
+        "Valid 9:16 CREATE persisting artifacts, provenance & knowledge"
       );
 
       await agentSession.runGrowthOptimizer({
@@ -1790,7 +1790,7 @@ export class M811AutonomousCreatorService {
         job,
         "COMPLETED",
         overallStart,
-        `Viral STEM completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
+        `Valid 9:16 CREATE completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
       );
       return job;
     } catch (err) {
@@ -1817,9 +1817,9 @@ export class M811AutonomousCreatorService {
           job,
           "FAILED",
           overallStart,
-          job.error.message.startsWith("Viral STEM")
+          job.error.message.startsWith("Valid 9:16 CREATE")
             ? job.error.message
-            : `Viral STEM Create failed: ${job.error.message}`
+            : `Valid 9:16 CREATE failed: ${job.error.message}`
         );
       } else {
         this.persistStore();
