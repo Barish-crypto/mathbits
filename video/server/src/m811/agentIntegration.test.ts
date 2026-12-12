@@ -80,6 +80,7 @@ import {
   resolveM811SceneCount,
   selectAutonomousTopic,
   viralSceneCountMismatchWarning,
+  auditViralCuratedTopicRegistry,
 } from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
@@ -336,6 +337,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       /viral_scene_count_mismatch.*got=5/
     );
     assert.equal(viralSceneCountMismatchWarning("Huffman Coding Compression", 5), null);
+  });
+
+  it("auditViralCuratedTopicRegistry: all 20 viral topics resolve curated 3-beat formats", () => {
+    const audit = auditViralCuratedTopicRegistry();
+    assert.equal(audit.ok, true, `Viral registry failures: ${audit.failures.join("; ")}`);
+    assert.equal(audit.counts.myth_vs_fact, 10);
+    assert.equal(audit.counts.quiz_reveal, 5);
+    assert.equal(audit.counts.surprising_number, 5);
+    assert.equal(
+      audit.counts.myth_vs_fact + audit.counts.quiz_reveal + audit.counts.surprising_number,
+      VIRAL_CURATED_TOPICS.length
+    );
   });
 
   it("VideoGeneratorAgent resolves viral compose profile voice_and_music + 3-beat SFX", async () => {

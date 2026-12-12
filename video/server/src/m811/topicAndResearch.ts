@@ -92,6 +92,38 @@ export function viralSceneCountMismatchWarning(topic: string | undefined, sceneC
   return `viral_scene_count_mismatch format=${format} expected=3 got=${sceneCount}`;
 }
 
+/** Integrity check: every VIRAL_CURATED_TOPICS entry must resolve to a curated viral format. */
+export function auditViralCuratedTopicRegistry(): {
+  ok: boolean;
+  failures: string[];
+  counts: { myth_vs_fact: number; quiz_reveal: number; surprising_number: number };
+} {
+  const failures: string[] = [];
+  const counts = { myth_vs_fact: 0, quiz_reveal: 0, surprising_number: 0 };
+  for (const entry of VIRAL_CURATED_TOPICS) {
+    const spec = findCuratedStemSpec(entry.topic);
+    if (!spec) {
+      failures.push(`no_curated_match:${entry.topic}`);
+      continue;
+    }
+    const format = spec.contentFormat ?? "explainer";
+    if (!isViralContentFormat(format)) {
+      failures.push(`non_viral_format:${entry.topic}:${format}`);
+      continue;
+    }
+    if (spec.scenes.length !== 3) {
+      failures.push(`scene_count:${entry.topic}:${spec.scenes.length}`);
+    }
+    if (!spec.hookNarration?.trim()) {
+      failures.push(`missing_hook:${entry.topic}`);
+    }
+    if (format === "myth_vs_fact" || format === "quiz_reveal" || format === "surprising_number") {
+      counts[format] += 1;
+    }
+  }
+  return { ok: failures.length === 0, failures, counts };
+}
+
 export interface M811TopicQueueState {
   userQueue: string[];
   savedBacklog: string[];
