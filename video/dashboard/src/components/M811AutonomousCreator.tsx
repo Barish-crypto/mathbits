@@ -873,7 +873,7 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `${revenueStatus.funnel.productName} · sales $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} (${revenueStatus.ledger.funnelSales}) · impressions ${revenueStatus.ledger.funnelImpressions} · clicks ${revenueStatus.ledger.funnelClicks}`
+                  ? `${revenueStatus.funnel.productName} · revenue $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · ${revenueStatus.ledger.funnelSales} sales · ${revenueStatus.ledger.funnelImpressions} impressions · ${revenueStatus.ledger.funnelClicks} clicks`
                   : "Loading Viral STEM funnel…"}
               </p>
               {revenueStatus?.honestLabel && (
