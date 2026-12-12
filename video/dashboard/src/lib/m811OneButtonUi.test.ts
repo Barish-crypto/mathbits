@@ -1529,6 +1529,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create format pill titles CREATE content-format honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-format-pill"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE content format for this job \(myth vs fact, quiz reveal, or surprising number\)/
+    );
+  });
+
   it("Create rotation pill titles CREATE curated-pool rotate honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-rotation-pill"/);

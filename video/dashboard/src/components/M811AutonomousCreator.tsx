@@ -1413,6 +1413,7 @@ export function M811AutonomousCreator() {
                   <span
                     data-testid="m811-create-format-pill"
                     className="rounded-full border border-violet-700/70 bg-violet-950/50 px-2.5 py-0.5 text-[11px] text-violet-200"
+                    title="Valid 9:16 CREATE content format for this job (myth vs fact, quiz reveal, or surprising number)"
                   >
                     {activeFormatLabel}
                   </span>
