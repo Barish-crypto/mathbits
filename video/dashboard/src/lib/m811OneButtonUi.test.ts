@@ -387,8 +387,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /Pick Viral STEM topic/);
-    assert.match(comp, /Render 60 FPS · Voice\+Music/);
+    assert.match(comp, /Viral STEM research & fact-check/);
+    assert.match(comp, /Viral STEM script & skills/);
+    assert.match(comp, /Viral STEM simulate & graphics/);
+    assert.match(comp, /Compose Viral STEM 9:16 scenes/);
+    assert.match(comp, /Viral STEM M8\.8 quality gate/);
+    assert.match(comp, /Viral STEM auto-repair/);
+    assert.match(comp, /Render Viral STEM 60 FPS · Voice\+Music/);
+    assert.match(comp, /Package Viral STEM experience/);
+    assert.match(comp, /Viral STEM frame QA & knowledge/);
     assert.match(comp, /Viral STEM complete/);
+    assert.match(comp, /Viral STEM failed at/);
     assert.doesNotMatch(
       comp,
       /label: "Chọn chủ đề STEM"/,

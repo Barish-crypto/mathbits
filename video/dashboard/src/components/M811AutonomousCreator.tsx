@@ -313,15 +313,15 @@ const ACTIVE_STATES = new Set<M811JobState>([
 const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> = [
   { id: "QUEUED", label: "Queue Viral STEM Create" },
   { id: "SELECTING_TOPIC", label: "Pick Viral STEM topic" },
-  { id: "RESEARCHING", label: "Research & fact-check" },
-  { id: "PLANNING", label: "Script & skills" },
-  { id: "GENERATING", label: "Simulate & graphics" },
-  { id: "COMPOSING", label: "Compose 9:16 scenes" },
-  { id: "VALIDATING", label: "M8.8 quality gate" },
-  { id: "REPAIRING", label: "Auto-repair" },
-  { id: "RENDERING", label: "Render 60 FPS · Voice+Music" },
-  { id: "EXPORTING", label: "Package experience" },
-  { id: "SAVING", label: "Frame QA & knowledge" },
+  { id: "RESEARCHING", label: "Viral STEM research & fact-check" },
+  { id: "PLANNING", label: "Viral STEM script & skills" },
+  { id: "GENERATING", label: "Viral STEM simulate & graphics" },
+  { id: "COMPOSING", label: "Compose Viral STEM 9:16 scenes" },
+  { id: "VALIDATING", label: "Viral STEM M8.8 quality gate" },
+  { id: "REPAIRING", label: "Viral STEM auto-repair" },
+  { id: "RENDERING", label: "Render Viral STEM 60 FPS · Voice+Music" },
+  { id: "EXPORTING", label: "Package Viral STEM experience" },
+  { id: "SAVING", label: "Viral STEM frame QA & knowledge" },
   { id: "COMPLETED", label: "Viral STEM complete" },
 ];
 
@@ -1122,7 +1122,7 @@ export function M811AutonomousCreator() {
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "Viral STEM pool needs a moment — no fresh unused topic right now"
                     : "Đã hết chủ đề mới chưa sản xuất (tránh trùng nội dung)"
-                  : `Failed at stage ${currentJob.error.stage} (${currentJob.error.code})`}
+                  : `Viral STEM failed at ${currentJob.error.stage} (${currentJob.error.code})`}
               </div>
               <p>
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
