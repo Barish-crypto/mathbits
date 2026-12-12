@@ -1722,7 +1722,7 @@ export function M811AutonomousCreator() {
                           <strong>Valid 9:16 CREATE assumptions:</strong>{" "}
                           {currentJob.research.modelAssumptions.slice(0, 3).join(" · ")}
                           {currentJob.research.modelAssumptions.length > 3
-                            ? ` · +${currentJob.research.modelAssumptions.length - 3} more`
+                            ? ` · +${currentJob.research.modelAssumptions.length - 3} more CREATE assumptions`
                             : ""}
                         </p>
                       )}
@@ -1764,7 +1764,7 @@ export function M811AutonomousCreator() {
                           )
                           .join(" · ")}
                         {currentJob.skillRouting.length > 4
-                          ? ` · +${currentJob.skillRouting.length - 4} more`
+                          ? ` · +${currentJob.skillRouting.length - 4} more CREATE skills`
                           : ""}
                       </p>
                     )}

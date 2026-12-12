@@ -137,6 +137,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-scene-count"/);
     assert.match(comp, /Valid 9:16 CREATE scenes:/);
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
+    assert.match(comp, /more CREATE skills/);
+    assert.match(comp, /more CREATE assumptions/);
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Valid 9:16 CREATE skills:/);
     assert.match(comp, /Valid 9:16 CREATE M8\.8 Quality Gate & Audio/);
@@ -1866,6 +1868,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create active and history skills titles name CREATE routing honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
+    assert.match(comp, /more CREATE skills/);
+    assert.match(comp, /more CREATE assumptions/);
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /Valid 9:16 CREATE skill routing:/);
   });
