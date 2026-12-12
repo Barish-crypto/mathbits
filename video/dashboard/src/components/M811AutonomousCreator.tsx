@@ -1253,7 +1253,7 @@ export function M811AutonomousCreator() {
                 className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
                 title="Viral STEM preferViralFormats is off — jobs may leave the curated myth/quiz/number pool"
               >
-                Viral STEM curated pool off
+                Valid 9:16 curated pool off
               </span>
             )}
           {statusData?.createDefaults?.preferViralFormats && (
@@ -2765,7 +2765,7 @@ export function M811AutonomousCreator() {
                             statusData.createDefaults.viralRemainingTopicsCount,
                           viralPoolMode: statusData.createDefaults.viralPoolMode,
                         })
-                      : "Viral STEM curated pool off"}
+                      : "Valid 9:16 curated pool off"}
                     {" · "}
                     {`default ${
                       formatCreateAudioModeLabel(

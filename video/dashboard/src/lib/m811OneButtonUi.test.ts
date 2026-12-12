@@ -1477,7 +1477,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /preferViralFormats is off — jobs may leave the curated myth\/quiz\/number pool/
     );
-    assert.match(comp, /Viral STEM curated pool off/);
+    assert.match(comp, /Valid 9:16 curated pool off/);
     assert.match(comp, /funnelSales/);
     assert.match(comp, /revenue \$/);
     assert.match(comp, /sales ·/);
