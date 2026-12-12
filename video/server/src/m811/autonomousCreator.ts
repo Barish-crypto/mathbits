@@ -43,7 +43,11 @@ import {
   runVisualFrameQa,
   type M811VisualFrameQaResult,
 } from "./visualFrameQa.js";
-import { viralFormatHashtags } from "../agents/growthOptimizer.js";
+import {
+  buildViralFallbackDescription,
+  viralFormatHashtags,
+  type GrowthContentFormat,
+} from "../agents/growthOptimizer.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "../agents/manager.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
@@ -85,14 +89,15 @@ export function formatTikTokHashtagsLine(hashtags?: string[] | null): string {
   return cleaned.length > 0 ? cleaned.join(" ") : "#MathBits";
 }
 
-/** Title + hashtag line for post_ready.txt — prefers curated viral hooks/tags. */
+/** Title + caption for post_ready.txt — prefers curated viral hooks/tags/descriptions. */
 export function buildViralPostReadyCopy(params: {
   topic: string;
   fallbackTitle?: string;
   tiktokTitle?: string | null;
+  tiktokDescription?: string | null;
   tiktokHashtags?: string[] | null;
   language?: string;
-}): { title: string; hashtagLine: string; captionBody: string } {
+}): { title: string; description: string; hashtagLine: string; captionBody: string } {
   const vi = (params.language || "vi").toLowerCase().startsWith("vi");
   const format = findCuratedStemSpec(params.topic)?.contentFormat;
   const title =
@@ -106,8 +111,22 @@ export function buildViralPostReadyCopy(params: {
       ? params.tiktokHashtags
       : [...viralTags, "#MathBits", vi ? "#hocnhanh" : "#learnontiktok"];
   const hashtagLine = formatTikTokHashtagsLine(tags);
-  const captionBody = `${title}\n${hashtagLine}`;
-  return { title, hashtagLine, captionBody };
+  const growthFormat = (format ?? "explainer") as GrowthContentFormat;
+  const viralDescription = buildViralFallbackDescription(
+    params.topic,
+    growthFormat,
+    vi,
+    params.tiktokDescription || undefined
+  );
+  const llmDescription = (params.tiktokDescription || "").trim();
+  const hook = (findCuratedStemSpec(params.topic)?.hookNarration || "").trim();
+  // Prefer hook-led caption when Growth/LLM description drifts off the curated hook.
+  const description =
+    viralDescription && hook && llmDescription && !llmDescription.toLowerCase().includes(hook.toLowerCase().slice(0, 16))
+      ? viralDescription
+      : viralDescription || llmDescription || title;
+  const captionBody = `${description}\n${hashtagLine}`;
+  return { title, description, hashtagLine, captionBody };
 }
 
 export function buildMusicAttribution(input: {
@@ -1519,18 +1538,16 @@ export class M811AutonomousCreatorService {
         topic: selection.selectedTopic,
         fallbackTitle: localizedPostTitle,
         tiktokTitle: tiktokMeta?.title,
+        tiktokDescription: tiktokMeta?.description,
         tiktokHashtags: tiktokMeta?.hashtags,
         language: "vi",
       });
-      const captionBody = tiktokMeta?.description
-        ? `${tiktokMeta.description}\n${postCopy.hashtagLine}`
-        : postCopy.captionBody;
       const captionLines = [
         `=== MATHBITS TIKTOK POST READY ===`,
         `Chủ đề: ${postCopy.title} (${selection.domain})`,
         ``,
         `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
-        captionBody,
+        postCopy.captionBody,
         ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
         ``,
         `--- FILES ---`,

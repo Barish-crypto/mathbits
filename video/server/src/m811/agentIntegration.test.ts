@@ -365,6 +365,15 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(myth.title, /Không trọng lực trên ISS\? SAI!/i);
     assert.match(myth.hashtagLine, /LamTuongVsSuThat|#STEMViral|#MathBits/i);
     assert.match(myth.captionBody, /Không trọng lực/);
+    assert.match(myth.description, /Không trọng lực trên ISS\? SAI!/i);
+
+    const drifted = buildViralPostReadyCopy({
+      topic: "ISS Microgravity Myth",
+      tiktokDescription: "Video khoa học thú vị về không gian và ISS.",
+      language: "vi",
+    });
+    assert.match(drifted.description, /Không trọng lực trên ISS\? SAI!/i);
+    assert.ok(!drifted.captionBody.startsWith("Video khoa học"));
 
     const explicit = buildViralPostReadyCopy({
       topic: "ISS Microgravity Myth",
