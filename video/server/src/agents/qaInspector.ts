@@ -11,7 +11,7 @@ import {
   renderProductionPrompt,
 } from "../prompts/productionPrompts.js";
 import { gateQaIntegrity } from "../prompts/promptQualityGates.js";
-import type { CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "./manager.js";
 
 export interface QAInspectorInput {
@@ -35,6 +35,8 @@ export interface QAInspectorInput {
   /** Content Intelligence fail reasons (hook/stats) — folded into QA. */
   contentFailReasons?: string[];
   language?: string;
+  /** Topic title — used to infer viral contentFormat / hook when omitted. */
+  topic?: string;
   /** Viral STEM format — enables TikTok 3-beat / hook / hygiene gates. */
   contentFormat?: CuratedContentFormat;
   /** Storyboard scene count (viral formats must be exactly 3). */
@@ -64,6 +66,7 @@ export function viralFormatHashtagPattern(format: CuratedContentFormat): RegExp 
 
 /** Pure viral STEM QA gates — used by QAInspectorAgent + unit tests. */
 export function buildViralFormatQaChecks(input: {
+  topic?: string;
   contentFormat?: CuratedContentFormat;
   sceneCount?: number;
   hookText?: string;
@@ -71,8 +74,10 @@ export function buildViralFormatQaChecks(input: {
   expectedDurationSec?: number;
   hashtags?: string[];
 }): QualityCheckResult[] {
-  if (!isViralContentFormat(input.contentFormat)) return [];
-  const format = input.contentFormat!;
+  const curated = input.topic ? findCuratedStemSpec(input.topic) : null;
+  const resolved = (input.contentFormat ?? curated?.contentFormat) as CuratedContentFormat | undefined;
+  if (!isViralContentFormat(resolved)) return [];
+  const format = resolved as CuratedContentFormat;
   const out: QualityCheckResult[] = [];
 
   if (typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount)) {
@@ -98,7 +103,9 @@ export function buildViralFormatQaChecks(input: {
     });
   }
 
-  const hook = String(input.hookText || "").trim();
+  const hook = String(
+    input.hookText || curated?.hookNarration || curated?.viralHookLines?.[0] || ""
+  ).trim();
   if (hook) {
     const words = hook.split(/\s+/).filter(Boolean).length;
     const shortOk = words > 0 && words <= 14;
@@ -223,6 +230,7 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
     const has = (t: string) => results.some((r) => r.checkType === t);
 
     for (const viral of buildViralFormatQaChecks({
+      topic: input.topic,
       contentFormat: input.contentFormat,
       sceneCount: input.sceneCount,
       hookText: input.hookText,

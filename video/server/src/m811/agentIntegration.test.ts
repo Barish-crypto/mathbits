@@ -220,6 +220,19 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(fail.some((c) => c.checkType === "viral_audio_mode" && !c.passed));
     assert.equal(buildViralFormatQaChecks({ contentFormat: "explainer", sceneCount: 5 }).length, 0);
 
+    // Infer viral format + hook from curated topic when contentFormat/hookText omitted.
+    const inferred = buildViralFormatQaChecks({
+      topic: "Ice Vs Water 0C Colder Quiz",
+      sceneCount: 3,
+      expectedDurationSec: 18,
+      audioMode: "voice_and_music",
+      hashtags: ["#ThuThach2Giay", "#STEMViral"],
+    });
+    assert.ok(inferred.some((c) => c.checkType === "viral_scene_budget" && c.passed));
+    assert.ok(inferred.some((c) => c.checkType === "viral_hook_shape" && c.passed));
+    assert.ok(inferred.some((c) => c.checkType === "viral_hashtag_mix" && c.passed));
+    assert.equal(buildViralFormatQaChecks({ topic: "Huffman Coding Compression", sceneCount: 3 }).length, 0);
+
     const tilde = buildViralFormatQaChecks({
       contentFormat: "myth_vs_fact",
       hookText: "g ~9.81 m/s²? SAI!",
