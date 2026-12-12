@@ -13,6 +13,7 @@ import {
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
+  formatCreateModelEngineLabel,
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
@@ -40,6 +41,7 @@ export {
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
+  formatCreateModelEngineLabel,
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
@@ -1666,7 +1668,12 @@ export function M811AutonomousCreator() {
                     )}
                     <p className="text-slate-400">
                       <strong>Viral STEM models:</strong>{" "}
-                      {currentJob.modelsExecuted.map((m) => `${m.engine}:${m.modelId}`).join(", ") || "—"}
+                      {currentJob.modelsExecuted
+                        .map(
+                          (m) =>
+                            `${formatCreateModelEngineLabel(m.engine) || m.engine}:${m.modelId}`
+                        )
+                        .join(", ") || "—"}
                     </p>
                     {(currentMusic || audioDegraded || currentJob.audioSubtitleStatus) && (
                       <div
@@ -3352,7 +3359,10 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                               title={item.modelsExecuted
                                 .slice(0, 4)
-                                .map((m) => `${m.engine}:${m.modelId}`)
+                                .map(
+                                  (m) =>
+                                    `${formatCreateModelEngineLabel(m.engine) || m.engine}:${m.modelId}`
+                                )
                                 .join(" · ")}
                             >
                               Viral STEM models: {item.modelsExecuted.length}

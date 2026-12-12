@@ -208,6 +208,22 @@ export function formatCreateReleaseDecisionLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create modelsExecuted.engine codes for result/history strips. */
+export function formatCreateModelEngineLabel(engine?: string | null): string | null {
+  const raw = String(engine || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "local_llm" || key === "local") return "Local LLM";
+  if (key === "openai" || key === "open_ai") return "OpenAI";
+  if (key === "anthropic" || key === "claude") return "Anthropic";
+  if (key === "grok" || key === "xai" || key === "x_ai") return "Grok";
+  if (key === "gemini" || key === "google") return "Gemini";
+  if (key === "ffmpeg" || key === "render") return "FFmpeg";
+  if (key === "remotion") return "Remotion";
+  if (key === "tts" || key === "local_tts") return "TTS";
+  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Humanize Create topic/script language codes for honesty pills. */
 export function formatCreateLanguageLabel(language?: string | null): string | null {
   const raw = String(language || "").trim();
