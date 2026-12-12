@@ -1078,11 +1078,24 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     const sfxFilter = buildTransitionSfxFilter([6, 6, 6]);
     assert.ok(sfxFilter && sfxFilter.includes("adelay=6000|6000") && sfxFilter.includes("adelay=12000|12000"));
     assert.equal(buildTransitionSfxFilter([6]), null);
+    const viralSfx = buildTransitionSfxFilter([6, 6, 6], { contentFormat: "myth_vs_fact" });
+    assert.ok(viralSfx && viralSfx.includes("frequency=520") && viralSfx.includes("volume=0.28"));
+    assert.ok(sfxFilter && !sfxFilter.includes("frequency=520"));
     const voPlan = buildSemanticExperiencePlan("ISS Microgravity Myth");
     const voText = buildSceneVoiceoverText(
       { topic: "ISS Microgravity Myth", title: voPlan.title, domain: "astronomy", scenes: voPlan.scenes } as any,
       "vi"
     );
     assert.ok(voText.includes("Không trọng lực trên ISS? SAI!"));
+    const numberVo = buildSceneVoiceoverText(
+      {
+        topic: "Honeybee Wingbeat 230 Hz Number",
+        title: "Honeybee Wingbeat",
+        domain: "biology",
+        scenes: [{ title: "x", purpose: "y", script: "generic" }],
+      } as any,
+      "vi"
+    );
+    assert.ok(/230|nhịp\/giây|Hz/i.test(numberVo), `Expected curated bee scripts in VO, got: ${numberVo.slice(0, 120)}`);
   });
 });

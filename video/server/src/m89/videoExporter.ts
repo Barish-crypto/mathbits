@@ -9,6 +9,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { M87ComposedExperience } from "../m87/types.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "../agents/manager.js";
 import type { M89AudioMode, M89ExportOptions, M89ExportValidationResult } from "./types.js";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { trackedExecFile } from "../utils/trackedExec.js";
@@ -162,6 +164,15 @@ export function buildSceneVoiceoverText(
   exp: M87ComposedExperience,
   locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
 ): string {
+  const curated = findCuratedStemSpec(exp.topic || exp.title);
+  if (curated && isViralContentFormat(curated.contentFormat)) {
+    const curatedScripts = curated.scenes
+      .map((s) => String(s.script || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    if (curatedScripts.length > 0) {
+      return curatedScripts.join(" ").replace(/\s+/g, " ").trim();
+    }
+  }
   const parts: string[] = [];
   for (let i = 0; i < exp.scenes.length; i++) {
     const scene = exp.scenes[i]!;
@@ -178,11 +189,19 @@ export function buildSceneVoiceoverText(
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
+export interface TransitionSfxOptions {
+  /** Viral STEM formats get punchier beat frequencies (impact → whoosh → ding). */
+  contentFormat?: CuratedContentFormat;
+}
+
 /**
  * Build a local $0 FFmpeg lavfi filter producing subtle crisp transition chimes at each scene boundary.
  * Returns null when there is only 1 scene.
  */
-export function buildTransitionSfxFilter(sceneDurs: number[]): string | null {
+export function buildTransitionSfxFilter(
+  sceneDurs: number[],
+  opts?: TransitionSfxOptions
+): string | null {
   if (sceneDurs.length <= 1) return null;
   const cutsMs: number[] = [];
   let acc = 0;
@@ -191,17 +210,20 @@ export function buildTransitionSfxFilter(sceneDurs: number[]): string | null {
     cutsMs.push(Math.round(acc * 1000));
   }
   if (!cutsMs.length) return null;
+  const viral = isViralContentFormat(opts?.contentFormat);
+  const viralFreqs = [520, 880, 660, 740];
   const branches: string[] = [];
   const labels: string[] = [];
   cutsMs.forEach((ms, idx) => {
-    const freq = idx % 2 === 0 ? 740 : 880;
+    const freq = viral ? viralFreqs[idx % viralFreqs.length]! : idx % 2 === 0 ? 740 : 880;
     const lbl = `[sfx${idx}]`;
     branches.push(
       `sine=frequency=${freq}:sample_rate=48000:duration=0.08,afade=t=in:st=0:d=0.015,afade=t=out:st=0.04:d=0.04,aformat=channel_layouts=stereo,adelay=${ms}|${ms}${lbl}`
     );
     labels.push(lbl);
   });
-  return `${branches.join(";")};${labels.join("")}amix=inputs=${labels.length}:normalize=0,volume=0.22[sfx]`;
+  const vol = viral ? 0.28 : 0.22;
+  return `${branches.join(";")};${labels.join("")}amix=inputs=${labels.length}:normalize=0,volume=${vol}[sfx]`;
 }
 
 export interface VideoExportOutput {
@@ -524,7 +546,8 @@ export async function renderExperienceToMp4(params: {
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out + apad so short beds never truncate video
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
-      const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs);
+      const viralFormat = findCuratedStemSpec(experience.topic || experience.title)?.contentFormat;
+      const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
       if (voicePath) {
         const filterParts: string[] = [
