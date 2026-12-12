@@ -643,7 +643,7 @@ export function formatCreateJobErrorMessage(
     if (preferViralFormats !== false) {
       return "Valid 9:16 CREATE pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
     }
-    return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE job.";
+    return "Valid 9:16 CREATE topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
     return "Valid 9:16 CREATE M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
