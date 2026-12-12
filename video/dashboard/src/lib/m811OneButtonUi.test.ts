@@ -1544,6 +1544,26 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create lifetime counters title all-time vs recent-gallery honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Lifetime Valid 9:16 CREATE completed jobs \(all-time host total, not just recent gallery\)/
+    );
+    assert.match(
+      comp,
+      /Lifetime Valid 9:16 CREATE jobs across all states \(all-time host total, not just recent gallery\)/
+    );
+    assert.match(
+      comp,
+      /Lifetime Valid 9:16 CREATE failed jobs \(all-time host total, not just recent gallery\)/
+    );
+    assert.match(
+      comp,
+      /Lifetime Valid 9:16 CREATE cancelled jobs \(all-time host total, not just recent gallery\)/
+    );
+  });
+
   it("Create active and history skills titles name CREATE routing honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
@@ -1873,10 +1893,22 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create status counters title lifetime totals honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /title="Lifetime Valid 9:16 completed jobs"/);
-    assert.match(comp, /title="Lifetime Valid 9:16 jobs \(all states\)"/);
-    assert.match(comp, /title="Lifetime Valid 9:16 failed jobs"/);
-    assert.match(comp, /title="Lifetime Valid 9:16 cancelled jobs"/);
+    assert.match(
+      comp,
+      /title="Lifetime Valid 9:16 CREATE completed jobs \(all-time host total, not just recent gallery\)"/
+    );
+    assert.match(
+      comp,
+      /title="Lifetime Valid 9:16 CREATE jobs across all states \(all-time host total, not just recent gallery\)"/
+    );
+    assert.match(
+      comp,
+      /title="Lifetime Valid 9:16 CREATE failed jobs \(all-time host total, not just recent gallery\)"/
+    );
+    assert.match(
+      comp,
+      /title="Lifetime Valid 9:16 CREATE cancelled jobs \(all-time host total, not just recent gallery\)"/
+    );
   });
 
   it("Create submitting state locks CREATE until request finishes", () => {
