@@ -37,9 +37,9 @@ export function formatCreateAudioLabel(params: {
 export function formatCreateContentFormatLabel(
   format?: string | null
 ): string | null {
-  if (format === "myth_vs_fact") return "Viral STEM Myth vs Fact";
-  if (format === "quiz_reveal") return "Viral STEM Quiz Reveal";
-  if (format === "surprising_number") return "Viral STEM Surprising Number";
+  if (format === "myth_vs_fact") return "Valid 9:16 Myth vs Fact";
+  if (format === "quiz_reveal") return "Valid 9:16 Quiz Reveal";
+  if (format === "surprising_number") return "Valid 9:16 Surprising Number";
   return null;
 }
 

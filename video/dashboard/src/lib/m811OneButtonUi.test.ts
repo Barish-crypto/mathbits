@@ -318,11 +318,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       }),
       "Valid 9:16 Voice fallback · Music Only — Orbit Pulse"
     );
-    assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Viral STEM Myth vs Fact");
-    assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Viral STEM Quiz Reveal");
+    assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Valid 9:16 Myth vs Fact");
+    assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Valid 9:16 Quiz Reveal");
     assert.equal(
       formatCreateContentFormatLabel("surprising_number"),
-      "Viral STEM Surprising Number"
+      "Valid 9:16 Surprising Number"
     );
     assert.equal(formatCreateContentFormatLabel("explainer"), null);
     assert.equal(formatCreateContentFormatLabel(undefined), null);
