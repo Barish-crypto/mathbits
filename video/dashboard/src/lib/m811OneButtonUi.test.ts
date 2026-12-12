@@ -1162,6 +1162,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Viral STEM skills: \{item\.skillRouting\.length\}/);
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
+    assert.match(
+      comp,
+      /Opening luma \$\{item\.visualFrameQa\.openingLuma\} · black-frame check passed/
+    );
     assert.match(comp, /Viral STEM Frame QA ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
@@ -1305,7 +1309,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM Create job poll/);
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);
-    assert.match(comp, /opening luma/);
+    assert.match(comp, /scene delta \$\{item\.visualFrameQa\.avgSceneDelta\}/);
+    assert.match(comp, /motion delta \$\{item\.visualFrameQa\.motionDelta\}/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

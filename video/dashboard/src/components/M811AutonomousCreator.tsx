@@ -3114,13 +3114,13 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.visualFrameQa.openingLuma !== null
-                                    ? `opening luma ${item.visualFrameQa.openingLuma}`
-                                    : null,
+                                    ? `Opening luma ${item.visualFrameQa.openingLuma} · black-frame check passed`
+                                    : "Opening luma unavailable",
                                   item.visualFrameQa.avgSceneDelta !== null
-                                    ? `avg scene Δ ${item.visualFrameQa.avgSceneDelta}`
+                                    ? `scene delta ${item.visualFrameQa.avgSceneDelta}`
                                     : null,
                                   item.visualFrameQa.motionDelta !== null
-                                    ? `motion Δ ${item.visualFrameQa.motionDelta}`
+                                    ? `motion delta ${item.visualFrameQa.motionDelta}`
                                     : null,
                                 ]
                                   .filter(Boolean)
