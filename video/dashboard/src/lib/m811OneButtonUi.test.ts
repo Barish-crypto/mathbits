@@ -590,8 +590,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
       /Valid 9:16 job was cancelled.*ready for a new job/
     );
-    assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
-    assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Viral STEM catalog");
+    assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Valid 9:16 curated");
+    assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Valid 9:16 catalog");
     assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
     assert.equal(formatCreateTopicSourceLabel(null), null);
     assert.equal(

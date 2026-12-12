@@ -745,8 +745,8 @@ export function formatCreateErrorCodeLabel(code?: string | null): string | null 
 export function formatCreateTopicSourceLabel(source?: string | null): string | null {
   const s = String(source || "").trim();
   if (!s) return null;
-  if (s === "CONFIGURED_SERIES") return "Viral STEM curated";
-  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Viral STEM catalog";
+  if (s === "CONFIGURED_SERIES") return "Valid 9:16 curated";
+  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Valid 9:16 catalog";
   if (s === "USER_TOPIC_QUEUE") return "User topic queue";
   if (s === "SAVED_BACKLOG") return "Saved backlog";
   if (s === "BRAND_NICHE_CANDIDATES") return "Brand niche";
