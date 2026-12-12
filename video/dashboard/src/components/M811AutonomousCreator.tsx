@@ -1473,7 +1473,7 @@ export function M811AutonomousCreator() {
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "Viral STEM pool needs a moment — no fresh unused topic right now"
                     : "No unused topics left in the catalog (duplicate-safe)"
-                  : `Viral STEM failed at ${
+                  : `Valid 9:16 failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||
                       currentJob.error.stage ||
                       "Unknown stage"
@@ -3573,7 +3573,7 @@ export function M811AutonomousCreator() {
                                 "no code"
                               }`}
                             >
-                              Viral STEM failed at{" "}
+                              Valid 9:16 failed at{" "}
                               {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
                                 "Unknown stage"}

@@ -784,7 +784,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(stageLabels, /return "Viral STEM frame QA & knowledge"/);
     assert.doesNotMatch(stageLabels, /return "Viral STEM job complete"/);
     assert.doesNotMatch(stageLabels, /return "Viral STEM M8\.8 quality gate"/);
-    assert.match(comp, /Viral STEM failed at/);
+    assert.match(comp, /Valid 9:16 failed at/);
     assert.match(comp, /data-testid="m811-create-stage-detail"/);
     assert.match(comp, /Valid 9:16 stage:/);
     assert.doesNotMatch(comp, /Viral STEM stage:/);
@@ -1246,7 +1246,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-error"/);
     assert.match(comp, /data-testid="m811-history-error-meta"/);
     assert.match(comp, /formatCreateErrorCodeLabel/);
-    assert.match(comp, /Viral STEM failed at/);
+    assert.match(comp, /Valid 9:16 failed at/);
     assert.match(comp, /recoverable — rerun CREATE/);
     assert.match(comp, /not recoverable/);
     assert.match(comp, /formatCreatePipelineStageLabel\(item\.error\.stage\)/);
