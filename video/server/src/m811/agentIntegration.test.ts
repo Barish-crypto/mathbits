@@ -441,6 +441,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       typesSrc,
       /prioritize Valid 9:16 CREATE myth\/quiz\/number topics in autonomous selection/
     );
+    assert.match(
+      typesSrc,
+      /Valid 9:16 CREATE zero-config autonomous mode picks the topic/
+    );
+    assert.match(
+      typesSrc,
+      /Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4/
+    );
     assert.doesNotMatch(typesSrc, /prioritize viral myth_vs_fact \/ quiz_reveal STEM topics/);
   });
 

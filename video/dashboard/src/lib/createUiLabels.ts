@@ -487,7 +487,7 @@ export function formatCreateVerifierLayerLabel(layer?: string | null): string | 
   if (/FRAME_QA|VISUAL_FRAME|FRAME/.test(key)) return "Frame QA";
   if (/UNIFIED|CONTENT_VERIFIER|CONTENT/.test(key)) return "Content verifier";
   if (/LOGIC_AUDIT|LOGIC/.test(key)) return "Logic audit";
-  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "M8.8 quality";
+  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "M8.8 quality gate";
   if (/SUBTITLE/.test(key)) return "Subtitles";
   if (/AUDIO/.test(key)) return "Audio";
   if (/TIKTOK|PUBLISH/.test(key)) return "TikTok publish";

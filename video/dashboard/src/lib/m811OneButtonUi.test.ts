@@ -437,6 +437,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateVerifierLayerLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateVerifierLayerLabel("GROK_VISION_QA"), "Vision QA");
     assert.equal(formatCreateVerifierLayerLabel("CONTENT_VERIFIER"), "Content verifier");
+    assert.equal(formatCreateVerifierLayerLabel("QUALITY_GATE"), "M8.8 quality gate");
+    assert.equal(formatCreateVerifierLayerLabel("FRAME_QA"), "Frame QA");
     const { formatCreateSkillIdLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateSkillIdLabel("algorithm-animator"), "Algorithm Animator");
     assert.equal(formatCreateSkillIdLabel("storyboard_architect"), "Storyboard Architect");

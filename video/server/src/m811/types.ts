@@ -264,15 +264,15 @@ export interface M811TriggerOptions {
   tenantId: string;
   ownerId: string;
   idempotencyKey?: string;
-  /** Optional explicit user topic; when omitted/blank, zero-config autonomous mode runs unchanged */
+  /** Optional explicit user topic; when omitted/blank, Valid 9:16 CREATE zero-config autonomous mode picks the topic */
   topic?: string;
   /** Audio policy for Valid 9:16 CREATE MP4 (defaults voice_and_music for curated CREATE topics; music_only when explicit/env forces it) */
   audioMode?: "music_only" | "voice_and_music";
   /** When true (or M811_PREFER_VIRAL=1), prioritize Valid 9:16 CREATE myth/quiz/number topics in autonomous selection */
   preferViralFormats?: boolean;
-  /** Default true for UI responsiveness; false or waitForCompletion for synchronous runs/tests */
+  /** Default true for /create UI responsiveness; false or waitForCompletion for synchronous CREATE runs/tests */
   async?: boolean;
-  /** Production profile defaults to real vertical 9:16 MP4 + standalone offline package */
+  /** Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4 + standalone offline package */
   produceVideo?: boolean;
   /** Optional internal/test defect injector (never exposed in normal user UI) */
   _testDefect?: "bitcoin_neural_poison" | "subtitle_overflow" | "invalid_si_unit" | "audio_failure" | "core_model_failure";
