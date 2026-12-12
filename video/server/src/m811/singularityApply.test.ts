@@ -1,5 +1,5 @@
 /**
- * Singularity apply + wave_diff review contract.
+ * Singularity apply + recursive baseline + wave_diff review contract.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,7 +10,6 @@ import { fileURLToPath } from "node:url";
 import {
   applyWavePlan,
   planAndApply,
-  planFingerprint,
   proposedFilesForTargets,
 } from "./singularityApply.js";
 import { defaultSingularityConfig, planNextWave, type WavePlan } from "./singularityEngine.js";
@@ -18,45 +17,37 @@ import { createRevenueModeForTest } from "./revenueMode.js";
 
 const VIDEO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
-describe("Singularity apply (reviewable diffs)", () => {
-  it("proposedFilesForTargets lists concrete video-relative paths", () => {
-    const files = proposedFilesForTargets(["agent_suite_reliability", "revenue_mode_1_plus_3"]);
+describe("Singularity apply (recursive baseline + reviewable diffs)", () => {
+  it("proposedFilesForTargets includes selfImproveRails for agent suite", () => {
+    const files = proposedFilesForTargets(["agent_suite_reliability"]);
+    assert.ok(files.some((f) => f.includes("selfImproveRails")));
     assert.ok(files.some((f) => f.includes("agentIntegration")));
-    assert.ok(files.some((f) => f.includes("revenueMode")));
   });
 
-  it("applyWavePlan writes latest_apply + wave_diffs review when patches apply", () => {
+  it("applyWavePlan runs recursive agent improve and writes wave_diffs", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sing-apply-"));
     const revenueDir = fs.mkdtempSync(path.join(os.tmpdir(), "sing-rev-apply-"));
     createRevenueModeForTest(revenueDir).updateConfig({ funnel: { productUrl: "" } });
-
-    // Isolated singularity dir but apply mutates real VIDEO_ROOT sources — use a dry plan
-    // against a copy of config only; fingerprint uniqueness via fake evidence ids in plan.
     const cfg = defaultSingularityConfig();
     fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(cfg, null, 2), "utf8");
 
     const plan = planNextWave({ singularityDir: dir, revenueDataDir: revenueDir, videoRoot: VIDEO_ROOT });
-    assert.ok(plan.selectedTargets.length >= 1);
-    const fp = planFingerprint(plan);
-    assert.equal(typeof fp, "string");
-    assert.ok(fp.length >= 8);
+    assert.ok(plan.selectedTargets.includes("agent_suite_reliability"));
 
     const first = applyWavePlan(plan, { singularityDir: dir, videoRoot: VIDEO_ROOT });
-    assert.ok(["APPLIED", "SKIPPED"].includes(first.status), `status=${first.status}`);
-    assert.ok(fs.existsSync(first.latestApplyPath));
-    assert.ok(first.reviewPath && fs.existsSync(first.reviewPath), "review md missing");
+    assert.equal(first.status, "APPLIED");
+    assert.ok(first.filesChanged.some((f) => f.includes("selfImproveRails")), first.summary);
+    assert.ok(first.patchIds.some((p) => p.startsWith("recursive-gen-")));
+    assert.ok(first.reviewPath && fs.existsSync(first.reviewPath));
+    assert.match(fs.readFileSync(first.reviewPath!, "utf8"), /Files changed/);
     assert.ok(fs.existsSync(path.join(dir, "wave_diffs", "LATEST_REVIEW.md")));
+    assert.ok(fs.existsSync(path.join(dir, "agent_recursion.json")));
 
-    if (first.status === "APPLIED") {
-      assert.ok(first.filesChanged.length >= 1, "APPLIED must list filesChanged for review");
-      assert.ok(first.patchIds.length >= 1);
-      assert.match(fs.readFileSync(first.reviewPath!, "utf8"), /Files changed/);
-    }
-
-    // Duplicate fingerprint → SKIPPED (no spam)
-    const second = applyWavePlan(plan, { singularityDir: dir, videoRoot: VIDEO_ROOT });
-    assert.equal(second.status, "SKIPPED");
-    assert.match(second.summary, /Duplicate fingerprint|already applied|exhausted/i);
+    // Next wave advances recursion (new fingerprint) — still APPLIED
+    const plan2 = planNextWave({ singularityDir: dir, revenueDataDir: revenueDir, videoRoot: VIDEO_ROOT });
+    const second = applyWavePlan(plan2, { singularityDir: dir, videoRoot: VIDEO_ROOT });
+    assert.equal(second.status, "APPLIED");
+    assert.notEqual(second.fingerprint, first.fingerprint);
   });
 
   it("disarmed plan does not apply patches", () => {
@@ -87,6 +78,6 @@ describe("Singularity apply (reviewable diffs)", () => {
     });
     assert.ok(fs.existsSync(path.join(dir, "latest_plan.json")));
     assert.ok(fs.existsSync(apply.latestApplyPath));
-    assert.ok(plan.selectedTargets.length >= 0);
+    assert.ok(plan.selectedTargets.includes("agent_suite_reliability"));
   });
 });

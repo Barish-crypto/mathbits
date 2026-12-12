@@ -14,6 +14,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SingularityTargetId, WavePlan } from "./singularityEngine.js";
 import { loadSingularityConfig, persistWavePlan, planNextWave } from "./singularityEngine.js";
+import {
+  loadRecursionState,
+  recursiveProposedFiles,
+  runRecursiveAgentImproveWave,
+} from "./recursiveAgentImprove.js";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const VIDEO_ROOT = path.resolve(MODULE_DIR, "../../..");
@@ -97,7 +102,12 @@ function replaceOnce(filePath: string, find: string, replace: string): boolean {
 /** Files each target may touch — shown on plan before apply. */
 export const TARGET_PROPOSED_FILES: Record<SingularityTargetId, string[]> = {
   revenue_mode_1_plus_3: ["server/src/m811/revenueMode.ts", "server/src/m811/revenueMode.test.ts"],
-  agent_suite_reliability: ["server/src/m811/agentIntegration.ts", "server/src/m811/agentIntegration.test.ts"],
+  agent_suite_reliability: [
+    "server/src/agents/selfImproveRails.ts",
+    "server/src/m811/agentIntegration.ts",
+    "server/src/agents/scriptwriter.ts",
+    "server/src/agents/videoGenerator.ts",
+  ],
   skill_15_docs_registry: [".evolution/singularity/README.md"],
   cost_control_grok_off: ["server/src/m811/grokVisionQa.ts"],
   viral_visual_atoms_engage: ["server/src/m89/viralVisualAtoms.py"],
@@ -297,12 +307,17 @@ export const CREATE_SUITE_AGENT_ORDER = [
 export function proposedFilesForTargets(targets: SingularityTargetId[]): string[] {
   const out = new Set<string>();
   for (const t of targets) {
+    if (t === "agent_suite_reliability") {
+      for (const f of recursiveProposedFiles()) out.add(f);
+      continue;
+    }
     for (const f of TARGET_PROPOSED_FILES[t] || []) out.add(f);
   }
   return [...out];
 }
 
-export function planFingerprint(plan: WavePlan): string {
+export function planFingerprint(plan: WavePlan, singularityDir?: string): string {
+  const recursion = loadRecursionState(singularityDir);
   const key = {
     targets: plan.selectedTargets,
     evidence: plan.evidence
@@ -310,6 +325,10 @@ export function planFingerprint(plan: WavePlan): string {
       .map((e) => e.id)
       .sort(),
     proposedChange: plan.proposedChange,
+    // Recursive baseline must advance every wave — include cursor/generation
+    recursionCursor: recursion.cursor,
+    recursionGeneration: recursion.generation,
+    recursionWaves: recursion.waves,
   };
   return createHash("sha256").update(JSON.stringify(key)).digest("hex").slice(0, 16);
 }
@@ -402,10 +421,11 @@ export function applyWavePlan(
   const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
   const videoRoot = params?.videoRoot || VIDEO_ROOT;
   const ts = new Date().toISOString();
-  const fingerprint = planFingerprint(plan);
+  const fingerprint = planFingerprint(plan, singularityDir);
   const proposedFiles = proposedFilesForTargets(plan.selectedTargets);
   const cfg = loadSingularityConfig(singularityDir);
   const latestApplyPath = path.join(singularityDir, "latest_apply.json");
+  const wantsRecursive = plan.selectedTargets.includes("agent_suite_reliability");
 
   const base = {
     ts,
@@ -460,67 +480,38 @@ export function applyWavePlan(
     return { ...result, ...paths };
   }
 
-  const ledger = loadLedger(singularityDir);
-  const last = readJson<WaveApplyResult | null>(latestApplyPath, null);
-  if (last?.fingerprint === fingerprint && last.status === "APPLIED") {
-    const result = {
-      ...base,
-      status: "SKIPPED" as const,
-      summary: `Duplicate fingerprint ${fingerprint} — already applied; review ${last.reviewPath || "latest_apply.json"}`,
-      filesChanged: last.filesChanged || [],
-      patchIds: last.patchIds || [],
-    };
-    appendJsonl(path.join(singularityDir, "waves.jsonl"), {
-      ts,
-      status: "SKIPPED",
-      summary: result.summary,
-      fingerprint,
-      reviewPath: last.reviewPath,
-      filesChanged: result.filesChanged,
-    });
-    return {
-      ...result,
-      diffPath: last.diffPath,
-      reviewPath: last.reviewPath,
-      latestApplyPath,
-    };
-  }
-
-  const pending = PATCH_CATALOG.filter(
-    (p) => plan.selectedTargets.includes(p.target) && !ledger.patchIds.includes(p.id)
-  );
-
-  if (pending.length === 0) {
-    const result = {
-      ...base,
-      status: "SKIPPED" as const,
-      summary:
-        "No pending patches for selected targets — catalog exhausted. Review wave_diffs/LATEST_REVIEW.md",
-    };
-    const paths = writeReviewArtifacts({
-      singularityDir,
-      id: `skipped-${ts.replace(/[:.]/g, "-")}`,
-      result,
-      diffText: "",
-    });
-    appendJsonl(path.join(singularityDir, "waves.jsonl"), {
-      ts,
-      status: "SKIPPED",
-      summary: result.summary,
-      fingerprint,
-      targets: plan.selectedTargets,
-    });
-    return { ...result, ...paths };
-  }
-
   const filesChanged = new Set<string>();
   const patchIds: string[] = [];
   const notes: string[] = [];
-  const touchedCandidates = new Set<string>();
+
+  // ── Baseline: recursive agent self-improve (code rails + generation bump) ──
+  if (wantsRecursive) {
+    const rec = runRecursiveAgentImproveWave({
+      singularityDir,
+      videoRoot,
+      agentsPerWave: cfg.improvementsPerWave || 4,
+    });
+    if (rec.status === "IMPROVED") {
+      patchIds.push(`recursive-gen-${rec.generation}`);
+      notes.push(rec.summary);
+      for (const f of rec.filesChanged) filesChanged.add(f);
+      for (const rail of rec.promotedRails.slice(0, 6)) notes.push(rail);
+    } else {
+      notes.push(`recursive: ${rec.summary}`);
+    }
+  }
+
+  // Secondary: bounded catalog patches for non-agent targets (still reviewable)
+  const ledger = loadLedger(singularityDir);
+  const pending = PATCH_CATALOG.filter(
+    (p) =>
+      plan.selectedTargets.includes(p.target) &&
+      p.target !== "agent_suite_reliability" &&
+      !ledger.patchIds.includes(p.id)
+  );
 
   for (const patch of pending) {
     try {
-      for (const f of patch.files) touchedCandidates.add(f);
       const changed = patch.apply(videoRoot);
       ledger.patchIds.push(patch.id);
       if (changed) {
@@ -528,52 +519,30 @@ export function applyWavePlan(
         notes.push(`${patch.id}: ${patch.description}`);
         for (const f of patch.files) filesChanged.add(f);
       } else {
-        notes.push(`${patch.id}: already present (marked applied)`);
-        // Still surface dirty git files so review is possible
-        for (const f of patch.files) {
-          const d = gitDiffForFiles([f]);
-          if (d && d.trim() && !d.startsWith("diff-error")) {
-            filesChanged.add(f);
-            if (!patchIds.includes(patch.id)) patchIds.push(patch.id);
-          }
-        }
+        notes.push(`${patch.id}: already present`);
       }
     } catch (err) {
       notes.push(`${patch.id}: ERROR ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-
   ledger.lastFingerprint = fingerprint;
   ledger.updatedAt = ts;
   saveLedger(singularityDir, ledger);
 
-  const changedList = [...filesChanged];
-  const diffTargets = changedList.length > 0 ? changedList : [...touchedCandidates];
-  const diffText = gitDiffForFiles(diffTargets);
-  const id = `wave-${ts.replace(/[:.]/g, "-")}-${fingerprint}`;
-  const status =
-    patchIds.length > 0 || changedList.length > 0 || (diffText.trim().length > 0 && !diffText.startsWith("diff-error"))
-      ? "APPLIED"
-      : "SKIPPED";
-  // If we only have a dirty tree (already-present patches), list those files for review
-  if (status === "APPLIED" && changedList.length === 0 && diffText.includes("diff --git")) {
-    for (const f of touchedCandidates) {
-      if (diffText.includes(f.replace(/\\/g, "/")) || diffText.includes(`video/${f}`)) {
-        changedList.push(f);
-        filesChanged.add(f);
-      }
-    }
-  }
   const finalFiles = [...filesChanged];
+  const diffText = gitDiffForFiles(finalFiles);
+  const id = `wave-${ts.replace(/[:.]/g, "-")}-${fingerprint}`;
+  const status = finalFiles.length > 0 || patchIds.some((p) => p.startsWith("recursive-")) ? "APPLIED" : "SKIPPED";
   const result = {
     ...base,
+    fingerprint: planFingerprint(plan, singularityDir), // refresh after recursion advanced
     status: status as "APPLIED" | "SKIPPED",
     patchIds,
     filesChanged: finalFiles,
     summary:
       status === "APPLIED"
-        ? `Applied/reconciled ${patchIds.length || finalFiles.length} patch(es): ${notes.join(" | ")}`
-        : `No file mutations: ${notes.join(" | ")}`,
+        ? notes.join(" | ")
+        : `No code mutations this wave: ${notes.join(" | ") || "idle"}`,
   };
 
   const paths = writeReviewArtifacts({
@@ -586,12 +555,13 @@ export function applyWavePlan(
     ts,
     status: result.status,
     summary: result.summary,
-    fingerprint,
+    fingerprint: result.fingerprint,
     targets: plan.selectedTargets,
     patchIds,
     filesChanged: finalFiles,
     reviewPath: paths.reviewPath,
     diffPath: paths.diffPath,
+    baseline: wantsRecursive ? "recursive-agent-improve" : "catalog",
   });
 
   return { ...result, filesChanged: finalFiles, ...paths };

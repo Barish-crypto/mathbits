@@ -50,7 +50,7 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.ok(cfg.priorityTargets.includes("agent_suite_reliability"));
     assert.ok(cfg.priorityTargets.includes("revenue_mode_1_plus_3"));
     assert.ok(cfg.priorityTargets.includes("free_local_qa_layout"));
-    assert.equal(cfg.priorityTargets[0], "viral_visual_atoms_engage");
+    assert.equal(cfg.priorityTargets[0], "agent_suite_reliability");
     assert.ok(
       cfg.priorityTargets.indexOf("agent_suite_reliability") <
         cfg.priorityTargets.indexOf("revenue_mode_1_plus_3"),

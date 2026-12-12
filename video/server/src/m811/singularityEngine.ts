@@ -133,8 +133,8 @@ export function defaultSingularityConfig(): SingularityConfigFile {
       "unbounded privilege expansion",
     ],
     priorityTargets: [
-      "viral_visual_atoms_engage",
       "agent_suite_reliability",
+      "viral_visual_atoms_engage",
       "revenue_mode_1_plus_3",
       "viral_formats_myth_quiz_number",
       "free_local_qa_layout",

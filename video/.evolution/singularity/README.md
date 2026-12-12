@@ -3,10 +3,15 @@
 **Honest label:** aggressive closed-loop / no soft brakes (user override) — **NOT** Skynet / **NOT** unbounded OS privilege.  
 HARD rails + kill switch always remain.
 
+## Baseline (user intent)
+
+**Recursive CREATE-suite agents self-improve code to get smarter** — each wave advances a cursor across the 9 agents, promotes lessons/synth rails into `server/src/agents/selfImproveRails.ts`, bumps `RECURSIVE_INTELLIGENCE_GENERATION`, and writes `wave_diffs` so you can review exact code changes.
+
 ## Engine
 
 - `video/server/src/m811/singularityEngine.ts` — evidence → ranked multi-target wave plan
-- `video/server/src/m811/singularityApply.ts` — apply patches + write reviewable `wave_diffs`
+- `video/server/src/m811/recursiveAgentImprove.ts` — **baseline** recursive agent code improve
+- `video/server/src/m811/singularityApply.ts` — apply + write reviewable `wave_diffs`
 - CLI: `cd video/server && npx tsx src/m811/singularityCli.ts plan|apply|plan-apply|status`
 - Loop: `pwsh C:/Project/video/.evolution/singularity/singularity-loop.ps1` (plan→apply each tick)
 - API: `GET /api/v1/singularity/status`, `POST /api/v1/singularity/plan`, `POST /api/v1/singularity/apply`

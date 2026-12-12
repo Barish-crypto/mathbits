@@ -1,0 +1,42 @@
+diff --git a/video/server/src/m811/agentIntegration.ts b/video/server/src/m811/agentIntegration.ts
+index 2ee8f86..e3870a9 100644
+--- a/video/server/src/m811/agentIntegration.ts
++++ b/video/server/src/m811/agentIntegration.ts
+@@ -32,6 +32,7 @@ import type {
+ import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
+ import type { M811JobState } from "./types.js";
+ import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
++import { railsFor } from "../agents/selfImproveRails.js";
+ import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+ import { loadLearnedRules } from "./dynamicQaLearner.js";
+ import { resolveM811AudioMode } from "./topicAndResearch.js";
+@@ -177,7 +178,8 @@ export function loadPriorLessonPatches(
+     );
+   }
+ 
+-  return [...new Set([...base, ...subtitle, ...learnedPatches])].slice(0, 10);
++  const stickyRails = railsFor(agentClassName);
++  return [...new Set([...stickyRails, ...base, ...subtitle, ...learnedPatches])].slice(0, 12);
+ }
+ 
+ 
+@@ -964,16 +966,7 @@ export class M811AgentSession {
+   }
+ }
+ 
+-/** Canonical CREATE suite order — Singularity agent_suite_reliability contract */
+-export const CREATE_SUITE_AGENT_ORDER = [
+-  "ManagerAgent",
+-  "TrendHunterAgent",
+-  "ResearchAgent",
+-  "ScriptwriterAgent",
+-  "StoryboardAgent",
+-  "VisualGeneratorAgent",
+-  "QAInspectorAgent",
+-  "VideoGeneratorAgent",
+-  "GrowthOptimizerAgent",
+-] as const;
++/** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
++export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
++export const CREATE_SUITE_RECURSIVE_GENERATION = 9; // singularity recursive baseline
+ 
