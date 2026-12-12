@@ -1421,7 +1421,7 @@ export function M811AutonomousCreator() {
                   <span
                     data-testid="m811-create-rotation-pill"
                     className="rounded-full border border-amber-700/70 bg-amber-950/50 px-2.5 py-0.5 text-[11px] text-amber-200"
-                    title="Valid 9:16 curated pool was fully used — this job rotated to a least-used domain topic"
+                    title="Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic"
                   >
                     Valid 9:16 pool rotated
                   </span>

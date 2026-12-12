@@ -1015,7 +1015,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-rotation-pill"/);
     assert.match(
       comp,
-      /curated pool was fully used — this job rotated to a least-used domain topic/
+      /Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic/
     );
     assert.match(comp, /Valid 9:16 pool rotated/);
     assert.match(comp, /Valid 9:16 running:/);
@@ -1527,6 +1527,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create rotation pill titles CREATE curated-pool rotate honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-rotation-pill"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic/
+    );
+    assert.match(comp, /Valid 9:16 pool rotated/);
   });
 
   it("Create job-timestamps pill titles created/updated/completed honesty", () => {
