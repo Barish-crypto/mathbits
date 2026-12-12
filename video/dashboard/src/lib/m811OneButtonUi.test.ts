@@ -783,9 +783,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /legacy studios/i);
     const nav = readSrc("lib/navGroups.ts");
     assert.match(nav, /Viral STEM Home/);
-    assert.match(nav, /Viral STEM Create/);
+    assert.match(nav, /href: "\/create", label: "Viral STEM Valid 9:16 job"/);
     assert.match(nav, /label: "Viral STEM Valid 9:16 job"/);
     assert.match(nav, /label: "Viral STEM Valid 9:16 job \(\/create\)"/);
+    assert.doesNotMatch(nav, /label: "Viral STEM Create"/);
     assert.match(nav, /One-button Viral STEM Valid 9:16 job/);
     assert.match(nav, /Same one-button Viral STEM Valid 9:16 job flow on \/create/);
     assert.doesNotMatch(nav, /label: "Create Viral Reel"/);
