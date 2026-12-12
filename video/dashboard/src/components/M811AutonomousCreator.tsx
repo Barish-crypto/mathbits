@@ -5,6 +5,7 @@ import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
+  formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
@@ -23,6 +24,7 @@ import {
 
 export {
   formatCreateAudioLabel,
+  formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
@@ -2275,8 +2277,8 @@ export function M811AutonomousCreator() {
                               ? "frame decoded"
                               : "frame not decoded"
                             : null,
-                          videoArtifact.mediaDetails?.audioMode
-                            ? `audio ${videoArtifact.mediaDetails.audioMode}`
+                          formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
+                            ? `audio ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
                             : null,
                         ]
                           .filter(Boolean)
@@ -2296,8 +2298,8 @@ export function M811AutonomousCreator() {
                             ? " · frame ok"
                             : " · frame fail"
                           : ""}
-                        {videoArtifact.mediaDetails?.audioMode
-                          ? ` · ${videoArtifact.mediaDetails.audioMode}`
+                        {formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
+                          ? ` · ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
                           : ""}
                         {" · "}
                         sha256:{videoArtifact.sha256.slice(0, 12)}
@@ -3291,8 +3293,8 @@ export function M811AutonomousCreator() {
                                   ? "frame decoded"
                                   : "frame not decoded"
                                 : null,
-                              itemVideo?.mediaDetails?.audioMode
-                                ? `audio ${itemVideo.mediaDetails.audioMode}`
+                              formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
+                                ? `audio ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
                                 : null,
                               typeof itemVideo?.mediaDetails?.voiceUsed === "boolean"
                                 ? itemVideo.mediaDetails.voiceUsed
@@ -3332,8 +3334,8 @@ export function M811AutonomousCreator() {
                                 ? " · frame ok"
                                 : " · frame fail"
                               : ""}
-                            {itemVideo?.mediaDetails?.audioMode
-                              ? ` · ${itemVideo.mediaDetails.audioMode}`
+                            {formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
+                              ? ` · ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
                               : ""}
                             {typeof item.sceneCount === "number"
                               ? ` · ${item.sceneCount} scenes`

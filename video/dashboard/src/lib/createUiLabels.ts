@@ -168,6 +168,17 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
+/** Compact Create audioMode code → human label (MP4 meta / history). */
+export function formatCreateAudioModeLabel(mode?: string | null): string | null {
+  const m = String(mode || "").trim();
+  if (!m) return null;
+  const key = m.toLowerCase();
+  if (key === "voice_and_music") return "Voice + Music";
+  if (key === "music_only") return "Music Only";
+  if (key === "voice_only") return "Voice Only";
+  return m.replace(/_/g, " ");
+}
+
 /** Humanize Create audioSubtitleStatus.status codes for result/history strips. */
 export function formatCreateAudioStatusLabel(status?: string | null): string | null {
   const s = String(status || "").trim();

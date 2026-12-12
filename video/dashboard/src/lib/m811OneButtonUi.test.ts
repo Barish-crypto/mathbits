@@ -84,6 +84,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM stages:/);
     assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
     assert.match(comp, /formatCreateAudioStatusLabel/);
+    assert.match(comp, /formatCreateAudioModeLabel/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /Viral STEM music:/);
@@ -324,6 +325,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Voice fallback · Music Only"
     );
     assert.equal(formatCreateAudioStatusLabel("OK"), "audio ready");
+    const { formatCreateAudioModeLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateAudioModeLabel("voice_and_music"), "Voice + Music");
+    assert.equal(formatCreateAudioModeLabel("music_only"), "Music Only");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1049,8 +1053,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
     assert.match(comp, /itemVideo\.mediaDetails\.width/);
     assert.match(comp, /itemVideo\.mediaDetails\.fps/);
-    assert.match(comp, /itemVideo\.mediaDetails\.audioMode/);
-    assert.match(comp, /itemVideo\.mediaDetails\.frameDecoded/);
+    assert.match(comp, /formatCreateAudioModeLabel\(itemVideo\?\.mediaDetails\?\.audioMode\)/);
+    assert.match(comp, /itemVideo\?\.mediaDetails\?\.frameDecoded/);
     assert.match(comp, /itemVideo\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /data-testid="m811-history-empty-defaults"/);
     assert.match(comp, /formatCreateViralPoolLabel/);
@@ -1059,9 +1063,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-video-meta"/);
     assert.match(comp, /videoArtifact\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /videoArtifact\.validationStatus/);
-    assert.match(comp, /videoArtifact\.mediaDetails\.frameDecoded/);
+    assert.match(comp, /videoArtifact\.mediaDetails\?\.frameDecoded/);
     assert.match(comp, /frame ok|frame fail/);
-    assert.match(comp, /videoArtifact\.mediaDetails\.audioMode/);
+    assert.match(comp, /formatCreateAudioModeLabel\(videoArtifact\.mediaDetails\?\.audioMode\)/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /data-testid="m811-history-summary-totals"/);
     assert.match(comp, /Viral STEM totals · done/);
