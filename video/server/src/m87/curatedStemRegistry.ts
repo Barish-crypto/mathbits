@@ -262,6 +262,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   neutron_star_teaspoon_number: ["ρ ≈ mật độ hạt nhân", "1 thìa ≈ 110 triệu tấn"],
   speed_of_sound_number: ["Không khí 20°C ≈ 343 m/s", "v ≈ √(γRT/M)"],
   avogadro_number: ["N_A ≈ 6.022×10²³ / mol", "1 mol = đúng N_A thực thể"],
+  ice_floats_quiz: ["Băng: mạng H-bond rỗng", "ρ_băng < ρ_nước lỏng"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2153,6 +2154,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Dược sĩ/kỹ sư dùng mol để định lượng chính xác",
           "Phương trình hóa học cân bằng theo mol, không theo gam",
           "N_A là cầu nối thế giới nhìn thấy và thế giới nguyên tử",
+        ],
+      },
+    ],
+  },
+  {
+    id: "ice_floats_quiz",
+    match:
+      /ice\s*float|why\s*(?:does\s*)?ice\s*float|b[aă]ng\s*n[oổ]i|t[aạ]i\s*sao\s*b[aă]ng\s*n[oổ]i|density\s*of\s*ice/i,
+    domain: "chemistry",
+    contentFormat: "quiz_reveal",
+    diagramType: "concept_map",
+    viralHookLines: ["Vì sao băng nổi?", "Nhẹ hơn nước lỏng!"],
+    hookNarration: "Vì sao băng nổi?",
+    keyFormula:
+      "KEY: ρ_băng ≈ 0.917 g/cm³ < ρ_nước ≈ 1.000 g/cm³  |  Mạng liên kết hydro mở rộng thể tích khi đông đặc",
+    statPills: [["ρ BĂNG", "≈ 0.917"], ["ρ NƯỚC", "≈ 1.000"], ["ΔV", "Nở khi đông"]],
+    scenes: [
+      {
+        title: "1. Thử thách 2 giây: Vì sao cục đá nổi trên nước?",
+        purpose:
+          "Hầu hết chất rắn chìm trong chính chất lỏng của chúng — nước là ngoại lệ phổ biến khiến băng nổi.",
+        script:
+          "Vì sao băng nổi? Đa số chất đặc hơn khi đông đặc rồi chìm — vậy đá viên trên ly nước đang phá quy tắc nào?",
+        cards: [
+          "Trực giác: rắn thường đặc hơn lỏng → chìm",
+          "Nhưng đá viên nổi — mâu thuẫn?",
+          "Bạn đoán: không khí trong băng, hay cấu trúc phân tử?",
+        ],
+      },
+      {
+        title: "2. Đáp án: mạng H-bond làm băng 'rỗng' hơn",
+        purpose:
+          "Khi đông, phân tử H₂O xếp thành mạng liên kết hydro dạng mở — cùng khối lượng chiếm thể tích lớn hơn → mật độ thấp hơn.",
+        script:
+          "Đáp án: cấu trúc tinh thể! Liên kết hydro giữ các phân tử nước xa nhau hơn trong băng so với nước lỏng — mật độ giảm còn khoảng 0.917 g/cm³!",
+        cards: [
+          "ρ_băng ≈ 0.917 g/cm³ < ρ_nước lỏng ≈ 1.0",
+          "Mạng H-bond dạng mở → thể tích tăng khi đông",
+          "Không phải 'bọt khí' quyết định việc nổi",
+        ],
+      },
+      {
+        title: "3. Đời thường: hồ đóng băng từ trên xuống",
+        purpose:
+          "Lớp băng nổi cách nhiệt giúp nước dưới còn lỏng — sinh thái mùa đông phụ thuộc ngoại lệ này.",
+        script:
+          "Hồ đóng băng từ mặt trước: lớp nổi cách nhiệt, cá vẫn sống dưới nước lỏng. Nếu băng chìm, hồ sẽ đông đặc từ đáy lên!",
+        cards: [
+          "Băng mặt hồ = lớp cách nhiệt tự nhiên",
+          "Nước đặc nhất quanh ≈ 4°C chìm xuống đáy",
+          "Ngoại lệ của nước nuôi sống hệ sinh thái mùa đông",
         ],
       },
     ],

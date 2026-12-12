@@ -677,8 +677,8 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 26 high-retention short-form STEM viral topics
- * (12 myth_vs_fact + 6 quiz_reveal + 8 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * 27 high-retention short-form STEM viral topics
+ * (12 myth_vs_fact + 7 quiz_reveal + 8 surprising_number) backed by CURATED_STEM_REGISTRY.
  * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
@@ -700,6 +700,7 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Mpemba Hot Water Freeze Quiz", domain: "physics", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["physics", "thermodynamics", "quiz_reveal", "viral"] },
   { topic: "Sound in Space Explosion Quiz", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "waves", "quiz_reveal", "viral"] },
   { topic: "Mirror Left Right Flip Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "optics", "quiz_reveal", "viral"] },
+  { topic: "Ice Floats Why Quiz", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "water", "quiz_reveal", "viral"] },
   { topic: "Light Travels Earth 7.5 Laps Number", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "light", "surprising_number", "viral"] },
   { topic: "Honeybee Wingbeat 230 Hz Number", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "insects", "surprising_number", "viral"] },
   { topic: "Human Body 7e27 Atoms Number", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "atoms", "surprising_number", "viral"] },
