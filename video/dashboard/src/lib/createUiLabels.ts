@@ -168,6 +168,18 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
+/** Humanize TikTok privacyLevel codes for Create publish honesty. */
+export function formatCreateTikTokPrivacyLabel(level?: string | null): string | null {
+  const raw = String(level || "").trim();
+  if (!raw) return null;
+  const key = raw.toUpperCase().replace(/\s+/g, "_");
+  if (key === "PUBLIC_TO_EVERYONE" || key === "PUBLIC") return "Public";
+  if (key === "MUTUAL_FOLLOW_FRIENDS" || key === "FRIENDS") return "Friends";
+  if (key === "FOLLOWER_OF_CREATOR" || key === "FOLLOWERS") return "Followers";
+  if (key === "SELF_ONLY" || key === "PRIVATE") return "Private (self only)";
+  return raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Compact Create audioMode code → human label (MP4 meta / history). */
 export function formatCreateAudioModeLabel(mode?: string | null): string | null {
   const m = String(mode || "").trim();

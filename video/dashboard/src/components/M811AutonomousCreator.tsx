@@ -13,6 +13,7 @@ import {
   formatCreateJobErrorMessage,
   formatCreatePipelineStageLabel,
   formatCreateStartedNotice,
+  formatCreateTikTokPrivacyLabel,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -32,6 +33,7 @@ export {
   formatCreateJobErrorMessage,
   formatCreatePipelineStageLabel,
   formatCreateStartedNotice,
+  formatCreateTikTokPrivacyLabel,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -1730,8 +1732,12 @@ export function M811AutonomousCreator() {
                           ) : null}
                         </p>
                         {currentJob.musicAttribution.creditLine && (
-                          <p className="select-all text-[11px] text-violet-200/70">
-                            {currentJob.musicAttribution.creditLine}
+                          <p
+                            data-testid="m811-create-music-credit"
+                            className="select-all text-[11px] text-violet-200/70"
+                            title="Viral STEM music credit line (click to select)"
+                          >
+                            Viral STEM credit: {currentJob.musicAttribution.creditLine}
                           </p>
                         )}
                       </div>
@@ -2224,8 +2230,14 @@ export function M811AutonomousCreator() {
                           {currentJob.tiktokAutoPublish.coverApplied ? "Applied" : "Original MP4"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        Viral STEM privacy: {currentJob.tiktokAutoPublish.privacyLevel}
+                      <p
+                        data-testid="m811-create-tiktok-privacy"
+                        className="text-[11px] text-slate-400"
+                      >
+                        Viral STEM privacy:{" "}
+                        {formatCreateTikTokPrivacyLabel(
+                          currentJob.tiktokAutoPublish.privacyLevel
+                        ) || currentJob.tiktokAutoPublish.privacyLevel}
                         {currentJob.tiktokAutoPublish.url ? (
                           <>
                             {" "}
@@ -2842,7 +2854,11 @@ export function M811AutonomousCreator() {
                                         ? "Viral STEM TikTok enabled"
                                         : "Viral STEM TikTok auto-publish disabled"),
                                   item.tiktokAutoPublish.privacyLevel
-                                    ? `privacy ${item.tiktokAutoPublish.privacyLevel}`
+                                    ? `privacy ${
+                                        formatCreateTikTokPrivacyLabel(
+                                          item.tiktokAutoPublish.privacyLevel
+                                        ) || item.tiktokAutoPublish.privacyLevel
+                                      }`
                                     : null,
                                   item.tiktokAutoPublish.publishId
                                     ? `id ${item.tiktokAutoPublish.publishId}`
@@ -2865,7 +2881,11 @@ export function M811AutonomousCreator() {
                                       ? "Viral STEM TikTok · SKIPPED"
                                       : "Viral STEM TikTok · DISABLED"}
                                 {item.tiktokAutoPublish.privacyLevel
-                                  ? ` · ${item.tiktokAutoPublish.privacyLevel}`
+                                  ? ` · ${
+                                      formatCreateTikTokPrivacyLabel(
+                                        item.tiktokAutoPublish.privacyLevel
+                                      ) || item.tiktokAutoPublish.privacyLevel
+                                    }`
                                   : ""}
                                 {item.tiktokAutoPublish.coverApplied
                                   ? " · cover"

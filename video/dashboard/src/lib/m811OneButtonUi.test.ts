@@ -334,6 +334,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateAudioModeLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateAudioModeLabel("voice_and_music"), "Voice + Music");
     assert.equal(formatCreateAudioModeLabel("music_only"), "Music Only");
+    const { formatCreateTikTokPrivacyLabel } = await import("./createUiLabels.js");
+    assert.equal(
+      formatCreateTikTokPrivacyLabel("SELF_ONLY"),
+      "Private (self only)"
+    );
+    assert.equal(formatCreateTikTokPrivacyLabel("PUBLIC_TO_EVERYONE"), "Public");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1058,6 +1064,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-topic-rationale"/);
     assert.match(comp, /Viral STEM why:/);
     assert.match(comp, /item\.topicSelection\?\.rationale/);
+    assert.match(comp, /formatCreateTikTokPrivacyLabel/);
+    assert.match(comp, /data-testid="m811-create-tiktok-privacy"/);
+    assert.match(comp, /data-testid="m811-create-music-credit"/);
+    assert.match(comp, /Viral STEM credit:/);
     assert.match(comp, /item\.tiktokAutoPublish\.privacyLevel/);
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
     assert.match(comp, /itemVideo\.mediaDetails\.width/);
