@@ -208,6 +208,23 @@ export function formatCreateReleaseDecisionLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create topic/script language codes for honesty pills. */
+export function formatCreateLanguageLabel(language?: string | null): string | null {
+  const raw = String(language || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/_/g, "-");
+  if (key === "en" || key === "en-us" || key === "english") return "English";
+  if (key === "vi" || key === "vi-vn" || key === "vietnamese") return "Vietnamese";
+  if (key === "zh" || key === "zh-cn" || key === "zh-hans") return "Chinese";
+  if (key === "ja" || key === "ja-jp" || key === "japanese") return "Japanese";
+  if (key === "ko" || key === "ko-kr" || key === "korean") return "Korean";
+  if (key === "es" || key === "es-es" || key === "spanish") return "Spanish";
+  if (key === "fr" || key === "fr-fr" || key === "french") return "French";
+  if (key === "de" || key === "de-de" || key === "german") return "German";
+  if (raw.length <= 5 && /^[a-z]{2}(-[a-z]{2})?$/i.test(raw)) return raw.toUpperCase();
+  return raw;
+}
+
 /** Humanize Create skillRouting.selectedSkillId for result/history strips. */
 export function formatCreateSkillIdLabel(skillId?: string | null): string | null {
   const raw = String(skillId || "").trim();

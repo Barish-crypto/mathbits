@@ -12,6 +12,7 @@ import {
   formatCreateDedupeNotice,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
+  formatCreateLanguageLabel,
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
@@ -38,6 +39,7 @@ export {
   formatCreateDedupeNotice,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
+  formatCreateLanguageLabel,
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
@@ -1508,7 +1510,9 @@ export function M811AutonomousCreator() {
                       className="text-slate-400"
                     >
                       <strong>Viral STEM language:</strong>{" "}
-                      {currentJob.topicSelection.language || "—"}
+                      {formatCreateLanguageLabel(currentJob.topicSelection.language) ||
+                        currentJob.topicSelection.language ||
+                        "—"}
                       <span
                         data-testid="m811-create-trending-claimed"
                         className={
@@ -2715,9 +2719,13 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-language"
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                  title="Viral STEM topic language"
+                                  title={`Viral STEM topic language: ${
+                                    formatCreateLanguageLabel(item.topicSelection.language) ||
+                                    item.topicSelection.language
+                                  }`}
                                 >
-                                  {item.topicSelection.language}
+                                  {formatCreateLanguageLabel(item.topicSelection.language) ||
+                                    item.topicSelection.language}
                                 </span>
                               )}
                               {item.topicSelection?.trendingClaimed && (
