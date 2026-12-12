@@ -270,6 +270,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   nerve_signal_speed_number: ["Sợi myelin: tới ≈ 100 m/s", "Nhanh hơn xe trong phố"],
   human_blink_rate_number: ["Chớp mắt ≈ 15–20 lần/phút", "Phản xạ bảo vệ giác mạc"],
   ice_vs_water_colder_quiz: ["T = 0°C giống nhau", "Đá 'lạnh hơn' vì ΔH nóng chảy"],
+  bats_blind_myth: ["Dơi có mắt + siêu âm", "Echolocation ≠ mù hoàn toàn"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
