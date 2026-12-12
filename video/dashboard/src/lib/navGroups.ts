@@ -40,7 +40,7 @@ export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
     href: "/create",
     label: "Viral STEM Valid 9:16 job (/create)",
     category: "Pipeline",
-    description: "Same one-button Viral STEM Valid 9:16 job flow on /create (Voice + Music default)",
+    description: "Same one-button Valid 9:16 job flow on /create (Voice + Music default)",
   },
 ];
 

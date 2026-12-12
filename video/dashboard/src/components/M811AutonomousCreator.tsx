@@ -136,7 +136,7 @@ interface M811AutonomousJob {
     sourcePriorityUsed: string;
     rationale: string;
     trendingClaimed: boolean;
-    /** Viral STEM Create reused a produced curated topic after pool exhaustion. */
+    /** Valid 9:16 Create reused a produced curated topic after pool exhaustion. */
     rotationUsed?: boolean;
   } | null;
   research: {
@@ -1993,7 +1993,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-failed-count"
                         className="text-amber-200/90"
                       >
-                        Viral STEM agent failures:{" "}
+                        Valid 9:16 agent failures:{" "}
                         {currentJob.agentExecution.executedCount -
                           currentJob.agentExecution.succeededCount}{" "}
                         of {currentJob.agentExecution.executedCount} agents
@@ -2197,7 +2197,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-verifier-layers"
                           className="font-mono text-[10px] text-slate-500"
                         >
-                          Viral STEM layers:{" "}
+                          Valid 9:16 layers:{" "}
                           {currentJob.unifiedVerification.layersRun
                             .map(
                               (layer) =>
@@ -2218,7 +2218,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Viral STEM verification report unavailable for this historical job.
+                      Valid 9:16 verification report unavailable for this historical job.
                     </p>
                   )}
                 </div>
@@ -2417,7 +2417,7 @@ export function M811AutonomousCreator() {
                               aria-label="Open published Valid 9:16 TikTok post"
                               title="Open published Valid 9:16 TikTok post"
                             >
-                              View Viral STEM post
+                              View Valid 9:16 post
                             </a>
                           </>
                         ) : null}
@@ -3332,7 +3332,7 @@ export function M811AutonomousCreator() {
                                         item.musicAttribution.license
                                       ) || item.musicAttribution.license
                                     }`
-                                  : "Viral STEM music attribution",
+                                  : "Valid 9:16 music attribution",
                                 item.musicAttribution.creditLine
                                   ? `Valid 9:16 credit: ${item.musicAttribution.creditLine}`
                                   : null,
@@ -3430,7 +3430,7 @@ export function M811AutonomousCreator() {
                                 item.agentExecution.growthMetadata.title
                               }
                             >
-                              Viral STEM growth:{" "}
+                              Valid 9:16 growth:{" "}
                               {item.agentExecution.growthMetadata.title.length > 28
                                 ? `${item.agentExecution.growthMetadata.title.slice(0, 28)}…`
                                 : item.agentExecution.growthMetadata.title}
@@ -3541,9 +3541,9 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-cover"
                               className="rounded-md border border-violet-800/40 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
-                              title={`Viral STEM cover · ${formatBytes(itemCover.bytes)}`}
+                              title={`Valid 9:16 cover · ${formatBytes(itemCover.bytes)}`}
                             >
-                              Viral STEM cover · {formatBytes(itemCover.bytes)}
+                              Valid 9:16 cover · {formatBytes(itemCover.bytes)}
                             </span>
                           )}
                         </div>
@@ -3563,7 +3563,7 @@ export function M811AutonomousCreator() {
                             <p
                               data-testid="m811-history-error-meta"
                               className="font-mono text-[10px] text-rose-200/70"
-                              title={`Viral STEM error stage ${
+                              title={`Valid 9:16 error stage ${
                                 formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
                                 "Unknown stage"
@@ -3599,7 +3599,7 @@ export function M811AutonomousCreator() {
                             title={[
                               itemVideo
                                 ? `Valid 9:16 MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
-                                : "Viral STEM job artifacts",
+                                : "Valid 9:16 job artifacts",
                               itemVideo
                                 ? formatCreateValidationStatusLabel(itemVideo.validationStatus) ||
                                   itemVideo.validationStatus
@@ -3630,7 +3630,7 @@ export function M811AutonomousCreator() {
                               .filter(Boolean)
                               .join(" · ")}
                           >
-                            {item.artifacts.length} Viral STEM artifact
+                            {item.artifacts.length} Valid 9:16 artifact
                             {item.artifacts.length === 1 ? "" : "s"}
                             {item.artifacts.length > 0
                               ? ` · ${
@@ -3671,7 +3671,7 @@ export function M811AutonomousCreator() {
                             className="select-all truncate font-mono text-[10px] text-slate-600"
                             title="Valid 9:16 job id"
                           >
-                            Viral STEM job: {item.jobId}
+                            Valid 9:16 job: {item.jobId}
                           </p>
                         </div>
                         {itemVideo ? (
@@ -3707,7 +3707,7 @@ export function M811AutonomousCreator() {
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section
         data-testid="m811-quick-access-hub"
-        aria-label="Viral STEM Valid 9:16 job routes"
+        aria-label="Valid 9:16 job routes"
         className="ku-card rounded-2xl overflow-hidden"
       >
         <details className="group">
@@ -3721,15 +3721,15 @@ export function M811AutonomousCreator() {
               </span>
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-                  Viral STEM Valid 9:16 job routes
+                  Valid 9:16 job routes
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Quick links to / and /create — same one-button Viral STEM Valid 9:16 job flow.
+                  Quick links to / and /create — same one-button Valid 9:16 job flow.
                 </p>
               </div>
             </div>
             <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-              Viral STEM · {QUICK_ACCESS_HUB.length} routes
+              Valid 9:16 · {QUICK_ACCESS_HUB.length} routes
             </span>
           </summary>
 

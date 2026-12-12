@@ -88,8 +88,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Viral STEM cancelled:/);
     assert.match(comp, /totalCancelled/);
     assert.match(comp, /Valid 9:16 skills:/);
-    assert.match(comp, /Viral STEM Valid 9:16 job routes/);
-    assert.match(comp, /Viral STEM · \{QUICK_ACCESS_HUB\.length\} routes/);
+    assert.match(comp, /Valid 9:16 job routes/);
+    assert.match(comp, /Valid 9:16 · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Valid 9:16 M8\.8 ·/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /Valid 9:16 completed in/);
@@ -197,7 +197,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 job output/);
     assert.match(comp, /Valid 9:16 Valid artifacts/);
     assert.match(comp, /Open Valid 9:16 artifact/);
-    assert.doesNotMatch(comp, /Open Valid Viral STEM artifact/);
+    assert.doesNotMatch(comp, /Open Valid Valid 9:16 artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
@@ -827,8 +827,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create quick-access section no longer claims legacy studios", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM Valid 9:16 job routes/);
-    assert.match(comp, /one-button Viral STEM Valid 9:16 job flow/);
+    assert.match(comp, /Valid 9:16 job routes/);
+    assert.match(comp, /one-button Valid 9:16 job flow/);
     assert.doesNotMatch(comp, /All Studios & Modules/);
     assert.doesNotMatch(comp, /legacy studios/i);
     const nav = readSrc("lib/navGroups.ts");
@@ -839,7 +839,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(nav, /label: "Viral STEM Valid 9:16 job \(\/create\)"/);
     assert.doesNotMatch(nav, /label: "Viral STEM Create"/);
     assert.match(nav, /One-button Viral STEM Valid 9:16 job/);
-    assert.match(nav, /Same one-button Viral STEM Valid 9:16 job flow on \/create/);
+    assert.match(nav, /Same one-button Valid 9:16 job flow on \/create/);
     assert.doesNotMatch(nav, /label: "Create Viral Reel"/);
     assert.doesNotMatch(nav, /label: "Viral STEM Creator"/);
     assert.doesNotMatch(nav, /label: "Viral STEM Create Reel"/);
@@ -1179,7 +1179,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 TikTok Auto-Publish:/);
     assert.match(
       comp,
-      /Viral STEM verification report unavailable for this historical job/
+      /Valid 9:16 verification report unavailable for this historical job/
     );
     assert.match(comp, /Valid 9:16 TikTok · Published/);
     assert.match(comp, /Valid 9:16 TikTok · Failed/);
@@ -1235,7 +1235,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.error\.code/);
     assert.match(comp, /no Invalid artifact was released/);
     assert.doesNotMatch(comp, /no invalid artifact was released/);
-    assert.match(comp, /Viral STEM artifact/);
+    assert.match(comp, /Valid 9:16 artifact/);
     assert.match(comp, /Valid 9:16 finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
     assert.match(comp, /Valid 9:16 agents \{item\.agentExecution\.succeededCount\}/);
@@ -1270,7 +1270,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel\(item\.error\.stage\)/);
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /data-testid="m811-history-job-id"/);
-    assert.match(comp, /Viral STEM job: \{item\.jobId\}/);
+    assert.match(comp, /Valid 9:16 job: \{item\.jobId\}/);
     assert.match(comp, /title="Valid 9:16 job id"/);
     assert.match(comp, /item\.sceneCount/);
     assert.match(comp, /data-testid="m811-history-verifier"/);
@@ -1292,7 +1292,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-music"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
     assert.match(comp, /Valid 9:16 music: \{item\.musicAttribution\.title\}/);
-    assert.match(comp, /Viral STEM music attribution/);
+    assert.match(comp, /Valid 9:16 music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Valid 9:16 skills: \{item\.skillRouting\.length\}/);
@@ -1367,7 +1367,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 warnings: \{item\.warnings\.length\}/);
     assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
-    assert.match(comp, /Viral STEM job artifacts/);
+    assert.match(comp, /Valid 9:16 job artifacts/);
     assert.match(
       comp,
       /formatCreateValidationStatusLabel\(itemVideo\.validationStatus\)/
@@ -1381,7 +1381,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Download Valid Viral STEM MP4(?! )/);
     assert.match(comp, /const itemCover = getValidCoverArtifact\(item\)/);
     assert.match(comp, /data-testid="m811-history-cover"/);
-    assert.match(comp, /Viral STEM cover ·/);
+    assert.match(comp, /Valid 9:16 cover ·/);
     assert.match(comp, /data-testid="m811-history-models"/);
     assert.match(comp, /Valid 9:16 models: \{item\.modelsExecuted\.length\}/);
     assert.match(comp, /data-testid="m811-history-stages"/);
@@ -1405,7 +1405,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-normalized"/);
     assert.match(comp, /item\.musicAttribution\.creditLine/);
     assert.match(comp, /data-testid="m811-history-growth-title"/);
-    assert.match(comp, /Viral STEM growth:/);
+    assert.match(comp, /Valid 9:16 growth:/);
     assert.match(comp, /item\.agentExecution\?\.growthMetadata\?\.title/);
     assert.match(comp, /data-testid="m811-history-topic-rationale"/);
     assert.match(comp, /Valid 9:16 why:/);
@@ -1523,7 +1523,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 agents:/);
     assert.match(comp, /agents executed/);
     assert.match(comp, /data-testid="m811-create-agent-failed-count"/);
-    assert.match(comp, /Viral STEM agent failures:/);
+    assert.match(comp, /Valid 9:16 agent failures:/);
     assert.match(comp, /of \{currentJob\.agentExecution\.executedCount\} agents/);
     assert.match(comp, /Valid 9:16 logic audit:/);
     assert.match(comp, /Valid 9:16 script hook:/);
