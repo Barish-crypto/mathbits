@@ -89,7 +89,7 @@ export function AppNav() {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 min-w-0" aria-label="Viral STEM Primary Navigation">
+        <nav className="flex items-center gap-1 min-w-0" aria-label="Viral STEM Valid 9:16 job navigation">
           {PRIMARY.map((l) => {
             const active = isActivePath(pathname, l.href);
             return (

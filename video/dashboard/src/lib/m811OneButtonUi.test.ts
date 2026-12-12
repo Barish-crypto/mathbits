@@ -229,6 +229,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(nav, /Viral STEM · Zero-Config/);
     assert.match(nav, /Viral STEM Valid 9:16 job · M8\.11/);
     assert.match(nav, /Viral STEM Valid 9:16 job navigation/);
+    assert.doesNotMatch(nav, /Viral STEM Primary Navigation/);
     assert.doesNotMatch(nav, /Viral STEM Creator · M8\.11/);
     assert.doesNotMatch(nav, /Viral STEM Create Navigation/);
     assert.match(nav, /data-testid="m811-nav-mode-pill"/);
