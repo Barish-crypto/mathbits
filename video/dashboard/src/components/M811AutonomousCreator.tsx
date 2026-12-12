@@ -6,7 +6,9 @@ import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateDedupeNotice,
   formatCreateJobErrorMessage,
+  formatCreateStartedNotice,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -19,7 +21,9 @@ import {
 export {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateDedupeNotice,
   formatCreateJobErrorMessage,
+  formatCreateStartedNotice,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -656,23 +660,16 @@ export function M811AutonomousCreator() {
         );
       }
       if (json.data.deduplicated) {
-        const reason = json.data.reason || "";
         setSystemNotice({
           tone: "info",
-          message:
-            reason === "ACTIVE_LOCK_DEDUP"
-              ? "A Viral STEM create is already running — continuing that job (no duplicate started)."
-              : reason === "IDEMPOTENCY_REPLAY"
-                ? "Replayed the same CREATE request — showing the existing Viral STEM job."
-                : `Viral STEM Create deduplicated (${reason || "existing job"}).`,
+          message: formatCreateDedupeNotice(json.data.reason),
         });
       } else {
-        const topic = json.data.job.topicSelection?.selectedTopic;
         setSystemNotice({
           tone: "info",
-          message: topic
-            ? `Viral STEM Create started — working on "${topic}".`
-            : "Viral STEM Create started — selecting topic, then research → render.",
+          message: formatCreateStartedNotice(
+            json.data.job.topicSelection?.selectedTopic,
+          ),
         });
       }
       void loadStatus();
@@ -2821,13 +2818,24 @@ export function M811AutonomousCreator() {
                                     ? "border-cyan-700/60 bg-cyan-950/40 text-cyan-300"
                                     : "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                 }`}
-                                title={
+                                title={[
                                   item.visualFrameQa.openingLuma !== null
-                                    ? `Viral STEM Frame QA opening luma ${item.visualFrameQa.openingLuma}`
-                                    : "Viral STEM Frame QA"
-                                }
+                                    ? `opening luma ${item.visualFrameQa.openingLuma}`
+                                    : null,
+                                  item.visualFrameQa.avgSceneDelta !== null
+                                    ? `avg scene Δ ${item.visualFrameQa.avgSceneDelta}`
+                                    : null,
+                                  item.visualFrameQa.motionDelta !== null
+                                    ? `motion Δ ${item.visualFrameQa.motionDelta}`
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ") || "Viral STEM Frame QA"}
                               >
                                 Viral STEM Frame QA · {item.visualFrameQa.status}
+                                {item.visualFrameQa.openingLuma !== null
+                                  ? ` · L${item.visualFrameQa.openingLuma}`
+                                  : ""}
                               </span>
                             )}
                             {item.grokVisionQa && (

@@ -281,6 +281,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const {
       formatCreateWarningLabel,
       formatCreateJobErrorMessage,
+      formatCreateDedupeNotice,
+      formatCreateStartedNotice,
       formatCreateTopicSourceLabel,
       formatCreateViralPoolLabel,
       formatCreateViralPoolTitle,
@@ -288,6 +290,23 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       isCreateViralPoolLow,
       isCreateViralMixLaneEmpty,
     } = await import("./createUiLabels.js");
+    assert.match(
+      formatCreateDedupeNotice("ACTIVE_LOCK_DEDUP"),
+      /already running/
+    );
+    assert.match(
+      formatCreateDedupeNotice("IDEMPOTENCY_REPLAY"),
+      /Replayed the same CREATE/
+    );
+    assert.match(formatCreateDedupeNotice(""), /deduplicated \(existing job\)/);
+    assert.match(
+      formatCreateStartedNotice("Orbit Myth"),
+      /working on "Orbit Myth"/
+    );
+    assert.match(
+      formatCreateStartedNotice(null),
+      /selecting topic/
+    );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
       /Viral STEM pool needed rotation/
@@ -594,14 +613,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create surfaces Viral STEM dedupe notices for ACTIVE_LOCK and idempotency replay", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /ACTIVE_LOCK_DEDUP/);
-    assert.match(comp, /IDEMPOTENCY_REPLAY/);
-    assert.match(comp, /Viral STEM create is already running/);
-    assert.match(comp, /existing Viral STEM job/);
+    assert.match(comp, /formatCreateDedupeNotice/);
+    assert.match(comp, /formatCreateStartedNotice/);
+    assert.match(comp, /json\.data\.deduplicated/);
     assert.match(comp, /systemNotice/);
     assert.match(comp, /Viral STEM Create notice:/);
     assert.match(comp, /Viral STEM notice:/);
     assert.match(comp, /prev\?\.tone === "info"/);
+    const labels = readSrc("lib/createUiLabels.ts");
+    assert.match(labels, /ACTIVE_LOCK_DEDUP/);
+    assert.match(labels, /IDEMPOTENCY_REPLAY/);
+    assert.match(labels, /Viral STEM create is already running/);
+    assert.match(labels, /existing Viral STEM job/);
   });
 
   it("Create status pill uses Viral STEM MAINTENANCE label", () => {
@@ -745,7 +768,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-system-notice"/);
     assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
     assert.match(comp, /Esc · dismiss Viral STEM notice/);
-    assert.match(comp, /Viral STEM Create started/);
+    assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(comp, /Viral STEM Create timestamps/);
     assert.match(comp, /currentJob\.completedAt/);
@@ -971,6 +994,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
     assert.match(comp, /Invalid — not downloadable/);
+    assert.match(comp, /formatCreateDedupeNotice/);
+    assert.match(comp, /formatCreateStartedNotice/);
+    assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
+    assert.match(comp, /item\.visualFrameQa\.motionDelta/);
+    assert.match(comp, /opening luma/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

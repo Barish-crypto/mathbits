@@ -130,6 +130,26 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
+/** Humanize CREATE response dedupe reasons for the one-button notice strip. */
+export function formatCreateDedupeNotice(reason?: string | null): string {
+  const r = String(reason || "").trim().toUpperCase();
+  if (r === "ACTIVE_LOCK_DEDUP") {
+    return "A Viral STEM create is already running — continuing that job (no duplicate started).";
+  }
+  if (r === "IDEMPOTENCY_REPLAY") {
+    return "Replayed the same CREATE request — showing the existing Viral STEM job.";
+  }
+  if (!r) return "Viral STEM Create deduplicated (existing job).";
+  return `Viral STEM Create deduplicated (${r}).`;
+}
+
+/** Humanize CREATE started notice (topic known or still selecting). */
+export function formatCreateStartedNotice(selectedTopic?: string | null): string {
+  const topic = String(selectedTopic || "").trim();
+  if (topic) return `Viral STEM Create started — working on "${topic}".`;
+  return "Viral STEM Create started — selecting topic, then research → render.";
+}
+
 /** Humanize Create job error messages for history cards and notices. */
 export function formatCreateJobErrorMessage(
   message?: string | null,
