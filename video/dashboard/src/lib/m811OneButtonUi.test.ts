@@ -978,8 +978,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE locked — submitting Valid 9:16 job request/);
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /aria-label="Loading Valid 9:16 job history"/);
-    assert.match(comp, /View Valid 9:16 job gallery/);
-    assert.doesNotMatch(comp, /View Viral STEM gallery/);
+    assert.match(comp, /View recent Valid 9:16 gallery/);
+    assert.doesNotMatch(comp, /View Viral STEM job gallery/);
     assert.match(
       comp,
       /Valid 9:16 gallery · \{statusData\?\.recentHistory\.length \?\? 0\} recent \(not lifetime total\)/
