@@ -953,7 +953,9 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs sm:col-span-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-200">Singularity planner</span>
+                <span className="font-semibold text-slate-200">
+                  Valid 9:16 CREATE singularity planner
+                </span>
                 <span
                   className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200"
                   title={
@@ -968,7 +970,9 @@ export function M811AutonomousCreator() {
                     singularityStatus?.config.profile ||
                     "—"}{" "}
                   ·{" "}
-                  {singularityStatus?.config.armed ? "loop armed" : "loop braked"}
+                  {singularityStatus?.config.armed
+                    ? "CREATE loop armed"
+                    : "CREATE loop braked"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">

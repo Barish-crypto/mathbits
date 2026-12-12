@@ -235,7 +235,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\/api\/v1\/revenue\/status/);
     assert.match(comp, /data-testid="m811-singularity-card"/);
     assert.match(comp, /\/api\/v1\/singularity\/status/);
-    assert.match(comp, /Singularity planner/);
+    assert.match(comp, /Valid 9:16 CREATE singularity planner/);
     assert.match(comp, /Need product URL/);
     assert.match(comp, /Product URL set/);
     assert.match(comp, /Valid 9:16 CREATE Stripe/);
@@ -1581,11 +1581,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Funnel \(Mode 1\)/);
     assert.match(comp, /SaaS \(Mode 3\)/);
-    assert.match(comp, /Singularity planner/);
+    assert.match(comp, /Valid 9:16 CREATE singularity planner/);
     assert.match(comp, /formatCreateSingularityProfileLabel/);
     assert.match(comp, /formatCreateSingularityTargetLabel/);
-    assert.match(comp, /loop armed/);
-    assert.match(comp, /loop braked/);
+    assert.match(comp, /CREATE loop armed/);
+    assert.match(comp, /CREATE loop braked/);
     assert.match(comp, /priority \$\{singularityStatus\.latestPlan\.score\}/);
     assert.match(comp, /data-testid="m811-revenue-honest-label"/);
     assert.match(comp, /revenueStatus\.honestLabel/);
@@ -2161,8 +2161,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 CREATE singularity loop is armed \(Safe Fast ticks continue\)/);
     assert.match(comp, /Valid 9:16 CREATE singularity loop is braked \(no autonomous unbounded spend\)/);
-    assert.match(comp, /loop armed/);
-    assert.match(comp, /loop braked/);
+    assert.match(comp, /CREATE loop armed/);
+    assert.match(comp, /CREATE loop braked/);
   });
 
   it("Create SaaS Stripe pill titles live charges off honesty", () => {
