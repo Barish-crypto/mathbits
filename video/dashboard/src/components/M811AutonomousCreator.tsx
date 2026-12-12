@@ -837,7 +837,7 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-eyebrow"
             className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400"
           >
-            MathBits Valid 9:16 CREATE · M8.11
+            MathBits Valid 9:16 CREATE · M8.11 one-button
           </p>
           <h1
             data-testid="m811-create-hero-title"
@@ -849,9 +849,10 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-copy"
             className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90"
           >
-            Click once. CREATE picks a Valid 9:16 CREATE topic (myth, quiz, or surprising number), researches and
-            verifies facts, runs real scientific models, validates with M8.8, self-repairs safe defects, then
-            produces a Valid 9:16 CREATE MP4 with Voice + Music by default.
+            Click once. CREATE picks a Valid 9:16 CREATE topic (myth, quiz, or surprising number), researches
+            and verifies CREATE facts, runs real scientific models, validates with CREATE M8.8, CREATE
+            self-repairs safe defects, then produces a Valid 9:16 CREATE MP4 with CREATE Voice + Music by
+            default.
           </p>
           <div
             data-testid="m811-revenue-strip"

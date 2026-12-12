@@ -854,7 +854,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create hero and SELECTING_TOPIC stage name Valid 9:16 formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
-    assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11/);
+    assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11 one-button/);
+    assert.match(comp, /CREATE facts/);
+    assert.match(comp, /CREATE M8\.8/);
+    assert.match(comp, /CREATE self-repairs/);
     assert.doesNotMatch(comp, /MathBits Valid 9:16 job · M8\.11/);
     assert.doesNotMatch(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
@@ -1703,7 +1706,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create hero and layout metadata name Valid 9:16 CREATE honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11/);
+    assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11 one-button/);
+    assert.match(comp, /CREATE facts/);
+    assert.match(comp, /CREATE M8\.8/);
+    assert.match(comp, /CREATE self-repairs/);
     assert.doesNotMatch(comp, /MathBits Valid 9:16 job · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
     assert.match(comp, />\s*Valid 9:16 CREATE\s*</);
