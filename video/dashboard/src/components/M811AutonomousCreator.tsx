@@ -1927,7 +1927,11 @@ export function M811AutonomousCreator() {
                           {currentJob.agentExecution.scriptPreview.hook}
                         </span>
                         {currentJob.agentExecution.scriptPreview.language
-                          ? ` · ${currentJob.agentExecution.scriptPreview.language}`
+                          ? ` · ${
+                              formatCreateLanguageLabel(
+                                currentJob.agentExecution.scriptPreview.language
+                              ) || currentJob.agentExecution.scriptPreview.language
+                            }`
                           : ""}
                       </p>
                     )}
