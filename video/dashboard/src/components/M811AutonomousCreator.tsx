@@ -1177,9 +1177,9 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-skills-count"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Viral STEM skills available on this host"
+            title="Valid 9:16 skills available on this host"
           >
-            Viral STEM skills:{" "}
+            Valid 9:16 skills:{" "}
             <strong className="text-white">
               {statusData?.createDefaults?.skillsAvailableCount ??
                 statusData?.skillsAvailableCount ??
@@ -1694,7 +1694,7 @@ export function M811AutonomousCreator() {
                           })
                           .join(" · ")}
                       >
-                        <strong>Viral STEM skills:</strong>{" "}
+                        <strong>Valid 9:16 skills:</strong>{" "}
                         {currentJob.skillRouting
                           .slice(0, 4)
                           .map(
@@ -3409,7 +3409,7 @@ export function M811AutonomousCreator() {
                                 })
                                 .join(" · ")}
                             >
-                              Viral STEM skills: {item.skillRouting.length}
+                              Valid 9:16 skills: {item.skillRouting.length}
                             </span>
                           )}
                           {item.research?.fabricatedCitations && (

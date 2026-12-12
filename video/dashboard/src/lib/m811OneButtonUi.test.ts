@@ -87,7 +87,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 cancelled:/);
     assert.doesNotMatch(comp, /Viral STEM cancelled:/);
     assert.match(comp, /totalCancelled/);
-    assert.match(comp, /Viral STEM skills:/);
+    assert.match(comp, /Valid 9:16 skills:/);
     assert.match(comp, /Viral STEM Valid 9:16 job routes/);
     assert.match(comp, /Viral STEM · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Valid 9:16 M8\.8 ·/);
@@ -132,7 +132,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM scenes:/);
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
     assert.match(comp, /requiredCapability/);
-    assert.match(comp, /Viral STEM skills:/);
+    assert.match(comp, /Valid 9:16 skills:/);
     assert.match(comp, /Valid 9:16 M8\.8 Quality Gate & Audio/);
     assert.doesNotMatch(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
@@ -1038,7 +1038,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /createDefaults\?\.skillsAvailableCount \?\?[\s\S]*?skillsAvailableCount \?\?[\s\S]*?17/
     );
     assert.match(comp, /data-testid="m811-create-skills-count"/);
-    assert.match(comp, /title="Viral STEM skills available on this host"/);
+    assert.match(comp, /title="Valid 9:16 skills available on this host"/);
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
     assert.match(
       comp,
@@ -1295,7 +1295,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /requiredCapability/);
-    assert.match(comp, /Viral STEM skills: \{item\.skillRouting\.length\}/);
+    assert.match(comp, /Valid 9:16 skills: \{item\.skillRouting\.length\}/);
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
     assert.match(
       comp,
