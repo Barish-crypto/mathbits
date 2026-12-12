@@ -129,13 +129,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE note: possible fabricated citations were flagged and withheld from this job/
     );
     assert.match(comp, /data-testid="m811-create-domain-checks"/);
-    assert.match(comp, /Valid 9:16 domain checks/);
+    assert.match(comp, /Valid 9:16 CREATE domain checks/);
     assert.match(comp, /data-testid="m811-create-model-assumptions"/);
-    assert.match(comp, /Valid 9:16 assumptions:/);
+    assert.match(comp, /Valid 9:16 CREATE assumptions:/);
     assert.match(comp, /data-testid="m811-create-excluded-concepts"/);
-    assert.match(comp, /Valid 9:16 excludes:/);
+    assert.match(comp, /Valid 9:16 CREATE excludes:/);
     assert.match(comp, /data-testid="m811-create-scene-count"/);
-    assert.match(comp, /Valid 9:16 scenes:/);
+    assert.match(comp, /Valid 9:16 CREATE scenes:/);
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Valid 9:16 CREATE skills:/);
@@ -1245,22 +1245,22 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-verifier-checked-at"/);
     assert.match(comp, /Valid 9:16 verifier checked:/);
     assert.match(comp, /formatCreateJobStateLabel\(item\.state\)/);
-    assert.match(comp, /Valid 9:16 format:/);
-    assert.match(comp, /Valid 9:16 source:/);
+    assert.match(comp, /Valid 9:16 CREATE format:/);
+    assert.match(comp, /Valid 9:16 CREATE source:/);
     assert.match(comp, /data-testid="m811-create-topic-language"/);
-    assert.match(comp, /Valid 9:16 language:/);
+    assert.match(comp, /Valid 9:16 CREATE language:/);
     assert.match(comp, /data-testid="m811-create-trending-claimed"/);
     assert.match(
       comp,
       /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
     );
-    assert.match(comp, /Valid 9:16 trending:/);
+    assert.match(comp, /Valid 9:16 CREATE trending:/);
     assert.match(comp, /trendingClaimed/);
     assert.match(comp, /data-testid="m811-create-subdomain"/);
     assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /Valid 9:16 CREATE semantic subdomain/);
     assert.match(comp, /data-testid="m811-create-normalized-topic"/);
-    assert.match(comp, /Valid 9:16 normalized:/);
+    assert.match(comp, /Valid 9:16 CREATE normalized:/);
     assert.match(comp, /semanticTruth\?\.subdomain/);
     assert.match(comp, /Valid 9:16 evidence:/);
     assert.match(comp, /Valid 9:16 warnings:/);

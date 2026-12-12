@@ -1614,17 +1614,17 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-normalized-topic"
                           className="text-[11px] text-slate-500"
                         >
-                          Valid 9:16 normalized: {currentJob.semanticTruth.normalizedTopic}
+                          Valid 9:16 CREATE normalized: {currentJob.semanticTruth.normalizedTopic}
                         </p>
                       )}
                     {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat) && (
                       <p className="text-violet-200/90">
-                        <strong>Valid 9:16 format:</strong>{" "}
+                        <strong>Valid 9:16 CREATE format:</strong>{" "}
                         {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat)}
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Valid 9:16 source:</strong>{" "}
+                      <strong>Valid 9:16 CREATE source:</strong>{" "}
                       {formatCreateTopicSourceLabel(currentJob.topicSelection.sourcePriorityUsed) ??
                         currentJob.topicSelection.sourcePriorityUsed}
                     </p>
@@ -1632,7 +1632,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-topic-language"
                       className="text-slate-400"
                     >
-                      <strong>Valid 9:16 language:</strong>{" "}
+                      <strong>Valid 9:16 CREATE language:</strong>{" "}
                       {formatCreateLanguageLabel(currentJob.topicSelection.language) ||
                         currentJob.topicSelection.language ||
                         "—"}
@@ -1645,7 +1645,7 @@ export function M811AutonomousCreator() {
                         }
                         title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"
                       >
-                        · Valid 9:16 trending:{" "}
+                        · Valid 9:16 CREATE trending:{" "}
                         {currentJob.topicSelection.trendingClaimed
                           ? "claimed"
                           : "not claimed"}
@@ -1654,7 +1654,7 @@ export function M811AutonomousCreator() {
                     <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
-                        <strong>Valid 9:16 concepts:</strong>{" "}
+                        <strong>Valid 9:16 CREATE concepts:</strong>{" "}
                         {currentJob.semanticTruth.coreConcepts.join(", ")}
                       </p>
                     )}
@@ -1685,7 +1685,7 @@ export function M811AutonomousCreator() {
                           className="rounded-lg border border-slate-800/80 bg-slate-950/40 px-3 py-2 space-y-1"
                         >
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                            Valid 9:16 domain checks
+                            Valid 9:16 CREATE domain checks
                           </p>
                           <ul className="space-y-0.5 text-slate-400">
                             {currentJob.research.domainVerificationChecks
@@ -1711,7 +1711,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-model-assumptions"
                           className="text-slate-500"
                         >
-                          <strong>Valid 9:16 assumptions:</strong>{" "}
+                          <strong>Valid 9:16 CREATE assumptions:</strong>{" "}
                           {currentJob.research.modelAssumptions.slice(0, 3).join(" · ")}
                           {currentJob.research.modelAssumptions.length > 3
                             ? ` · +${currentJob.research.modelAssumptions.length - 3} more`
@@ -1724,12 +1724,12 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-excluded-concepts"
                           className="text-slate-500"
                         >
-                          <strong>Valid 9:16 excludes:</strong>{" "}
+                          <strong>Valid 9:16 CREATE excludes:</strong>{" "}
                           {currentJob.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
                         </p>
                       )}
                     <p data-testid="m811-create-scene-count" className="text-slate-500">
-                      <strong>Valid 9:16 scenes:</strong> {currentJob.sceneCount}
+                      <strong>Valid 9:16 CREATE scenes:</strong> {currentJob.sceneCount}
                     </p>
                     {currentJob.skillRouting.length > 0 && (
                       <p
