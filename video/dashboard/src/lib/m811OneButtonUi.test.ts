@@ -735,6 +735,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 Run/);
     assert.match(comp, /No Valid 9:16 jobs yet/);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
+    assert.match(comp, /Press CREATE or C above to pick a Valid 9:16 topic/);
     assert.match(comp, /produce a Valid\s+9:16 MP4/);
     assert.match(comp, /Selecting Valid 9:16 job topic/);
     assert.match(comp, /createDefaults/);
