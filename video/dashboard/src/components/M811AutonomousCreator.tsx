@@ -987,7 +987,7 @@ export function M811AutonomousCreator() {
             </>
           )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
-            Brand: MathBits
+            Brand: MathBits Viral STEM
           </span>
         </div>
 
@@ -1447,7 +1447,7 @@ export function M811AutonomousCreator() {
                         Verified Viral STEM MP4 ({videoArtifact.fileName})
                       </span>
                       <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
-                        Brand: MathBits
+                        Brand: MathBits Viral STEM
                       </span>
                       <span className="font-mono text-slate-400">
                         {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}

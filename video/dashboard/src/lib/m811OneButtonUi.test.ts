@@ -98,7 +98,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /createDefaults/);
     assert.match(comp, /formatCreateContentFormatLabel/);
     assert.doesNotMatch(comp, /Procedural Ambient Loop/);
-    assert.match(comp, /Brand: MathBits/);
+    assert.match(comp, /Brand: MathBits Viral STEM/);
     assert.match(comp, /aspect-\[9\/16\]/);
     assert.match(comp, /max-w-\[300px\]/);
     assert.match(comp, /max-w-\[240px\]/);
