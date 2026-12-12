@@ -834,7 +834,7 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `${revenueStatus.funnel.productName} · sales $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · impressions ${revenueStatus.ledger.funnelImpressions} · clicks ${revenueStatus.ledger.funnelClicks}`
+                  ? `${revenueStatus.funnel.productName} · sales $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} (${revenueStatus.ledger.funnelSales}) · impressions ${revenueStatus.ledger.funnelImpressions} · clicks ${revenueStatus.ledger.funnelClicks}`
                   : "Loading Viral STEM funnel…"}
               </p>
               {revenueStatus?.honestLabel && (
@@ -855,6 +855,11 @@ export function M811AutonomousCreator() {
                 <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                   {revenueStatus?.saas.planName ?? "—"} · Viral STEM Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled ? "live" : "off"}
+                  {revenueStatus
+                    ? revenueStatus.saas.stripeConnected
+                      ? " · connected"
+                      : " · disconnected"
+                    : ""}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
@@ -864,6 +869,18 @@ export function M811AutonomousCreator() {
                     }`
                   : "Loading Viral STEM plan credits…"}
               </p>
+              {revenueStatus?.nextActions?.length > 0 && (
+                <p
+                  data-testid="m811-revenue-next-actions"
+                  className="mt-1 text-[10px] text-slate-500"
+                  title={revenueStatus.nextActions.join(" · ")}
+                >
+                  Next: {revenueStatus.nextActions[0]}
+                  {revenueStatus.nextActions.length > 1
+                    ? ` · +${revenueStatus.nextActions.length - 1} more`
+                    : ""}
+                </p>
+              )}
             </div>
             <div
               data-testid="m811-singularity-card"
@@ -881,6 +898,17 @@ export function M811AutonomousCreator() {
                   ? `Next Viral STEM: ${singularityStatus.latestPlan.selectedTarget} (score ${singularityStatus.latestPlan.score})`
                   : "Viral STEM closed-loop planner idle — braked, not unbounded."}
               </p>
+              {singularityStatus?.latestPlan?.rationale && (
+                <p
+                  data-testid="m811-singularity-plan-rationale"
+                  className="mt-1 text-[10px] text-slate-500"
+                  title={singularityStatus.latestPlan.rationale}
+                >
+                  {singularityStatus.latestPlan.rationale.length > 120
+                    ? `${singularityStatus.latestPlan.rationale.slice(0, 120)}…`
+                    : singularityStatus.latestPlan.rationale}
+                </p>
+              )}
               {singularityStatus?.config.honestLabel && (
                 <p
                   data-testid="m811-singularity-honest-label"
@@ -2491,6 +2519,18 @@ export function M811AutonomousCreator() {
                                   title="Viral STEM topic was flagged as trending-claimed"
                                 >
                                   Viral STEM trending claimed
+                                </span>
+                              )}
+                              {item.topicSelection?.rationale && (
+                                <span
+                                  data-testid="m811-history-topic-rationale"
+                                  className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                                  title={item.topicSelection.rationale}
+                                >
+                                  Viral STEM why:{" "}
+                                  {item.topicSelection.rationale.length > 36
+                                    ? `${item.topicSelection.rationale.slice(0, 36)}…`
+                                    : item.topicSelection.rationale}
                                 </span>
                               )}
                               <span

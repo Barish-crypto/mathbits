@@ -950,6 +950,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-growth-title"/);
     assert.match(comp, /Viral STEM growth:/);
     assert.match(comp, /item\.agentExecution\?\.growthMetadata\?\.title/);
+    assert.match(comp, /data-testid="m811-history-topic-rationale"/);
+    assert.match(comp, /Viral STEM why:/);
+    assert.match(comp, /item\.topicSelection\?\.rationale/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {
@@ -966,6 +969,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /singularityStatus\.config\.honestLabel/);
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
     assert.match(comp, /Viral STEM curated pool off/);
+    assert.match(comp, /funnelSales/);
+    assert.match(comp, /stripeConnected/);
+    assert.match(comp, /data-testid="m811-revenue-next-actions"/);
+    assert.match(comp, /revenueStatus\.nextActions/);
+    assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
+    assert.match(comp, /latestPlan\.rationale/);
   });
 
   it("Create surfaces Viral STEM agentExecution summary honesty", () => {
