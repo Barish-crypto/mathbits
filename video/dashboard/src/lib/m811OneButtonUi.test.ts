@@ -428,8 +428,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(formatCreateReleaseDecisionLabel("BLOCKED"), "Blocked");
     const { formatCreateArtifactKindLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateArtifactKindLabel("video_mp4"), "MP4 video");
-    assert.equal(formatCreateArtifactKindLabel("cover_image"), "Cover PNG");
+    assert.equal(formatCreateArtifactKindLabel("video_mp4"), "CREATE MP4 video");
+    assert.equal(formatCreateArtifactKindLabel("cover_image"), "CREATE Cover PNG");
     const { formatCreateVerifierLayerLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateVerifierLayerLabel("GROK_VISION_QA"), "Vision QA");
     assert.equal(formatCreateVerifierLayerLabel("CONTENT_VERIFIER"), "Content verifier");
