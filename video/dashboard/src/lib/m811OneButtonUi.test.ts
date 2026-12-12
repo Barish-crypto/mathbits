@@ -226,8 +226,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const nav = rawNav.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
     assert.match(nav, /Viral STEM · Zero-Config/);
-    assert.match(nav, /Viral STEM Creator · M8\.11/);
-    assert.match(nav, /Viral STEM Create Navigation/);
+    assert.match(nav, /Viral STEM Valid 9:16 job · M8\.11/);
+    assert.match(nav, /Viral STEM Valid 9:16 job navigation/);
+    assert.doesNotMatch(nav, /Viral STEM Creator · M8\.11/);
+    assert.doesNotMatch(nav, /Viral STEM Create Navigation/);
     assert.match(nav, /data-testid="m811-nav-mode-pill"/);
     assert.match(nav, /STUDIO_MODULE_NAV/);
     assert.match(nav, /MORE_MODULES_NAV/);

@@ -30,7 +30,7 @@ export function AppNav() {
                 MathBits
               </div>
               <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                Viral STEM Creator · M8.11
+                Viral STEM Valid 9:16 job · M8.11
               </div>
             </div>
           </Link>
@@ -38,7 +38,7 @@ export function AppNav() {
           <nav
             data-testid="m811-module-nav"
             className="flex flex-wrap items-center gap-x-1 gap-y-1 min-w-0"
-            aria-label="Viral STEM Create Navigation"
+            aria-label="Viral STEM Valid 9:16 job navigation"
           >
             {navLinks.map((l) => {
               const active = isActivePath(pathname, l.href);
@@ -84,7 +84,7 @@ export function AppNav() {
               MathBits
             </div>
             <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-              Viral STEM Creator · M8.11
+              Viral STEM Valid 9:16 job · M8.11
             </div>
           </div>
         </Link>
