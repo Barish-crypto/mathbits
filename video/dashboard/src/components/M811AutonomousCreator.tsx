@@ -1405,7 +1405,7 @@ export function M811AutonomousCreator() {
                     currentJob.quality.releaseDecision
                   } · warnings ${currentJob.quality.warningCount}`}
                 >
-                  Viral STEM M8.8 ·{" "}
+                  Valid 9:16 M8.8 ·{" "}
                   {formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
                     currentJob.quality.releaseDecision}{" "}
                   · {currentJob.quality.overallScore}/100

@@ -90,7 +90,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM skills:/);
     assert.match(comp, /Viral STEM Valid 9:16 job routes/);
     assert.match(comp, /Viral STEM · \{QUICK_ACCESS_HUB\.length\} routes/);
-    assert.match(comp, /Viral STEM M8\.8 ·/);
+    assert.match(comp, /Valid 9:16 M8\.8 ·/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /Viral STEM completed in/);
     assert.match(comp, /data-testid="m811-create-performance"/);
@@ -1084,7 +1084,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /currentJob\.completedAt/);
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
-    assert.match(comp, /Viral STEM M8\.8 ·/);
+    assert.match(comp, /Valid 9:16 M8\.8 ·/);
     assert.match(
       comp,
       /formatCreateReleaseDecisionLabel\(currentJob\.quality\.releaseDecision\)/
