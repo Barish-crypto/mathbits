@@ -10,6 +10,7 @@ import {
   formatCreateAudioStatusLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
+  formatCreateDomainLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -39,6 +40,7 @@ export {
   formatCreateAudioStatusLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
+  formatCreateDomainLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -1320,7 +1322,8 @@ export function M811AutonomousCreator() {
                     className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300"
                     title="Viral STEM domain"
                   >
-                    {currentJob.topicSelection.domain}
+                    {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
+                      currentJob.topicSelection.domain}
                   </span>
                 )}
                 {activeFormatLabel && (
@@ -1477,7 +1480,8 @@ export function M811AutonomousCreator() {
                       <span className="font-semibold text-cyan-300">Viral STEM Topic & Semantics</span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
-                          {currentJob.topicSelection.domain}
+                          {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
+                            currentJob.topicSelection.domain}
                         </span>
                         {currentJob.semanticTruth?.subdomain && (
                           <span
@@ -1485,7 +1489,8 @@ export function M811AutonomousCreator() {
                             className="rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-[10px] text-slate-300"
                             title="Viral STEM subdomain"
                           >
-                            {currentJob.semanticTruth.subdomain}
+                            {formatCreateDomainLabel(currentJob.semanticTruth.subdomain) ||
+                              currentJob.semanticTruth.subdomain}
                           </span>
                         )}
                       </div>
@@ -2694,7 +2699,8 @@ export function M811AutonomousCreator() {
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               {item.topicSelection?.domain && (
                                 <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
-                                  {item.topicSelection.domain}
+                                  {formatCreateDomainLabel(item.topicSelection.domain) ||
+                                    item.topicSelection.domain}
                                 </span>
                               )}
                               {item.semanticTruth?.subdomain && (
@@ -2703,7 +2709,8 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-cyan-700/40 bg-cyan-950/40 px-2 py-0.5 text-cyan-200/90"
                                   title="Viral STEM subdomain"
                                 >
-                                  {item.semanticTruth.subdomain}
+                                  {formatCreateDomainLabel(item.semanticTruth.subdomain) ||
+                                    item.semanticTruth.subdomain}
                                 </span>
                               )}
                               {formatCreateContentFormatLabel(item.topicSelection?.contentFormat) && (

@@ -223,6 +223,37 @@ export function formatCreateProviderPolicyLabel(
   return raw.replace(/_/g, " ").toLowerCase();
 }
 
+/** Humanize Create topic domain/subdomain codes for pills and history. */
+export function formatCreateDomainLabel(domain?: string | null): string | null {
+  const raw = String(domain || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "cs" || key === "computer_science") return "Computer Science";
+  if (key === "ai" || key === "artificial_intelligence") return "AI";
+  if (key === "ml" || key === "machine_learning") return "Machine Learning";
+  if (key === "math" || key === "mathematics") return "Mathematics";
+  if (key === "physics") return "Physics";
+  if (key === "biology" || key === "bio") return "Biology";
+  if (key === "chemistry" || key === "chem") return "Chemistry";
+  if (key === "astronomy" || key === "astro" || key === "astrophysics") {
+    return "Astronomy";
+  }
+  if (key === "algorithms" || key === "algorithm") return "Algorithms";
+  if (key === "cryptography" || key === "crypto") return "Cryptography";
+  if (key === "geometry") return "Geometry";
+  if (key === "calculus") return "Calculus";
+  if (key === "statistics" || key === "stats") return "Statistics";
+  if (key === "probability") return "Probability";
+  if (key === "number_theory") return "Number Theory";
+  if (key === "linear_algebra") return "Linear Algebra";
+  if (key === "data_structures") return "Data Structures";
+  if (key === "networking" || key === "computer_networks") return "Networking";
+  if (key === "quantum" || key === "quantum_mechanics") return "Quantum";
+  return raw
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Humanize Create modelsExecuted.engine codes for result/history strips. */
 export function formatCreateModelEngineLabel(engine?: string | null): string | null {
   const raw = String(engine || "").trim();

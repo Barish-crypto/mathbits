@@ -378,6 +378,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateProviderPolicyLabel("LOCAL_FREE_PREFERRED_NO_PAID_SWITCH") || "",
       /local\/free preferred/
     );
+    const { formatCreateDomainLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateDomainLabel("mathematics"), "Mathematics");
+    assert.equal(formatCreateDomainLabel("computer_science"), "Computer Science");
+    assert.equal(formatCreateDomainLabel("linear_algebra"), "Linear Algebra");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -978,6 +982,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM trending:/);
     assert.match(comp, /trendingClaimed/);
     assert.match(comp, /data-testid="m811-create-subdomain"/);
+    assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /Viral STEM subdomain/);
     assert.match(comp, /data-testid="m811-create-normalized-topic"/);
     assert.match(comp, /Viral STEM normalized:/);
@@ -1067,6 +1072,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.agentExecution\?\.logicAudit/);
     assert.match(comp, /Viral STEM logic/);
     assert.match(comp, /data-testid="m811-history-subdomain"/);
+    assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /item\.semanticTruth\?\.subdomain/);
     assert.match(comp, /data-testid="m811-history-topic-source"/);
     assert.match(comp, /formatCreateTopicSourceLabel\(\s*item\.topicSelection\?\.sourcePriorityUsed/);
@@ -1119,6 +1125,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateLanguageLabel/);
     assert.match(comp, /formatCreateModelEngineLabel/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
+    assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /TikTok allowed|TikTok blocked/);
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
     assert.match(comp, /Viral STEM caption:/);
