@@ -1526,6 +1526,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create viral-mix pill titles CREATE lane remaining honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-viral-mix-pill"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE format mix — remaining\/total per myth, quiz, and number lane \(amber when any lane is empty\)/
+    );
+  });
+
   it("Create viral-pool title helper names CREATE rotate vs exhaust honesty", () => {
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(

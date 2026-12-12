@@ -1315,6 +1315,7 @@ export function M811AutonomousCreator() {
               ) && (
                 <span
                   data-testid="m811-create-viral-mix-pill"
+                  title="Valid 9:16 CREATE format mix — remaining/total per myth, quiz, and number lane (amber when any lane is empty)"
                   className={
                     isCreateViralMixLaneEmpty(statusData.createDefaults.viralRemainingFormatCounts)
                       ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
