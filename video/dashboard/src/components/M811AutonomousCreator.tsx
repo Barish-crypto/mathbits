@@ -2329,6 +2329,7 @@ export function M811AutonomousCreator() {
               >
                 {statusData.recentHistory.map((item) => {
                   const itemVideo = getValidVideoArtifact(item);
+                  const itemCover = getValidCoverArtifact(item);
                   const music = getMusicDisplay(item, itemVideo);
                   const itemAudioLabel = formatCreateAudioLabel({
                     audioMode:
@@ -2839,6 +2840,44 @@ export function M811AutonomousCreator() {
                                 .join(" · ")}
                             >
                               Viral STEM warnings: {item.warnings.length}
+                            </span>
+                          )}
+                          {item.modelsExecuted?.length > 0 && (
+                            <span
+                              data-testid="m811-history-models"
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                              title={item.modelsExecuted
+                                .slice(0, 4)
+                                .map((m) => `${m.engine}:${m.modelId}`)
+                                .join(" · ")}
+                            >
+                              Viral STEM models: {item.modelsExecuted.length}
+                            </span>
+                          )}
+                          {item.performance?.stageDurationsMs &&
+                            Object.keys(item.performance.stageDurationsMs).length > 0 && (
+                              <span
+                                data-testid="m811-history-stages"
+                                className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                                title={Object.entries(item.performance.stageDurationsMs)
+                                  .slice(0, 5)
+                                  .map(
+                                    ([stage, ms]) =>
+                                      `${stage} ${(Number(ms) / 1000).toFixed(1)}s`,
+                                  )
+                                  .join(" · ")}
+                              >
+                                Viral STEM stages:{" "}
+                                {Object.keys(item.performance.stageDurationsMs).length}
+                              </span>
+                            )}
+                          {itemCover && (
+                            <span
+                              data-testid="m811-history-cover"
+                              className="rounded-md border border-violet-800/40 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
+                              title={`Viral STEM cover · ${formatBytes(itemCover.bytes)}`}
+                            >
+                              Viral STEM cover · {formatBytes(itemCover.bytes)}
                             </span>
                           )}
                         </div>
