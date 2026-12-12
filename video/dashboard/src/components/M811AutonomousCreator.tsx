@@ -427,8 +427,20 @@ export function M811AutonomousCreator() {
         pollBackoffUntilRef.current = Date.now() + 5000;
         return;
       }
-      const json = (await res.json()) as { success?: boolean; data?: M811StatusPayload; error?: { message?: string } };
+      let json: { success?: boolean; data?: M811StatusPayload; error?: { message?: string } } = {};
+      try {
+        json = (await res.json()) as typeof json;
+      } catch {
+        throw new Error(
+          `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}). Retry in a moment.`
+        );
+      }
       if (!res.ok || !json.success || !json.data) {
+        if (res.status === 502 || res.status === 503 || res.status === 504) {
+          throw new Error(
+            `Viral STEM Create status API is temporarily unavailable (HTTP ${res.status}).`
+          );
+        }
         throw new Error(json.error?.message || `Status unavailable (HTTP ${res.status})`);
       }
       setStatusData(json.data);
@@ -440,8 +452,12 @@ export function M811AutonomousCreator() {
       }
       void loadRevenue();
     } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      const message = /Failed to fetch|NetworkError|Load failed|ECONNREFUSED/i.test(raw)
+        ? "Cannot reach Viral STEM Create status — check the local server is running."
+        : raw;
       setSystemNotice({
-        message: e instanceof Error ? e.message : String(e),
+        message,
         tone: "error",
       });
     } finally {

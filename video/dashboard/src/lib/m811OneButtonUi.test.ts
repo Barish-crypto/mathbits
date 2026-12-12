@@ -542,4 +542,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
     assert.match(comp, /Esc to dismiss/);
   });
+
+  it("Create status poll humanizes non-JSON and network failures", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM Create status returned a non-JSON response/);
+    assert.match(comp, /Cannot reach Viral STEM Create status/);
+    assert.match(comp, /Viral STEM Create status API is temporarily unavailable/);
+  });
 });
