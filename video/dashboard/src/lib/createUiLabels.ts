@@ -580,6 +580,9 @@ export function formatCreateHttpNotice(params: {
     if (ctx === "status") {
       return `Valid 9:16 CREATE status API is temporarily unavailable (HTTP ${status}) — CREATE status will retry shortly.`;
     }
+    if (ctx === "job_poll") {
+      return `Valid 9:16 CREATE poll API is temporarily unavailable (HTTP ${status}) — retrying this CREATE job shortly.`;
+    }
     return `Valid 9:16 CREATE API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
   }
   if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {

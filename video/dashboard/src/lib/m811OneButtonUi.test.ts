@@ -517,7 +517,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 503 }) || "",
-      /temporarily unavailable/
+      /temporarily unavailable.*Retry CREATE for a fresh job/
+    );
+    assert.match(
+      formatCreateHttpNotice({ context: "job_poll", status: 503 }) || "",
+      /Valid 9:16 CREATE poll API is temporarily unavailable.*retrying this CREATE job/
+    );
+    assert.match(
+      formatCreateHttpNotice({ context: "status", status: 502 }) || "",
+      /Valid 9:16 CREATE status API is temporarily unavailable.*CREATE status will retry/
     );
     assert.match(
       formatCreateHttpNotice({
@@ -962,6 +970,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", status: res\.status \}\)/);
     assert.match(labels, /temporarily unavailable/);
     assert.match(labels, /Retry CREATE for a fresh job shortly/);
+    assert.match(
+      labels,
+      /Valid 9:16 CREATE poll API is temporarily unavailable \(HTTP \$\{status\}\) — retrying this CREATE job shortly/
+    );
   });
 
   it("Create maps HTTP 401/403 to Valid 9:16 sign-in notices", () => {
