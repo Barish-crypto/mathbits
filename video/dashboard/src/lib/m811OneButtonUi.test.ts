@@ -63,7 +63,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-final-result"/);
     assert.match(rawComp, /Final Result Preview & Valid Artifacts/);
     assert.match(rawComp, /Embedded Valid MP4 Preview/);
-    assert.match(rawComp, /Video Gallery & Valid 9:16 job History/);
+    assert.match(rawComp, /Video Gallery & Valid 9:16 CREATE History/);
     assert.doesNotMatch(rawComp, /Autonomous Creation History/);
     assert.match(rawComp, /Zero-Configuration One-Click Valid 9:16 CREATE UI/);
     assert.match(rawComp, /Valid result preview/);
@@ -739,11 +739,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-empty"/);
     assert.match(comp, /Voice \+ Music by default/);
-    assert.match(comp, /Recent Valid 9:16 jobs · Video Gallery/);
+    assert.match(comp, /Recent Valid 9:16 CREATE · Video Gallery/);
+    assert.doesNotMatch(comp, /Recent Valid 9:16 jobs · Video Gallery/);
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
     assert.match(comp, /Valid 9:16 job topic & semantics/);
     assert.match(comp, /Valid 9:16 Run/);
-    assert.match(comp, /No Valid 9:16 jobs yet/);
+    assert.match(comp, /No Valid 9:16 CREATE jobs yet/);
+    assert.doesNotMatch(comp, />No Valid 9:16 jobs yet</);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /Press CREATE or C above to pick a Valid 9:16 topic/);
     assert.match(comp, /produce a Valid\s+9:16 MP4/);
@@ -991,7 +993,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Submitting Valid 9:16 job/);
     assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
     assert.match(comp, /data-testid="m811-history-loading"/);
-    assert.match(comp, /aria-label="Loading Valid 9:16 job history"/);
+    assert.match(comp, /aria-label="Loading Valid 9:16 CREATE history"/);
     assert.match(comp, /View recent Valid 9:16 gallery/);
     assert.doesNotMatch(comp, /View Viral STEM job gallery/);
     assert.match(
@@ -1006,7 +1008,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/
     );
-    assert.match(comp, /Recent Valid 9:16 jobs with inline MP4 preview/);
+    assert.match(comp, /Recent Valid 9:16 CREATE jobs with inline MP4 preview/);
     assert.doesNotMatch(comp, /Valid 9:16 Viral STEM jobs with inline MP4 preview/);
   });
 

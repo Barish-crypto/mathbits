@@ -2742,7 +2742,7 @@ export function M811AutonomousCreator() {
         </section>
       )}
 
-      {/* Video Gallery & Valid 9:16 job History — collapsible <details> (closed by default, zero extra <button> elements) */}
+      {/* Video Gallery & Valid 9:16 CREATE History — collapsible <details> (closed by default, zero extra <button> elements) */}
       <section
         data-testid="m811-history"
         className="ku-card rounded-2xl p-6"
@@ -2751,10 +2751,10 @@ export function M811AutonomousCreator() {
           <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300 group-hover:text-white transition">
-                Recent Valid 9:16 jobs · Video Gallery
+                Recent Valid 9:16 CREATE · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Recent Valid 9:16 jobs with inline MP4 preview, format + audio labels, and Valid-only downloads.
+                Recent Valid 9:16 CREATE jobs with inline MP4 preview, format + audio labels, and Valid-only downloads.
               </p>
               {statusData && (
                 <p
@@ -2793,7 +2793,7 @@ export function M811AutonomousCreator() {
               <div
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
                 aria-busy="true"
-                aria-label="Loading Valid 9:16 job history"
+                aria-label="Loading Valid 9:16 CREATE history"
                 data-testid="m811-history-loading"
               >
                 {[0, 1].map((idx) => (
@@ -2812,7 +2812,7 @@ export function M811AutonomousCreator() {
                 data-testid="m811-history-empty"
                 className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5"
               >
-                <p className="text-sm font-medium text-slate-300">No Valid 9:16 jobs yet</p>
+                <p className="text-sm font-medium text-slate-300">No Valid 9:16 CREATE jobs yet</p>
                 <p className="text-xs text-slate-500">
                   Press CREATE or C above to pick a Valid 9:16 topic, research and verify facts, then produce a Valid
                   9:16 MP4 (Voice + Music by default).
