@@ -640,7 +640,7 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Dark Side of the Moon Myth", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "moon", "myth_vs_fact", "viral"] },
   { topic: "Sugar Hyperactivity Myth", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "nutrition", "myth_vs_fact", "viral"] },
   { topic: "Microwave Radiation Myth", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "waves", "myth_vs_fact", "viral"] },
-  { topic: "Vacuum Fall Feather vs Iron Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "gravity", "quiz_reveal", "viral"] },
+  { topic: "Vacuum Fall Feather vs Hammer Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "gravity", "quiz_reveal", "viral"] },
   { topic: "Paper Fold 42 Times to Moon Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "exponentials", "quiz_reveal", "viral"] },
   { topic: "Birthday Paradox 23 People Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "probability", "quiz_reveal", "viral"] },
   { topic: "Mpemba Hot Water Freeze Quiz", domain: "physics", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["physics", "thermodynamics", "quiz_reveal", "viral"] },

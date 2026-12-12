@@ -314,6 +314,15 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "1" }), true);
   });
 
+  it("VIRAL_CURATED_TOPICS uses Hammer quiz title aligned with curated vacuum_fall match", () => {
+    assert.ok(VIRAL_CURATED_TOPICS.some((t) => t.topic === "Vacuum Fall Feather vs Hammer Quiz"));
+    assert.ok(!VIRAL_CURATED_TOPICS.some((t) => /vs Iron Quiz/i.test(t.topic)));
+    assert.equal(
+      resolveM811AudioMode({ topic: "Vacuum Fall Feather vs Hammer Quiz", envAudioMode: "" }),
+      "voice_and_music"
+    );
+  });
+
   it("VideoGeneratorAgent resolves viral compose profile voice_and_music + 3-beat SFX", async () => {
     const profile = resolveViralComposeProfile({
       topic: "ISS Microgravity Myth",

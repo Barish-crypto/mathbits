@@ -531,6 +531,11 @@ export class M811AutonomousCreatorService {
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
+      job.audioSubtitleStatus.audioMode = resolveM811AudioMode({
+        explicit: opts.audioMode,
+        topic: selection.selectedTopic,
+        envAudioMode: process.env.M811_AUDIO_MODE,
+      });
       const agentLanguage = "vi";
       const agentDurationTargetSec = 18;
       const localizedAgentTopic = localizeTopicTitle(
@@ -955,13 +960,20 @@ export class M811AutonomousCreatorService {
           m811Stage: "RENDERING",
           renderedMp4Path,
           sceneCount: job.sceneCount,
+          audioMode: requestedAudioMode,
         });
         job.agentExecution = agentSession.buildSummary();
         recordStageDur("RENDERING", stageStart);
       } else {
+        const composeAudioMode = resolveM811AudioMode({
+          explicit: opts.audioMode,
+          topic: job.topicSelection?.selectedTopic,
+          envAudioMode: process.env.M811_AUDIO_MODE,
+        });
         await agentSession.runVideoGenerator({
           m811Stage: "COMPOSING",
           sceneCount: job.sceneCount,
+          audioMode: composeAudioMode,
         });
         job.agentExecution = agentSession.buildSummary();
       }
@@ -1101,9 +1113,11 @@ export class M811AutonomousCreatorService {
                       bitrateKbps: 5500,
                       includeSubtitles: true,
                       includeAudio: true,
-                      audioMode:
-                        opts.audioMode ??
-                        (process.env.M811_AUDIO_MODE === "voice_and_music" ? "voice_and_music" : "music_only"),
+                      audioMode: resolveM811AudioMode({
+                        explicit: opts.audioMode,
+                        topic: job.topicSelection?.selectedTopic,
+                        envAudioMode: process.env.M811_AUDIO_MODE,
+                      }),
                       locale: "vi",
                       excludeMusicTracks: recentMusicTracks,
                       acknowledgeWarnings: true,
