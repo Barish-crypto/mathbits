@@ -83,6 +83,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM · Voice \+ Music default/);
     assert.match(comp, /data-testid="m811-create-audio-pill"/);
     assert.match(comp, /data-testid="m811-create-format-pill"/);
+    assert.match(comp, /data-testid="m811-create-viral-pool-pill"/);
+    assert.match(comp, /createDefaults/);
     assert.match(comp, /formatCreateContentFormatLabel/);
     assert.doesNotMatch(comp, /Procedural Ambient Loop/);
     assert.match(comp, /Brand: MathBits/);

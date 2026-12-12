@@ -210,6 +210,11 @@ interface M811StatusPayload {
   recentHistory: M811AutonomousJob[];
   maintenanceMode?: boolean;
   maintenanceMessage?: string | null;
+  createDefaults?: {
+    preferViralFormats: boolean;
+    defaultAudioMode: "music_only" | "voice_and_music" | string;
+    viralTopicsCount: number;
+  };
 }
 
 interface M811RevenueStatus {
@@ -541,7 +546,10 @@ export function M811AutonomousCreator() {
         trackTitle: currentMusic?.title,
         provider: currentMusic?.provider,
       })
-    : "Viral STEM · Voice + Music default";
+    : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
+        statusData?.createDefaults?.preferViralFormats !== false
+      ? "Viral STEM · Voice + Music default"
+      : "Music Only · No Voice";
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat
   );
@@ -698,6 +706,10 @@ export function M811AutonomousCreator() {
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-cyan-200 font-medium">
                   Đang chạy: {currentStageLabel}
+                  {currentJob?.topicSelection?.selectedTopic
+                    ? ` · ${currentJob.topicSelection.selectedTopic}`
+                    : ""}
+                  {activeFormatLabel ? ` · ${activeFormatLabel}` : ""}
                 </span>
                 <span className="rounded-md border border-cyan-500/30 bg-cyan-950/60 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
                   {formattedElapsed}
@@ -741,6 +753,14 @@ export function M811AutonomousCreator() {
           >
             Audio: {activeAudioLabel}
           </span>
+          {statusData?.createDefaults?.preferViralFormats && (
+            <span
+              data-testid="m811-create-viral-pool-pill"
+              className="rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
+            >
+              Viral STEM pool · {statusData.createDefaults.viralTopicsCount} topics
+            </span>
+          )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
             Brand: MathBits
           </span>

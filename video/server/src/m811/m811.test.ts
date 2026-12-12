@@ -506,6 +506,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     });
     assert.equal(statusRes.status, 200);
     assert.ok(Number(statusRes.payload.data?.totalCompleted ?? 0) >= 1);
+    const createDefaults = (statusRes.payload.data as { createDefaults?: {
+      preferViralFormats: boolean;
+      defaultAudioMode: string;
+      viralTopicsCount: number;
+    } } | undefined)?.createDefaults;
+    assert.ok(createDefaults, "Expected createDefaults on Create status for idle /create strip");
+    assert.equal(createDefaults.preferViralFormats, true);
+    assert.equal(createDefaults.defaultAudioMode, "voice_and_music");
+    assert.ok(createDefaults.viralTopicsCount >= 15);
     setSharedM811AutonomousCreatorForTests(null);
   });
 

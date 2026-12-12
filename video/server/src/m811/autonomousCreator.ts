@@ -29,6 +29,7 @@ import { assertTenantOwnership } from "../m89/security.js";
 import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBoundaries } from "../m89/videoLocalization.js";
 import {
   AUTONOMOUS_CURATED_CATALOG,
+  VIRAL_CURATED_TOPICS,
   conductAutonomousResearch,
   resolveM811AudioMode,
   resolveM811PreferViral,
@@ -346,6 +347,15 @@ export class M811AutonomousCreatorService {
     const remainingTopicsCount = AUTONOMOUS_CURATED_CATALOG.filter(
       (e) => !producedSet.has(e.topic.toLowerCase())
     ).length;
+    const preferViralFormats = resolveM811PreferViral({
+      explicit: null,
+      envPreferViral: process.env.M811_PREFER_VIRAL,
+    });
+    const defaultAudioMode = resolveM811AudioMode({
+      explicit: null,
+      envAudioMode: process.env.M811_AUDIO_MODE,
+      preferViralFormats,
+    });
 
     return {
       schemaVersion: M811_SCHEMA_VERSION,
@@ -359,6 +369,12 @@ export class M811AutonomousCreatorService {
       providerPolicy: "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH" as const,
       skillsAvailableCount: this.m810.listCanonicalSkills().filter((s) => s.skillFileExists).length,
       recentHistory: history.slice(0, 20),
+      /** Honest Create defaults for / and /create idle strip (zero forms). */
+      createDefaults: {
+        preferViralFormats,
+        defaultAudioMode,
+        viralTopicsCount: VIRAL_CURATED_TOPICS.length,
+      },
     };
   }
 
