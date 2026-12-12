@@ -109,7 +109,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /requested \$\{/);
     assert.match(comp, /Valid 9:16 CREATE license:/);
     assert.match(comp, /Valid 9:16 source/);
-    assert.match(comp, /Open Valid 9:16 music source/);
+    assert.match(comp, /Open Valid 9:16 CREATE music source/);
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
@@ -168,11 +168,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-gallery"/);
     assert.match(comp, /data-testid="m811-quick-access-hub"/);
     assert.match(comp, /QUICK_ACCESS_HUB/);
-    assert.match(comp, /Download Valid 9:16 MP4/);
+    assert.match(comp, /Download Valid 9:16 CREATE MP4/);
     assert.match(comp, /Valid 9:16 MP4 \(\{videoArtifact\.fileName\}\)/);
     assert.doesNotMatch(comp, /Valid Viral STEM MP4 \(\{videoArtifact\.fileName\}\)/);
-    assert.match(comp, /Download Valid 9:16 Cover/);
-    assert.match(comp, /Download Valid 9:16 cover PNG/);
+    assert.match(comp, /Download Valid 9:16 CREATE Cover/);
+    assert.match(comp, /Download Valid 9:16 CREATE cover PNG/);
     assert.doesNotMatch(comp, /Download Valid Viral STEM Cover/);
     assert.doesNotMatch(comp, /Download Valid Viral STEM cover PNG/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
@@ -203,7 +203,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE output/);
     assert.doesNotMatch(comp, /Valid 9:16 job output/);
     assert.match(comp, /Valid 9:16 Valid artifacts/);
-    assert.match(comp, /Open Valid 9:16 artifact/);
+    assert.match(comp, /Open Valid 9:16 CREATE artifact/);
     assert.doesNotMatch(comp, /Open Valid Valid 9:16 artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(
@@ -1499,7 +1499,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\{\s*" · total "\s*\}/);
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
-    assert.match(comp, /Valid 9:16 Invalid — not downloadable/);
+    assert.match(comp, /Valid 9:16 CREATE Invalid — not downloadable/);
     assert.match(
       comp,
       /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked/
@@ -1515,7 +1515,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /aria-label="Valid 9:16 CREATE preview"/);
     assert.doesNotMatch(comp, /aria-label="Valid 9:16 job preview"/);
-    assert.match(comp, /Open Valid 9:16 cover PNG/);
+    assert.match(comp, /Open Valid 9:16 CREATE cover PNG/);
     assert.match(comp, /Valid 9:16 CREATE paid API calls/);
     assert.match(comp, /memory RSS/);
     assert.match(comp, /JS heap/);
@@ -1554,7 +1554,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /preferViralFormats is off — CREATE may pick outside the curated myth\/quiz\/number pool/
     );
-    assert.match(comp, /Valid 9:16 curated pool off/);
+    assert.match(comp, /Valid 9:16 CREATE curated pool off/);
     assert.match(comp, /funnelSales/);
     assert.match(comp, /revenue \$/);
     assert.match(comp, /sales ·/);
@@ -2056,7 +2056,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /preferViralFormats is off — CREATE may pick outside the curated myth\/quiz\/number pool/
     );
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
-    assert.match(comp, /Valid 9:16 curated pool off/);
+    assert.match(comp, /Valid 9:16 CREATE curated pool off/);
   });
 
   it("Create catalog-count pill titles broader-than-curated honesty", () => {

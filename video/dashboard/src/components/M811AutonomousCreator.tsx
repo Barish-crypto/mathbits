@@ -1296,7 +1296,7 @@ export function M811AutonomousCreator() {
                 className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
                 title="Valid 9:16 preferViralFormats is off — CREATE may pick outside the curated myth/quiz/number pool"
               >
-                Valid 9:16 curated pool off
+                Valid 9:16 CREATE curated pool off
               </span>
             )}
           {statusData?.createDefaults?.preferViralFormats && (
@@ -1887,7 +1887,7 @@ export function M811AutonomousCreator() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-cyan-300 hover:underline"
-                                aria-label="Open Valid 9:16 music license"
+                                aria-label="Open Valid 9:16 CREATE music license"
                               >
                                 Valid 9:16 license link
                               </a>
@@ -1902,7 +1902,7 @@ export function M811AutonomousCreator() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-cyan-300 hover:underline"
-                                aria-label="Open Valid 9:16 music source"
+                                aria-label="Open Valid 9:16 CREATE music source"
                               >
                                 Valid 9:16 source
                               </a>
@@ -2571,19 +2571,19 @@ export function M811AutonomousCreator() {
                       <a
                         href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
                         download={videoArtifact.fileName}
-                        aria-label="Download Valid 9:16 MP4"
+                        aria-label="Download Valid 9:16 CREATE MP4"
                         className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                       >
-                        Download Valid 9:16 MP4
+                        Download Valid 9:16 CREATE MP4
                       </a>
                       {coverArt && (
                         <a
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           download={coverArt.fileName}
-                          aria-label="Download Valid 9:16 cover PNG"
+                          aria-label="Download Valid 9:16 CREATE cover PNG"
                           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
                         >
-                          Download Valid 9:16 Cover
+                          Download Valid 9:16 CREATE Cover
                         </a>
                       )}
                     </div>
@@ -2610,7 +2610,7 @@ export function M811AutonomousCreator() {
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="Open Valid 9:16 cover PNG"
+                          aria-label="Open Valid 9:16 CREATE cover PNG"
                           title="Open Valid 9:16 CREATE TikTok cover (Valid cover.png artifact only)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
@@ -2720,10 +2720,10 @@ export function M811AutonomousCreator() {
                             className="text-cyan-400 hover:underline"
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`Open Valid 9:16 artifact ${art.fileName}`}
+                            aria-label={`Open Valid 9:16 CREATE artifact ${art.fileName}`}
                             title={`Open Valid 9:16 CREATE artifact ${art.fileName} (Valid only)`}
                           >
-                            Open Valid 9:16 artifact
+                            Open Valid 9:16 CREATE artifact
                           </a>
                         ) : (
                           <span
@@ -2731,7 +2731,7 @@ export function M811AutonomousCreator() {
                             className="text-[11px] text-rose-300/80"
                             title="Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked"
                           >
-                            Valid 9:16 Invalid — not downloadable
+                            Valid 9:16 CREATE Invalid — not downloadable
                           </span>
                         )}
                       </li>
@@ -2831,7 +2831,7 @@ export function M811AutonomousCreator() {
                             statusData.createDefaults.viralRemainingTopicsCount,
                           viralPoolMode: statusData.createDefaults.viralPoolMode,
                         })
-                      : "Valid 9:16 curated pool off"}
+                      : "Valid 9:16 CREATE curated pool off"}
                     {" · "}
                     {`default ${
                       formatCreateAudioModeLabel(
@@ -3763,11 +3763,11 @@ export function M811AutonomousCreator() {
                           <a
                             href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
                             download={itemVideo.fileName}
-                            aria-label="Download Valid 9:16 MP4"
+                            aria-label="Download Valid 9:16 CREATE MP4"
                             title="Download Valid 9:16 CREATE gallery MP4 — Valid artifact only"
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
-                            Download Valid 9:16 MP4
+                            Download Valid 9:16 CREATE MP4
                             {itemVideo.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
                               : ""}
