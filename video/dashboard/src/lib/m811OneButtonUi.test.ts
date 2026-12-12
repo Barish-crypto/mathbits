@@ -362,23 +362,23 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     } = await import("./createUiLabels.js");
     assert.match(
       formatCreateDedupeNotice("ACTIVE_LOCK_DEDUP"),
-      /Valid 9:16 job is already running/
+      /Valid 9:16 CREATE job is already running/
     );
     assert.match(
       formatCreateDedupeNotice("IDEMPOTENCY_REPLAY"),
-      /existing Valid 9:16 job/
+      /existing Valid 9:16 CREATE job/
     );
     assert.match(
       formatCreateDedupeNotice(""),
-      /Valid 9:16 job deduplicated \(existing job\)/
+      /Valid 9:16 CREATE deduplicated \(existing job\)/
     );
     assert.match(
       formatCreateStartedNotice("Orbit Myth"),
-      /Valid 9:16 job started — working on "Orbit Myth"/
+      /Valid 9:16 CREATE started — working on "Orbit Myth"/
     );
     assert.match(
       formatCreateStartedNotice(null),
-      /Valid 9:16 job started — selecting topic/
+      /Valid 9:16 CREATE started — selecting topic/
     );
     const { formatCreateHttpNotice, formatCreatePipelineStageLabel } = await import(
       "./createUiLabels.js"
@@ -912,8 +912,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
     assert.match(labels, /IDEMPOTENCY_REPLAY/);
-    assert.match(labels, /Valid 9:16 job is already running/);
-    assert.match(labels, /existing Valid 9:16 job/);
+    assert.match(labels, /Valid 9:16 CREATE job is already running/);
+    assert.match(labels, /existing Valid 9:16 CREATE job/);
   });
 
   it("Create status pill uses Valid 9:16 Maintenance label", () => {

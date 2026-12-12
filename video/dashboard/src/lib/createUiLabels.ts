@@ -612,20 +612,20 @@ export function formatCreateHttpNotice(params: {
 export function formatCreateDedupeNotice(reason?: string | null): string {
   const r = String(reason || "").trim().toUpperCase();
   if (r === "ACTIVE_LOCK_DEDUP") {
-    return "A Valid 9:16 job is already running — continuing that job (no duplicate started).";
+    return "A Valid 9:16 CREATE job is already running — continuing that job (no duplicate started).";
   }
   if (r === "IDEMPOTENCY_REPLAY") {
-    return "Replayed the same CREATE request — showing the existing Valid 9:16 job.";
+    return "Replayed the same CREATE request — showing the existing Valid 9:16 CREATE job.";
   }
-  if (!r) return "Valid 9:16 job deduplicated (existing job).";
-  return `Valid 9:16 job deduplicated (${r}).`;
+  if (!r) return "Valid 9:16 CREATE deduplicated (existing job).";
+  return `Valid 9:16 CREATE deduplicated (${r}).`;
 }
 
 /** Humanize CREATE started notice (topic known or still selecting). */
 export function formatCreateStartedNotice(selectedTopic?: string | null): string {
   const topic = String(selectedTopic || "").trim();
-  if (topic) return `Valid 9:16 job started — working on "${topic}".`;
-  return "Valid 9:16 job started — selecting topic, then research → render.";
+  if (topic) return `Valid 9:16 CREATE started — working on "${topic}".`;
+  return "Valid 9:16 CREATE started — selecting topic, then research → render.";
 }
 
 /** Humanize Create job error messages for history cards and notices. */
