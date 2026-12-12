@@ -558,49 +558,49 @@ export function formatCreateHttpNotice(params: {
   const raw = String(params.raw || "").trim();
   if (status === 429) {
     if (ctx === "status") {
-      return "Valid 9:16 job status is rate-limited — pausing job status polls for a few seconds.";
+      return "Valid 9:16 CREATE status is rate-limited — pausing CREATE status polls for a few seconds.";
     }
     if (ctx === "job_poll") {
-      return "Valid 9:16 job poll is rate-limited — pausing polls for this job for a few seconds.";
+      return "Valid 9:16 CREATE poll is rate-limited — pausing polls for this CREATE job for a few seconds.";
     }
-    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Valid 9:16 job.";
+    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Valid 9:16 CREATE job.";
   }
   if (status === 401 || status === 403) {
     if (ctx === "status") {
-      return "Valid 9:16 job status requires sign-in — refresh the session, then reload /create to resume job status.";
+      return "Valid 9:16 CREATE status requires sign-in — refresh the session, then reload /create to resume CREATE status.";
     }
     if (ctx === "job_poll") {
-      return "Valid 9:16 job poll requires sign-in — refresh the session, then reload /create to resume this job.";
+      return "Valid 9:16 CREATE poll requires sign-in — refresh the session, then reload /create to resume this CREATE job.";
     }
-    return "Valid 9:16 job requires sign-in — refresh the session, then press CREATE for a fresh job.";
+    return "Valid 9:16 CREATE requires sign-in — refresh the session, then press CREATE for a fresh job.";
   }
   if (status === 502 || status === 503 || status === 504) {
     if (ctx === "status") {
-      return `Valid 9:16 job status API is temporarily unavailable (HTTP ${status}) — job status will retry shortly.`;
+      return `Valid 9:16 CREATE status API is temporarily unavailable (HTTP ${status}) — CREATE status will retry shortly.`;
     }
-    return `Valid 9:16 job API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
+    return `Valid 9:16 CREATE API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
   }
   if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
     if (ctx === "status") {
-      return "Cannot reach Valid 9:16 job status — check the local server is running to resume job status.";
+      return "Cannot reach Valid 9:16 CREATE status — check the local server is running to resume CREATE status.";
     }
     if (ctx === "job_poll") {
-      return "Cannot reach Valid 9:16 job poll — check the local server is running; CREATE will keep retrying this job.";
+      return "Cannot reach Valid 9:16 CREATE poll — check the local server is running; CREATE will keep retrying this job.";
     }
-    return "Cannot reach Valid 9:16 job API — check the local server is running, then press CREATE for a fresh job.";
+    return "Cannot reach Valid 9:16 CREATE API — check the local server is running, then press CREATE for a fresh job.";
   }
   if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
     if (raw) return raw;
     if (ctx === "status") {
-      return "Valid 9:16 job status returned a non-JSON response — retry job status in a moment.";
+      return "Valid 9:16 CREATE status returned a non-JSON response — retry CREATE status in a moment.";
     }
     if (ctx === "job_poll") {
-      return "Valid 9:16 job poll returned a non-JSON response — retrying this job shortly.";
+      return "Valid 9:16 CREATE poll returned a non-JSON response — retrying this CREATE job shortly.";
     }
-    return "Valid 9:16 job returned an unexpected response — retry CREATE in a moment.";
+    return "Valid 9:16 CREATE returned an unexpected response — retry CREATE in a moment.";
   }
   if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
-    return "This account can view Valid 9:16 jobs but cannot press CREATE — sign in as owner/admin.";
+    return "This account can view Valid 9:16 CREATE but cannot press CREATE — sign in as owner/admin.";
   }
   if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
     return "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back.";

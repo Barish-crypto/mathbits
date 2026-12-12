@@ -497,11 +497,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateHttpNotice({ context: "status", status: 429 }) || "",
-      /Valid 9:16 job status is rate-limited — pausing job status polls/
+      /Valid 9:16 CREATE status is rate-limited — pausing CREATE status polls/
     );
     assert.match(
       formatCreateHttpNotice({ context: "job_poll", status: 429 }) || "",
-      /Valid 9:16 job poll is rate-limited.*pausing polls for this job/
+      /Valid 9:16 CREATE poll is rate-limited.*pausing polls for this CREATE job/
     );
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 401 }) || "",
@@ -516,14 +516,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         context: "create",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Valid 9:16 job API.*press CREATE for a fresh job/
+      /Cannot reach Valid 9:16 CREATE API.*press CREATE for a fresh job/
     );
     assert.match(
       formatCreateHttpNotice({
         context: "job_poll",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Valid 9:16 job poll.*CREATE will keep retrying this job/
+      /Cannot reach Valid 9:16 CREATE poll.*CREATE will keep retrying this job/
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
@@ -940,9 +940,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /res\.status === 429/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(labels, /CREATE is rate-limited/);
-    assert.match(labels, /try CREATE again for a fresh Valid 9:16 job/);
-    assert.match(labels, /Valid 9:16 job status is rate-limited — pausing job status polls/);
-    assert.match(labels, /Valid 9:16 job poll is rate-limited.*pausing polls for this job/);
+    assert.match(labels, /try CREATE again for a fresh Valid 9:16 CREATE job/);
+    assert.match(labels, /Valid 9:16 CREATE status is rate-limited — pausing CREATE status polls/);
+    assert.match(labels, /Valid 9:16 CREATE poll is rate-limited.*pausing polls for this CREATE job/);
   });
 
   it("Create maps HTTP 502/503/504 to a temporary Valid 9:16 API unavailable notice", () => {
@@ -959,17 +959,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(
       labels,
-      /Valid 9:16 job requires sign-in — refresh the session, then press CREATE for a fresh job/
+      /Valid 9:16 CREATE requires sign-in — refresh the session, then press CREATE for a fresh job/
     );
     assert.match(
       labels,
-      /Valid 9:16 job status requires sign-in — refresh the session, then reload \/create to resume job status/
+      /Valid 9:16 CREATE status requires sign-in — refresh the session, then reload \/create to resume CREATE status/
     );
     assert.match(
       labels,
-      /Valid 9:16 job poll requires sign-in — refresh the session, then reload \/create to resume this job/
+      /Valid 9:16 CREATE poll requires sign-in — refresh the session, then reload \/create to resume this CREATE job/
     );
-    assert.match(comp, /Valid 9:16 job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
+    assert.match(comp, /Valid 9:16 CREATE request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
     assert.match(comp, /Valid 9:16 verifier · Not available/);
     assert.match(comp, /Valid 9:16 Vision QA · Skipped/);
     assert.match(comp, /Valid 9:16 TikTok · Skipped/);
@@ -1108,7 +1108,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", raw \}/);
     assert.match(labels, /PERMISSION_DENIED\|Viewers cannot trigger/);
-    assert.match(labels, /can view Valid 9:16 jobs but cannot press CREATE/);
+    assert.match(labels, /can view Valid 9:16 CREATE but cannot press CREATE/);
     assert.match(labels, /sign in as owner\/admin/);
     assert.match(labels, /RESOURCE_UNAVAILABLE\|maintenance/);
   });
@@ -1120,7 +1120,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /retry CREATE for a fresh job/);
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create"/);
     assert.match(labels, /Failed to fetch\|NetworkError\|Load failed/);
-    assert.match(labels, /Cannot reach Valid 9:16 job API.*press CREATE for a fresh job/);
+    assert.match(labels, /Cannot reach Valid 9:16 CREATE API.*press CREATE for a fresh job/);
   });
 
   it("Create system notice shows Esc to dismiss hint without a second button", () => {
@@ -1150,16 +1150,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "status"/);
     assert.match(
       labels,
-      /Valid 9:16 job status returned a non-JSON response — retry job status in a moment/
+      /Valid 9:16 CREATE status returned a non-JSON response — retry CREATE status in a moment/
     );
-    assert.match(comp, /retry job status in a moment/);
+    assert.match(comp, /retry CREATE status in a moment/);
     assert.match(
       labels,
-      /Cannot reach Valid 9:16 job status — check the local server is running to resume job status/
+      /Cannot reach Valid 9:16 CREATE status — check the local server is running to resume CREATE status/
     );
     assert.match(
       labels,
-      /Valid 9:16 job status API is temporarily unavailable \(HTTP \$\{status\}\) — job status will retry shortly/
+      /Valid 9:16 CREATE status API is temporarily unavailable \(HTTP \$\{status\}\) — CREATE status will retry shortly/
     );
   });
 
@@ -1517,11 +1517,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /memory RSS/);
     assert.match(comp, /JS heap/);
     assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);
-    assert.match(comp, /Valid 9:16 job poll returned a non-JSON response.*retrying this job shortly/);
-    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Valid 9:16 job poll.*retrying this job/);
+    assert.match(comp, /Valid 9:16 CREATE poll returned a non-JSON response.*retrying this CREATE job shortly/);
+    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Valid 9:16 CREATE poll.*retrying this job/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
-      /Valid 9:16 job poll returned a non-JSON response — retrying this job shortly/
+      /Valid 9:16 CREATE poll returned a non-JSON response.*retrying this CREATE job shortly/
     );
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);

@@ -530,9 +530,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "status",
-            raw: `Valid 9:16 job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`,
+            raw: `Valid 9:16 CREATE status returned a non-JSON response (HTTP ${res.status}) — retry CREATE status in a moment.`,
           }) ||
-            `Valid 9:16 job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`
+            `Valid 9:16 CREATE status returned a non-JSON response (HTTP ${res.status}) — retry CREATE status in a moment.`
         );
       }
       if (!res.ok || !json.success || !json.data) {
@@ -540,7 +540,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Valid 9:16 job status unavailable (HTTP ${res.status}) — job status will retry shortly.`
+          `Valid 9:16 CREATE status unavailable (HTTP ${res.status}) — CREATE status will retry shortly.`
         );
       }
       setStatusData(json.data);
@@ -588,9 +588,9 @@ export function M811AutonomousCreator() {
             message:
               formatCreateHttpNotice({
                 context: "job_poll",
-                raw: `Valid 9:16 job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
+                raw: `Valid 9:16 CREATE poll returned a non-JSON response (HTTP ${res.status}) — retrying this CREATE job shortly.`,
               }) ||
-              `Valid 9:16 job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
+              `Valid 9:16 CREATE poll returned a non-JSON response (HTTP ${res.status}) — retrying this CREATE job shortly.`,
           });
           return;
         }
@@ -688,9 +688,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "create",
-            raw: `Valid 9:16 job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
+            raw: `Valid 9:16 CREATE got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
           }) ||
-            `Valid 9:16 job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
+            `Valid 9:16 CREATE got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
           );
       }
       const errorDefaults = json.error?.details?.createDefaults;
@@ -702,7 +702,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Valid 9:16 job request failed (HTTP ${res.status}) — press CREATE to retry.`
+          `Valid 9:16 CREATE request failed (HTTP ${res.status}) — press CREATE to retry.`
         );
       }
       setCurrentJob(json.data.job);
