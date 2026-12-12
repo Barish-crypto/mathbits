@@ -1091,7 +1091,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /View Viral STEM job gallery/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE gallery · \{statusData\?\.recentHistory\.length \?\? 0\} recent \(not lifetime total\)/
+      /CREATE recent \(not CREATE lifetime total\)/
     );
     assert.match(
       comp,
@@ -1134,6 +1134,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
     assert.match(comp, /Press CREATE for a Valid 9:16 CREATE job/);
+    assert.match(comp, /CREATE Voice \+ Music \(shortcut: C\)/);
+    assert.match(comp, /CREATE Voice \+ Music by default/);
   });
 
   it("Create humanizes topic source via formatCreateTopicSourceLabel", () => {

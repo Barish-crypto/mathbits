@@ -1063,7 +1063,7 @@ export function M811AutonomousCreator() {
                       ? "Submitting Valid 9:16 CREATE — CREATE locked; C ignored until request finishes…"
                       : isRunning
                         ? `Valid 9:16 CREATE running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
-                        : "Press CREATE for a Valid 9:16 CREATE job · Voice + Music (shortcut: C)"
+                        : "Press CREATE for a Valid 9:16 CREATE job · CREATE Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance
@@ -2795,7 +2795,7 @@ export function M811AutonomousCreator() {
                 className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
                 title="Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above"
               >
-                Valid 9:16 CREATE gallery · {statusData?.recentHistory.length ?? 0} recent (not lifetime total)
+                {`Valid 9:16 CREATE gallery · ${statusData?.recentHistory.length ?? 0} CREATE recent (not CREATE lifetime total)`}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
                 <span>View recent Valid 9:16 CREATE gallery</span>
@@ -2835,8 +2835,8 @@ export function M811AutonomousCreator() {
               >
                 <p className="text-sm font-medium text-slate-300">No Valid 9:16 CREATE jobs yet</p>
                 <p className="text-xs text-slate-500">
-                  Press CREATE or C above to pick a Valid 9:16 CREATE topic, research and verify facts, then produce a
-                  Valid 9:16 CREATE MP4 (Voice + Music by default).
+                  Press CREATE or C above to pick a Valid 9:16 CREATE topic, research and verify
+                  facts, then produce a Valid 9:16 CREATE MP4 (CREATE Voice + Music by default).
                 </p>
                 {statusData?.createDefaults && (
                   <p
