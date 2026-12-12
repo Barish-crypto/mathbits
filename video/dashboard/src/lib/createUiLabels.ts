@@ -158,11 +158,11 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "SAVING":
       return "Viral STEM frame QA & knowledge";
     case "COMPLETED":
-      return "Viral STEM complete";
+      return "Viral STEM job complete";
     case "FAILED":
-      return "Viral STEM failed";
+      return "Viral STEM job failed";
     case "CANCELLED":
-      return "Viral STEM cancelled";
+      return "Viral STEM job cancelled";
     default:
       return id.replace(/_/g, " ");
   }

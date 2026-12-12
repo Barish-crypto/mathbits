@@ -336,7 +336,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreatePipelineStageLabel("RENDERING"),
       "Render Viral STEM 60 FPS · Voice+Music"
     );
-    assert.equal(formatCreatePipelineStageLabel("FAILED"), "Viral STEM failed");
+    assert.equal(formatCreatePipelineStageLabel("FAILED"), "Viral STEM job failed");
+    assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Viral STEM job complete");
+    assert.equal(formatCreatePipelineStageLabel("CANCELLED"), "Viral STEM job cancelled");
     const { formatCreateAudioStatusLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateAudioStatusLabel("DEGRADED_OPTIONAL_AUDIO"),
@@ -723,7 +725,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(stageLabels, /Render Viral STEM 60 FPS · Voice\+Music/);
     assert.match(stageLabels, /Package Viral STEM experience/);
     assert.match(stageLabels, /Viral STEM frame QA & knowledge/);
-    assert.match(stageLabels, /Viral STEM complete/);
+    assert.match(stageLabels, /Viral STEM job complete/);
     assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /data-testid="m811-create-stage-detail"/);
     assert.match(comp, /Viral STEM stage:/);
