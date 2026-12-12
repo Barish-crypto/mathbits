@@ -13,7 +13,7 @@ export function getMaintenanceMessage(): string {
   const custom = String(process.env.MAINTENANCE_MESSAGE ?? "").trim();
   return (
     custom ||
-    "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back."
+    "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked until the system is back."
   );
 }
 
@@ -701,7 +701,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     if (user.role === "viewer") {
       sendErr(
         "PERMISSION_DENIED",
-        "Viewers cannot trigger Viral STEM Create — sign in as owner/admin to press CREATE.",
+        "Viewers cannot trigger Valid 9:16 CREATE — sign in as owner/admin to press CREATE.",
         {}
       );
       return true;
@@ -734,7 +734,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         audioMode,
         preferViralFormats,
       });
-      // Echo Create pool defaults so /create can refresh Viral STEM pills without waiting on status poll.
+      // Echo Create pool defaults so /create can refresh Valid 9:16 CREATE pills without waiting on status poll.
       const createDefaults = svc.getStatus(user.id).createDefaults;
       sendOk({ ...result, createDefaults }, { status: result.deduplicated ? 200 : 202 });
     } catch (err) {
@@ -757,7 +757,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const svc = getSharedM811AutonomousCreator();
     const status = svc.getStatus(user.id);
     const jobs = svc.listJobs(user.id);
-    // Echo createDefaults so Viral STEM /create clients can refresh pool pills from jobs list too.
+    // Echo createDefaults so Valid 9:16 CREATE /create clients can refresh pool pills from jobs list too.
     sendOk({
       jobs,
       total: jobs.length,
@@ -805,7 +805,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         if (user.role === "viewer") {
           sendErr(
             "PERMISSION_DENIED",
-            "Viewers cannot cancel Viral STEM Create jobs — sign in as owner/admin.",
+            "Viewers cannot cancel Valid 9:16 CREATE jobs — sign in as owner/admin.",
             {}
           );
           return true;
@@ -817,7 +817,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         if (user.role === "viewer") {
           sendErr(
             "PERMISSION_DENIED",
-            "Viewers cannot retry Viral STEM Create jobs — sign in as owner/admin.",
+            "Viewers cannot retry Valid 9:16 CREATE jobs — sign in as owner/admin.",
             {}
           );
           return true;
@@ -829,7 +829,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       }
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : "Viral STEM Create job operation failed";
+        err instanceof Error ? err.message : "Valid 9:16 CREATE job operation failed";
       const code = msg.startsWith("PERMISSION_DENIED")
         ? "PERMISSION_DENIED"
         : msg.includes("NOT_FOUND") || msg.includes("NOT_AVAILABLE")

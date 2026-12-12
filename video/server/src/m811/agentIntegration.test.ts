@@ -524,7 +524,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(jobDownload.summary, /marks Invalid as not downloadable/);
   });
 
-  it("Create route echoes createDefaults on failure and uses Viral STEM maintenance copy", async () => {
+  it("Create route echoes createDefaults on failure and uses Valid 9:16 CREATE maintenance copy", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -537,17 +537,17 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(routeSrc, /Still echo createDefaults on failure/);
     assert.match(
       routeSrc,
-      /Viral STEM Create is paused for maintenance/
+      /Valid 9:16 CREATE is paused for maintenance/
     );
     assert.match(
       routeSrc,
-      /Viewers cannot trigger Viral STEM Create/
+      /Viewers cannot trigger Valid 9:16 CREATE/
     );
-    assert.match(routeSrc, /Viewers cannot cancel Viral STEM Create jobs/);
-    assert.match(routeSrc, /Viewers cannot retry Viral STEM Create jobs/);
+    assert.match(routeSrc, /Viewers cannot cancel Valid 9:16 CREATE jobs/);
+    assert.match(routeSrc, /Viewers cannot retry Valid 9:16 CREATE jobs/);
   });
 
-  it("Create status exposes totalCancelled for Viral STEM honesty strip", async () => {
+  it("Create status exposes totalCancelled for Valid 9:16 CREATE honesty strip", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -571,7 +571,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(creatorSrc, /Viral STEM Create failed:/);
   });
 
-  it("Create jobs list echoes createDefaults and Viral STEM totals", async () => {
+  it("Create jobs list echoes createDefaults and Valid 9:16 CREATE totals", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -583,7 +583,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(routeSrc, /autonomous-creator\/jobs/);
     assert.match(routeSrc, /createDefaults: status\.createDefaults/);
     assert.match(routeSrc, /totalCancelled: status\.totalCancelled/);
-    assert.match(routeSrc, /Viral STEM Create job operation failed/);
+    assert.match(routeSrc, /Valid 9:16 CREATE job operation failed/);
     assert.match(routeSrc, /TENANT_LOCK_BUSY/);
   });
 
