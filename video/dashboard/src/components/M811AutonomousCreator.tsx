@@ -590,8 +590,11 @@ export function M811AutonomousCreator() {
           <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400">
             Universal Autonomous Education Creator · M8.11
           </p>
-          <h1 className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white">
-            Zero-Configuration Autonomous Creation
+          <h1
+            data-testid="m811-create-hero-title"
+            className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white"
+          >
+            Viral STEM · One-Click Create
           </h1>
           <p
             data-testid="m811-create-hero-copy"

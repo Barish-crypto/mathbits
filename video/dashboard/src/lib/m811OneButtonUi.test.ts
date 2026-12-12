@@ -288,6 +288,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create hero and SELECTING_TOPIC stage name Viral STEM formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-hero-title"/);
+    assert.match(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /Voice \+ Music by default/);
@@ -296,6 +298,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /label: "Chọn chủ đề STEM"/,
       "SELECTING_TOPIC must say Viral STEM, not generic STEM"
+    );
+    assert.doesNotMatch(
+      comp,
+      /Zero-Configuration Autonomous Creation/,
+      "Create hero title must name Viral STEM, not generic Zero-Configuration"
     );
   });
 
