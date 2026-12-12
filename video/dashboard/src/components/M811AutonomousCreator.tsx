@@ -15,6 +15,7 @@ import {
   formatCreateQaStatusLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
+  formatCreateValidationStatusLabel,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -36,6 +37,7 @@ export {
   formatCreateQaStatusLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
+  formatCreateValidationStatusLabel,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -2013,7 +2015,9 @@ export function M811AutonomousCreator() {
                           }`}
                         >
                           Viral STEM TikTok Auto-Publish:{" "}
-                          {currentJob.unifiedVerification.shouldAutoPublishToTikTok ? "Allowed" : "Blocked"}
+                          {currentJob.unifiedVerification.shouldAutoPublishToTikTok
+                            ? "TikTok allowed"
+                            : "TikTok blocked"}
                         </span>
                         <span className="font-mono text-[10px] text-slate-400">
                           H:{currentJob.unifiedVerification.highCount} M:{currentJob.unifiedVerification.mediumCount} L:
@@ -2341,7 +2345,8 @@ export function M811AutonomousCreator() {
                         {" · "}
                         sha256:{videoArtifact.sha256.slice(0, 12)}
                         {" · "}
-                        {videoArtifact.validationStatus}
+                        {formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
+                          videoArtifact.validationStatus}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -2430,7 +2435,10 @@ export function M811AutonomousCreator() {
                 <span className="text-slate-400">
                   Viral STEM Create output
                   {videoArtifact
-                    ? ` · ${videoArtifact.validationStatus} MP4`
+                    ? ` · ${
+                        formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
+                        videoArtifact.validationStatus
+                      } MP4`
                     : currentJob.artifacts.length > 0
                       ? ` · ${currentJob.artifacts.length} artifacts`
                       : ""}
@@ -2469,7 +2477,8 @@ export function M811AutonomousCreator() {
                                 : "border-rose-700/50 bg-rose-950/40 text-rose-300"
                             }`}
                           >
-                            {art.validationStatus}
+                            {formatCreateValidationStatusLabel(art.validationStatus) ||
+                              art.validationStatus}
                           </span>{" "}
                           <span className="text-slate-500">
                             ({art.kind} · {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
@@ -2843,8 +2852,8 @@ export function M811AutonomousCreator() {
                                   ? ` · H${item.unifiedVerification.highCount}`
                                   : ""}
                                 {item.unifiedVerification.shouldAutoPublishToTikTok
-                                  ? " · TT ok"
-                                  : " · TT blocked"}
+                                  ? " · TikTok ok"
+                                  : " · TikTok blocked"}
                               </span>
                             )}
                             {item.tiktokAutoPublish && (

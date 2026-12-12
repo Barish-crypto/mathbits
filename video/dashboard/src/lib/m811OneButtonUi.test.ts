@@ -344,6 +344,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateQaStatusLabel("PASSED"), "Passed");
     assert.equal(formatCreateQaStatusLabel("PASS"), "Passed");
     assert.equal(formatCreateQaStatusLabel("BLOCKED"), "Blocked");
+    const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid");
+    assert.equal(formatCreateValidationStatusLabel("INVALID"), "Invalid");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1065,7 +1068,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-stages"/);
     assert.match(comp, /item\.performance\?\.stageDurationsMs/);
     assert.match(comp, /item\.unifiedVerification\.shouldAutoPublishToTikTok/);
-    assert.match(comp, /TT ok|TT blocked/);
+    assert.match(comp, /TikTok ok|TikTok blocked/);
+    assert.match(comp, /formatCreateValidationStatusLabel/);
+    assert.match(comp, /TikTok allowed|TikTok blocked/);
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
     assert.match(comp, /Viral STEM caption:/);
     assert.match(comp, /data-testid="m811-history-normalized"/);

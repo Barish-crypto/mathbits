@@ -168,6 +168,17 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
+/** Humanize artifact validationStatus for Create download honesty. */
+export function formatCreateValidationStatusLabel(
+  status?: string | null
+): string | null {
+  const raw = String(status || "").trim().toUpperCase();
+  if (!raw) return null;
+  if (raw === "VALID") return "Valid";
+  if (raw === "INVALID") return "Invalid";
+  return raw.replace(/_/g, " ");
+}
+
 /** Humanize Create QA / verifier status codes (PASS, PASSED, WARN, BLOCKED…). */
 export function formatCreateQaStatusLabel(status?: string | null): string | null {
   const raw = String(status || "").trim();
