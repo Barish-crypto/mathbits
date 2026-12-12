@@ -154,7 +154,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "RENDERING":
       return "Render Viral STEM 60 FPS · Voice+Music";
     case "EXPORTING":
-      return "Package Viral STEM experience";
+      return "Package Valid 9:16 Viral STEM job";
     case "SAVING":
       return "Viral STEM frame QA & knowledge";
     case "COMPLETED":
