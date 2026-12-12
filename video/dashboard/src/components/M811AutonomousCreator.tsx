@@ -1131,14 +1131,14 @@ export function M811AutonomousCreator() {
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             {isMaintenance
-              ? "Viral STEM: Maintenance"
+              ? "Valid 9:16: Maintenance"
               : isRunning
-                ? `Viral STEM: ${
+                ? `Valid 9:16: ${
                     formatCreatePipelineStageLabel(currentJob?.state) ||
                     currentJob?.state ||
                     "Running"
                   }`
-                : `Viral STEM: ${
+                : `Valid 9:16: ${
                     String(statusData?.systemState || "IDLE").toUpperCase() === "RUNNING"
                       ? "Running"
                       : "Idle"
