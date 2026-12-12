@@ -953,7 +953,7 @@ export function M811AutonomousCreator() {
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
-                  ? "This failure is recoverable. Click CREATE when ready to start a fresh autonomous run."
+                  ? "This failure is recoverable. Click CREATE when ready to start a fresh Viral STEM run."
                   : "Blocked by mandatory safety or M8.8 quality gate. No invalid artifact was released."}
               </p>
             </div>

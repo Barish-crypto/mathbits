@@ -366,4 +366,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "aria-label must name Viral STEM Voice and Music"
     );
   });
+
+  it("Create failure copy names Viral STEM rerun", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /fresh Viral STEM run/);
+    assert.doesNotMatch(comp, /fresh autonomous run/);
+  });
 });
