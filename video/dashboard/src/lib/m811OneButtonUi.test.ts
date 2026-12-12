@@ -1038,7 +1038,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "status"/);
     assert.match(labels, /Viral STEM Create status returned a non-JSON response/);
-    assert.match(labels, /Cannot reach Viral STEM Create status/);
+    assert.match(
+      labels,
+      /Cannot reach Viral STEM Create status — check the local server is running to resume job status/
+    );
     assert.match(labels, /Viral STEM Create status API is temporarily unavailable/);
   });
 

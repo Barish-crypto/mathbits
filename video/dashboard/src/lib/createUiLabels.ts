@@ -582,7 +582,7 @@ export function formatCreateHttpNotice(params: {
   }
   if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
     if (ctx === "status") {
-      return "Cannot reach Viral STEM Create status — check the local server is running.";
+      return "Cannot reach Viral STEM Create status — check the local server is running to resume job status.";
     }
     if (ctx === "job_poll") {
       return "Cannot reach Viral STEM job poll — check the local server is running; CREATE will keep retrying this job.";
