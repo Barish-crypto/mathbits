@@ -734,7 +734,7 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-200">Funnel (1)</span>
+                <span className="font-semibold text-slate-200">Viral STEM Funnel (1)</span>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                     revenueStatus?.funnel.productConfigured
@@ -756,7 +756,7 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-200">SaaS (3)</span>
+                <span className="font-semibold text-slate-200">Viral STEM SaaS (3)</span>
                 <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                   {revenueStatus?.saas.planName ?? "—"} · Stripe off
                 </span>
@@ -772,7 +772,7 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs sm:col-span-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-200">Singularity Real</span>
+                <span className="font-semibold text-slate-200">Viral STEM Singularity</span>
                 <span className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
                   {singularityStatus?.config.profile ?? "—"} ·{" "}
                   {singularityStatus?.config.armed ? "armed" : "disarmed"}
