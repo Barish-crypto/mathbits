@@ -683,7 +683,7 @@ export function formatCreateJobErrorMessage(
       hay
     )
   ) {
-    return "Viral STEM artifact is missing or invalid — press CREATE for a fresh Valid MP4.";
+    return "Viral STEM artifact is missing or Invalid — press CREATE for a fresh Valid 9:16 job.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
     return "Viral STEM Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";

@@ -539,7 +539,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
-      /fresh Valid MP4/
+      /missing or Invalid — press CREATE for a fresh Valid 9:16 job/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
+      /fresh Valid 9:16 job/
     );
     assert.match(
       formatCreateJobErrorMessage("blocked", true, "UNIFIED_VERIFICATION_BLOCKED"),
@@ -552,10 +556,6 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
       /Viral STEM job was cancelled.*ready for a new job/
-    );
-    assert.match(
-      formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
-      /artifact is missing or invalid/
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Viral STEM catalog");
