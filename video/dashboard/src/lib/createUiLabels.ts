@@ -758,7 +758,7 @@ export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();
   if (!w) return w;
   if (/create_voice_fallback/i.test(w)) {
-    return "Viral STEM Create requested Voice + Music, but this job finished Music Only (no usable narration track).";
+    return "This Viral STEM job requested Voice + Music, but finished Music Only (no usable narration track).";
   }
   if (/viral_scene_count_mismatch/i.test(w)) {
     return "Viral STEM scene count drifted from the expected 3-beat board.";

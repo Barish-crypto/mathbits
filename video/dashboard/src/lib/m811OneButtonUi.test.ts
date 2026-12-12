@@ -585,7 +585,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"
       ),
-      /this job finished Music Only/
+      /This Viral STEM job requested Voice \+ Music, but finished Music Only/
     );
     assert.match(
       formatCreateWarningLabel("viral_scene_count_mismatch format=quiz_reveal expected=3 got=5"),
