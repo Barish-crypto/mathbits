@@ -4,13 +4,16 @@
  * Usage (from video/server):
  *   npx tsx src/m811/tiktokOauthCli.ts
  *
- * Opens Login Kit, catches redirect on TIKTOK_REDIRECT_URI / OAUTH_REDIRECT_URI,
- * exchanges code, writes access+refresh tokens, removes legacy .tiktok_access_token.
+ * redirect_uri MUST match Login Kit → Redirect URI on TikTok Sandbox exactly.
+ * - localhost/127.0.0.1 → CLI listens and catches callback
+ * - https public URL (e.g. GitHub Pages) → after Authorize, paste the full
+ *   browser URL (still has ?code=… even on 404) into this terminal
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { TikTokOAuthAdapter } from "../publishing/oauth/tiktok.js";
 import {
@@ -45,9 +48,17 @@ function resolveRedirectUri(): string {
   return (
     (process.env.TIKTOK_REDIRECT_URI || "").trim() ||
     (process.env.OAUTH_REDIRECT_URI || "").trim() ||
-    // Prefer a dedicated free port so CLI does not collide with the API on :3000
     "http://127.0.0.1:8787/callback"
   );
+}
+
+function isLocalRedirect(redirectUri: string): boolean {
+  try {
+    const u = new URL(redirectUri);
+    return u.hostname === "127.0.0.1" || u.hostname === "localhost";
+  } catch {
+    return false;
+  }
 }
 
 async function openBrowser(url: string): Promise<void> {
@@ -65,7 +76,50 @@ async function openBrowser(url: string): Promise<void> {
   await execFileAsync("xdg-open", [url]);
 }
 
-function waitForOAuthCode(redirectUri: string, expectedState: string, timeoutMs: number): Promise<string> {
+function extractCodeFromInput(raw: string, expectedState: string): string {
+  const line = raw.trim().replace(/^["']|["']$/g, "");
+  if (!line) throw new Error("Empty paste");
+  if (line.startsWith("http://") || line.startsWith("https://")) {
+    const u = new URL(line);
+    const err = u.searchParams.get("error");
+    if (err) {
+      throw new Error(`OAuth error in URL: ${err} ${u.searchParams.get("error_description") || ""}`.trim());
+    }
+    const code = u.searchParams.get("code");
+    const state = u.searchParams.get("state");
+    if (!code) throw new Error("Pasted URL missing ?code= — Authorize again and copy the FULL address bar URL");
+    if (state && state !== expectedState) throw new Error("OAuth state mismatch — use the URL from THIS CLI run");
+    return code;
+  }
+  // bare code
+  if (/^[A-Za-z0-9._\-/+=]+$/.test(line) && line.length >= 8) return line;
+  throw new Error("Paste the full redirect URL (…?code=…&state=…) or the code alone");
+}
+
+function waitForPastedCode(expectedState: string, timeoutMs: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const timer = setTimeout(() => {
+      rl.close();
+      reject(new Error(`Timed out waiting for pasted callback URL (${timeoutMs / 1000}s)`));
+    }, timeoutMs);
+
+    console.log("");
+    console.log("[tiktok-oauth] After Authorize, browser opens your Redirect URI.");
+    console.log("[tiktok-oauth] Copy the FULL address bar URL (even if page is 404) and paste it here, then Enter:");
+    rl.question("> ", (answer) => {
+      clearTimeout(timer);
+      rl.close();
+      try {
+        resolve(extractCodeFromInput(answer, expectedState));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  });
+}
+
+function waitForOAuthCodeLocal(redirectUri: string, expectedState: string, timeoutMs: number): Promise<string> {
   const u = new URL(redirectUri);
   const port = Number(u.port || (u.protocol === "https:" ? 443 : 80));
   const pathname = u.pathname || "/";
@@ -140,23 +194,35 @@ async function main(): Promise<void> {
   }
 
   const redirectUri = resolveRedirectUri();
+  if (/github\.io|mathbits-legal|privacy|terms/i.test(redirectUri) && !isLocalRedirect(redirectUri)) {
+    throw new Error(
+      `TIKTOK_REDIRECT_URI is wrong (${redirectUri}). ` +
+        `That field must be the OAuth callback http://127.0.0.1:8787/callback — NOT Privacy/Terms URL. ` +
+        `Fix server/.env and Portal Sandbox → Login Kit → Redirect URI, then Apply changes.`
+    );
+  }
   const state = crypto.randomBytes(16).toString("hex");
   const { url: authUrl, codeVerifier } = adapter.beginAuthorization(state, redirectUri);
   const storePath = resolveTikTokTokenStorePath();
+  const local = isLocalRedirect(redirectUri);
 
   console.log("[tiktok-oauth] redirect_uri =", redirectUri);
   console.log("[tiktok-oauth] token store  =", storePath);
   console.log("[tiktok-oauth] PKCE S256 enabled");
-  console.log("[tiktok-oauth] opening browser — authorize the TikTok app (video.upload + video.publish)");
+  console.log("[tiktok-oauth] mode =", local ? "local-listener" : "paste-callback-url");
+  console.log("[tiktok-oauth] open this URL, login as sandbox target user, Authorize:");
+  console.log(authUrl);
 
-  const codePromise = waitForOAuthCode(redirectUri, state, 5 * 60 * 1000);
   try {
     await openBrowser(authUrl);
   } catch {
-    console.log("[tiktok-oauth] open browser failed — open this URL manually:\n", authUrl);
+    console.log("[tiktok-oauth] could not auto-open browser — paste the URL above into Chrome");
   }
 
-  const code = await codePromise;
+  const code = local
+    ? await waitForOAuthCodeLocal(redirectUri, state, 5 * 60 * 1000)
+    : await waitForPastedCode(state, 5 * 60 * 1000);
+
   console.log("[tiktok-oauth] code received — exchanging…");
   const tokens = await adapter.exchangeCode(code, redirectUri, { codeVerifier });
   saveTikTokTokens(storePath, {
