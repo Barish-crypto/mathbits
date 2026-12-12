@@ -782,7 +782,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create idle ready hint names Viral STEM Voice + Music", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
-    assert.match(comp, /Viral STEM ready · press/);
+    assert.match(comp, /Viral STEM Valid 9:16 ready · press/);
+    assert.doesNotMatch(comp, /Viral STEM ready · press/);
     assert.match(comp, /Viral STEM Valid 9:16 job \(Voice \+ Music\)/);
     assert.match(comp, /Viral STEM Valid 9:16 job completed/);
     assert.doesNotMatch(comp, /Viral STEM completed\n/);

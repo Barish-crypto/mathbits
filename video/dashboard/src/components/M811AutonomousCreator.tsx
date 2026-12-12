@@ -1111,7 +1111,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <>
-                      Viral STEM ready · press <strong className="text-white">CREATE</strong> or{" "}
+                      Viral STEM Valid 9:16 ready · press <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
