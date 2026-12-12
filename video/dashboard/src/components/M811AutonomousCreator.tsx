@@ -2937,7 +2937,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-topic-rationale"
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                  title={item.topicSelection.rationale}
+                                  title={`Valid 9:16 CREATE topic-selection rationale: ${item.topicSelection.rationale}`}
                                 >
                                   Valid 9:16 why:{" "}
                                   {item.topicSelection.rationale.length > 36

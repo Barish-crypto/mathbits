@@ -1544,6 +1544,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create history topic-rationale title names CREATE selection honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-topic-rationale"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE topic-selection rationale: \$\{item\.topicSelection\.rationale\}/
+    );
+    assert.match(comp, /Valid 9:16 why:/);
+  });
+
   it("Create M8.8 quality pill titles name CREATE release-decision honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
