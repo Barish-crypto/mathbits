@@ -558,21 +558,21 @@ export function formatCreateHttpNotice(params: {
   const raw = String(params.raw || "").trim();
   if (status === 429) {
     if (ctx === "status") {
-      return "Viral STEM job status is rate-limited — pausing job status polls for a few seconds.";
+      return "Valid 9:16 job status is rate-limited — pausing job status polls for a few seconds.";
     }
     if (ctx === "job_poll") {
-      return "Viral STEM job poll is rate-limited — pausing polls for this job for a few seconds.";
+      return "Valid 9:16 job poll is rate-limited — pausing polls for this job for a few seconds.";
     }
-    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Viral STEM job.";
+    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Valid 9:16 job.";
   }
   if (status === 401 || status === 403) {
     if (ctx === "status") {
-      return "Viral STEM job status requires sign-in — refresh the session, then reload /create to resume job status.";
+      return "Valid 9:16 job status requires sign-in — refresh the session, then reload /create to resume job status.";
     }
     if (ctx === "job_poll") {
-      return "Viral STEM job poll requires sign-in — refresh the session, then reload /create to resume this job.";
+      return "Valid 9:16 job poll requires sign-in — refresh the session, then reload /create to resume this job.";
     }
-    return "Viral STEM job requires sign-in — refresh the session, then press CREATE for a fresh job.";
+    return "Valid 9:16 job requires sign-in — refresh the session, then press CREATE for a fresh job.";
   }
   if (status === 502 || status === 503 || status === 504) {
     if (ctx === "status") {

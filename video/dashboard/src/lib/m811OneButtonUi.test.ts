@@ -486,11 +486,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateHttpNotice({ context: "status", status: 429 }) || "",
-      /Viral STEM job status is rate-limited — pausing job status polls/
+      /Valid 9:16 job status is rate-limited — pausing job status polls/
     );
     assert.match(
       formatCreateHttpNotice({ context: "job_poll", status: 429 }) || "",
-      /Viral STEM job poll is rate-limited.*pausing polls for this job/
+      /Valid 9:16 job poll is rate-limited.*pausing polls for this job/
     );
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 401 }) || "",
@@ -921,9 +921,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /res\.status === 429/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(labels, /CREATE is rate-limited/);
-    assert.match(labels, /try CREATE again for a fresh Viral STEM job/);
-    assert.match(labels, /Viral STEM job status is rate-limited — pausing job status polls/);
-    assert.match(labels, /Viral STEM job poll is rate-limited.*pausing polls for this job/);
+    assert.match(labels, /try CREATE again for a fresh Valid 9:16 job/);
+    assert.match(labels, /Valid 9:16 job status is rate-limited — pausing job status polls/);
+    assert.match(labels, /Valid 9:16 job poll is rate-limited.*pausing polls for this job/);
   });
 
   it("Create maps HTTP 502/503/504 to a temporary Viral STEM API unavailable notice", () => {
@@ -940,15 +940,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(
       labels,
-      /Viral STEM job requires sign-in — refresh the session, then press CREATE for a fresh job/
+      /Valid 9:16 job requires sign-in — refresh the session, then press CREATE for a fresh job/
     );
     assert.match(
       labels,
-      /Viral STEM job status requires sign-in — refresh the session, then reload \/create to resume job status/
+      /Valid 9:16 job status requires sign-in — refresh the session, then reload \/create to resume job status/
     );
     assert.match(
       labels,
-      /Viral STEM job poll requires sign-in — refresh the session, then reload \/create to resume this job/
+      /Valid 9:16 job poll requires sign-in — refresh the session, then reload \/create to resume this job/
     );
     assert.match(comp, /Valid 9:16 job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
     assert.match(comp, /Viral STEM verifier · Not available/);
