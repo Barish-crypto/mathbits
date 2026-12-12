@@ -2537,8 +2537,8 @@ export function M811AutonomousCreator() {
                         controls
                         playsInline
                         preload="metadata"
-                        aria-label="Viral STEM verified MP4 preview"
-                        title="Viral STEM verified MP4 preview (Valid artifact stream)"
+                        aria-label="Viral STEM Valid 9:16 job preview"
+                        title="Viral STEM Valid 9:16 job preview (Valid artifact stream)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />

@@ -1286,7 +1286,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(comp, /CREATE submitting Viral STEM Create request/);
-    assert.match(comp, /Viral STEM verified MP4 preview \(Valid artifact stream\)/);
+    assert.match(comp, /Viral STEM Valid 9:16 job preview \(Valid artifact stream\)/);
+    assert.match(comp, /aria-label="Viral STEM Valid 9:16 job preview"/);
     assert.match(comp, /Open Viral STEM cover PNG/);
     assert.match(comp, /Viral STEM paid API calls/);
     assert.match(comp, /memory RSS/);
