@@ -988,6 +988,12 @@ export function M811AutonomousCreator() {
             Viral STEM done: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
           <span
+            data-testid="m811-create-total-jobs"
+            className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
+          >
+            Viral STEM jobs: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
+          </span>
+          <span
             data-testid="m811-create-failed-count"
             className={`rounded-full border px-3 py-1 ${
               (statusData?.totalFailed ?? 0) > 0

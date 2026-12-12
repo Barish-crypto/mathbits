@@ -450,6 +450,12 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(create.summary, /voice\+music/i);
     assert.match(create.summary, /createDefaults/);
     assert.match(create.summary, /success and failure/i);
+    const jobList = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs"
+    );
+    assert.ok(jobList);
+    assert.match(jobList.summary, /createDefaults echo/i);
+    assert.match(jobList.summary, /totals/i);
     const jobGet = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}"
     );
@@ -495,6 +501,22 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       creatorSrc,
       /totalCancelled:\s*history\.filter\(\(j\) => j\.state === "CANCELLED"\)\.length/
     );
+  });
+
+  it("Create jobs list echoes createDefaults and Viral STEM totals", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const routeSrc = fs.readFileSync(
+      path.join(here, "../m69/routes/experienceCreatorRoutes.ts"),
+      "utf8"
+    );
+    assert.match(routeSrc, /autonomous-creator\/jobs/);
+    assert.match(routeSrc, /createDefaults: status\.createDefaults/);
+    assert.match(routeSrc, /totalCancelled: status\.totalCancelled/);
+    assert.match(routeSrc, /Viral STEM Create job operation failed/);
+    assert.match(routeSrc, /TENANT_LOCK_BUSY/);
   });
 
   it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {

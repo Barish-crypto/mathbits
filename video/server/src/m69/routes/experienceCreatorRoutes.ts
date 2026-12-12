@@ -754,8 +754,18 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
 
   if (path === "/api/v1/autonomous-creator/jobs" && method === "GET") {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
-    const jobs = getSharedM811AutonomousCreator().listJobs(user.id);
-    sendOk({ jobs, total: jobs.length });
+    const svc = getSharedM811AutonomousCreator();
+    const status = svc.getStatus(user.id);
+    const jobs = svc.listJobs(user.id);
+    // Echo createDefaults so Viral STEM /create clients can refresh pool pills from jobs list too.
+    sendOk({
+      jobs,
+      total: jobs.length,
+      totalCompleted: status.totalCompleted,
+      totalFailed: status.totalFailed,
+      totalCancelled: status.totalCancelled,
+      createDefaults: status.createDefaults,
+    });
     return true;
   }
 
@@ -818,12 +828,15 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         return true;
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Autonomous job operation failed";
+      const msg =
+        err instanceof Error ? err.message : "Viral STEM Create job operation failed";
       const code = msg.startsWith("PERMISSION_DENIED")
         ? "PERMISSION_DENIED"
         : msg.includes("NOT_FOUND") || msg.includes("NOT_AVAILABLE")
           ? "RESOURCE_NOT_FOUND"
-          : "VALIDATION_ERROR";
+          : msg.includes("TENANT_LOCK_BUSY") || msg.includes("RETRY_LIMIT") || msg.includes("RETRY_NOT_ALLOWED")
+            ? "CONFLICT"
+            : "VALIDATION_ERROR";
       sendErr(code, msg, {});
       return true;
     }

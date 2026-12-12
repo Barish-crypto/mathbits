@@ -177,6 +177,12 @@ export function formatCreateJobErrorMessage(
   if (/CORE_GENERATION_FAILED/i.test(hay)) {
     return "Viral STEM core generation failed — press CREATE to retry Voice + Music.";
   }
+  if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
+    return "Viral STEM Create job was not found — it may have been removed; press CREATE for a new run.";
+  }
+  if (/M811_ARTIFACT_NOT_FOUND|M811_ARTIFACT_INVALID|M811_VIDEO_NOT_AVAILABLE/i.test(hay)) {
+    return "Viral STEM artifact is missing or invalid — press CREATE for a fresh verified MP4.";
+  }
   if (!raw) return raw;
   return raw;
 }

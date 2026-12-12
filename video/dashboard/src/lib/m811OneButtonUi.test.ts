@@ -65,6 +65,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-cover-preview"/);
     assert.match(comp, /Viral STEM TikTok cover \(cover\.png\)/);
     assert.match(comp, /Viral STEM done:/);
+    assert.match(comp, /data-testid="m811-create-total-jobs"/);
+    assert.match(comp, /Viral STEM jobs:/);
     assert.match(comp, /data-testid="m811-create-failed-count"/);
     assert.match(comp, /Viral STEM failed:/);
     assert.match(comp, /data-testid="m811-create-cancelled-count"/);
@@ -285,6 +287,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(
       formatCreateJobErrorMessage("gen failed", true, "CORE_GENERATION_FAILED"),
       /core generation failed/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("missing", true, "M811_JOB_NOT_FOUND"),
+      /job was not found/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
+      /artifact is missing or invalid/
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Viral STEM catalog");
