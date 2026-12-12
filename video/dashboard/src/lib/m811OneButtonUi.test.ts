@@ -809,7 +809,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /json\.data\.deduplicated/);
     assert.match(comp, /systemNotice/);
-    assert.match(comp, /Viral STEM Create notice:/);
+    assert.match(comp, /Viral STEM notice:/);
     assert.match(comp, /Viral STEM notice:/);
     assert.match(comp, /prev\?\.tone === "info"/);
     const labels = readSrc("lib/createUiLabels.ts");

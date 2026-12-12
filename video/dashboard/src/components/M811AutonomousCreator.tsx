@@ -1310,11 +1310,7 @@ export function M811AutonomousCreator() {
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 flex-1">
-                <strong>
-                  {systemNotice.tone === "info"
-                    ? "Viral STEM Create notice:"
-                    : "Viral STEM notice:"}
-                </strong>{" "}
+                <strong>Viral STEM notice:</strong>{" "}
                 {systemNotice.message}
               </p>
               <span
