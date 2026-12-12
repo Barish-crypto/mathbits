@@ -1011,7 +1011,7 @@ export function M811AutonomousCreator() {
                   : loadingStatus
                     ? "CREATE disabled — loading Valid 9:16 job status"
                     : submitting
-                      ? "CREATE submitting Valid 9:16 job request"
+                      ? "CREATE locked — submitting Valid 9:16 job request"
                       : isRunning
                         ? `CREATE locked — Valid 9:16 job running (${currentStageLabel}); no cancel on /create`
                         : "CREATE Valid 9:16 job with Voice and Music (shortcut: C)"
@@ -1022,7 +1022,7 @@ export function M811AutonomousCreator() {
                   : loadingStatus
                     ? "Loading Valid 9:16 job status…"
                     : submitting
-                      ? "Submitting Valid 9:16 job…"
+                      ? "Submitting Valid 9:16 job — CREATE locked until this request finishes…"
                       : isRunning
                         ? `Valid 9:16 job running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; no cancel on /create`
                         : "Press CREATE for Valid 9:16 job · Voice + Music (shortcut: C)"
@@ -1058,7 +1058,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
                 <span className="text-cyan-200 font-medium">
-                  Starting Valid 9:16 job (topic → research → render)...
+                  Starting Valid 9:16 job (topic → research → render) — CREATE locked until this request finishes...
                 </span>
               </>
             ) : isRunning ? (
