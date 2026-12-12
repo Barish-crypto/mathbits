@@ -1,4 +1,4 @@
-/** Grouped nav IA — MathBits M8.11 Autonomous Creator only (/ and /create). */
+/** Grouped nav IA — MathBits M8.11 Valid 9:16 job only (/ and /create). */
 
 export type NavLink = { href: string; label: string };
 
