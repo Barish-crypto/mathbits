@@ -84,6 +84,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-audio-pill"/);
     assert.match(comp, /data-testid="m811-create-format-pill"/);
     assert.match(comp, /data-testid="m811-create-viral-pool-pill"/);
+    assert.match(comp, /formatCreateViralPoolLabel/);
     assert.match(comp, /viralRemainingTopicsCount/);
     assert.match(comp, /createDefaults/);
     assert.match(comp, /formatCreateContentFormatLabel/);
@@ -188,7 +189,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateContentFormatLabel("explainer"), null);
     assert.equal(formatCreateContentFormatLabel(undefined), null);
 
-    const { formatCreateWarningLabel } = await import("./createUiLabels.js");
+    const { formatCreateWarningLabel, formatCreateViralPoolLabel } = await import(
+      "./createUiLabels.js"
+    );
     assert.match(
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"
@@ -200,6 +203,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /3-beat/
     );
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
+    assert.equal(
+      formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 12 }),
+      "Viral STEM pool · 12/39 left"
+    );
+    assert.equal(
+      formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 0 }),
+      "Viral STEM pool · 0/39 left · rotating"
+    );
+    assert.equal(
+      formatCreateViralPoolLabel({ viralTopicsCount: 39 }),
+      "Viral STEM pool · 39 topics"
+    );
   });
 
   it("Create warnings strip humanizes pipeline codes via formatCreateWarningLabel", () => {

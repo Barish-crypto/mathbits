@@ -43,6 +43,23 @@ export function formatCreateContentFormatLabel(
   return null;
 }
 
+/** Idle Create viral-pool pill: remaining vs total, with rotation honesty at 0. */
+export function formatCreateViralPoolLabel(params: {
+  viralTopicsCount: number;
+  viralRemainingTopicsCount?: number | null;
+}): string {
+  const total =
+    typeof params.viralTopicsCount === "number" && Number.isFinite(params.viralTopicsCount)
+      ? Math.max(0, Math.floor(params.viralTopicsCount))
+      : 0;
+  if (typeof params.viralRemainingTopicsCount === "number" && Number.isFinite(params.viralRemainingTopicsCount)) {
+    const left = Math.max(0, Math.floor(params.viralRemainingTopicsCount));
+    if (left <= 0) return `Viral STEM pool · 0/${total} left · rotating`;
+    return `Viral STEM pool · ${left}/${total} left`;
+  }
+  return `Viral STEM pool · ${total} topics`;
+}
+
 /** Humanize Create pipeline warnings for the one-button UI strip. */
 export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();

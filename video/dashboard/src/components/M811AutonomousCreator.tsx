@@ -6,12 +6,14 @@ import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateViralPoolLabel,
   formatCreateWarningLabel,
 } from "@/lib/createUiLabels";
 
 export {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateViralPoolLabel,
   formatCreateWarningLabel,
 } from "@/lib/createUiLabels";
 
@@ -765,12 +767,17 @@ export function M811AutonomousCreator() {
           {statusData?.createDefaults?.preferViralFormats && (
             <span
               data-testid="m811-create-viral-pool-pill"
-              className="rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
+              className={
+                typeof statusData.createDefaults.viralRemainingTopicsCount === "number" &&
+                statusData.createDefaults.viralRemainingTopicsCount <= 0
+                  ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
+                  : "rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
+              }
             >
-              Viral STEM pool ·{" "}
-              {typeof statusData.createDefaults.viralRemainingTopicsCount === "number"
-                ? `${statusData.createDefaults.viralRemainingTopicsCount}/${statusData.createDefaults.viralTopicsCount} left`
-                : `${statusData.createDefaults.viralTopicsCount} topics`}
+              {formatCreateViralPoolLabel({
+                viralTopicsCount: statusData.createDefaults.viralTopicsCount,
+                viralRemainingTopicsCount: statusData.createDefaults.viralRemainingTopicsCount,
+              })}
             </span>
           )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
