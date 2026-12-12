@@ -385,6 +385,8 @@ export class M811AutonomousCreatorService {
         viralRemainingTopicsCount,
         viralFormatCounts,
         viralRemainingFormatCounts,
+        /** Viral STEM Create stays in curated pool and rotates when remaining hits 0. */
+        viralPoolMode: preferViralFormats ? ("curated_rotate" as const) : ("catalog_exhaust" as const),
       },
     };
   }

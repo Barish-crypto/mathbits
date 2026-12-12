@@ -535,6 +535,11 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(createDefaults, "Expected createDefaults on Create status for idle /create strip");
     assert.equal(createDefaults.preferViralFormats, true);
     assert.equal(createDefaults.defaultAudioMode, "voice_and_music");
+    assert.equal(
+      (createDefaults as { viralPoolMode?: string }).viralPoolMode,
+      "curated_rotate",
+      "Viral STEM Create must advertise curated_rotate pool mode"
+    );
     assert.ok(createDefaults.viralTopicsCount >= 15);
     assert.ok(
       typeof createDefaults.viralRemainingTopicsCount === "number" &&

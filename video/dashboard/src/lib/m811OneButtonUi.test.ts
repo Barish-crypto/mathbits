@@ -475,4 +475,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const buttonMatches = comp.replace(/\/\*[\s\S]*?\*\//g, "").match(/<button\b/gi) ?? [];
     assert.equal(buttonMatches.length, 1, "Escape dismiss must not add a second <button>");
   });
+
+  it("Create status typing includes viralPoolMode curated_rotate", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /viralPoolMode\?: "curated_rotate" \| "catalog_exhaust"/);
+  });
 });

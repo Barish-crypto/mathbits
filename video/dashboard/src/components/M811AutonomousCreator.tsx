@@ -230,6 +230,7 @@ interface M811StatusPayload {
   maintenanceMessage?: string | null;
   createDefaults?: {
     preferViralFormats: boolean;
+    viralPoolMode?: "curated_rotate" | "catalog_exhaust";
     defaultAudioMode: "music_only" | "voice_and_music" | string;
     viralTopicsCount: number;
     viralRemainingTopicsCount?: number;
