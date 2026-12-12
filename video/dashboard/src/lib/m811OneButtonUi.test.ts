@@ -336,6 +336,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Cannot reach Viral STEM Create API/
     );
     assert.match(
+      formatCreateHttpNotice({
+        context: "job_poll",
+        raw: "Failed to fetch",
+      }) || "",
+      /Cannot reach Viral STEM Create job poll/
+    );
+    assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
       /Viral STEM pool needed rotation/
     );
@@ -1031,11 +1038,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM totals · done/);
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
-    assert.match(comp, /Invalid — not downloadable/);
+    assert.match(comp, /Viral STEM invalid — not downloadable/);
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(comp, /CREATE submitting Viral STEM Create request/);
+    assert.match(comp, /Viral STEM verified MP4 preview/);
+    assert.match(comp, /Open Viral STEM cover PNG/);
+    assert.match(comp, /Viral STEM paid APIs/);
+    assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);
+    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM Create job poll/);
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);
     assert.match(comp, /opening luma/);

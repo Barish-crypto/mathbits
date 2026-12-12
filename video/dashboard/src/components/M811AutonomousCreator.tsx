@@ -553,8 +553,17 @@ export function M811AutonomousCreator() {
         if (!ACTIVE_STATES.has(json.data.state)) {
           await loadStatus();
         }
-      } catch {
-        /* keep polling softly */
+      } catch (e) {
+        const raw = e instanceof Error ? e.message : String(e);
+        const mapped = formatCreateHttpNotice({
+          context: "job_poll",
+          raw: raw || "Failed to fetch",
+        });
+        if (mapped) {
+          setSystemNotice((prev) =>
+            prev?.message === mapped ? prev : { tone: "error", message: mapped }
+          );
+        }
       } finally {
         pollInFlightRef.current = false;
       }
@@ -1732,10 +1741,13 @@ export function M811AutonomousCreator() {
                           {typeof currentJob.performance.heapUsedMb === "number"
                             ? ` · heap ${currentJob.performance.heapUsedMb} MB`
                             : ""}{" "}
-                          · Paid APIs: {currentJob.performance.externalPaidApiCalls}
+                          · Viral STEM paid APIs:{" "}
+                          {currentJob.performance.externalPaidApiCalls}
                           {typeof currentJob.performance.estimatedPaidCostUsd === "number"
                             ? ` · ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
-                            : ""}
+                            : currentJob.performance.externalPaidApiCalls === 0
+                              ? " · $0"
+                              : ""}
                         </p>
                         <p className="text-[11px] text-slate-500/90">
                           Viral STEM policy:{" "}
@@ -2273,6 +2285,8 @@ export function M811AutonomousCreator() {
                         controls
                         playsInline
                         preload="metadata"
+                        aria-label="Viral STEM verified MP4 preview"
+                        title="Viral STEM verified MP4 preview (VALID artifact stream)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />
@@ -2286,6 +2300,8 @@ export function M811AutonomousCreator() {
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           target="_blank"
                           rel="noreferrer"
+                          aria-label="Open Viral STEM cover PNG"
+                          title="Open Viral STEM TikTok cover (VALID cover.png)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2386,8 +2402,9 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-artifact-invalid"
                             className="text-[11px] text-rose-300/80"
+                            title="Viral STEM artifacts must be VALID before download"
                           >
-                            Invalid — not downloadable
+                            Viral STEM invalid — not downloadable
                           </span>
                         )}
                       </li>
