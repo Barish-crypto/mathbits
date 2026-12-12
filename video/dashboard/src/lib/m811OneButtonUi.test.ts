@@ -2003,19 +2003,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Lifetime Valid 9:16 CREATE completed jobs \(all-time host total, not just recent gallery\)/
+      /Valid 9:16 CREATE lifetime · CREATE completed jobs \(all-time host total, not just recent gallery\)/
     );
     assert.match(
       comp,
-      /Lifetime Valid 9:16 CREATE jobs across all states \(all-time host total, not just recent gallery\)/
+      /Valid 9:16 CREATE lifetime · CREATE total jobs across all states \(all-time host total, not just recent gallery\)/
     );
     assert.match(
       comp,
-      /Lifetime Valid 9:16 CREATE failed jobs \(all-time host total, not just recent gallery\)/
+      /Valid 9:16 CREATE lifetime · CREATE failed jobs \(all-time host total, not just recent gallery\)/
     );
     assert.match(
       comp,
-      /Lifetime Valid 9:16 CREATE cancelled jobs \(all-time host total, not just recent gallery\)/
+      /Valid 9:16 CREATE lifetime · CREATE cancelled jobs \(all-time host total, not just recent gallery\)/
     );
   });
 
@@ -2355,19 +2355,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /title="Lifetime Valid 9:16 CREATE completed jobs \(all-time host total, not just recent gallery\)"/
+      /title="Valid 9:16 CREATE lifetime · CREATE completed jobs \(all-time host total, not just recent gallery\)"/
     );
     assert.match(
       comp,
-      /title="Lifetime Valid 9:16 CREATE jobs across all states \(all-time host total, not just recent gallery\)"/
+      /title="Valid 9:16 CREATE lifetime · CREATE total jobs across all states \(all-time host total, not just recent gallery\)"/
     );
     assert.match(
       comp,
-      /title="Lifetime Valid 9:16 CREATE failed jobs \(all-time host total, not just recent gallery\)"/
+      /title="Valid 9:16 CREATE lifetime · CREATE failed jobs \(all-time host total, not just recent gallery\)"/
     );
     assert.match(
       comp,
-      /title="Lifetime Valid 9:16 CREATE cancelled jobs \(all-time host total, not just recent gallery\)"/
+      /title="Valid 9:16 CREATE lifetime · CREATE cancelled jobs \(all-time host total, not just recent gallery\)"/
     );
   });
 

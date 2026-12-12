@@ -1190,7 +1190,7 @@ export function M811AutonomousCreator() {
           </span>
           <span
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Lifetime Valid 9:16 CREATE completed jobs (all-time host total, not just recent gallery)"
+            title="Valid 9:16 CREATE lifetime · CREATE completed jobs (all-time host total, not just recent gallery)"
           >
             Valid 9:16 CREATE completed:{" "}
             <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
@@ -1198,7 +1198,7 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-total-jobs"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Lifetime Valid 9:16 CREATE jobs across all states (all-time host total, not just recent gallery)"
+            title="Valid 9:16 CREATE lifetime · CREATE total jobs across all states (all-time host total, not just recent gallery)"
           >
             Valid 9:16 CREATE total: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
           </span>
@@ -1209,7 +1209,7 @@ export function M811AutonomousCreator() {
                 ? "border-amber-700/70 bg-amber-950/50 text-amber-200"
                 : "border-slate-800 bg-slate-900/75"
             }`}
-            title="Lifetime Valid 9:16 CREATE failed jobs (all-time host total, not just recent gallery)"
+            title="Valid 9:16 CREATE lifetime · CREATE failed jobs (all-time host total, not just recent gallery)"
           >
             Valid 9:16 CREATE failed:{" "}
             <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
@@ -1221,7 +1221,7 @@ export function M811AutonomousCreator() {
                 ? "border-slate-600 bg-slate-900/90 text-slate-300"
                 : "border-slate-800 bg-slate-900/75"
             }`}
-            title="Lifetime Valid 9:16 CREATE cancelled jobs (all-time host total, not just recent gallery)"
+            title="Valid 9:16 CREATE lifetime · CREATE cancelled jobs (all-time host total, not just recent gallery)"
           >
             Valid 9:16 CREATE cancelled:{" "}
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
