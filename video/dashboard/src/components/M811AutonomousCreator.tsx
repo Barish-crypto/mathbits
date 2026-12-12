@@ -2240,7 +2240,20 @@ export function M811AutonomousCreator() {
                       <span
                         data-testid="m811-video-meta"
                         className="font-mono text-slate-400"
-                        title={`Viral STEM MP4 sha256:${videoArtifact.sha256.slice(0, 16)} · ${videoArtifact.validationStatus}`}
+                        title={[
+                          `Viral STEM MP4 sha256:${videoArtifact.sha256.slice(0, 16)}`,
+                          videoArtifact.validationStatus,
+                          typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
+                            ? videoArtifact.mediaDetails.frameDecoded
+                              ? "frame decoded"
+                              : "frame not decoded"
+                            : null,
+                          videoArtifact.mediaDetails?.audioMode
+                            ? `audio ${videoArtifact.mediaDetails.audioMode}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       >
                         {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
                         {videoArtifact.mediaDetails?.fps ? `${videoArtifact.mediaDetails.fps} FPS · ` : ""}
@@ -2250,6 +2263,14 @@ export function M811AutonomousCreator() {
                           ? videoArtifact.mediaDetails.voiceUsed
                             ? " · voice"
                             : " · no voice"
+                          : ""}
+                        {typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
+                          ? videoArtifact.mediaDetails.frameDecoded
+                            ? " · frame ok"
+                            : " · frame fail"
+                          : ""}
+                        {videoArtifact.mediaDetails?.audioMode
+                          ? ` · ${videoArtifact.mediaDetails.audioMode}`
                           : ""}
                         {" · "}
                         sha256:{videoArtifact.sha256.slice(0, 12)}

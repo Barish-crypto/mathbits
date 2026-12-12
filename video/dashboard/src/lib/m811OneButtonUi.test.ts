@@ -1033,6 +1033,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-video-meta"/);
     assert.match(comp, /videoArtifact\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /videoArtifact\.validationStatus/);
+    assert.match(comp, /videoArtifact\.mediaDetails\.frameDecoded/);
+    assert.match(comp, /frame ok|frame fail/);
+    assert.match(comp, /videoArtifact\.mediaDetails\.audioMode/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /data-testid="m811-history-summary-totals"/);
     assert.match(comp, /Viral STEM totals · done/);
