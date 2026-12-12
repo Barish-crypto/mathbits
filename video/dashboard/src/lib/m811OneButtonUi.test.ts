@@ -1512,6 +1512,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create running CREATE aria/title admit no cancel on /create", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /CREATE locked — Valid 9:16 job running/);
+    assert.match(comp, /no cancel on \/create/);
+    assert.doesNotMatch(comp, /`CREATE running: \$\{currentStageLabel\}`/);
+  });
+
   it("Create surfaces Viral STEM agentExecution summary honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /agentExecution\?:/);

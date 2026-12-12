@@ -1013,7 +1013,7 @@ export function M811AutonomousCreator() {
                     : submitting
                       ? "CREATE submitting Valid 9:16 job request"
                       : isRunning
-                        ? `CREATE running: ${currentStageLabel}`
+                        ? `CREATE locked — Valid 9:16 job running (${currentStageLabel}); no cancel on /create`
                         : "CREATE Valid 9:16 job with Voice and Music (shortcut: C)"
               }
               title={
@@ -1024,7 +1024,7 @@ export function M811AutonomousCreator() {
                     : submitting
                       ? "Submitting Valid 9:16 job…"
                       : isRunning
-                        ? `Valid 9:16 running: ${currentStageLabel} (${formattedElapsed})`
+                        ? `Valid 9:16 job running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; no cancel on /create`
                         : "Press CREATE for Valid 9:16 job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
