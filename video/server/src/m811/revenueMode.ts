@@ -515,7 +515,7 @@ export class M811RevenueMode {
     return {
       mode: "funnel+saas",
       honestLabel:
-        "Local revenue ledger + caption funnel. No invented ad/Creator Fund revenue. Stripe live charges disabled.",
+        "Valid 9:16 CREATE local revenue ledger + caption funnel. No invented ad/Creator Fund revenue. Stripe live charges disabled.",
       funnel: {
         enabled: cfg.funnel.enabled,
         productConfigured: Boolean(cfg.funnel.productUrl && /^https?:\/\//i.test(cfg.funnel.productUrl)),

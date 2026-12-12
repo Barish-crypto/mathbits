@@ -144,7 +144,7 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     },
     killSwitchPhrases: ["tạm dừng", "pause", "stop singularity", "stop loop"],
     honestLabel:
-      "Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
+      "Valid 9:16 CREATE Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
     ownerSkill: "15-supreme-ai-orchestrator",
     updatedAt: new Date().toISOString(),
     closedLoop: {
@@ -311,7 +311,7 @@ export function collectEvidenceSignals(params?: {
       target: "viral_formats_myth_quiz_number",
       severity: "medium",
       score: 70,
-      detail: `Viral contentFormat specs counted myth=${viral.myth} quiz=${viral.quiz} number=${viral.number} (total ${viral.total} < 15)`,
+      detail: `Valid 9:16 CREATE contentFormat specs counted myth=${viral.myth} quiz=${viral.quiz} number=${viral.number} (total ${viral.total} < 15)`,
       measured: true,
     });
   } else if (viral.myth < 5 || viral.quiz < 3 || viral.number < 3) {
@@ -320,7 +320,7 @@ export function collectEvidenceSignals(params?: {
       target: "viral_formats_myth_quiz_number",
       severity: "medium",
       score: 60,
-      detail: `Viral format imbalance myth=${viral.myth} quiz=${viral.quiz} number=${viral.number}`,
+      detail: `Valid 9:16 CREATE format imbalance myth=${viral.myth} quiz=${viral.quiz} number=${viral.number}`,
       measured: true,
     });
   }
