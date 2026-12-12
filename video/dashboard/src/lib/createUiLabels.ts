@@ -242,7 +242,7 @@ export function formatCreateSingularityTargetLabel(
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
   if (key === "revenue_mode_1_plus_3") return "Revenue Mode 1+3";
   if (key === "viral_formats_myth_quiz_number") {
-    return "Viral formats (myth / quiz / number)";
+    return "CREATE formats (myth / quiz / number)";
   }
   if (key === "free_local_qa_layout") return "Free local QA layout";
   if (key === "agent_suite_reliability") return "Agent suite reliability";
