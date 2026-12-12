@@ -72,9 +72,16 @@ export function buildViralVisualCraftHint(
           ? "mechanism + equation"
           : "everyday analogy payoff";
   }
+  const heroMagnitude =
+    format === "surprising_number" &&
+    sceneNumber === 1 &&
+    curated?.statPills?.[0]
+      ? `hero magnitude: ${curated.statPills[0][0]} ${curated.statPills[0][1]}`
+      : "";
   return [
     `STEM viral ${format}`,
     `beat: ${beat}`,
+    heroMagnitude,
     `diagram:${diagram}`,
     formula ? `formula:${formula}` : "",
     "vertical 9:16, high contrast daylight, single subject, NO text overlay, NO watermark",

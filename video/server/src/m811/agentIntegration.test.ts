@@ -503,6 +503,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         buildViralVisualCraftHint("Neutron Star Teaspoon 110 Mt Number", "surprising_number")!,
         /3-beat number|magnitude hero/i
       );
+      assert.match(
+        buildViralVisualCraftHint("Earth Equator Spin 1670 km/h Number", "surprising_number", 1)!,
+        /hero magnitude|1[,.]?670|v XÍCH ĐẠO/i
+      );
 
       const enriched = applyViralVisualEnrichment(
         [
