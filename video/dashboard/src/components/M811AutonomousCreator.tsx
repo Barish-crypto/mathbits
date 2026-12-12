@@ -1342,7 +1342,7 @@ export function M811AutonomousCreator() {
                 Active / Latest Viral STEM Job
               </p>
               <h2 className="text-xl font-semibold text-white">
-                {currentJob.topicSelection?.selectedTopic ?? "Selecting Viral STEM topic..."}
+                {currentJob.topicSelection?.selectedTopic ?? "Selecting Viral STEM job topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <span className="font-mono text-slate-500" title="Viral STEM job id">
