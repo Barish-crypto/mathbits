@@ -1760,6 +1760,15 @@ export function M811AutonomousCreator() {
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">{currentJob.unifiedVerification.summary}</p>
+                      {currentJob.unifiedVerification.layersRun?.length > 0 && (
+                        <p
+                          data-testid="m811-create-verifier-layers"
+                          className="font-mono text-[10px] text-slate-500"
+                        >
+                          Viral STEM layers:{" "}
+                          {currentJob.unifiedVerification.layersRun.join(" · ")}
+                        </p>
+                      )}
                     </>
                   ) : (
                     <p className="text-slate-500">
