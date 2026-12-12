@@ -45,6 +45,7 @@ import {
 } from "./visualFrameQa.js";
 import {
   buildViralFallbackDescription,
+  resolveViralGrowthTitle,
   viralFormatHashtags,
   type GrowthContentFormat,
 } from "../agents/growthOptimizer.js";
@@ -100,9 +101,17 @@ export function buildViralPostReadyCopy(params: {
 }): { title: string; description: string; hashtagLine: string; captionBody: string } {
   const vi = (params.language || "vi").toLowerCase().startsWith("vi");
   const format = findCuratedStemSpec(params.topic)?.contentFormat;
-  const title =
-    (params.tiktokTitle && params.tiktokTitle.trim()) ||
-    resolveViralCoverTitle(params.topic, params.fallbackTitle);
+  const growthFormat = (format ?? "explainer") as GrowthContentFormat;
+  const coverFallback = resolveViralCoverTitle(params.topic, params.fallbackTitle);
+  // Viral: reject soft Growth/LLM titles that drift off the curated ≤2s hook.
+  const title = isViralContentFormat(format)
+    ? resolveViralGrowthTitle(
+        params.topic,
+        growthFormat,
+        vi,
+        params.tiktokTitle || coverFallback
+      ) || coverFallback
+    : (params.tiktokTitle && params.tiktokTitle.trim()) || coverFallback;
   const viralTags = isViralContentFormat(format)
     ? viralFormatHashtags(format, vi)
     : [];
@@ -111,7 +120,6 @@ export function buildViralPostReadyCopy(params: {
       ? params.tiktokHashtags
       : [...viralTags, "#MathBits", vi ? "#hocnhanh" : "#learnontiktok"];
   const hashtagLine = formatTikTokHashtagsLine(tags);
-  const growthFormat = (format ?? "explainer") as GrowthContentFormat;
   const viralDescription = buildViralFallbackDescription(
     params.topic,
     growthFormat,
