@@ -2689,14 +2689,27 @@ export function M811AutonomousCreator() {
                                         ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                         : "border-slate-700 bg-slate-900 text-slate-400"
                                 }`}
-                                title={
+                                title={[
                                   item.tiktokAutoPublish.error ||
-                                  (item.tiktokAutoPublish.published
-                                    ? "Viral STEM TikTok published"
-                                    : item.tiktokAutoPublish.enabled
-                                      ? "Viral STEM TikTok enabled"
-                                      : "Viral STEM TikTok auto-publish disabled")
-                                }
+                                    (item.tiktokAutoPublish.published
+                                      ? "Viral STEM TikTok published"
+                                      : item.tiktokAutoPublish.enabled
+                                        ? "Viral STEM TikTok enabled"
+                                        : "Viral STEM TikTok auto-publish disabled"),
+                                  item.tiktokAutoPublish.privacyLevel
+                                    ? `privacy ${item.tiktokAutoPublish.privacyLevel}`
+                                    : null,
+                                  item.tiktokAutoPublish.publishId
+                                    ? `id ${item.tiktokAutoPublish.publishId}`
+                                    : null,
+                                  typeof item.tiktokAutoPublish.coverApplied === "boolean"
+                                    ? item.tiktokAutoPublish.coverApplied
+                                      ? "cover applied"
+                                      : "original MP4 cover"
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               >
                                 {item.tiktokAutoPublish.published
                                   ? "Viral STEM TikTok · PUBLISHED"
@@ -2706,6 +2719,12 @@ export function M811AutonomousCreator() {
                                     : item.tiktokAutoPublish.enabled
                                       ? "Viral STEM TikTok · SKIPPED"
                                       : "Viral STEM TikTok · DISABLED"}
+                                {item.tiktokAutoPublish.privacyLevel
+                                  ? ` · ${item.tiktokAutoPublish.privacyLevel}`
+                                  : ""}
+                                {item.tiktokAutoPublish.coverApplied
+                                  ? " · cover"
+                                  : ""}
                               </span>
                             )}
                             {item.visualFrameQa && item.visualFrameQa.status !== "SKIPPED" && (
@@ -3094,19 +3113,27 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-history-artifacts"
                             className="font-mono text-[11px] text-slate-500"
-                            title={
+                            title={[
+                              itemVideo
+                                ? `Viral STEM MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
+                                : "Viral STEM Create artifacts",
                               itemVideo?.mediaDetails?.durationSec
-                                ? `Viral STEM MP4 · ${itemVideo.mediaDetails.durationSec}s${
-                                    itemVideo.mediaDetails.videoCodec
-                                      ? ` · ${itemVideo.mediaDetails.videoCodec}`
-                                      : ""
-                                  }${
-                                    itemVideo.mediaDetails.audioCodec
-                                      ? `/${itemVideo.mediaDetails.audioCodec}`
-                                      : ""
-                                  }`
-                                : "Viral STEM Create artifacts"
-                            }
+                                ? `${itemVideo.mediaDetails.durationSec}s`
+                                : null,
+                              itemVideo?.mediaDetails?.videoCodec
+                                ? itemVideo.mediaDetails.videoCodec
+                                : null,
+                              itemVideo?.mediaDetails?.audioCodec
+                                ? itemVideo.mediaDetails.audioCodec
+                                : null,
+                              typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
+                                ? itemVideo.mediaDetails.frameDecoded
+                                  ? "frame decoded"
+                                  : "frame not decoded"
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           >
                             {item.artifacts.length} Viral STEM artifact
                             {item.artifacts.length === 1 ? "" : "s"}
@@ -3123,6 +3150,12 @@ export function M811AutonomousCreator() {
                                 } invalid`
                               : ""}
                             {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
+                            {itemVideo?.mediaDetails?.width && itemVideo?.mediaDetails?.height
+                              ? ` · ${itemVideo.mediaDetails.width}×${itemVideo.mediaDetails.height}`
+                              : ""}
+                            {itemVideo?.mediaDetails?.fps
+                              ? ` · ${itemVideo.mediaDetails.fps}fps`
+                              : ""}
                             {itemVideo?.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
                               : ""}
