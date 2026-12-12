@@ -570,7 +570,7 @@ export function formatCreateHttpNotice(params: {
       return "Viral STEM Create status requires sign-in — refresh the session, then reload /create.";
     }
     if (ctx === "job_poll") {
-      return "Viral STEM Create job poll requires sign-in — refresh the session, then reload /create.";
+      return "Viral STEM job poll requires sign-in — refresh the session, then reload /create to resume this job.";
     }
     return "Viral STEM Create requires sign-in — refresh the session, then press CREATE for a fresh job.";
   }
