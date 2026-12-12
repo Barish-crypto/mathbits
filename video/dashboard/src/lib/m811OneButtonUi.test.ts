@@ -93,7 +93,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE skills:/);
     assert.match(comp, /Valid 9:16 CREATE job routes/);
     assert.match(comp, /Valid 9:16 · \{QUICK_ACCESS_HUB\.length\} routes/);
-    assert.match(comp, /Valid 9:16 M8\.8 ·/);
+    assert.match(comp, /Valid 9:16 CREATE M8\.8 ·/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /Valid 9:16 completed in/);
     assert.match(comp, /data-testid="m811-create-performance"/);
@@ -139,7 +139,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Valid 9:16 CREATE skills:/);
-    assert.match(comp, /Valid 9:16 M8\.8 Quality Gate & Audio/);
+    assert.match(comp, /Valid 9:16 CREATE M8\.8 Quality Gate & Audio/);
     assert.doesNotMatch(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
     assert.match(comp, /Valid 9:16 agent execution/);
@@ -1138,7 +1138,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /currentJob\.completedAt/);
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
-    assert.match(comp, /Valid 9:16 M8\.8 ·/);
+    assert.match(comp, /Valid 9:16 CREATE M8\.8 ·/);
     assert.match(
       comp,
       /formatCreateReleaseDecisionLabel\(currentJob\.quality\.releaseDecision\)/
@@ -1211,7 +1211,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 Vision QA checked:/);
     assert.match(comp, /Valid 9:16 CREATE TikTok Publish/);
     assert.match(comp, /off by default for Valid 9:16 CREATE/);
-    assert.match(comp, /Valid 9:16 Frame QA/);
+    assert.match(comp, /Valid 9:16 CREATE Frame QA/);
+    assert.match(comp, /Valid 9:16 CREATE M8\.8 Quality Gate & Audio/);
     assert.match(comp, /Valid 9:16 CREATE opening luma .* black-frame check passed/);
     assert.match(comp, /Valid 9:16 CREATE opening luma unavailable/);
     assert.match(comp, /scene delta/);
@@ -1347,7 +1348,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE opening luma \$\{item\.visualFrameQa\.openingLuma\} · black-frame check passed/
     );
-    assert.match(comp, /Valid 9:16 Frame QA ·/);
+    assert.match(comp, /Valid 9:16 CREATE Frame QA ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
     assert.match(comp, /luma \$\{item\.visualFrameQa\.openingLuma\}/);

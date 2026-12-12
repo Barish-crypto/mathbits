@@ -1457,7 +1457,7 @@ export function M811AutonomousCreator() {
                     currentJob.quality.releaseDecision
                   } · warnings ${currentJob.quality.warningCount}`}
                 >
-                  Valid 9:16 M8.8 ·{" "}
+                  Valid 9:16 CREATE M8.8 ·{" "}
                   {formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
                     currentJob.quality.releaseDecision}{" "}
                   · {currentJob.quality.overallScore}/100
@@ -1766,7 +1766,7 @@ export function M811AutonomousCreator() {
                 {currentJob.quality && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-emerald-300">Valid 9:16 M8.8 Quality Gate & Audio</span>
+                      <span className="font-semibold text-emerald-300">Valid 9:16 CREATE M8.8 Quality Gate & Audio</span>
                       <span className="rounded-full border border-emerald-600/40 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                         {formatCreateReleaseDecisionLabel(
                           currentJob.quality.releaseDecision
@@ -1930,7 +1930,7 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         <strong>
-                          Valid 9:16 Frame QA (
+                          Valid 9:16 CREATE Frame QA (
                           {formatCreateQaStatusLabel(currentJob.visualFrameQa.status) ||
                             currentJob.visualFrameQa.status}
                           ):
@@ -3195,9 +3195,9 @@ export function M811AutonomousCreator() {
                                     : null,
                                 ]
                                   .filter(Boolean)
-                                  .join(" · ") || "Valid 9:16 Frame QA"}
+                                  .join(" · ") || "Valid 9:16 CREATE Frame QA"}
                               >
-                                Valid 9:16 Frame QA ·{" "}
+                                Valid 9:16 CREATE Frame QA ·{" "}
                                 {formatCreateQaStatusLabel(item.visualFrameQa.status) ||
                                   item.visualFrameQa.status}
                                 {item.visualFrameQa.openingLuma !== null
