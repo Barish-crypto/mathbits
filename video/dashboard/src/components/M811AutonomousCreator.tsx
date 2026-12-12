@@ -732,7 +732,7 @@ export function M811AutonomousCreator() {
       let message = raw;
       if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
         message =
-          "Valid 9:16 pool needs a moment — no fresh unused topic right now. Jobs rotate the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
+          "Valid 9:16 CREATE pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
       } else {
         message = formatCreateHttpNotice({ context: "create", raw }) || raw;
       }

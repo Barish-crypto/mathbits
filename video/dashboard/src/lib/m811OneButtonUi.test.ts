@@ -527,7 +527,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
-      /Valid 9:16 pool needed rotation.*for this job/
+      /Valid 9:16 CREATE pool needed rotation.*for this job/
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", false),
@@ -925,7 +925,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create TOPIC_POOL_EXHAUSTED copy is Valid 9:16 rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 pool needs a moment/);
+    assert.match(comp, /Valid 9:16 CREATE pool needs a moment/);
+    assert.match(comp, /CREATE rotates the curated myth \/ quiz \/ number pool/);
     assert.match(comp, /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs/);
     assert.match(comp, /no USER_TOPIC_QUEUE setup required for Valid 9:16/);
     assert.match(

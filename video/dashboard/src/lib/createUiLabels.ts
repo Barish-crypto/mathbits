@@ -639,7 +639,7 @@ export function formatCreateJobErrorMessage(
   const hay = `${c} ${raw}`;
   if (/TOPIC_POOL_EXHAUSTED/i.test(hay)) {
     if (preferViralFormats !== false) {
-      return "Valid 9:16 pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
+      return "Valid 9:16 CREATE pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
     }
     return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE job.";
   }
