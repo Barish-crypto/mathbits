@@ -1,18 +1,38 @@
 {
-  "ts": "2026-12-12T12:22:46.917Z",
-  "planTs": "2026-12-12T12:22:46.914Z",
+  "ts": "2026-12-12T22:43:03.654Z",
+  "planTs": "2026-12-12T22:43:03.644Z",
   "targets": [
+    "revenue_mode_1_plus_3",
     "agent_suite_reliability",
-    "revenue_mode_1_plus_3"
+    "viral_visual_atoms_engage",
+    "tiktok_publish_reliability"
   ],
   "patchIds": [
-    "recursive-model-gen-45"
+    "recursive-model-gen-135"
   ],
   "filesChanged": [
     "server/src/agents/selfImproveRails.ts",
     "server/src/m811/agentIntegration.ts"
   ],
+  "attemptedFiles": [
+    "server/src/m811/revenueMode.ts",
+    "server/src/m811/revenueMode.test.ts"
+  ],
+  "revertedFiles": [
+    "server/src/m811/revenueMode.ts",
+    "server/src/m811/revenueMode.test.ts"
+  ],
+  "revertReason": "Model patch added a duplicate SaasPlanId alias and changed the free-plan credit expectation from 30 to 40 without changing the code default; tsc/test failed, so the revenueMode patch was reverted to HEAD.",
+  "acceptance": {
+    "revenueMode": "5/5 pass after revert",
+    "agentIntegration": "41/41 pass",
+    "tsc": "0 errors",
+    "note": "The 2/3 model patches included one valid rails patch and one invalid revenueMode patch; the invalid patch was reverted before commit."
+  },
   "proposedFiles": [
+    "server/src/m89/viralVisualAtoms.py",
+    "server/src/m89/viralMotionRenderer.py",
+    "server/src/m89/viralMotionBridge.ts",
     "server/src/agents/selfImproveRails.ts",
     "server/src/m811/agentIntegration.ts",
     "server/src/agents/manager.ts",
@@ -24,28 +44,38 @@
     "server/src/agents/qaInspector.ts",
     "server/src/agents/videoGenerator.ts",
     "server/src/agents/growthOptimizer.ts",
+    "server/src/m811/tiktokAutoPublisher.ts",
+    "server/src/m811/tiktokAutoPublisher.test.ts",
+    "server/src/m811/tiktokOauthCli.ts",
     "server/src/m811/revenueMode.ts",
     "server/src/m811/revenueMode.test.ts"
   ],
-  "fingerprint": "5591f0269530e0a6",
+  "fingerprint": "219aa68fa0a335ae",
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
-  "status": "APPLIED",
-  "summary": "MODEL gen 45: 1 patch(es) + 4 rail(s) via hermes-ollama/qwen2.5-coder:7b — VideoGeneratorAgent, GrowthOptimizerAgent, ManagerAgent, TrendHunterAgent | VideoGeneratorAgent: [rail:model] VideoGeneratorAgent: keep tests green | GrowthOptimizerAgent: [rail:gen45] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | ManagerAgent: [rail:gen45] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact | TrendHunterAgent: [rail:gen45] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+  "status": "APPLIED_WITH_REVERT",
+    "summary": "MODEL gen 135: 2 patch(es) + 5 rail(s) via hermes-ollama/qwen2.5-coder:7b — VisualGeneratorAgent, QAInspectorAgent, VideoGeneratorAgent, GrowthOptimizerAgent | VisualGeneratorAgent: [rail:gen135] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | QAInspectorAgent: [rail:other] Review pipeline gates and agent inputs | VideoGeneratorAgent: [rail:gen135] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | GrowthOptimizerAgent: [rail:gen135] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | suite: injected 7 CONTENT_VISUAL_FORCE rail(s) | branch: revenue_plumbing → skill_docs (improved → advance from revenue_plumbing) | revenueMode patch reverted (duplicate SaasPlanId + 30→40 mismatch)",
   "modelAssist": {
     "status": "APPLIED",
     "provider": "hermes-ollama",
     "model": "qwen2.5-coder:7b",
     "path": "ollama_adapter",
-    "patchesProposed": 1,
-    "patchesApplied": 1,
+    "patchesProposed": 3,
+    "patchesApplied": 2,
     "rejectionReasons": [
-      "find not found",
-      "reconciled: canonical rails stamp after model find-drift"
+      "find not found"
     ],
-    "detail": "Hermes/Ollama applied 1/1 patch(es) via ollama_adapter"
+    "detail": "Hermes/Ollama applied 2/3 patch(es) via ollama_adapter"
   },
   "intelligenceMode": "model",
-  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T12-22-46-917Z-44b6dabd7189af49.patch",
-  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T12-22-46-917Z-44b6dabd7189af49.md",
+  "branch": {
+    "id": 10,
+    "previous": "revenue_plumbing",
+    "next": "skill_docs",
+    "advanced": true,
+    "reason": "improved → advance from revenue_plumbing",
+    "advances": 54
+  },
+  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T22-43-03-654Z-a1a5a3f0c618d779.patch",
+  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T22-43-03-654Z-a1a5a3f0c618d779.md",
   "latestApplyPath": "C:\\Project\\video\\.evolution\\singularity\\latest_apply.json"
 }
