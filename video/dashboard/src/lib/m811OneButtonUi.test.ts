@@ -906,8 +906,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE disabled — Viral STEM Create paused for maintenance/);
     assert.match(comp, /Viral STEM Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
-    assert.match(comp, /Loading Viral STEM Create status/);
-    assert.match(comp, /CREATE disabled — loading Viral STEM Create status/);
+    assert.match(comp, /Loading Viral STEM job status/);
+    assert.match(comp, /CREATE disabled — loading Viral STEM job status/);
+    assert.match(comp, /Submitting Viral STEM job/);
+    assert.match(comp, /CREATE submitting Viral STEM job request/);
     assert.match(comp, /data-testid="m811-history-loading"/);
     assert.match(comp, /aria-label="Loading Viral STEM job history"/);
     assert.match(comp, /View Viral STEM gallery/);
@@ -1373,7 +1375,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
-    assert.match(comp, /CREATE submitting Viral STEM Create request/);
+    assert.match(comp, /CREATE submitting Viral STEM job request/);
     assert.match(comp, /Viral STEM Valid 9:16 job preview \(Valid artifact stream\)/);
     assert.match(comp, /aria-label="Viral STEM Valid 9:16 job preview"/);
     assert.match(comp, /Open Viral STEM cover PNG/);

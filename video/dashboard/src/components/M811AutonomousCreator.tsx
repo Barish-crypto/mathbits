@@ -1008,9 +1008,9 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "CREATE disabled — Viral STEM Create paused for maintenance"
                   : loadingStatus
-                    ? "CREATE disabled — loading Viral STEM Create status"
+                    ? "CREATE disabled — loading Viral STEM job status"
                     : submitting
-                      ? "CREATE submitting Viral STEM Create request"
+                      ? "CREATE submitting Viral STEM job request"
                       : isRunning
                         ? `CREATE running: ${currentStageLabel}`
                         : "CREATE Viral STEM Valid 9:16 job with Voice and Music (shortcut: C)"
@@ -1019,9 +1019,9 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "Viral STEM Create paused for maintenance"
                   : loadingStatus
-                    ? "Loading Viral STEM Create status…"
+                    ? "Loading Viral STEM job status…"
                     : submitting
-                      ? "Submitting Viral STEM Create…"
+                      ? "Submitting Viral STEM job…"
                       : isRunning
                         ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
                         : "Press CREATE for Viral STEM Valid 9:16 job · Voice + Music (shortcut: C)"
@@ -1050,7 +1050,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
                 <span data-testid="m811-create-loading-hint" className="text-slate-300 font-medium">
-                  Loading Viral STEM Create status…
+                  Loading Viral STEM job status…
                 </span>
               </>
             ) : submitting ? (
