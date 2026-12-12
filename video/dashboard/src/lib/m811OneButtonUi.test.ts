@@ -857,7 +857,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create failure copy names Viral STEM rerun", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /This Viral STEM failure is recoverable/);
+    assert.match(comp, /This Valid 9:16 failure is recoverable/);
+    assert.match(comp, /Blocked by mandatory Valid 9:16 safety or M8\.8 quality gate/);
+    assert.doesNotMatch(comp, /This Viral STEM failure is recoverable/);
     assert.match(comp, /data-testid="m811-create-error-meta"/);
     assert.match(comp, /formatCreateErrorCodeLabel/);
     assert.match(comp, /Viral STEM error · stage/);
@@ -1216,7 +1218,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateJobErrorMessage/);
     assert.match(comp, /currentJob\.error\.code/);
     assert.match(comp, /item\.error\.code/);
-    assert.match(comp, /no invalid artifact was released/);
+    assert.match(comp, /no Invalid artifact was released/);
+    assert.doesNotMatch(comp, /no invalid artifact was released/);
     assert.match(comp, /Viral STEM artifact/);
     assert.match(comp, /Viral STEM finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
