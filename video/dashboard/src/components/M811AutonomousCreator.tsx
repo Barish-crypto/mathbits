@@ -3707,7 +3707,7 @@ export function M811AutonomousCreator() {
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section
         data-testid="m811-quick-access-hub"
-        aria-label="Viral STEM Create job routes"
+        aria-label="Viral STEM Valid 9:16 job routes"
         className="ku-card rounded-2xl overflow-hidden"
       >
         <details className="group">
@@ -3721,7 +3721,7 @@ export function M811AutonomousCreator() {
               </span>
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-                  Viral STEM Create job routes
+                  Viral STEM Valid 9:16 job routes
                 </h2>
                 <p className="text-xs text-slate-500">
                   Quick links to / and /create — same one-button Viral STEM Valid 9:16 job flow.
