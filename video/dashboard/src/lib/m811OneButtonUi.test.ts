@@ -735,7 +735,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 Run/);
     assert.match(comp, /No Valid 9:16 jobs yet/);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
-    assert.match(comp, /produce a Valid\s+9:16 job/);
+    assert.match(comp, /produce a Valid\s+9:16 MP4/);
     assert.match(comp, /Selecting Valid 9:16 job topic/);
     assert.match(comp, /createDefaults/);
     assert.doesNotMatch(comp, /Recent Autonomous Creations/);
@@ -768,7 +768,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Create/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Job(?!s)/);
     assert.match(comp, /Valid 9:16 topic \(myth, quiz, or surprising number\)/);
-    assert.match(comp, /produces a Valid 9:16 job/);
+    assert.match(comp, /produces a Valid 9:16 MP4/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /formatCreatePipelineStageLabel/);
     assert.match(comp, /PIPELINE_STAGE_IDS/);

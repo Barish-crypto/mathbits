@@ -849,7 +849,7 @@ export function M811AutonomousCreator() {
           >
             Click once. CREATE picks a Valid 9:16 topic (myth, quiz, or surprising number), researches and
             verifies facts, runs real scientific models, validates with M8.8, self-repairs safe defects, then
-            produces a Valid 9:16 job with Voice + Music by default.
+            produces a Valid 9:16 MP4 with Voice + Music by default.
           </p>
           <div
             data-testid="m811-revenue-strip"
@@ -2751,7 +2751,7 @@ export function M811AutonomousCreator() {
                 <p className="text-sm font-medium text-slate-300">No Valid 9:16 jobs yet</p>
                 <p className="text-xs text-slate-500">
                   Click CREATE above to pick a Valid 9:16 topic, research and verify facts, then produce a Valid
-                  9:16 job (Voice + Music by default).
+                  9:16 MP4 (Voice + Music by default).
                 </p>
                 {statusData?.createDefaults && (
                   <p
