@@ -983,7 +983,7 @@ export function M811AutonomousCreator() {
           >
             <strong>Viral STEM Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back."}
+              "Viral STEM jobs are paused for maintenance — one-click CREATE stays locked until the system is back."}
           </div>
         )}
 
@@ -1007,7 +1007,7 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE disabled — Viral STEM Create paused for maintenance"
+                  ? "CREATE disabled — Viral STEM jobs paused for maintenance"
                   : loadingStatus
                     ? "CREATE disabled — loading Viral STEM job status"
                     : submitting
@@ -1018,7 +1018,7 @@ export function M811AutonomousCreator() {
               }
               title={
                 isMaintenance
-                  ? "Viral STEM Create paused for maintenance"
+                  ? "Viral STEM jobs paused for maintenance"
                   : loadingStatus
                     ? "Loading Viral STEM job status…"
                     : submitting
@@ -1046,7 +1046,7 @@ export function M811AutonomousCreator() {
             className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
             {isMaintenance ? (
-              <span className="text-amber-300">Maintenance · Viral STEM Create locked</span>
+              <span className="text-amber-300">Maintenance · Viral STEM jobs locked</span>
             ) : loadingStatus ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />

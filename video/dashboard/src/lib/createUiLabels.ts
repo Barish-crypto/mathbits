@@ -603,7 +603,7 @@ export function formatCreateHttpNotice(params: {
     return "This account can view Viral STEM jobs but cannot press CREATE — sign in as owner/admin.";
   }
   if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
-    return "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back.";
+    return "Viral STEM jobs are paused for maintenance — one-click CREATE stays locked until the system is back.";
   }
   return null;
 }
