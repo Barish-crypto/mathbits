@@ -2665,7 +2665,7 @@ export function M811AutonomousCreator() {
                           <div
                             data-testid="m811-cover-meta"
                             className="font-mono text-[10px] text-slate-400"
-                            title={`Valid 9:16 CREATE cover sha256:${coverArt.sha256.slice(0, 12)} · Valid artifact only`}
+                            title={`Valid 9:16 CREATE cover sha256:${coverArt.sha256.slice(0, 12)} · Valid CREATE artifact only`}
                           >
                             9:16 · {formatBytes(coverArt.bytes)}
                             {coverArt.mediaDetails?.width && coverArt.mediaDetails?.height
@@ -3671,7 +3671,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-cover"
                               className="rounded-md border border-violet-800/40 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
-                              title={`Valid 9:16 CREATE gallery cover · ${formatBytes(itemCover.bytes)} · Valid artifact only`}
+                              title={`Valid 9:16 CREATE gallery cover · ${formatBytes(itemCover.bytes)} · Valid CREATE artifact only`}
                             >
                               Valid 9:16 CREATE cover · {formatBytes(itemCover.bytes)}
                             </span>
@@ -3809,7 +3809,7 @@ export function M811AutonomousCreator() {
                             href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
                             download={itemVideo.fileName}
                             aria-label="Download Valid 9:16 CREATE MP4"
-                            title="Download Valid 9:16 CREATE gallery MP4 — Valid artifact only"
+                            title="Download Valid 9:16 CREATE gallery MP4 — Valid CREATE artifact only"
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
                             Download Valid 9:16 CREATE MP4

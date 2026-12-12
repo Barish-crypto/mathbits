@@ -1854,7 +1854,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Download Valid 9:16 CREATE gallery MP4 — Valid artifact only/
+      /Download Valid 9:16 CREATE gallery MP4 — Valid CREATE artifact only/
     );
     assert.match(comp, /data-testid="m811-history-no-mp4"/);
     assert.match(
@@ -2075,11 +2075,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE cover sha256:\$\{coverArt\.sha256\.slice\(0, 12\)\} · Valid artifact only/
+      /Valid 9:16 CREATE cover sha256:\$\{coverArt\.sha256\.slice\(0, 12\)\} · Valid CREATE artifact only/
     );
     assert.match(
       comp,
-      /Valid 9:16 CREATE gallery cover · \$\{formatBytes\(itemCover\.bytes\)\} · Valid artifact only/
+      /Valid 9:16 CREATE gallery cover · \$\{formatBytes\(itemCover\.bytes\)\} · Valid CREATE artifact only/
     );
   });
 
