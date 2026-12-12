@@ -102,6 +102,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
     assert.match(comp, /Viral STEM skills:/);
     assert.match(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
+    assert.match(comp, /data-testid="m811-create-agent-execution"/);
+    assert.match(comp, /Viral STEM agent execution/);
+    assert.match(comp, /data-testid="m811-create-agent-catalog"/);
+    assert.match(comp, /Full catalog/);
+    assert.match(comp, /Partial catalog/);
+    assert.match(comp, /data-testid="m811-create-agent-logic-audit"/);
+    assert.match(comp, /Viral STEM logic audit:/);
+    assert.match(comp, /data-testid="m811-create-agent-script-hook"/);
+    assert.match(comp, /Viral STEM script hook:/);
+    assert.match(comp, /Viral STEM workflow:/);
+    assert.match(comp, /agentExecution/);
     assert.match(comp, /data-testid="m811-history"/);
     assert.match(comp, /data-testid="m811-history-details"/);
     assert.match(comp, /<details\b[^>]*data-testid="m811-history-details"[^>]*>/);
@@ -755,5 +766,20 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Funnel \(1\)/);
     assert.match(comp, /Viral STEM SaaS \(3\)/);
     assert.match(comp, /Viral STEM Singularity/);
+  });
+
+  it("Create surfaces Viral STEM agentExecution summary honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /agentExecution\?:/);
+    assert.match(comp, /allCatalogAgentsExecuted/);
+    assert.match(comp, /logicAudit\?:/);
+    assert.match(comp, /scriptPreview\?:/);
+    assert.match(comp, /data-testid="m811-create-agent-execution"/);
+    assert.match(comp, /Viral STEM agents:/);
+    assert.match(comp, /Viral STEM logic audit:/);
+    assert.match(comp, /Viral STEM script hook:/);
+    assert.match(comp, /Viral STEM workflow:/);
+    assert.match(comp, /Full catalog/);
+    assert.match(comp, /Partial catalog/);
   });
 });

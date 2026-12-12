@@ -211,6 +211,25 @@ interface M811AutonomousJob {
     sourceUrl?: string;
     creditLine: string | null;
   } | null;
+  agentExecution?: {
+    totalCatalogAgents: number;
+    executedCount: number;
+    succeededCount: number;
+    allCatalogAgentsExecuted: boolean;
+    workflowId?: string;
+    storyboardSceneCount?: number;
+    scriptPreview?: {
+      hook: string;
+      body: string;
+      cta: string;
+      language: string;
+    };
+    logicAudit?: {
+      passed: boolean;
+      passedCount: number;
+      totalChecks: number;
+    };
+  } | null;
   error: {
     code: string;
     message: string;
@@ -1595,6 +1614,69 @@ export function M811AutonomousCreator() {
                             </p>
                           )}
                       </div>
+                    )}
+                  </div>
+                )}
+
+                {currentJob.agentExecution && (
+                  <div
+                    data-testid="m811-create-agent-execution"
+                    className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2 text-sm"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-sky-300">Viral STEM agent execution</span>
+                      <span
+                        data-testid="m811-create-agent-catalog"
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                          currentJob.agentExecution.allCatalogAgentsExecuted
+                            ? "border-emerald-600/40 bg-emerald-950/70 text-emerald-300"
+                            : "border-amber-600/40 bg-amber-950/70 text-amber-200"
+                        }`}
+                      >
+                        {currentJob.agentExecution.allCatalogAgentsExecuted
+                          ? "Full catalog"
+                          : "Partial catalog"}
+                      </span>
+                    </div>
+                    <p className="text-slate-200">
+                      Viral STEM agents: {currentJob.agentExecution.succeededCount}/
+                      {currentJob.agentExecution.executedCount} succeeded · catalog{" "}
+                      {currentJob.agentExecution.executedCount}/
+                      {currentJob.agentExecution.totalCatalogAgents}
+                      {typeof currentJob.agentExecution.storyboardSceneCount === "number"
+                        ? ` · ${currentJob.agentExecution.storyboardSceneCount} storyboard scenes`
+                        : ""}
+                    </p>
+                    {currentJob.agentExecution.logicAudit && (
+                      <p
+                        data-testid="m811-create-agent-logic-audit"
+                        className={
+                          currentJob.agentExecution.logicAudit.passed
+                            ? "text-emerald-300/90"
+                            : "text-amber-200/90"
+                        }
+                      >
+                        Viral STEM logic audit:{" "}
+                        {currentJob.agentExecution.logicAudit.passedCount}/
+                        {currentJob.agentExecution.logicAudit.totalChecks} checks
+                        {currentJob.agentExecution.logicAudit.passed ? " passed" : " — review needed"}
+                      </p>
+                    )}
+                    {currentJob.agentExecution.scriptPreview?.hook && (
+                      <p
+                        data-testid="m811-create-agent-script-hook"
+                        className="text-slate-400"
+                      >
+                        Viral STEM script hook:{" "}
+                        <span className="text-slate-200">
+                          {currentJob.agentExecution.scriptPreview.hook}
+                        </span>
+                      </p>
+                    )}
+                    {currentJob.agentExecution.workflowId && (
+                      <p className="font-mono text-[11px] text-slate-500">
+                        Viral STEM workflow: {currentJob.agentExecution.workflowId}
+                      </p>
                     )}
                   </div>
                 )}
