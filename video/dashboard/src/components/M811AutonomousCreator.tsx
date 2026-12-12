@@ -1175,7 +1175,7 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-skills-count"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Viral STEM skills available on this Create host"
+            title="Viral STEM skills available on this host"
           >
             Viral STEM skills:{" "}
             <strong className="text-white">
@@ -1190,7 +1190,7 @@ export function M811AutonomousCreator() {
             <span
               data-testid="m811-create-catalog-count"
               className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-              title="Viral STEM STEM catalog remaining vs total (broader than curated viral pool)"
+              title="Viral STEM catalog remaining vs total (broader than curated viral pool)"
             >
               Viral STEM catalog:{" "}
               <strong className="text-white">

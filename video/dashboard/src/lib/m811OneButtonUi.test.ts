@@ -5,7 +5,7 @@
  *  - EXACTLY ONE <button> labeled CREATE
  *  - ZERO topic inputs, prompt textareas, model/skill/agent/engine/template/format selectors
  *  - ZERO competing Start/Generate/Render/Publish/Export creation buttons
- *  - Informational status, live stage progress, verified MP4 preview, error banner & history
+ *  - Informational status, live stage progress, Valid MP4 preview, error banner & history
  *  - Preserved admin/developer studio routes (/studio, /studio-home, /visual)
  */
 import assert from "node:assert/strict";
@@ -938,7 +938,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /createDefaults\?\.skillsAvailableCount \?\?[\s\S]*?skillsAvailableCount \?\?[\s\S]*?17/
     );
     assert.match(comp, /data-testid="m811-create-skills-count"/);
+    assert.match(comp, /title="Viral STEM skills available on this host"/);
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
+    assert.match(
+      comp,
+      /title="Viral STEM catalog remaining vs total \(broader than curated viral pool\)"/
+    );
     assert.match(comp, /catalogTotalCount/);
     assert.match(comp, /remainingTopicsCount/);
     assert.match(comp, /data-testid="m811-create-provider-policy"/);
