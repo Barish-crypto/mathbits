@@ -4,7 +4,7 @@ export type NavLink = { href: string; label: string };
 
 /** Primary navigation — only active M8.11 routes. */
 export const PRIMARY: NavLink[] = [
-  { href: "/", label: "Viral STEM Home" },
+  { href: "/", label: "Viral STEM Valid 9:16 home" },
   { href: "/create", label: "Viral STEM Valid 9:16 job" },
 ];
 
@@ -12,7 +12,7 @@ export const PRIMARY: NavLink[] = [
 export const DISCOVER: NavLink[] = PRIMARY;
 
 export const STUDIO_MODULE_NAV: NavLink[] = [
-  { href: "/", label: "Viral STEM Home" },
+  { href: "/", label: "Viral STEM Valid 9:16 home" },
   { href: "/create", label: "Viral STEM Valid 9:16 job" },
 ];
 
