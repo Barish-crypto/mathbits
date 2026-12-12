@@ -981,9 +981,9 @@ export function M811AutonomousCreator() {
             data-testid="m811-maintenance-banner"
             className="mx-auto max-w-2xl rounded-xl border border-amber-500/50 bg-amber-950/50 px-4 py-3 text-sm text-amber-200"
           >
-            <strong>Viral STEM Maintenance:</strong>{" "}
+            <strong>Valid 9:16 Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Viral STEM jobs are paused for maintenance — one-click CREATE stays locked until the system is back."}
+              "Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked until the system is back."}
           </div>
         )}
 
@@ -1007,7 +1007,7 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE disabled — Viral STEM jobs paused for maintenance"
+                  ? "CREATE disabled — Valid 9:16 jobs paused for maintenance"
                   : loadingStatus
                     ? "CREATE disabled — loading Valid 9:16 job status"
                     : submitting
@@ -1018,7 +1018,7 @@ export function M811AutonomousCreator() {
               }
               title={
                 isMaintenance
-                  ? "Viral STEM jobs paused for maintenance"
+                  ? "Valid 9:16 jobs paused for maintenance"
                   : loadingStatus
                     ? "Loading Valid 9:16 job status…"
                     : submitting
@@ -1046,7 +1046,7 @@ export function M811AutonomousCreator() {
             className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
             {isMaintenance ? (
-              <span className="text-amber-300">Maintenance · Viral STEM jobs locked</span>
+              <span className="text-amber-300">Maintenance · Valid 9:16 jobs locked</span>
             ) : loadingStatus ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />

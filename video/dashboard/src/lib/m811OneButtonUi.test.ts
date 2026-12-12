@@ -960,16 +960,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create maintenance and submitting feedback name Viral STEM Create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM jobs are paused for maintenance/);
-    assert.match(comp, /Maintenance · Viral STEM jobs locked/);
+    assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
+    assert.match(comp, /Maintenance · Valid 9:16 jobs locked/);
     assert.match(comp, /Starting Viral STEM Valid 9:16 job \(topic → research → render\)/);
-    assert.match(comp, /CREATE disabled — Viral STEM jobs paused for maintenance/);
-    assert.match(comp, /Viral STEM jobs paused for maintenance/);
+    assert.match(comp, /CREATE disabled — Valid 9:16 jobs paused for maintenance/);
+    assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),
-      /Viral STEM jobs are paused for maintenance — one-click CREATE stays locked/
+      /Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked/
     );
-    assert.match(comp, /Viral STEM Maintenance:/);
+    assert.match(comp, /Valid 9:16 Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
     assert.match(comp, /Loading Valid 9:16 job status/);
     assert.match(comp, /CREATE disabled — loading Valid 9:16 job status/);
