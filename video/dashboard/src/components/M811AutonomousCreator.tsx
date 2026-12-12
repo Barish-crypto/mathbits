@@ -1285,7 +1285,7 @@ export function M811AutonomousCreator() {
               <span
                 data-testid="m811-create-prefer-viral-off"
                 className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
-                title="Valid 9:16 preferViralFormats is off — jobs may leave the curated myth/quiz/number pool"
+                title="Valid 9:16 preferViralFormats is off — CREATE may pick outside the curated myth/quiz/number pool"
               >
                 Valid 9:16 curated pool off
               </span>
