@@ -1116,7 +1116,7 @@ export function M811AutonomousCreator() {
                 <span data-testid="m811-create-ready-hint">
                   {currentJob?.state === "COMPLETED" ? (
                     <>
-                      Valid 9:16 job completed
+                      Valid 9:16 CREATE completed
                       {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
                       <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
@@ -1126,7 +1126,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
                     <>
-                      Last Valid 9:16 job{" "}
+                      Last Valid 9:16 CREATE{" "}
                       {(
                         formatCreateJobStateLabel(currentJob.state) ||
                         currentJob.state
@@ -1143,7 +1143,7 @@ export function M811AutonomousCreator() {
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for Valid 9:16 job (Voice + Music)
+                      for Valid 9:16 CREATE (Voice + Music)
                     </>
                   )}
                 </span>
@@ -1385,10 +1385,10 @@ export function M811AutonomousCreator() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
-                Active / Latest Valid 9:16 job
+                Active / Latest Valid 9:16 CREATE
               </p>
               <h2 className="text-xl font-semibold text-white">
-                {currentJob.topicSelection?.selectedTopic ?? "Selecting Valid 9:16 job topic..."}
+                {currentJob.topicSelection?.selectedTopic ?? "Selecting Valid 9:16 CREATE topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <span

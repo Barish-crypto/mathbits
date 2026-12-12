@@ -747,7 +747,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /Press CREATE or C above to pick a Valid 9:16 topic/);
     assert.match(comp, /produce a Valid\s+9:16 MP4/);
-    assert.match(comp, /Selecting Valid 9:16 job topic/);
+    assert.match(comp, /Selecting Valid 9:16 CREATE topic/);
     assert.match(comp, /createDefaults/);
     assert.doesNotMatch(comp, /Recent Autonomous Creations/);
     assert.doesNotMatch(comp, /Autonomous Topic & Semantics/);
@@ -775,7 +775,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, />\s*Valid 9:16 job\s*</);
     assert.doesNotMatch(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
-    assert.match(comp, /Active \/ Latest Valid 9:16 job/);
+    assert.match(comp, /Active \/ Latest Valid 9:16 CREATE/);
+    assert.doesNotMatch(comp, /Active \/ Latest Valid 9:16 job(?!s)/);
     assert.doesNotMatch(comp, /Universal Autonomous Education Creator/);
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Create/);
@@ -828,11 +829,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
     assert.match(comp, /Valid 9:16 ready · press/);
     assert.doesNotMatch(comp, /Viral STEM ready · press/);
-    assert.match(comp, /Valid 9:16 job \(Voice \+ Music\)/);
-    assert.match(comp, /Valid 9:16 job completed/);
+    assert.match(comp, /for Valid 9:16 CREATE \(Voice \+ Music\)/);
+    assert.doesNotMatch(comp, /for Valid 9:16 job \(Voice \+ Music\)/);
+    assert.match(comp, /Valid 9:16 CREATE completed/);
     assert.doesNotMatch(comp, /Viral STEM completed\n/);
     assert.match(comp, /next myth \/ quiz \/ number/);
-    assert.match(comp, /Last Valid 9:16 job/);
+    assert.match(comp, /Last Valid 9:16 CREATE/);
     assert.doesNotMatch(comp, /Last Viral STEM job(?!s)/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /to retry Voice \+ Music/);
