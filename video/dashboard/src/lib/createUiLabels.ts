@@ -244,10 +244,10 @@ export function formatCreateSingularityTargetLabel(
   if (key === "viral_formats_myth_quiz_number") {
     return "CREATE formats (myth / quiz / number)";
   }
-  if (key === "free_local_qa_layout") return "Free local QA layout";
-  if (key === "agent_suite_reliability") return "Agent suite reliability";
-  if (key === "skill_15_docs_registry") return "Skill docs registry";
-  if (key === "cost_control_grok_off") return "Cost control (Grok off)";
+  if (key === "free_local_qa_layout") return "Free local CREATE QA layout";
+  if (key === "agent_suite_reliability") return "CREATE agent suite reliability";
+  if (key === "skill_15_docs_registry") return "CREATE skill docs registry";
+  if (key === "cost_control_grok_off") return "CREATE cost control (Grok off)";
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 

@@ -488,7 +488,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(
       formatCreateSingularityTargetLabel("cost_control_grok_off"),
-      "Cost control (Grok off)"
+      "CREATE cost control (Grok off)"
+    );
+    assert.equal(
+      formatCreateSingularityTargetLabel("free_local_qa_layout"),
+      "Free local CREATE QA layout"
     );
     const { formatCreateMusicProviderLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateMusicProviderLabel("pixabay"), "Pixabay");
@@ -1224,7 +1228,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE Content Verifier/);
     assert.match(comp, /Valid 9:16 CREATE Vision QA/);
     assert.match(comp, /Valid 9:16 CREATE TikTok Publish/);
-    assert.match(comp, /Paid Grok\/xAI Vision is off by default for Valid 9:16 CREATE \(cost control\)/);
+    assert.match(
+      comp,
+      /Paid Grok\/xAI Vision is off by default for Valid 9:16 CREATE \(CREATE cost control · \$0 paid/
+    );
+    assert.match(comp, /Free local CREATE layout QA still runs/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
     assert.match(comp, /Valid 9:16 CREATE provider:/);
     assert.match(
