@@ -967,14 +967,29 @@ export function M811AutonomousCreator() {
         {systemNotice && (
           <div
             role={systemNotice.tone === "info" ? "status" : "alert"}
+            data-testid="m811-create-system-notice"
             className={
               systemNotice.tone === "info"
                 ? "rounded-xl border border-cyan-700/70 bg-cyan-950/40 px-4 py-3 text-left text-sm text-cyan-100"
                 : "rounded-xl border border-rose-700/70 bg-rose-950/50 px-4 py-3 text-left text-sm text-rose-200"
             }
           >
-            <strong>{systemNotice.tone === "info" ? "Create notice:" : "System notice:"}</strong>{" "}
-            {systemNotice.message}
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="min-w-0 flex-1">
+                <strong>{systemNotice.tone === "info" ? "Create notice:" : "System notice:"}</strong>{" "}
+                {systemNotice.message}
+              </p>
+              <span
+                data-testid="m811-create-notice-esc-hint"
+                className={
+                  systemNotice.tone === "info"
+                    ? "shrink-0 text-[11px] text-cyan-300/80"
+                    : "shrink-0 text-[11px] text-rose-300/80"
+                }
+              >
+                Esc to dismiss
+              </span>
+            </div>
           </div>
         )}
       </section>

@@ -521,4 +521,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Failed to fetch\|NetworkError\|Load failed/);
     assert.match(comp, /Cannot reach Viral STEM Create API/);
   });
+
+  it("Create system notice shows Esc to dismiss hint without a second button", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-system-notice"/);
+    assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
+    assert.match(comp, /Esc to dismiss/);
+  });
 });
