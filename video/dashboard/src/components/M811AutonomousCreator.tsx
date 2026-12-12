@@ -893,7 +893,14 @@ export function M811AutonomousCreator() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">SaaS (Mode 3)</span>
-                <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                <span
+                  className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
+                  title={
+                    revenueStatus?.saas.liveChargesEnabled
+                      ? "Valid 9:16 Stripe live charges enabled on this host"
+                      : "Valid 9:16 Stripe live charges are off on this Create host (ledger / credits only)"
+                  }
+                >
                   {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled
                     ? "live charges"

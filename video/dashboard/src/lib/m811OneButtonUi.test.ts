@@ -1520,6 +1520,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create SaaS Stripe pill titles live charges off honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 Stripe live charges are off on this Create host \(ledger \/ credits only\)/
+    );
+    assert.match(comp, /liveChargesEnabled/);
+    assert.match(comp, /charges off/);
+  });
+
   it("Create status counters title lifetime totals honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /title="Lifetime Valid 9:16 completed jobs"/);
