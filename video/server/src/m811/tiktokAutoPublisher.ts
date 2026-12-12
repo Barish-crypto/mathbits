@@ -140,6 +140,23 @@ export function isTikTokTokenExpiringSoon(
   return expiresAt - nowMs <= bufferMs;
 }
 
+/** TikTok Content Posting API rejected the bearer token (expired / revoked / missing). */
+export function isTikTokAccessTokenInvalidError(error?: string | null): boolean {
+  if (!error) return false;
+  const e = error.toLowerCase();
+  return (
+    e.includes("access_token_invalid") ||
+    (e.includes("publish init failed: 401") && e.includes("access token"))
+  );
+}
+
+export const TIKTOK_REAUTH_HINTS = [
+  "OAuth lại TikTok Login Kit (scopes video.upload + video.publish)",
+  "Lưu JSON vào server/data/.tiktok_tokens.json: { accessToken, refreshToken, expiresAt }",
+  "Xóa hoặc bỏ qua server/data/.tiktok_access_token (legacy, không refresh được)",
+  "Giữ TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET khớp app đã authorize",
+] as const;
+
 export function loadTikTokTokens(overrideStorePath?: string): LoadedTikTokTokens | null {
   if (overrideStorePath?.trim()) {
     const resolved = path.resolve(overrideStorePath.trim());
@@ -347,21 +364,72 @@ export async function autoPublishToTikTok(params: {
     }
   }
 
-  const res = await adapter.publish(
-    {
-      accessToken: activeTokens.accessToken,
-      refreshToken: activeTokens.refreshToken,
-      expiresAt: activeTokens.expiresAt,
-    },
-    {
-      videoUrl: "",
-      videoPath: uploadVideoPath,
-      title: params.title,
-      description: params.description,
-      hashtags: params.hashtags,
-      privacyLevel,
+  const publishWith = (tokens: TikTokStoredTokens) =>
+    adapter.publish(
+      {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        expiresAt: tokens.expiresAt,
+      },
+      {
+        videoUrl: "",
+        videoPath: uploadVideoPath,
+        title: params.title,
+        description: params.description,
+        hashtags: params.hashtags,
+        privacyLevel,
+      }
+    );
+
+  let res = await publishWith(activeTokens);
+
+  // Access tokens can die before expiresAt (revoke / app reset). Retry once via refresh.
+  if (
+    !res.success &&
+    isTikTokAccessTokenInvalidError(res.error) &&
+    activeTokens.refreshToken &&
+    isUsableSecret(activeTokens.refreshToken) &&
+    !tokenRefreshed
+  ) {
+    try {
+      const refreshed = await adapter.refreshToken(activeTokens.refreshToken);
+      activeTokens = {
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken ?? activeTokens.refreshToken,
+        expiresAt: refreshed.expiresAt,
+      };
+      const persistPath =
+        loadedTokens.source === "json_store" && loadedTokens.storePath
+          ? loadedTokens.storePath
+          : resolveTikTokTokenStorePath(params.tokenStorePath);
+      saveTikTokTokens(persistPath, activeTokens);
+      tokenRefreshed = true;
+      res = await publishWith(activeTokens);
+    } catch (err) {
+      return {
+        enabled: true,
+        attempted: true,
+        published: false,
+        privacyLevel,
+        coverApplied,
+        uploadVideoPath,
+        tokenRefreshed: false,
+        error: `TikTok access token invalid; refresh failed: ${err instanceof Error ? err.message : String(err)}. Re-OAuth and save server/data/.tiktok_tokens.json (accessToken + refreshToken).`,
+        activationHints: adapter.getActivationHints(),
+        checkedAt,
+      };
     }
-  );
+  }
+
+  let error = res.error;
+  let activationHints = res.activationHints;
+  if (!res.success && isTikTokAccessTokenInvalidError(error)) {
+    error =
+      loadedTokens.source === "legacy_file" || !activeTokens.refreshToken
+        ? "TikTok access_token_invalid — token hết hạn/thu hồi và không có refreshToken. Xóa server/data/.tiktok_access_token cũ, OAuth lại, lưu server/data/.tiktok_tokens.json {accessToken, refreshToken, expiresAt}."
+        : `${error} — token store có refreshToken nhưng access vẫn invalid; chạy lại OAuth nếu refresh cũng fail.`;
+    activationHints = [...TIKTOK_REAUTH_HINTS, ...(activationHints || [])];
+  }
 
   return {
     enabled: true,
@@ -370,8 +438,8 @@ export async function autoPublishToTikTok(params: {
     privacyLevel,
     publishId: res.platformPostId,
     url: res.url,
-    error: res.error,
-    activationHints: res.activationHints,
+    error,
+    activationHints,
     coverApplied,
     uploadVideoPath,
     tokenRefreshed,

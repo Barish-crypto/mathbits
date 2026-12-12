@@ -159,6 +159,81 @@ describe("M8.11 TikTok Auto-Publisher", () => {
     }
   });
 
+  it("maps 401 access_token_invalid on legacy token file to reconnect guidance (no refreshToken)", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-legacy401-"));
+    const mp4 = path.join(tmpDir, "experience.mp4");
+    const legacyToken = path.join(tmpDir, ".tiktok_access_token");
+    fs.writeFileSync(mp4, Buffer.from("fake-mp4-bytes-legacy401"));
+    fs.writeFileSync(legacyToken, "act.stale_legacy_token_without_refresh_123456\n", "utf8");
+
+    const prevFlag = process.env.M811_TIKTOK_AUTO_PUBLISH;
+    const prevKey = process.env.TIKTOK_CLIENT_KEY;
+    const prevSecret = process.env.TIKTOK_CLIENT_SECRET;
+    const prevToken = process.env.TIKTOK_ACCESS_TOKEN;
+    const prevTokenFile = process.env.TIKTOK_TOKEN_FILE;
+    const prevPrivacy = process.env.TIKTOK_PRIVACY_LEVEL;
+    const origFetch = globalThis.fetch;
+
+    process.env.M811_TIKTOK_AUTO_PUBLISH = "1";
+    process.env.TIKTOK_CLIENT_KEY = "real_client_key_123456";
+    process.env.TIKTOK_CLIENT_SECRET = "real_client_secret_123456";
+    delete process.env.TIKTOK_ACCESS_TOKEN;
+    process.env.TIKTOK_TOKEN_FILE = legacyToken;
+    process.env.TIKTOK_PRIVACY_LEVEL = "SELF_ONLY";
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/v2/post/publish/video/init/")) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: "access_token_invalid",
+              message: "The access token is invalid or not found in the request.",
+              log_id: "test-log-id",
+            },
+            data: {},
+          }),
+          { status: 401, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("unexpected", { status: 500 });
+    }) as typeof fetch;
+
+    try {
+      const { isTikTokAccessTokenInvalidError } = await import("./tiktokAutoPublisher.js");
+      assert.equal(
+        isTikTokAccessTokenInvalidError(
+          'TikTok publish init failed: 401 {"error":{"code":"access_token_invalid"}}'
+        ),
+        true
+      );
+
+      const res = await autoPublishToTikTok({
+        videoPath: mp4,
+        title: "Stale Token Topic",
+        adapter: new TikTokOAuthAdapter(),
+        tokenStorePath: path.join(tmpDir, "missing-json-store.json"),
+      });
+
+      assert.equal(res.enabled, true);
+      assert.equal(res.attempted, true);
+      assert.equal(res.published, false);
+      assert.equal(res.tokenRefreshed, false);
+      assert.match(String(res.error), /access_token_invalid/i);
+      assert.match(String(res.error), /refreshToken|\.tiktok_tokens\.json/i);
+      assert.ok((res.activationHints || []).some((h) => /OAuth|\.tiktok_tokens\.json/i.test(h)));
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevFlag === undefined) delete process.env.M811_TIKTOK_AUTO_PUBLISH; else process.env.M811_TIKTOK_AUTO_PUBLISH = prevFlag;
+      if (prevKey === undefined) delete process.env.TIKTOK_CLIENT_KEY; else process.env.TIKTOK_CLIENT_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.TIKTOK_CLIENT_SECRET; else process.env.TIKTOK_CLIENT_SECRET = prevSecret;
+      if (prevToken === undefined) delete process.env.TIKTOK_ACCESS_TOKEN; else process.env.TIKTOK_ACCESS_TOKEN = prevToken;
+      if (prevTokenFile === undefined) delete process.env.TIKTOK_TOKEN_FILE; else process.env.TIKTOK_TOKEN_FILE = prevTokenFile;
+      if (prevPrivacy === undefined) delete process.env.TIKTOK_PRIVACY_LEVEL; else process.env.TIKTOK_PRIVACY_LEVEL = prevPrivacy;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it("automatically refreshes expiring token from JSON token store and persists refreshed tokens before publish", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-refresh-"));
     const mp4 = path.join(tmpDir, "experience.mp4");
