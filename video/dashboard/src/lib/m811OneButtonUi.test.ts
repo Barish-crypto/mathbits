@@ -980,8 +980,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /aria-label="Loading Valid 9:16 job history"/);
     assert.match(comp, /View Valid 9:16 job gallery/);
     assert.doesNotMatch(comp, /View Viral STEM gallery/);
-    assert.match(comp, /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
-    assert.doesNotMatch(comp, /Viral STEM · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
+    assert.match(
+      comp,
+      /Valid 9:16 gallery · \{statusData\?\.recentHistory\.length \?\? 0\} recent \(not lifetime total\)/
+    );
+    assert.match(comp, /title="Gallery shows recentHistory only — lifetime totals are listed above"/);
+    assert.doesNotMatch(
+      comp,
+      /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/
+    );
     assert.match(comp, /Valid 9:16 jobs with inline MP4 preview/);
     assert.doesNotMatch(comp, /Valid 9:16 Viral STEM jobs with inline MP4 preview/);
   });

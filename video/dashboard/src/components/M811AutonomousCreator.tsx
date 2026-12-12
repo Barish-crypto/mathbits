@@ -2709,8 +2709,8 @@ export function M811AutonomousCreator() {
               )}
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-                Valid 9:16 · {statusData?.recentHistory.length ?? 0} recent jobs
+              <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400" title="Gallery shows recentHistory only — lifetime totals are listed above">
+                Valid 9:16 gallery · {statusData?.recentHistory.length ?? 0} recent (not lifetime total)
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
                 <span>View Valid 9:16 job gallery</span>
