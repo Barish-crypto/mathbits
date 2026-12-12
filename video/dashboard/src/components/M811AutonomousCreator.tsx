@@ -3719,7 +3719,7 @@ export function M811AutonomousCreator() {
                           <p
                             data-testid="m811-history-job-id"
                             className="select-all truncate font-mono text-[10px] text-slate-600"
-                            title="Valid 9:16 job id"
+                            title="Valid 9:16 CREATE gallery job id — select-all to copy for status/download APIs"
                           >
                             Valid 9:16 job: {item.jobId}
                           </p>

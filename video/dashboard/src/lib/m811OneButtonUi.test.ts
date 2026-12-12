@@ -1288,7 +1288,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /data-testid="m811-history-job-id"/);
     assert.match(comp, /Valid 9:16 job: \{item\.jobId\}/);
-    assert.match(comp, /title="Valid 9:16 job id"/);
+    assert.match(
+      comp,
+      /title="Valid 9:16 CREATE gallery job id — select-all to copy for status\/download APIs"/
+    );
     assert.match(comp, /item\.sceneCount/);
     assert.match(comp, /data-testid="m811-history-verifier"/);
     assert.match(comp, /Valid 9:16 verifier ·/);
@@ -1527,6 +1530,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create history job-id titles gallery copy honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-job-id"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE gallery job id — select-all to copy for status\/download APIs/
+    );
   });
 
   it("Create audio pill titles job vs idle vs degraded honesty", () => {
