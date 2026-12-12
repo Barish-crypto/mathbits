@@ -1262,7 +1262,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 full agent catalog/);
     assert.match(comp, /Valid 9:16 partial agent catalog/);
     assert.match(comp, /data-testid="m811-history-language"/);
-    assert.match(comp, /Valid 9:16 topic language/);
+    assert.match(comp, /Valid 9:16 CREATE topic language/);
     assert.match(comp, /data-testid="m811-history-created-at"/);
     assert.match(comp, /title="Valid 9:16 CREATE gallery job created timestamp"/);
     assert.match(comp, /data-testid="m811-history-completed-at"/);
@@ -1542,6 +1542,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create history language title names CREATE topic language honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-language"/);
+    assert.match(comp, /Valid 9:16 CREATE topic language:/);
   });
 
   it("Create job preview titles Valid-only stream honesty", () => {
@@ -1826,7 +1832,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /`CREATE running: \$\{currentStageLabel\}`/);
   });
 
-  it("Create surfaces Viral STEM agentExecution summary honesty", () => {
+  it("Create surfaces Valid 9:16 agentExecution summary honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /agentExecution\?:/);
     assert.match(comp, /allCatalogAgentsExecuted/);

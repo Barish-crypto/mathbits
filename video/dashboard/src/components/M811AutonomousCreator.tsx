@@ -2915,7 +2915,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-language"
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                  title={`Valid 9:16 topic language: ${
+                                  title={`Valid 9:16 CREATE topic language: ${
                                     formatCreateLanguageLabel(item.topicSelection.language) ||
                                     item.topicSelection.language
                                   }`}
