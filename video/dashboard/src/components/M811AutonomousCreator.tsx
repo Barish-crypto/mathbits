@@ -2507,7 +2507,11 @@ export function M811AutonomousCreator() {
                       <span className="font-semibold text-white">
                         Valid 9:16 MP4 ({videoArtifact.fileName})
                       </span>
-                      <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
+                      <span
+                        data-testid="m811-create-preview-brand"
+                        className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200"
+                        title="MathBits Valid 9:16 brand on this CREATE preview — Valid MP4 only (INVALID artifacts never stream here)"
+                      >
                         Brand: MathBits Valid 9:16
                       </span>
                       <span

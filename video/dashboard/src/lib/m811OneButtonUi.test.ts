@@ -1532,6 +1532,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create preview brand chip titles Valid-only stream honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-preview-brand"/);
+    assert.match(
+      comp,
+      /MathBits Valid 9:16 brand on this CREATE preview — Valid MP4 only \(INVALID artifacts never stream here\)/
+    );
+  });
+
   it("Create trending-claimed and history rotation titles name CREATE signal honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-trending-claimed"/);
