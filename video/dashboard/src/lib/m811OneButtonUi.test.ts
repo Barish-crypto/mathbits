@@ -71,7 +71,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(rawComp, /One-Click Autonomous Creator UI/);
     assert.match(comp, /data-testid="m811-video-player"/);
     assert.match(comp, /data-testid="m811-cover-preview"/);
-    assert.match(comp, /Open Valid 9:16 TikTok cover \(Valid cover\.png\)/);
+    assert.match(
+      comp,
+      /Open Valid 9:16 CREATE TikTok cover \(Valid cover\.png artifact only\)/
+    );
     assert.match(comp, /Valid 9:16 TikTok cover \(cover\.png\)/);
     assert.doesNotMatch(comp, /Open Valid Viral STEM TikTok cover/);
     assert.doesNotMatch(comp, /Valid Viral STEM TikTok cover \(cover\.png\)/);
@@ -1440,7 +1443,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-tiktok-privacy"/);
     assert.match(comp, /data-testid="m811-create-music-credit"/);
     assert.match(comp, /Valid 9:16 credit:/);
-    assert.match(comp, /Open published Valid 9:16 TikTok post/);
+    assert.match(comp, /Open published Valid 9:16 CREATE TikTok post \(external\)/);
     assert.match(comp, /item\.tiktokAutoPublish\.privacyLevel/);
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
     assert.match(comp, /Cover applied/);
@@ -1542,6 +1545,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create TikTok open titles name CREATE external/Valid honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Open published Valid 9:16 CREATE TikTok post \(external\)/
+    );
+    assert.match(
+      comp,
+      /Open Valid 9:16 CREATE TikTok cover \(Valid cover\.png artifact only\)/
+    );
   });
 
   it("Create lifetime counters title all-time vs recent-gallery honesty", () => {

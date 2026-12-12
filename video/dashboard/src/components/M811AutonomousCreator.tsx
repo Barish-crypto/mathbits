@@ -2465,7 +2465,7 @@ export function M811AutonomousCreator() {
                               rel="noreferrer"
                               className="text-cyan-400 hover:underline"
                               aria-label="Open published Valid 9:16 TikTok post"
-                              title="Open published Valid 9:16 TikTok post"
+                              title="Open published Valid 9:16 CREATE TikTok post (external)"
                             >
                               View Valid 9:16 post
                             </a>
@@ -2609,7 +2609,7 @@ export function M811AutonomousCreator() {
                           target="_blank"
                           rel="noreferrer"
                           aria-label="Open Valid 9:16 cover PNG"
-                          title="Open Valid 9:16 TikTok cover (Valid cover.png)"
+                          title="Open Valid 9:16 CREATE TikTok cover (Valid cover.png artifact only)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
