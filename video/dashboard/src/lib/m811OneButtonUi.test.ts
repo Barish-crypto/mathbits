@@ -333,6 +333,22 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
+      /Viral STEM artifact is missing or invalid/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("blocked", true, "UNIFIED_VERIFICATION_BLOCKED"),
+      /Viral STEM Content Verifier blocked/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
+      /Viral STEM export packaging failed/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
+      /Viral STEM Create was cancelled/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
       /artifact is missing or invalid/
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
@@ -388,6 +404,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
       /without requiring publish/
+    );
+    assert.match(
+      formatCreateWarningLabel("voice_track_missing after mix"),
+      /narration track was missing/
+    );
+    assert.match(
+      formatCreateWarningLabel("music_track_missing: none"),
+      /music track was unavailable/
+    );
+    assert.match(
+      formatCreateWarningLabel("scene_duration_drift ms=120"),
+      /scene timing drifted/
     );
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
     assert.equal(
@@ -889,6 +917,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.agentExecution\.storyboardSceneCount/);
     assert.match(comp, /item\.unifiedVerification\.issues\?\.length/);
     assert.match(comp, /item\.performance\.heapUsedMb/);
+    assert.match(comp, /data-testid="m811-history-warnings"/);
+    assert.match(comp, /Viral STEM warnings: \{item\.warnings\.length\}/);
+    assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

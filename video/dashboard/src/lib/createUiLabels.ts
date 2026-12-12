@@ -180,8 +180,21 @@ export function formatCreateJobErrorMessage(
   if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
     return "Viral STEM Create job was not found — it may have been removed; press CREATE for a new run.";
   }
-  if (/M811_ARTIFACT_NOT_FOUND|M811_ARTIFACT_INVALID|M811_VIDEO_NOT_AVAILABLE/i.test(hay)) {
+  if (
+    /M811_ARTIFACT_NOT_FOUND|M811_ARTIFACT_INVALID|M811_ARTIFACT_INVALID_OR_MISSING|M811_VIDEO_NOT_AVAILABLE/i.test(
+      hay
+    )
+  ) {
     return "Viral STEM artifact is missing or invalid — press CREATE for a fresh verified MP4.";
+  }
+  if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
+    return "Viral STEM Content Verifier blocked release — review verifier issues, then press CREATE.";
+  }
+  if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
+    return "Viral STEM export packaging failed — MP4 preview may still be available; press CREATE to retry.";
+  }
+  if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
+    return "Viral STEM Create was cancelled — press CREATE when ready for a new run.";
   }
   if (!raw) return raw;
   return raw;
@@ -229,6 +242,15 @@ export function formatCreateWarningLabel(warning: string): string {
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
     return "Viral STEM QA learner saved new checks from this run.";
+  }
+  if (/voice_track_missing|narration_track_missing/i.test(w)) {
+    return "Viral STEM narration track was missing — run finished with available audio only.";
+  }
+  if (/music_track_missing|no_music_selected/i.test(w)) {
+    return "Viral STEM music track was unavailable — Create continued without a licensed bed.";
+  }
+  if (/scene_duration_drift|timing_drift/i.test(w)) {
+    return "Viral STEM scene timing drifted slightly from the planned board (run continued).";
   }
   return w;
 }

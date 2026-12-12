@@ -2829,6 +2829,18 @@ export function M811AutonomousCreator() {
                               Viral STEM excludes: {item.semanticTruth.excludedConcepts.length}
                             </span>
                           )}
+                          {item.warnings?.length > 0 && (
+                            <span
+                              data-testid="m811-history-warnings"
+                              className="rounded-md border border-amber-700/50 bg-amber-950/35 px-2 py-0.5 text-amber-200"
+                              title={item.warnings
+                                .slice(0, 3)
+                                .map(formatCreateWarningLabel)
+                                .join(" · ")}
+                            >
+                              Viral STEM warnings: {item.warnings.length}
+                            </span>
+                          )}
                         </div>
 
                         {item.error && (
