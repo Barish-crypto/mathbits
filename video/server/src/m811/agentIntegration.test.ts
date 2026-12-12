@@ -441,10 +441,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(explicit.hashtagLine, /#Custom/);
   });
 
-  it("auditViralCuratedTopicRegistry: all 34 viral topics resolve curated 3-beat formats", () => {
+  it("auditViralCuratedTopicRegistry: all 35 viral topics resolve curated 3-beat formats", () => {
     const audit = auditViralCuratedTopicRegistry();
     assert.equal(audit.ok, true, `Viral registry failures: ${audit.failures.join("; ")}`);
-    assert.equal(audit.counts.myth_vs_fact, 14);
+    assert.equal(audit.counts.myth_vs_fact, 15);
     assert.equal(audit.counts.quiz_reveal, 9);
     assert.equal(audit.counts.surprising_number, 11);
     assert.equal(
@@ -1469,7 +1469,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       producedTopics: [],
       preferViralFormats: true,
     });
-    assert.equal(VIRAL_CURATED_TOPICS.length, 34);
+    assert.equal(VIRAL_CURATED_TOPICS.length, 35);
     assert.ok(
       VIRAL_CURATED_TOPICS.some((v) => v.topic === viralPick.selectedTopic),
       `Expected preferViralFormats to select from VIRAL_CURATED_TOPICS, got "${viralPick.selectedTopic}"`

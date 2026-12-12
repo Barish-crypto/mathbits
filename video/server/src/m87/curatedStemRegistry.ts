@@ -2573,6 +2573,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
     ],
   },
+  {
+    id: "bats_blind_myth",
+    match:
+      /bats?\s*(?:are\s*)?blind|blind\s*bats?|dơi\s*(?:bị\s*)?m[uù]|m[uù].*dơi|dơi.*si[eê]u\s*[aâ]m/i,
+    domain: "biology",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Dơi bị mù hoàn toàn?", "SAI — thấy + siêu âm!"],
+    hookNarration: "Dơi bị mù? SAI!",
+    keyFormula:
+      "KEY: Echolocation (siêu âm) + thị giác hoạt động  |  Nhiều loài dơi thấy rõ ban ngày/đêm  |  'Blind as a bat' = thành ngữ sai khoa học",
+    statPills: [["THỊ GIÁC", "Có"], ["SIÊU ÂM", "Echolocation"], ["LẦM TƯỞNG", "Mù hoàn toàn"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: dơi hoàn toàn mù?",
+        purpose:
+          "Thành ngữ 'blind as a bat' khiến nhiều người tin dơi không có mắt hữu dụng — thực tế hầu hết loài dơi đều thấy được.",
+        script:
+          "Dơi bị mù? SAI! Chúng có mắt và nhìn được; ban đêm chúng bổ sung bằng siêu âm để 'nhìn' không gian trong bóng tối!",
+        cards: [
+          "Lầm tưởng: dơi không nhìn thấy gì",
+          "Thành ngữ tiếng Anh không phải sự thật sinh học",
+          "Nhiều loài dơi ăn quả dựa mạnh vào thị giác",
+        ],
+      },
+      {
+        title: "2. Cơ chế: echolocation + mắt thật",
+        purpose:
+          "Dơi phát tiếng siêu âm và đọc echo để lập bản đồ 3D; mắt vẫn dùng cho ánh sáng yếu và định hướng ngày.",
+        script:
+          "Chúng kêu siêu âm, nghe echo dội lại để biết khoảng cách và hình dạng — như sonar sống. Mắt vẫn hoạt động, đặc biệt với loài dơi ăn quả!",
+        cards: [
+          "Echolocation: phát sóng → nghe echo → bản đồ 3D",
+          "Mắt: ánh sáng yếu, màu (một số loài), tránh vật cản ngày",
+          "Não ghép âm thanh + thị giác thành hành trình săn mồi",
+        ],
+      },
+      {
+        title: "3. Đời thường: đừng tin thành ngữ thay khoa học",
+        purpose:
+          "Hiểu đúng giúp giảm sợ hãi vô lý và tôn trọng vai trò kiểm soát côn trùng của dơi.",
+        script:
+          "Gặp dơi ban đêm? Chúng không 'mù lao vào bạn' — sonar cực nhạy giúp chúng né vật thể nhỏ hơn sợi tóc. Thành ngữ sai, sinh học đúng!",
+        cards: [
+          "Sonar giúp né vật rất nhỏ, rất nhanh",
+          "Dơi ăn côn trùng = đồng minh nông nghiệp",
+          "Thành ngữ ≠ bằng chứng khoa học",
+        ],
+      },
+    ],
+  },
 ];
 
 export function findCuratedStemSpec(topicOrTitle: string): CuratedStemTopicSpec | null {
