@@ -1551,6 +1551,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create gallery MP4 download and no-mp4 titles name CREATE Valid honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Download Valid 9:16 CREATE gallery MP4 — Valid artifact only/
+    );
+    assert.match(comp, /data-testid="m811-history-no-mp4"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE gallery job has no Valid MP4 yet \(INVALID or missing\)/
+    );
+  });
+
   it("Create history TikTok caption title names CREATE metadata honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);

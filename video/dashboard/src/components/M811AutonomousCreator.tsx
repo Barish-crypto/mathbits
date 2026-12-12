@@ -3748,6 +3748,7 @@ export function M811AutonomousCreator() {
                             href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
                             download={itemVideo.fileName}
                             aria-label="Download Valid 9:16 MP4"
+                            title="Download Valid 9:16 CREATE gallery MP4 — Valid artifact only"
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
                             Download Valid 9:16 MP4
@@ -3759,6 +3760,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-history-no-mp4"
                             className="text-[11px] text-slate-500"
+                            title="Valid 9:16 CREATE gallery job has no Valid MP4 yet (INVALID or missing)"
                           >
                             No Valid 9:16 MP4
                           </span>
