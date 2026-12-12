@@ -1,3 +1,4 @@
+/** SINGULARITY_VIRAL_FORMATS — myth_vs_fact / quiz_reveal / surprising_number balance */
 /**
  * Data-driven Curated STEM Knowledge Registry (single source of truth for Wave 48-49 topics).
  *
