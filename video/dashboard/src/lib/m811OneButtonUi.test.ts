@@ -186,5 +186,24 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(formatCreateContentFormatLabel("explainer"), null);
     assert.equal(formatCreateContentFormatLabel(undefined), null);
+
+    const { formatCreateWarningLabel } = await import("./createUiLabels.js");
+    assert.match(
+      formatCreateWarningLabel(
+        "create_voice_fallback: requested voice_and_music but render completed music_only"
+      ),
+      /Music Only/
+    );
+    assert.match(
+      formatCreateWarningLabel("viral_scene_count_mismatch format=quiz_reveal expected=3 got=5"),
+      /3-beat/
+    );
+    assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
+  });
+
+  it("Create warnings strip humanizes pipeline codes via formatCreateWarningLabel", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-warnings"/);
+    assert.match(comp, /formatCreateWarningLabel/);
   });
 });

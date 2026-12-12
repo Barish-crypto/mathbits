@@ -42,3 +42,16 @@ export function formatCreateContentFormatLabel(
   if (format === "surprising_number") return "Surprising Number";
   return null;
 }
+
+/** Humanize Create pipeline warnings for the one-button UI strip. */
+export function formatCreateWarningLabel(warning: string): string {
+  const w = String(warning || "").trim();
+  if (!w) return w;
+  if (/create_voice_fallback/i.test(w)) {
+    return "Voice was requested, but this run finished Music Only (no usable narration track).";
+  }
+  if (/viral_scene_count_mismatch/i.test(w)) {
+    return "Viral STEM scene count drifted from the expected 3-beat board.";
+  }
+  return w;
+}

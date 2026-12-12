@@ -6,9 +6,14 @@ import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateWarningLabel,
 } from "@/lib/createUiLabels";
 
-export { formatCreateAudioLabel, formatCreateContentFormatLabel } from "@/lib/createUiLabels";
+export {
+  formatCreateAudioLabel,
+  formatCreateContentFormatLabel,
+  formatCreateWarningLabel,
+} from "@/lib/createUiLabels";
 
 type M811JobState =
   | "IDLE"
@@ -881,8 +886,12 @@ export function M811AutonomousCreator() {
           )}
 
           {currentJob.warnings.length > 0 && (
-            <div className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200">
-              <strong>Warnings:</strong> {currentJob.warnings.join(" · ")}
+            <div
+              data-testid="m811-create-warnings"
+              className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200"
+            >
+              <strong>Warnings:</strong>{" "}
+              {currentJob.warnings.map(formatCreateWarningLabel).join(" · ")}
             </div>
           )}
 
