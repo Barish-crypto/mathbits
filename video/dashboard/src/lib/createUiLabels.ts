@@ -165,7 +165,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "CANCELLED":
       return "Valid 9:16 CREATE cancelled";
     default:
-      return id.replace(/_/g, " ");
+      return `Valid 9:16 CREATE ${id.replace(/_/g, " ").toLowerCase()}`;
   }
 }
 

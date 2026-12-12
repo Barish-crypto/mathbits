@@ -819,7 +819,7 @@ export function M811AutonomousCreator() {
       })
     : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
         statusData?.createDefaults?.preferViralFormats !== false
-      ? "Valid 9:16 CREATE · Voice + Music default"
+      ? "Valid 9:16 CREATE · CREATE Voice + Music default"
       : "Music Only · No Voice";
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat

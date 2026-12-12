@@ -40,7 +40,7 @@ export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
     href: "/create",
     label: "Valid 9:16 CREATE (/create)",
     category: "CREATE Pipeline",
-    description: "Same one-button Valid 9:16 CREATE flow on /create (Voice + Music default)",
+    description: "Same one-button Valid 9:16 CREATE flow on /create (CREATE Voice + Music default)",
   },
 ];
 
