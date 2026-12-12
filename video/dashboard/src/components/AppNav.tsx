@@ -30,7 +30,7 @@ export function AppNav() {
                 MathBits
               </div>
               <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                Viral STEM Valid 9:16 job · M8.11
+                Valid 9:16 job · M8.11
               </div>
             </div>
           </Link>
@@ -38,7 +38,7 @@ export function AppNav() {
           <nav
             data-testid="m811-module-nav"
             className="flex flex-wrap items-center gap-x-1 gap-y-1 min-w-0"
-            aria-label="Viral STEM Valid 9:16 job navigation"
+            aria-label="Valid 9:16 job navigation"
           >
             {navLinks.map((l) => {
               const active = isActivePath(pathname, l.href);
@@ -64,7 +64,7 @@ export function AppNav() {
             className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400 whitespace-nowrap"
           >
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Viral STEM · Valid 9:16
+            Valid 9:16
           </span>
         </div>
       </header>
@@ -84,12 +84,12 @@ export function AppNav() {
               MathBits
             </div>
             <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-              Viral STEM Valid 9:16 job · M8.11
+              Valid 9:16 job · M8.11
             </div>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 min-w-0" aria-label="Viral STEM Valid 9:16 job navigation">
+        <nav className="flex items-center gap-1 min-w-0" aria-label="Valid 9:16 job navigation">
           {PRIMARY.map((l) => {
             const active = isActivePath(pathname, l.href);
             return (

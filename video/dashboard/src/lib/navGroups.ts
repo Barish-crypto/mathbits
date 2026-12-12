@@ -4,16 +4,16 @@ export type NavLink = { href: string; label: string };
 
 /** Primary navigation — only active M8.11 routes. */
 export const PRIMARY: NavLink[] = [
-  { href: "/", label: "Viral STEM Valid 9:16 home" },
-  { href: "/create", label: "Viral STEM Valid 9:16 job" },
+  { href: "/", label: "Valid 9:16 home" },
+  { href: "/create", label: "Valid 9:16 job" },
 ];
 
 /** @deprecated alias kept for backwards compatibility. */
 export const DISCOVER: NavLink[] = PRIMARY;
 
 export const STUDIO_MODULE_NAV: NavLink[] = [
-  { href: "/", label: "Viral STEM Valid 9:16 home" },
-  { href: "/create", label: "Viral STEM Valid 9:16 job" },
+  { href: "/", label: "Valid 9:16 home" },
+  { href: "/create", label: "Valid 9:16 job" },
 ];
 
 export const MORE_MODULES_NAV: NavLink[] = [];
@@ -32,13 +32,13 @@ export type QuickAccessHubItem = {
 export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   {
     href: "/",
-    label: "Viral STEM Valid 9:16 job",
+    label: "Valid 9:16 job",
     category: "Studio",
-    description: "One-button Viral STEM Valid 9:16 job (myth · quiz · number) with Voice + Music",
+    description: "One-button Valid 9:16 job (myth · quiz · number) with Voice + Music",
   },
   {
     href: "/create",
-    label: "Viral STEM Valid 9:16 job (/create)",
+    label: "Valid 9:16 job (/create)",
     category: "Pipeline",
     description: "Same one-button Valid 9:16 job flow on /create (Voice + Music default)",
   },
