@@ -1073,9 +1073,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("/create layout metadata names Viral STEM Create", () => {
     const layout = readSrc("app/create/layout.tsx");
-    assert.match(layout, /Create — MathBits Viral STEM/);
+    assert.match(layout, /Valid 9:16 job — MathBits Viral STEM/);
     assert.match(layout, /One-click Viral STEM Valid 9:16 job/);
     assert.match(layout, /Voice \+ Music/);
+    assert.doesNotMatch(layout, /Create — MathBits Viral STEM/);
   });
 
   it("Create status pill prefixes Viral STEM for idle and running states", () => {
