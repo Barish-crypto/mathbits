@@ -34,6 +34,7 @@ import type { M811JobState } from "./types.js";
 import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 import { loadLearnedRules } from "./dynamicQaLearner.js";
+import { resolveM811AudioMode } from "./topicAndResearch.js";
 import { runScientificFactCheck, type StatPillInput, type UnifiedVerificationIssue } from "./unifiedContentVerifier.js";
 
 export interface ContentFormatPromptGuidance {
@@ -831,6 +832,7 @@ export class M811AgentSession {
 
     const scientificOk = sciHigh.length === 0;
     const curatedFormat = findCuratedStemSpec(this.topic)?.contentFormat;
+    const plannedAudioMode = resolveM811AudioMode({ topic: this.topic });
     const res = await this.qaInspector.execute(
       {
         videoJobId: this.ctx.jobId,
@@ -847,7 +849,8 @@ export class M811AgentSession {
         contentFormat: curatedFormat,
         sceneCount: this.lastStoryboard?.scenes?.length,
         hookText: this.lastScript?.hook,
-        audioMode: "voice_and_music",
+        audioMode: plannedAudioMode,
+        hashtags: this.lastGrowthMetadata?.hashtags,
       },
       this.ctx
     );

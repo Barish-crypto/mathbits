@@ -326,6 +326,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       "voice_and_music"
     );
     assert.equal(
+      resolveM811AudioMode({ topic: "Speed of Sound 343 m/s Number", envAudioMode: "" }),
+      "voice_and_music"
+    );
+    assert.equal(
       resolveM811AudioMode({ topic: "Huffman Coding Compression", envAudioMode: "" }),
       "music_only"
     );
