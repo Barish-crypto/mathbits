@@ -244,7 +244,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE credits remaining/);
     assert.doesNotMatch(comp, /Viral STEM credits remaining/);
     assert.doesNotMatch(comp, /Viral STEM Stripe/);
-    assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
+    assert.match(comp, /liveChargesEnabled[\s\S]*?CREATE live charges[\s\S]*?CREATE charges off/);
     assert.match(comp, /Valid 9:16 CREATE credits/);
     assert.match(comp, /Valid 9:16 CREATE closed-loop planner idle/);
     assert.doesNotMatch(comp, /Viral STEM closed-loop planner idle/);
@@ -1595,8 +1595,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-revenue-honest-label"/);
     assert.match(comp, /revenueStatus\.honestLabel/);
     assert.match(comp, /funnelClicks/);
-    assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
-    assert.match(comp, /enforceCredits[\s\S]*?credit gate on[\s\S]*?credit gate off/);
+    assert.match(comp, /liveChargesEnabled[\s\S]*?CREATE live charges[\s\S]*?CREATE charges off/);
+    assert.match(comp, /enforceCredits[\s\S]*?CREATE credit gate on[\s\S]*?CREATE credit gate off/);
     assert.match(comp, /data-testid="m811-singularity-honest-label"/);
     assert.match(comp, /singularityStatus\.config\.honestLabel/);
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
@@ -2152,7 +2152,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 CREATE credit gate is on — CREATE may refuse when credits are exhausted/);
     assert.match(comp, /Valid 9:16 CREATE credit gate is off — CREATE is not blocked by credit balance on this host/);
-    assert.match(comp, /credit gate on/);
+    assert.match(comp, /CREATE credit gate on/);
     assert.match(comp, /credit gate off/);
   });
 
@@ -2181,7 +2181,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE Stripe live charges are off on this Create host \(ledger \/ credits only\)/
     );
     assert.match(comp, /liveChargesEnabled/);
-    assert.match(comp, /charges off/);
+    assert.match(comp, /CREATE charges off/);
+    assert.match(comp, /CREATE priority \$\{/);
   });
 
   it("Create status counters title lifetime totals honesty", () => {

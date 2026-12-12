@@ -912,8 +912,8 @@ export function M811AutonomousCreator() {
                 >
                   {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 CREATE Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled
-                    ? "live charges"
-                    : "charges off"}
+                    ? "CREATE live charges"
+                    : "CREATE charges off"}
                   {revenueStatus
                     ? revenueStatus.saas.stripeConnected
                       ? " · connected"
@@ -934,8 +934,8 @@ export function M811AutonomousCreator() {
                 {revenueStatus
                   ? `Valid 9:16 CREATE credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
                       revenueStatus.saas.enforceCredits
-                        ? " · credit gate on"
-                        : " · credit gate off"
+                        ? " · CREATE credit gate on"
+                        : " · CREATE credit gate off"
                     }`
                   : "Loading Valid 9:16 CREATE plan credits…"}
               </p>
@@ -985,7 +985,7 @@ export function M811AutonomousCreator() {
                       formatCreateSingularityTargetLabel(
                         singularityStatus.latestPlan.selectedTarget
                       ) || singularityStatus.latestPlan.selectedTarget
-                    } (priority ${singularityStatus.latestPlan.score})`
+                    } (CREATE priority ${singularityStatus.latestPlan.score})`
                   : "Valid 9:16 CREATE closed-loop planner idle — braked, not unbounded."}
               </p>
               {singularityStatus?.latestPlan?.rationale && (
