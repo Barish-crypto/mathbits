@@ -2548,7 +2548,7 @@ export function M811AutonomousCreator() {
                       <span
                         data-testid="m811-create-preview-brand"
                         className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200"
-                        title="MathBits Valid 9:16 CREATE brand on this preview — Valid MP4 only (INVALID artifacts never stream here)"
+                        title="MathBits Valid 9:16 CREATE brand on this preview — Valid CREATE MP4 only (INVALID CREATE artifacts never stream here)"
                       >
                         Brand: MathBits Valid 9:16 CREATE
                       </span>
@@ -2632,7 +2632,7 @@ export function M811AutonomousCreator() {
                         playsInline
                         preload="metadata"
                         aria-label="Valid 9:16 CREATE preview"
-                        title="Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only (INVALID never play here)"
+                        title="Valid 9:16 CREATE job preview — streams Valid CREATE MP4 artifacts only (INVALID CREATE never play here)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />
@@ -3343,7 +3343,7 @@ export function M811AutonomousCreator() {
                         {itemVideo ? (
                           <div
                             className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md"
-                            title="Valid 9:16 CREATE gallery preview — streams Valid MP4 only (INVALID never play here)"
+                            title="Valid 9:16 CREATE gallery preview — streams Valid CREATE MP4 only (INVALID CREATE never play here)"
                           >
                             <video
                               controls

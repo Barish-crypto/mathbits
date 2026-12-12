@@ -1699,7 +1699,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE locked — submitting Valid 9:16 CREATE request; C ignored/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only \(INVALID never play here\)/
+      /Valid 9:16 CREATE job preview — streams Valid CREATE MP4 artifacts only \(INVALID CREATE never play here\)/
     );
     assert.match(comp, /aria-label="Valid 9:16 CREATE preview"/);
     assert.doesNotMatch(comp, /aria-label="Valid 9:16 job preview"/);
@@ -1817,7 +1817,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE gallery job state: \$\{/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE gallery preview — streams Valid MP4 only \(INVALID never play here\)/
+      /Valid 9:16 CREATE gallery preview — streams Valid CREATE MP4 only \(INVALID CREATE never play here\)/
     );
     assert.match(comp, /aria-label="Valid 9:16 CREATE gallery job preview"/);
   });
@@ -2099,7 +2099,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only \(INVALID never play here\)/
+      /Valid 9:16 CREATE job preview — streams Valid CREATE MP4 artifacts only \(INVALID CREATE never play here\)/
     );
   });
 
@@ -2158,7 +2158,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-preview-brand"/);
     assert.match(
       comp,
-      /MathBits Valid 9:16 CREATE brand on this preview — Valid MP4 only \(INVALID artifacts never stream here\)/
+      /MathBits Valid 9:16 CREATE brand on this preview — Valid CREATE MP4 only \(INVALID CREATE artifacts never stream here\)/
     );
   });
 
