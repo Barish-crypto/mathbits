@@ -998,9 +998,10 @@ export function M811AutonomousCreator() {
                   data-testid="m811-singularity-plan-rationale"
                   className="mt-1 text-[10px] text-slate-500"
                   title={`Valid 9:16 CREATE singularity plan rationale: ${singularityStatus.latestPlan.rationale}`}
-                >
-                  {singularityStatus.latestPlan.rationale.length > 120
-                    ? `${singularityStatus.latestPlan.rationale.slice(0, 120)}…`
+                  >
+                  Valid 9:16 CREATE plan:{" "}
+                  {singularityStatus.latestPlan.rationale.length > 100
+                    ? `${singularityStatus.latestPlan.rationale.slice(0, 100)}…`
                     : singularityStatus.latestPlan.rationale}
                 </p>
               )}
