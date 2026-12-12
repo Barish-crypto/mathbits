@@ -776,7 +776,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Viral STEM subtitle cues were auto-repaired after visual QA.";
   }
   if (/Standalone offline package export skipped/i.test(w)) {
-    return "Offline package export skipped — Viral STEM MP4 preview is still available.";
+    return "Offline package export skipped — Valid Viral STEM MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
     return "TikTok publish step warned — Viral STEM job finished without requiring publish.";
