@@ -1100,7 +1100,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-system-notice"/);
     assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
-    assert.match(comp, /Esc · dismiss Valid 9:16 notice/);
+    assert.match(comp, /Esc · dismiss Valid 9:16 notice only \(does not cancel job\)/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(comp, /Valid 9:16 job timestamps/);

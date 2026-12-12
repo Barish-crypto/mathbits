@@ -1329,7 +1329,7 @@ export function M811AutonomousCreator() {
                     : "shrink-0 text-[11px] text-rose-300/80"
                 }
               >
-                Esc · dismiss Valid 9:16 notice
+                Esc · dismiss Valid 9:16 notice only (does not cancel job)
               </span>
             </div>
           </div>
