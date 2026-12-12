@@ -169,7 +169,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-quick-access-hub"/);
     assert.match(comp, /QUICK_ACCESS_HUB/);
     assert.match(comp, /Download Valid 9:16 CREATE MP4/);
-    assert.match(comp, /Valid 9:16 MP4 \(\{videoArtifact\.fileName\}\)/);
+    assert.match(comp, /Valid 9:16 CREATE MP4 \(\{videoArtifact\.fileName\}\)/);
     assert.doesNotMatch(comp, /Valid Viral STEM MP4 \(\{videoArtifact\.fileName\}\)/);
     assert.match(comp, /Download Valid 9:16 CREATE Cover/);
     assert.match(comp, /Download Valid 9:16 CREATE cover PNG/);
@@ -202,7 +202,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-output-folder"/);
     assert.match(comp, /Valid 9:16 CREATE output/);
     assert.doesNotMatch(comp, /Valid 9:16 job output/);
-    assert.match(comp, /Valid 9:16 Valid artifacts/);
+    assert.match(comp, /Valid 9:16 CREATE Valid artifacts/);
     assert.match(comp, /Open Valid 9:16 CREATE artifact/);
     assert.doesNotMatch(comp, /Open Valid Valid 9:16 artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
@@ -1235,7 +1235,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /upload not attempted/);
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
-    assert.match(comp, /Valid 9:16 layers:/);
+    assert.match(comp, /Valid 9:16 CREATE layers:/);
     assert.match(comp, /Valid 9:16 CREATE layers:/);
     assert.match(comp, /layersRun/);
     assert.match(comp, /data-testid="m811-create-verifier-issues"/);
@@ -1243,7 +1243,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /more Valid 9:16/);
     assert.match(comp, /verifier issues/);
     assert.match(comp, /data-testid="m811-create-verifier-checked-at"/);
-    assert.match(comp, /Valid 9:16 verifier checked:/);
+    assert.match(comp, /Valid 9:16 CREATE verifier checked:/);
     assert.match(comp, /formatCreateJobStateLabel\(item\.state\)/);
     assert.match(comp, /Valid 9:16 CREATE format:/);
     assert.match(comp, /Valid 9:16 CREATE source:/);
@@ -1279,7 +1279,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /no Invalid artifact was released/);
     assert.doesNotMatch(comp, /no invalid artifact was released/);
     assert.match(comp, /Valid 9:16 artifact/);
-    assert.match(comp, /Valid 9:16 finding/);
+    assert.match(comp, /Valid 9:16 CREATE finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
     assert.match(comp, /Valid 9:16 agents \{item\.agentExecution\.succeededCount\}/);
     assert.match(comp, /Valid 9:16 CREATE full agent catalog/);
@@ -1932,7 +1932,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-preview-brand"/);
     assert.match(
       comp,
-      /MathBits Valid 9:16 brand on this CREATE preview — Valid MP4 only \(INVALID artifacts never stream here\)/
+      /MathBits Valid 9:16 CREATE brand on this preview — Valid MP4 only \(INVALID artifacts never stream here\)/
     );
   });
 

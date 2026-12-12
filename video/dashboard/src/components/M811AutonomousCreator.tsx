@@ -2239,7 +2239,7 @@ export function M811AutonomousCreator() {
                           {currentJob.unifiedVerification.issues.length > 2 && (
                             <li className="text-slate-500">
                               +{currentJob.unifiedVerification.issues.length - 2} more Valid 9:16
-                              verifier issues
+                              CREATE verifier issues
                             </li>
                           )}
                         </ul>
@@ -2249,7 +2249,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-verifier-layers"
                           className="font-mono text-[10px] text-slate-500"
                         >
-                          Valid 9:16 layers:{" "}
+                          Valid 9:16 CREATE layers:{" "}
                           {currentJob.unifiedVerification.layersRun
                             .map(
                               (layer) =>
@@ -2263,7 +2263,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-verifier-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Valid 9:16 verifier checked:{" "}
+                          Valid 9:16 CREATE verifier checked:{" "}
                           {formatIso(currentJob.unifiedVerification.checkedAt)}
                         </p>
                       )}
@@ -2321,7 +2321,7 @@ export function M811AutonomousCreator() {
                           </span>
                         )}
                         <span className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300">
-                          {currentJob.grokVisionQa.findings.length} Valid 9:16 finding
+                          {currentJob.grokVisionQa.findings.length} Valid 9:16 CREATE finding
                           {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
                           {currentJob.grokVisionQa.findings.length > 0
                             ? ` (High ${currentJob.grokVisionQa.highCount} · Medium ${currentJob.grokVisionQa.mediumCount} · Low ${currentJob.grokVisionQa.lowCount})`
@@ -2366,7 +2366,7 @@ export function M811AutonomousCreator() {
                           {currentJob.grokVisionQa.findings.length > 2 && (
                             <li className="text-slate-500">
                               +{currentJob.grokVisionQa.findings.length - 2} more Valid 9:16
-                              Vision QA findings
+                              CREATE Vision QA findings
                             </li>
                           )}
                         </ul>
@@ -2507,14 +2507,14 @@ export function M811AutonomousCreator() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white">
-                        Valid 9:16 MP4 ({videoArtifact.fileName})
+                        Valid 9:16 CREATE MP4 ({videoArtifact.fileName})
                       </span>
                       <span
                         data-testid="m811-create-preview-brand"
                         className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200"
-                        title="MathBits Valid 9:16 brand on this CREATE preview — Valid MP4 only (INVALID artifacts never stream here)"
+                        title="MathBits Valid 9:16 CREATE brand on this preview — Valid MP4 only (INVALID artifacts never stream here)"
                       >
-                        Brand: MathBits Valid 9:16
+                        Brand: MathBits Valid 9:16 CREATE
                       </span>
                       <span
                         data-testid="m811-video-meta"
@@ -2678,7 +2678,7 @@ export function M811AutonomousCreator() {
               {currentJob.artifacts.length > 0 && (
                 <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-2.5">
                   <div className="text-xs font-semibold text-slate-300">
-                    Valid 9:16 Valid artifacts ({currentJob.artifacts.length})
+                    Valid 9:16 CREATE Valid artifacts ({currentJob.artifacts.length})
                   </div>
                   <ul className="space-y-1.5 text-xs">
                     {currentJob.artifacts.map((art) => (
