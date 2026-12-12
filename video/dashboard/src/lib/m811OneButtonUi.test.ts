@@ -1286,7 +1286,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE layers:/);
     assert.match(comp, /layersRun/);
     assert.match(comp, /data-testid="m811-create-verifier-issues"/);
-    assert.match(comp, /auto-repairable/);
+    assert.match(comp, /CREATE auto-repairable/);
     assert.match(comp, /more Valid 9:16/);
     assert.match(comp, /verifier issues/);
     assert.match(comp, /data-testid="m811-create-verifier-checked-at"/);
@@ -1453,6 +1453,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /Valid 9:16 CREATE audio:/);
     assert.match(comp, /data-testid="m811-history-quality-report"/);
+    assert.match(comp, /CREATE QA \{item\.quality\.reportId\.slice\(0, 12\)\}/);
     assert.match(
       comp,
       /title="Valid 9:16 CREATE M8\.8 quality report id for this gallery job"/

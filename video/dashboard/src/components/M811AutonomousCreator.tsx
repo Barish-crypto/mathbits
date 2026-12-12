@@ -2240,7 +2240,7 @@ export function M811AutonomousCreator() {
                                   ? `${formatCreateVerifierLayerLabel(issue.layer) || issue.layer}: `
                                   : ""}
                                 {issue.message}
-                                {issue.autoRepairable ? " · auto-repairable" : ""}
+                                {issue.autoRepairable ? " · CREATE auto-repairable" : ""}
                               </span>
                             </li>
                           ))}
@@ -3402,7 +3402,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-slate-500"
                               title="Valid 9:16 CREATE M8.8 quality report id for this gallery job"
                             >
-                              QA {item.quality.reportId.slice(0, 12)}
+                              CREATE QA {item.quality.reportId.slice(0, 12)}
                               {item.quality.reportId.length > 12 ? "…" : ""}
                             </span>
                           )}
