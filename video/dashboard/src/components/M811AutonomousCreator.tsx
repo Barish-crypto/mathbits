@@ -2508,6 +2508,29 @@ export function M811AutonomousCreator() {
                                 Viral STEM Frame QA · {item.visualFrameQa.status}
                               </span>
                             )}
+                            {item.grokVisionQa && (
+                              <span
+                                data-testid="m811-history-vision-qa"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.grokVisionQa.status === "PASSED"
+                                    ? "border-cyan-700/60 bg-cyan-950/40 text-cyan-300"
+                                    : item.grokVisionQa.status === "WARN"
+                                      ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                      : item.grokVisionQa.status === "BLOCKED"
+                                        ? "border-rose-700/60 bg-rose-950/40 text-rose-300"
+                                        : "border-slate-700 bg-slate-900 text-slate-400"
+                                }`}
+                                title={
+                                  item.grokVisionQa.reviewerSummary ||
+                                  `Viral STEM Vision QA · ${item.grokVisionQa.provider || item.grokVisionQa.model}`
+                                }
+                              >
+                                Viral STEM Vision · {item.grokVisionQa.status}
+                                {item.grokVisionQa.highCount > 0
+                                  ? ` · H${item.grokVisionQa.highCount}`
+                                  : ""}
+                              </span>
+                            )}
                             {item.performance && Number.isFinite(item.performance.totalDurationMs) && (
                               <span
                                 data-testid="m811-history-duration"
@@ -2604,6 +2627,15 @@ export function M811AutonomousCreator() {
                                 .join(" · ")}
                             >
                               Viral STEM skills: {item.skillRouting.length}
+                            </span>
+                          )}
+                          {item.research?.fabricatedCitations && (
+                            <span
+                              data-testid="m811-history-fabricated-citations"
+                              className="rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
+                              title="Viral STEM research flagged fabricated citations and withheld them"
+                            >
+                              Viral STEM citations flagged
                             </span>
                           )}
                         </div>
