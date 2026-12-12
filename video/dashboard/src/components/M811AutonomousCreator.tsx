@@ -2477,14 +2477,28 @@ export function M811AutonomousCreator() {
                                     ? "border-sky-700/60 bg-sky-950/50 text-sky-300"
                                     : "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                 }`}
-                                title={
+                                title={[
                                   item.agentExecution.allCatalogAgentsExecuted
                                     ? "Viral STEM full agent catalog"
-                                    : "Viral STEM partial agent catalog"
-                                }
+                                    : "Viral STEM partial agent catalog",
+                                  item.agentExecution.workflowId
+                                    ? `workflow ${item.agentExecution.workflowId}`
+                                    : null,
+                                  typeof item.agentExecution.storyboardSceneCount === "number"
+                                    ? `${item.agentExecution.storyboardSceneCount} storyboard scenes`
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               >
                                 Viral STEM agents {item.agentExecution.succeededCount}/
                                 {item.agentExecution.executedCount}
+                                {item.agentExecution.totalCatalogAgents > 0
+                                  ? ` · cat ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
+                                  : ""}
+                                {typeof item.agentExecution.storyboardSceneCount === "number"
+                                  ? ` · ${item.agentExecution.storyboardSceneCount}sb`
+                                  : ""}
                               </span>
                             )}
                             {item.agentExecution?.logicAudit && (
@@ -2529,6 +2543,9 @@ export function M811AutonomousCreator() {
                                 Viral STEM verifier · {item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
                                   ? ` · ${item.unifiedVerification.layersRun.length}L`
+                                  : ""}
+                                {item.unifiedVerification.issues?.length > 0
+                                  ? ` · ${item.unifiedVerification.issues.length} iss`
                                   : ""}
                                 {item.unifiedVerification.highCount > 0
                                   ? ` · H${item.unifiedVerification.highCount}`
@@ -2624,12 +2641,20 @@ export function M811AutonomousCreator() {
                                     ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                     : "border-emerald-800/50 bg-emerald-950/30 text-emerald-300/90"
                                 }`}
-                                title={
+                                title={[
                                   item.performance.providerPolicy ===
                                   "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
                                     ? "Viral STEM local/free preferred · $0 paid switch"
-                                    : `Viral STEM policy: ${item.performance.providerPolicy}`
-                                }
+                                    : `Viral STEM policy: ${item.performance.providerPolicy}`,
+                                  typeof item.performance.heapUsedMb === "number"
+                                    ? `heap ${item.performance.heapUsedMb} MB`
+                                    : null,
+                                  Number.isFinite(item.performance.memoryRssMb)
+                                    ? `rss ${item.performance.memoryRssMb} MB`
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               >
                                 {item.performance.externalPaidApiCalls > 0
                                   ? `Viral STEM paid: ${item.performance.externalPaidApiCalls}${
@@ -2638,6 +2663,9 @@ export function M811AutonomousCreator() {
                                         : ""
                                     }`
                                   : "Viral STEM paid: $0"}
+                                {typeof item.performance.heapUsedMb === "number"
+                                  ? ` · heap ${item.performance.heapUsedMb}MB`
+                                  : ""}
                               </span>
                             )}
                             <span
