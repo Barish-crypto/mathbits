@@ -212,8 +212,10 @@ while ($true) {
   $latestApply = Read-JsonFile (Join-Path $singDir "latest_apply.json")
   $allowOk = $true
   $denied = @()
+  Push-Location $ServerDir
   $allowRaw = & npx --yes tsx src/m811/singularityAllowlist.ts check 2>$null
   $allowCode = $LASTEXITCODE
+  Pop-Location
   if ($allowCode -ne 0) {
     try {
       $allowObj = $allowRaw | ConvertFrom-Json
@@ -401,8 +403,10 @@ while ($true) {
   }
   Append-Metric $metric
 
+  Push-Location $ServerDir
   $rollbackOut = & npx --yes tsx src/m811/singularityMetrics.ts rollback $metricsPath 2>&1
   $rollbackCode = $LASTEXITCODE
+  Pop-Location
   if ($rollbackCode -ne 0) {
     Write-Output "singularity-loop rollback threshold: $rollbackOut"
     Push-Location $ServerDir
