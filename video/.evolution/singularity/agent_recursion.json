@@ -1,18 +1,21 @@
 {
-  "cursor": 7,
-  "generation": 19,
-  "waves": 4,
+  "cursor": 0,
+  "generation": 174,
+  "waves": 17,
   "lastAgents": [
-    "ScriptwriterAgent",
-    "StoryboardAgent",
     "VisualGeneratorAgent",
-    "QAInspectorAgent"
+    "VideoGeneratorAgent",
+    "StoryboardAgent",
+    "QAInspectorAgent",
+    "GrowthOptimizerAgent"
   ],
   "lastPromoted": [
-    "ScriptwriterAgent: [rail:gen19] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
-    "StoryboardAgent: [rail:gen19] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
-    "VisualGeneratorAgent: [rail:gen19] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
-    "QAInspectorAgent: [rail:gen19] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact"
+    "VisualGeneratorAgent: [rail:gen174] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "VideoGeneratorAgent: [rail:gen174] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "StoryboardAgent: [rail:gen174] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "QAInspectorAgent: [rail:other] Review pipeline gates and agent inputs",
+    "GrowthOptimizerAgent: [rail:gen174] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "suite: injected 10 CONTENT_VISUAL_FORCE rail(s)"
   ],
-  "updatedAt": "2026-12-12T11:39:55.659Z"
+  "updatedAt": "2026-12-13T00:12:28.514Z"
 }

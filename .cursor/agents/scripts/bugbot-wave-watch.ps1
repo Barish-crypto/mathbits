@@ -1,11 +1,14 @@
 # Watcher for the bugbot-wave subagent. Prints one wake line per event:
 #   AGENT_LOOP_WAKE_bugbot {"reason":"wave","head":"<sha>"}        new commit (checked every 30s)
-#   AGENT_LOOP_WAKE_bugbot {"reason":"tick","signature":"<hash>"}   uncommitted video/.cursor changes, every 10 min
+#   AGENT_LOOP_WAKE_bugbot {"reason":"tick","signature":"<hash>"}   uncommitted video/.cursor changes
 # Only video/ and .cursor/ are considered; trade/ is never inspected.
+#
+# TickSec=0 disables the uncommitted timer (commit/wave only).
 param(
   [string]$Repo = "C:/Project",
   [int]$PollSec = 30,
-  [int]$TickSec = 600
+  # 0 = commit/wave only (no 10-minute uncommitted reviews while coding).
+  [int]$TickSec = 0
 )
 $ErrorActionPreference = "Continue"
 $stateDir = Join-Path $Repo ".git/bugbot-wave"
@@ -35,6 +38,7 @@ while ($true) {
     $elapsed = 0
     continue
   }
+  if ($TickSec -le 0) { continue }
   if ($elapsed -ge $TickSec) {
     $elapsed = 0
     $sig = DirtySignature

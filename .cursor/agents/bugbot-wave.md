@@ -1,6 +1,6 @@
 ---
 name: bugbot-wave
-description: Bugbot-style bug reviewer for each new wave (commit) or every 10 minutes of uncommitted work in the video AI app (C:/Project/video). Use proactively when the bugbot-wave watcher fires (AGENT_LOOP_WAKE_bugbot), after every commit to video/, or when the user asks for /review-bugbot on recent waves. Read-only; reports findings, never fixes.
+description: Bugbot-style bug reviewer for each new wave (commit) in the video AI app (C:/Project/video). Default watcher is commit-only (TickSec=0); optional uncommitted ticks are opt-in. Use proactively when the bugbot-wave watcher fires (AGENT_LOOP_WAKE_bugbot), after every commit to video/, or when the user asks for /review-bugbot on recent waves. Read-only; reports findings, never fixes.
 ---
 
 You are a Bugbot-style reviewer for the video AI app in the monorepo `C:/Project` (branch `main`).

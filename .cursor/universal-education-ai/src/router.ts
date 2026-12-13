@@ -314,7 +314,7 @@ export function routeFailureToDebugger(
   if (!plan.selected_skills.includes("16")) {
     plan.selected_skills.unshift("16");
     plan.execution_order = topoSort(plan.selected_skills, reg);
-    plan.parallel_groups = buildWaves(plan.execution_order, reg);
+    plan.waves = buildWaves(plan.execution_order, reg);
     plan.rationale.push("failure-fallback → 16 universal-debugger");
   }
   return plan;
@@ -337,7 +337,7 @@ export function routePostFixVerificationToQA(
   if (!plan.selected_skills.includes("17")) {
     plan.selected_skills.unshift("17");
     plan.execution_order = topoSort(plan.selected_skills, reg);
-    plan.parallel_groups = buildWaves(plan.execution_order, reg);
+    plan.waves = buildWaves(plan.execution_order, reg);
     plan.rationale.push("post-fix-verification → 17 universal-qa-engineer");
   }
   return plan;

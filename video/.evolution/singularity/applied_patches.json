@@ -1,8 +1,12 @@
 {
   "patchIds": [
     "rev-caption-review-hint-v1",
-    "agent-suite-order-export-v1"
+    "agent-suite-order-export-v1",
+    "viral-atoms-wave-marker-v1",
+    "viral-formats-registry-marker-v1",
+    "qa-layout-truncation-marker-v1",
+    "skill15-readme-apply-docs-v1"
   ],
-  "lastFingerprint": "747aa069a88c2589",
-  "updatedAt": "2026-12-12T11:39:55.656Z"
+  "lastFingerprint": "bf135d7cd4dc3fee",
+  "updatedAt": "2026-12-13T00:11:34.137Z"
 }

@@ -58,21 +58,25 @@ test("Skill 16: selected when a real execution failure occurs (routeFailureToDeb
   );
   assert.ok(plan.selected_skills.includes("16"), "Debugger must be selected on real failure");
   assert.ok(plan.execution_order.includes("16"));
+  assert.ok(plan.waves.flat().includes("16"), "Debugger must appear in waves");
 
   const fc = classifyFailure({ error: "TypeError: Cannot read properties of undefined" });
   assert.equal(fc, "agent_failure");
   const mockTask: OrchestratorTask = {
     task_id: "t-fail-1",
-    skill_id: "10-video-rendering-engineer",
-    role: "production",
+    parent_task_id: null,
+    assigned_skill: "10",
+    assigned_agent_role: "production",
     objective: "Render final.mp4",
+    input_artifacts: [],
+    expected_outputs: ["final.mp4"],
     dependencies: [],
+    priority: 1,
+    estimated_complexity: "medium",
     status: "FAILED",
     execution_mode: "sequential",
     retries: 0,
-    max_retries: 2,
     acceptance_criteria: [],
-    required_artifacts: [],
   };
   const decision = planRecovery(mockTask, fc, "ffmpeg crashed", { maxRetries: 2 });
   assert.equal(decision.recommended_debugger_skill, "universal-debugger");
