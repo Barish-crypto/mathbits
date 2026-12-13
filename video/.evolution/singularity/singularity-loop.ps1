@@ -11,6 +11,7 @@ $cfgPath = Join-Path $singDir "config.json"
 $loopPath = Join-Path $singDir "loop.json"
 $wavesPath = Join-Path $singDir "waves.jsonl"
 $checkpointPath = Join-Path $singDir "checkpoint.json"
+$metricsPath = Join-Path $singDir "metrics.jsonl"
 if (-not $ServerDir) { $ServerDir = Join-Path $VideoRoot "server" }
 
 function Read-Config {
@@ -41,16 +42,16 @@ function Run-Acceptance {
   Push-Location $ServerDir
   $tscRaw = & npx tsc --noEmit -p tsconfig.json 2>&1
   $tscCode = $LASTEXITCODE
-  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts src/m811/singularitySmoke.test.ts 2>&1
+  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts src/m811/singularitySmoke.test.ts src/m811/singularityAllowlist.test.ts src/m811/singularityMetrics.test.ts src/m811/tiktokFreezeRemediation.test.ts 2>&1
   $testCode = $LASTEXITCODE
   Pop-Location
   if ($tscCode -ne 0) {
-    return [pscustomobject]@{ Ok = $false; Stage = "tsc"; Output = ($tscRaw | Out-String) }
+    return [pscustomobject]@{ Ok = $false; Stage = "tsc"; TscOk = $false; TestsOk = $false; Output = ($tscRaw | Out-String) }
   }
   if ($testCode -ne 0) {
-    return [pscustomobject]@{ Ok = $false; Stage = "fast/smoke tests"; Output = ($testRaw | Out-String) }
+    return [pscustomobject]@{ Ok = $false; Stage = "fast/smoke tests"; TscOk = $true; TestsOk = $false; Output = ($testRaw | Out-String) }
   }
-  return [pscustomobject]@{ Ok = $true; Stage = "ok"; Output = "" }
+  return [pscustomobject]@{ Ok = $true; Stage = "ok"; TscOk = $true; TestsOk = $true; Output = "" }
 }
 
 function Get-AttemptedFiles {
@@ -69,6 +70,21 @@ function Test-IsKeepFile([string]$file) {
   if ($file -match "(^|/)(README|config)\.(md|json)$") { return $true }
   if ($file -like "*REVERT_NOTE*") { return $true }
   return $false
+}
+
+function Read-JsonFile([string]$path) {
+  try {
+    if (-not (Test-Path $path)) { return $null }
+    return Get-Content $path -Raw | ConvertFrom-Json
+  } catch {
+    return $null
+  }
+}
+
+function Append-Metric([hashtable]$metric) {
+  $line = ($metric | ConvertTo-Json -Compress -Depth 6)
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  [System.IO.File]::AppendAllText($metricsPath, ($line + [Environment]::NewLine), $utf8)
 }
 
 # Dedupe: if another live loop owns loop.json, exit
@@ -153,6 +169,7 @@ while ($true) {
   # 0 = continuous (no pause between waves); negative clamped to 0
   $interval = [int]($cfg.intervalSeconds)
   if ($interval -lt 0) { $interval = 0 }
+  $tickStart = (Get-Date)
 
   # Snapshot the pre-tick working tree so a bad tick can be partially reverted
   # without committing/pushing and without losing valid rails/patches.
@@ -191,7 +208,55 @@ while ($true) {
   Pop-Location
 
   $now = (Get-Date).ToUniversalTime().ToString("o")
-  $acc = Run-Acceptance
+  $latestPlan = Read-JsonFile (Join-Path $singDir "latest_plan.json")
+  $latestApply = Read-JsonFile (Join-Path $singDir "latest_apply.json")
+  $allowOk = $true
+  $denied = @()
+  $allowRaw = & npx --yes tsx src/m811/singularityAllowlist.ts check 2>$null
+  $allowCode = $LASTEXITCODE
+  if ($allowCode -ne 0) {
+    try {
+      $allowObj = $allowRaw | ConvertFrom-Json
+      $denied = @($allowObj.denied)
+    } catch {
+      $denied = @("allowlist-check-error")
+    }
+    if ($denied -contains "allowlist-check-error" -or $denied.Count -eq 0) {
+      Write-Output "singularity-loop allowlist check failed; stopping (fail closed)"
+      Write-Output $allowRaw
+      Write-Loop @{
+        pid = $null
+        status = "stopped"
+        reason = "allowlist-error"
+        profile = $cfg.profile
+        startedAt = $startedAt
+        stoppedAt = $now
+        lastWaveAt = $now
+        terminalHint = "allowlist check failed"
+      }
+      Append-Wave @{
+        ts = $now
+        status = "ALLOWLIST_ERROR"
+        summary = "allowlist check failed; stopped"
+        pid = $PID
+      }
+      exit 1
+    }
+    foreach ($file in $denied) {
+      try {
+        Push-Location $ServerDir
+        & git checkout $snapshot -- $file 2>&1 | Out-Null
+        Pop-Location
+      } catch {
+        Write-Output "allowlist revert failed for $file : $($_.Exception.Message)"
+      }
+    }
+    $acc = Run-Acceptance
+    if ($acc.Ok) { $allowOk = $false }
+  } else {
+    $acc = Run-Acceptance
+  }
+  $tickStatus = if ($allowOk) { "TICK" } else { "ALLOWLIST_DENIED" }
   $recovered = @()
 
   if (-not $acc.Ok) {
@@ -279,7 +344,7 @@ while ($true) {
     }
     Append-Wave @{
       ts = $now
-      status = "RECOVERED"
+      status = $tickStatus
       profile = $cfg.profile
       summary = "reverted for acceptance: $($recovered -join '; ')"
       pid = $PID
@@ -289,7 +354,7 @@ while ($true) {
     $reviewHint = "wave_diffs/LATEST_REVIEW.md"
     Append-Wave @{
       ts = $now
-      status = "TICK"
+      status = $tickStatus
       profile = $cfg.profile
       summary = "plan→apply tick (review: $reviewHint)"
       pid = $PID
@@ -310,6 +375,56 @@ while ($true) {
       lastPlanSnippet = $(if ($planOut.Length -gt 240) { $planOut.Substring(0, 240) } else { $planOut })
     }
     Write-Output "plan-apply tick ok at $now"
+  }
+
+  $planScore = $null
+  if ($latestPlan -and ($latestPlan.PSObject.Properties.Name -contains "score")) {
+    $planScore = [double]$latestPlan.score
+  }
+  $changedFiles = @()
+  if ($latestApply -and ($latestApply.PSObject.Properties.Name -contains "filesChanged")) {
+    $changedFiles = @($latestApply.filesChanged)
+  }
+  $metric = @{
+    ts = $now
+    status = $tickStatus
+    planScore = $planScore
+    filesChanged = $changedFiles.Count
+    tscOk = [bool]$acc.TscOk
+    testsOk = [bool]$acc.TestsOk
+    durationMs = [int]((Get-Date) - $tickStart).TotalMilliseconds
+    recovered = ($recovered.Count -gt 0)
+    allowlistOk = $allowOk
+    snapshot = $snapshot
+    head = $head
+    denied = @($denied)
+  }
+  Append-Metric $metric
+
+  $rollbackOut = & npx --yes tsx src/m811/singularityMetrics.ts rollback $metricsPath 2>&1
+  $rollbackCode = $LASTEXITCODE
+  if ($rollbackCode -ne 0) {
+    Write-Output "singularity-loop rollback threshold: $rollbackOut"
+    Push-Location $ServerDir
+    & git reset --hard $snapshot 2>&1 | Out-Null
+    Pop-Location
+    Write-Loop @{
+      pid = $null
+      status = "stopped"
+      reason = "rollback-threshold"
+      profile = $cfg.profile
+      startedAt = $startedAt
+      stoppedAt = $now
+      lastWaveAt = $now
+      terminalHint = "rollback threshold: $rollbackOut"
+    }
+    Append-Wave @{
+      ts = $now
+      status = "ROLLBACK"
+      summary = $rollbackOut
+      pid = $PID
+    }
+    exit 1
   }
 
   Start-Sleep -Seconds $interval
