@@ -42,7 +42,7 @@ function Run-Acceptance {
   Push-Location $ServerDir
   $tscRaw = & npx tsc --noEmit -p tsconfig.json 2>&1
   $tscCode = $LASTEXITCODE
-  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts src/m811/singularitySmoke.test.ts src/m811/singularityAllowlist.test.ts src/m811/singularityMetrics.test.ts src/m811/tiktokFreezeRemediation.test.ts 2>&1
+  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts src/m811/singularitySmoke.test.ts src/m811/singularityAllowlist.test.ts src/m811/singularityMetrics.test.ts src/m811/tiktokFreezeRemediation.test.ts src/m811/videoQualityScorecard.test.ts src/m811/tiktokPublishDryRun.test.ts src/m811/modelRouting.test.ts src/m811/singularityBaseline.test.ts 2>&1
   $testCode = $LASTEXITCODE
   Pop-Location
   if ($tscCode -ne 0) {
@@ -143,8 +143,28 @@ Write-Output "singularity-loop started pid=$PID interval=$($cfg.intervalSeconds)
 
 while ($true) {
   $cfg = Read-Config
-  if ($cfg.ollamaModel) { $env:SINGULARITY_OLLAMA_MODEL = [string]$cfg.ollamaModel }
-  elseif ($cfg.hermes -and $cfg.hermes.model) { $env:SINGULARITY_OLLAMA_MODEL = [string]$cfg.hermes.model }
+  $prevPlan = Read-JsonFile (Join-Path $singDir "latest_plan.json")
+  Push-Location $ServerDir
+  $routingRaw = & npx --yes tsx src/m811/modelRouting.ts select 2>$null
+  $routingCode = $LASTEXITCODE
+  Pop-Location
+  $routingModel = $null
+  $routingTier = "unknown"
+  if ($routingCode -eq 0) {
+    try {
+      $routingObj = $routingRaw | ConvertFrom-Json
+      $routingModel = [string]$routingObj.model
+      $routingTier = [string]$routingObj.tier
+    } catch {
+      $routingModel = $null
+    }
+  }
+  if (-not $routingModel) {
+    if ($cfg.ollamaModel) { $routingModel = [string]$cfg.ollamaModel }
+    elseif ($cfg.hermes -and $cfg.hermes.model) { $routingModel = [string]$cfg.hermes.model }
+  }
+  $env:SINGULARITY_OLLAMA_MODEL = $routingModel
+  Write-Output "singularity-loop tick model=$routingModel tier=$routingTier"
   if (-not $cfg -or -not $cfg.armed) {
     Write-Loop @{
       pid = $null
@@ -400,8 +420,18 @@ while ($true) {
     snapshot = $snapshot
     head = $head
     denied = @($denied)
+    model = $env:SINGULARITY_OLLAMA_MODEL
   }
   Append-Metric $metric
+
+  $baselinePath = Join-Path $singDir "baseline.json"
+  Push-Location $ServerDir
+  $baselineOut = & npx --yes tsx src/m811/singularityBaseline.ts update $metricsPath $baselinePath 2>&1
+  $baselineCode = $LASTEXITCODE
+  Pop-Location
+  if ($baselineCode -ne 0) {
+    Write-Output "singularity-loop baseline update failed: $baselineOut"
+  }
 
   Push-Location $ServerDir
   $rollbackOut = & npx --yes tsx src/m811/singularityMetrics.ts rollback $metricsPath 2>&1
