@@ -2062,5 +2062,2418 @@
     },
     "completedAt": "2026-12-13T00:25:16.648Z",
     "durationMs": 28.17
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-cbc90428fa",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-871010a66f",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:32:08.884Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:32:08.888Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-4459966107"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:32:08.889Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:33:04.286Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:33:04.301Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:33:04.389Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:32:08.884Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-4459966107",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-8b1c5988",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-cbc90428fa/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-cbc90428fa\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3806305,
+        "sha256": "48d120c7ca53b9148993fab1dc6f6557ae2e3200e4de5bcfd64dab8301c01ad9"
+      },
+      {
+        "artifactId": "art-7ff748cb",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-cbc90428fa/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-cbc90428fa\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-0e4f208f",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-cbc90428fa/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-cbc90428fa\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T00:32:08.888Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T00:33:04.389Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"The Descent\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3806305,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "The Descent",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100756",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T00:33:04.389Z",
+    "durationMs": 55506.28
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-31ed3aa475",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-871010a66f",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:33:10.600Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:33:10.601Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-4459966107"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:33:10.601Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:33:10.607Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:33:10.622Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:33:10.629Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-871010a66f.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:33:10.600Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-4459966107",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-7be667ca",
+        "fileName": "standalone_offline_m87-exp-871010a66f.zip",
+        "relativePath": "m89-expjob-31ed3aa475/standalone_offline_m87-exp-871010a66f.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-31ed3aa475\\standalone_offline_m87-exp-871010a66f.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23698,
+        "sha256": "d6352499c4d58156c81323258217a92d08ee4674dc6267ec27123262f1aacbc9",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T00:33:10.601Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T00:33:10.629Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T00:33:10.629Z",
+    "durationMs": 29.4
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-1de129864d",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-d39f5471f8",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:36:23.829Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:36:23.830Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-2a7c409bc9"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:36:23.831Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:37:17.864Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:37:17.880Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:37:17.970Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:36:23.829Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-2a7c409bc9",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-ebe7254e",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-1de129864d/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-1de129864d\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3807016,
+        "sha256": "9c28ca110e2caa7bc489f38aeff896e1451186e64ec65789526d581c52267c01"
+      },
+      {
+        "artifactId": "art-117da8e7",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-1de129864d/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-1de129864d\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-3deef22f",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-1de129864d/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-1de129864d\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T00:36:23.830Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T00:37:17.970Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Hero Down\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3807016,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Hero Down",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100880",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T00:37:17.970Z",
+    "durationMs": 54141.64
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-7f0b25d27c",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-d39f5471f8",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:37:24.231Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:37:24.232Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-2a7c409bc9"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:37:24.232Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:37:24.238Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:37:24.252Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:37:24.260Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-d39f5471f8.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:37:24.231Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-2a7c409bc9",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-346d860d",
+        "fileName": "standalone_offline_m87-exp-d39f5471f8.zip",
+        "relativePath": "m89-expjob-7f0b25d27c/standalone_offline_m87-exp-d39f5471f8.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-7f0b25d27c\\standalone_offline_m87-exp-d39f5471f8.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23710,
+        "sha256": "1f3232955b11f3170827a21f215acb53490bca1be45761c14866e612f0748b6f",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T00:37:24.232Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T00:37:24.260Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T00:37:24.260Z",
+    "durationMs": 29.42
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-55632cabd5",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-faf358f8d6",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:47:40.545Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:47:40.547Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-1e11c5dbca"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:47:40.549Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:48:44.877Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:48:44.893Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:48:44.978Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:47:40.545Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-1e11c5dbca",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-248ed990",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-55632cabd5/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-55632cabd5\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3805956,
+        "sha256": "2591d035abf9f841188aed354c0bb0885b263a3e0a31e1e2e904ded0fc73c4f5"
+      },
+      {
+        "artifactId": "art-c615c09b",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-55632cabd5/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-55632cabd5\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-d6f0ba66",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-55632cabd5/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-55632cabd5\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T00:47:40.547Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T00:48:44.978Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Impact Prelude\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3805956,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Impact Prelude",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100617",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T00:48:44.978Z",
+    "durationMs": 64433.72
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-f1194360a5",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-faf358f8d6",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:48:51.016Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:48:51.017Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-1e11c5dbca"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:48:51.018Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:48:51.024Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:48:51.038Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:48:51.046Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-faf358f8d6.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:48:51.016Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-1e11c5dbca",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-54441e26",
+        "fileName": "standalone_offline_m87-exp-faf358f8d6.zip",
+        "relativePath": "m89-expjob-f1194360a5/standalone_offline_m87-exp-faf358f8d6.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-f1194360a5\\standalone_offline_m87-exp-faf358f8d6.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23721,
+        "sha256": "4c97f72148eebb71d0ab9d5d7b030cc98caed2b7bcbea3cb6dafb86142084b4b",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T00:48:51.017Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T00:48:51.046Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T00:48:51.046Z",
+    "durationMs": 30.49
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-77f8e7e119",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-b29856a918",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:56:13.408Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:56:13.410Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-30c00f8253"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:56:13.413Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:57:22.022Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:57:22.037Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:57:22.137Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:56:13.408Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-30c00f8253",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-a1d5b3a0",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-77f8e7e119/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-77f8e7e119\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3806474,
+        "sha256": "bbfb172d72ac5d2e5636c8f66f1dda8445245250b2ca86e8f4f154979bb525be"
+      },
+      {
+        "artifactId": "art-93d52976",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-77f8e7e119/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-77f8e7e119\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-8e711b4c",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-77f8e7e119/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-77f8e7e119\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T00:56:13.410Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T00:57:22.137Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Volatile Reaction\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3806474,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Volatile Reaction",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T00:57:22.137Z",
+    "durationMs": 68730.13
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-b6d14ad421",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-b29856a918",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T00:57:28.334Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T00:57:28.336Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-30c00f8253"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T00:57:28.336Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T00:57:28.343Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T00:57:28.358Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T00:57:28.365Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-b29856a918.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T00:57:28.334Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-30c00f8253",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-ea4985c9",
+        "fileName": "standalone_offline_m87-exp-b29856a918.zip",
+        "relativePath": "m89-expjob-b6d14ad421/standalone_offline_m87-exp-b29856a918.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-b6d14ad421\\standalone_offline_m87-exp-b29856a918.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23709,
+        "sha256": "ef36c66731966f03290acab541354088c772a2685f2163dec6d61f1cfb842fff",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T00:57:28.336Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T00:57:28.365Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T00:57:28.365Z",
+    "durationMs": 31.12
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-2e650c0d89",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-e6580f64d1",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:03:09.529Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:03:09.531Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-2438f23e9a"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:03:09.532Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:04:13.622Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:04:13.638Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:04:13.725Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:03:09.529Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-2438f23e9a",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-1768e049",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-2e650c0d89/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-2e650c0d89\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3807242,
+        "sha256": "2ed443ece7a3d271248dcc6ffc1ca725b8a436328eec0cb500ddebc0f008bead"
+      },
+      {
+        "artifactId": "art-1b0d9b50",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-2e650c0d89/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-2e650c0d89\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-f8a429e5",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-2e650c0d89/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-2e650c0d89\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T01:03:09.531Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T01:04:13.725Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Black Vortex\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3807242,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Black Vortex",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300037",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T01:04:13.725Z",
+    "durationMs": 64195.61
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-4e8a3a0301",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-e6580f64d1",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:04:19.823Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:04:19.824Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-2438f23e9a"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:04:19.825Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:04:19.831Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:04:19.846Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:04:19.854Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-e6580f64d1.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:04:19.823Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-2438f23e9a",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-cd88c745",
+        "fileName": "standalone_offline_m87-exp-e6580f64d1.zip",
+        "relativePath": "m89-expjob-4e8a3a0301/standalone_offline_m87-exp-e6580f64d1.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-4e8a3a0301\\standalone_offline_m87-exp-e6580f64d1.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23724,
+        "sha256": "3bf80fbe226ad079bd472a45bbaecce51fc62a52e7b44034950edf896aab6d68",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T01:04:19.824Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T01:04:19.854Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T01:04:19.854Z",
+    "durationMs": 30.56
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-17fa4f5f31",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-ca8dc070e9",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:10:06.115Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:10:06.116Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-c086655d76"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:10:06.117Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:11:13.769Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:11:13.784Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:11:13.865Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:10:06.115Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-c086655d76",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-596980c2",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-17fa4f5f31/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-17fa4f5f31\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3806818,
+        "sha256": "dc03894840ea543b3c3aa8615ddfe7a36968f0ee6cc70fd5287dad5f9e7740f6"
+      },
+      {
+        "artifactId": "art-2839e73d",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-17fa4f5f31/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-17fa4f5f31\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-98468274",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-17fa4f5f31/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-17fa4f5f31\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T01:10:06.116Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T01:11:13.865Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Clash Defiant\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3806818,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Clash Defiant",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100856",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T01:11:13.865Z",
+    "durationMs": 67750.53
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-f9030f2923",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-ca8dc070e9",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:11:19.965Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:11:19.966Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-c086655d76"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:11:19.967Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:11:19.973Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:11:19.987Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:11:19.994Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-ca8dc070e9.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:11:19.965Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-c086655d76",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-5cd9fbd2",
+        "fileName": "standalone_offline_m87-exp-ca8dc070e9.zip",
+        "relativePath": "m89-expjob-f9030f2923/standalone_offline_m87-exp-ca8dc070e9.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-f9030f2923\\standalone_offline_m87-exp-ca8dc070e9.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23695,
+        "sha256": "625dda0d00cdfb7956fa962e5317461ef162e9becefc084ee32a7d784365ee72",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T01:11:19.966Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T01:11:19.994Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T01:11:19.994Z",
+    "durationMs": 29.7
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-b3d38f8d21",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-b555641f6c",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "RENDERING",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:17:02.421Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:17:02.423Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-029c04de6a"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:17:02.424Z",
+        "message": "Generating video_mp4 output artifacts"
+      }
+    ],
+    "progressPct": 50,
+    "createdAt": "2026-12-13T01:17:02.421Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-029c04de6a",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [],
+    "startedAt": "2026-12-13T01:17:02.423Z"
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-37d2619910",
+    "ownerId": "user-1",
+    "experienceId": "m87-exp-cb52f9057f",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Light Travels Earth 7.5 Laps Number",
+    "domain": "physics",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [
+        "Clash Defiant",
+        "Black Vortex",
+        "The Descent",
+        "Distant",
+        "Dramatic Action",
+        "Adventure Epic",
+        "Strength of the Titans",
+        "Neon Laser Horizon",
+        "Cyborg Ninja",
+        "Volatile Reaction",
+        "Impact Prelude",
+        "Hero Down"
+      ],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:17:26.449Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:17:26.452Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-c49222780d"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:17:26.453Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:18:54.233Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:18:54.254Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:18:54.338Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:17:26.449Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-c49222780d",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-fa030c7d",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-37d2619910/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-37d2619910\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 5001322,
+        "sha256": "48b9a069e83b7daa56c7f3609b3d219fa5e7f7d878482f8f1583887974d12056"
+      },
+      {
+        "artifactId": "art-341f749e",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-37d2619910/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-37d2619910\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 823,
+        "sha256": "a361587d706ca873cffcbb8ab67771bf238ddb344e4b90008ae4bf772367526a"
+      },
+      {
+        "artifactId": "art-ab58d637",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-37d2619910/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-37d2619910\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 407212,
+        "sha256": "cdb84a1e390a51d1b2feb2e05bde3bcd8fe86b442a32720a2be587698cf1d49a"
+      }
+    ],
+    "startedAt": "2026-12-13T01:17:26.452Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T01:18:54.338Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Crusade\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 5001322,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Crusade",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100884",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T01:18:54.338Z",
+    "durationMs": 87888.87
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-ef8712b41b",
+    "ownerId": "user-1",
+    "experienceId": "m87-exp-cb52f9057f",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Light Travels Earth 7.5 Laps Number",
+    "domain": "physics",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:19:01.506Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:19:01.509Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-c49222780d"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:19:01.510Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:19:01.518Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:19:01.534Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:19:01.542Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-cb52f9057f.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:19:01.506Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-c49222780d",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-d5884001",
+        "fileName": "standalone_offline_m87-exp-cb52f9057f.zip",
+        "relativePath": "m89-expjob-ef8712b41b/standalone_offline_m87-exp-cb52f9057f.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-ef8712b41b\\standalone_offline_m87-exp-cb52f9057f.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 24120,
+        "sha256": "ae1fdd55d23be2f0e227eef37061d5880b5376da5ce5c4a6856b0e4176d576a3",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T01:19:01.509Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T01:19:01.542Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T01:19:01.542Z",
+    "durationMs": 35.93
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-97b6ece50a",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-22c2e452e8",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:24:10.673Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:24:10.675Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-f591ac74f1"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:24:10.676Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:25:27.371Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:25:27.388Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:25:27.474Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:24:10.673Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-f591ac74f1",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-a9041b11",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-97b6ece50a/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-97b6ece50a\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3807122,
+        "sha256": "e855d9bb457ccd46b1a0dbcc0cd137fbe00210a6f6460b4d8060b5ec2f852c9c"
+      },
+      {
+        "artifactId": "art-a58a742a",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-97b6ece50a/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-97b6ece50a\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-e8a079a6",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-97b6ece50a/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-97b6ece50a\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T01:24:10.675Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T01:25:27.474Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Neon Laser Horizon\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3807122,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Neon Laser Horizon",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500043",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T01:25:27.474Z",
+    "durationMs": 76801.42
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-3590abeaa3",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-22c2e452e8",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:25:34.079Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:25:34.080Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-f591ac74f1"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:25:34.081Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:25:34.088Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:25:34.103Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:25:34.111Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-22c2e452e8.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:25:34.079Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-f591ac74f1",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-68f0e1a8",
+        "fileName": "standalone_offline_m87-exp-22c2e452e8.zip",
+        "relativePath": "m89-expjob-3590abeaa3/standalone_offline_m87-exp-22c2e452e8.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-3590abeaa3\\standalone_offline_m87-exp-22c2e452e8.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23722,
+        "sha256": "f6b14eca488b6b1875f0bfd53976d1124222c034eb3466afa7fafb877d4c364a",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T01:25:34.080Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T01:25:34.111Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T01:25:34.111Z",
+    "durationMs": 32.35
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-eb8588c4e9",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-2dda86c344",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "audioMode": "voice_and_music",
+      "locale": "vi",
+      "excludeMusicTracks": [],
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:33:42.228Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:33:42.230Z",
+        "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-3160094458"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:33:42.232Z",
+        "message": "Generating video_mp4 output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:34:54.297Z",
+        "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:34:54.313Z",
+        "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:34:54.399Z",
+        "message": "Export validated and ready (experience.mp4)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:33:42.228Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-3160094458",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-7d29f9f2",
+        "fileName": "experience.mp4",
+        "relativePath": "m89-expjob-eb8588c4e9/experience.mp4",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-eb8588c4e9\\experience.mp4",
+        "mimeType": "video/mp4",
+        "sizeBytes": 3806767,
+        "sha256": "e2db13801c8a93a5ef2a035ae6c462bda42bf6d2d555c03bedcce6ca6ec5cb07"
+      },
+      {
+        "artifactId": "art-8186b1b5",
+        "fileName": "subtitles.srt",
+        "relativePath": "m89-expjob-eb8588c4e9/subtitles.srt",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-eb8588c4e9\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "sizeBytes": 756,
+        "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+      },
+      {
+        "artifactId": "art-ea0459dd",
+        "fileName": "frame_preview.png",
+        "relativePath": "m89-expjob-eb8588c4e9/frame_preview.png",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-eb8588c4e9\\frame_preview.png",
+        "mimeType": "image/png",
+        "sizeBytes": 394650,
+        "sha256": "13b56403b8b981dba9de91a8d9386df779ad68778bc1f3b880334e392dda5e45"
+      }
+    ],
+    "startedAt": "2026-12-13T01:33:42.230Z",
+    "validation": {
+      "valid": true,
+      "formatId": "video_mp4",
+      "validatedAt": "2026-12-13T01:34:54.399Z",
+      "checksPassed": [
+        "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+        "FFprobe verified video codec h264",
+        "FFprobe verified pixel format yuv420p",
+        "FFprobe verified duration 18.00s matches expected 18.00s",
+        "FFprobe verified audio stream aac (2ch · music-only \"Strength of the Titans\" (incompetech))",
+        "Decoded representative PNG video frame verified non-empty",
+        "Companion SRT subtitle track verified with valid timecodes"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+      ],
+      "metadata": {
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "sizeBytes": 3806767,
+        "durationSec": 18,
+        "videoCodec": "h264",
+        "pixFmt": "yuv420p",
+        "width": 1080,
+        "height": 1920,
+        "rFrameRate": "60/1",
+        "fps": 60,
+        "audioCodec": "aac",
+        "audioMode": "music_only",
+        "voiceUsed": false,
+        "musicTrackTitle": "Strength of the Titans",
+        "musicProvider": "incompetech",
+        "musicAuthor": "Kevin MacLeod (incompetech.com)",
+        "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400040",
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "tiktokSafeZoneCompliant": true
+      }
+    },
+    "completedAt": "2026-12-13T01:34:54.399Z",
+    "durationMs": 72170.42
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-273f0e2b08",
+    "ownerId": "tenant-singularity-smoke",
+    "experienceId": "m87-exp-2dda86c344",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T01:35:00.565Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T01:35:00.567Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-3160094458"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T01:35:00.568Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T01:35:00.574Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T01:35:00.589Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T01:35:00.596Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-2dda86c344.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T01:35:00.565Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-3160094458",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-abf6468d",
+        "fileName": "standalone_offline_m87-exp-2dda86c344.zip",
+        "relativePath": "m89-expjob-273f0e2b08/standalone_offline_m87-exp-2dda86c344.zip",
+        "internalPath": "C:\\Project\\video\\server\\data\\m89_exports\\m89-expjob-273f0e2b08\\standalone_offline_m87-exp-2dda86c344.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 23705,
+        "sha256": "62407f413dd6480a79cad289d1a8367fbc13052e7edfa32b06fee1d08caba4b6",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T01:35:00.567Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T01:35:00.596Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T01:35:00.596Z",
+    "durationMs": 31.05
   }
 ]

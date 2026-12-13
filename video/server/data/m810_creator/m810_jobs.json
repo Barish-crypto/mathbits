@@ -1,2697 +1,6 @@
 [
   {
     "schemaVersion": "m8.10.v1",
-    "jobId": "m810-job-f799f0d95c",
-    "ownerId": "owner-m811-a",
-    "request": {
-      "topic": "Neural Network Forward Propagation",
-      "language": "en",
-      "audienceLevel": "intermediate",
-      "experienceType": "auto",
-      "outputFormat": "none",
-      "depth": "standard",
-      "seed": 59,
-      "options": {
-        "autoRepair": true,
-        "preferLocalFreeProviders": true,
-        "useCache": true,
-        "simulateAudioFailure": false,
-        "simulateCoreModelFailure": false
-      }
-    },
-    "status": "COMPLETED",
-    "currentStageId": null,
-    "completedStageCount": 11,
-    "totalStageCount": 11,
-    "stages": [
-      {
-        "stageId": "input_validation",
-        "label": "Validating topic & request",
-        "status": "COMPLETED",
-        "dependencies": [],
-        "parallelGroup": 0,
-        "durationMs": 0.05,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Validated topic \"Neural Network Forward Propagation\" (intermediate, standard, local/free providers preferred)",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.458Z",
-        "outputPreview": {
-          "topic": "Neural Network Forward Propagation",
-          "audienceLevel": "intermediate",
-          "outputFormat": "none"
-        },
-        "completedAt": "2026-12-10T16:03:28.458Z"
-      },
-      {
-        "stageId": "semantic_understanding",
-        "label": "Understanding topic (M7.9/M7.10)",
-        "status": "COMPLETED",
-        "dependencies": [
-          "input_validation"
-        ],
-        "parallelGroup": 1,
-        "durationMs": 0.04,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Resolved canonical domain \"ai/feedforward_neural_networks\" (6 core concepts, excluded: 4)",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.459Z",
-        "outputPreview": {
-          "normalizedTopic": "Neural Network Forward Propagation",
-          "domain": "ai",
-          "recommendedMode": "3D",
-          "coreConcepts": [
-            "Input Layer",
-            "Weights & Biases",
-            "Weighted Sum",
-            "Activation Function",
-            "Forward Propagation",
-            "Loss Function"
-          ],
-          "excludedConcepts": [
-            "bitcoin",
-            "sha-256",
-            "blockchain mining",
-            "dna helix"
-          ]
-        },
-        "completedAt": "2026-12-10T16:03:28.459Z"
-      },
-      {
-        "stageId": "domain_concept_planning",
-        "label": "Planning domain concepts & objectives",
-        "status": "COMPLETED",
-        "dependencies": [
-          "semantic_understanding"
-        ],
-        "parallelGroup": 2,
-        "durationMs": 3.08,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Planned 2 learning objective(s) & 4 dependency edge(s) for 3D mode",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.459Z",
-        "outputPreview": {
-          "learningObjectives": [
-            "Compute weighted sums z = w·x + b across connected neural layers.",
-            "Observe how non-linear activation functions transform pre-activations into output predictions and MSE loss."
-          ],
-          "relevantAlgorithms": [
-            "sim_neural_network_ff"
-          ],
-          "relevantScientificModels": []
-        },
-        "completedAt": "2026-12-10T16:03:28.462Z"
-      },
-      {
-        "stageId": "engine_skill_routing",
-        "label": "Routing 17 canonical Skills & M8 engines",
-        "status": "COMPLETED",
-        "dependencies": [
-          "semantic_understanding"
-        ],
-        "parallelGroup": 2,
-        "durationMs": 3.05,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Routed 12 relevant canonical Skill(s) across 8 dependency waves",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.459Z",
-        "outputPreview": {
-          "selectedSkills": [
-            "supreme-ai-orchestrator",
-            "algorithm-researcher",
-            "ai-visualization-engineer",
-            "3d-motion-designer",
-            "educational-scriptwriter",
-            "storyboard-architect",
-            "interactive-learning-experience-designer",
-            "audio-narration-engineer",
-            "scientific-accuracy-fact-checker",
-            "universal-qa-engineer",
-            "universal-debugger",
-            "educational-platform-architect"
-          ]
-        },
-        "completedAt": "2026-12-10T16:03:28.462Z"
-      },
-      {
-        "stageId": "visualization_model_execution",
-        "label": "Executing real models & visualizations (M8.1–M8.6)",
-        "status": "COMPLETED",
-        "dependencies": [
-          "domain_concept_planning",
-          "engine_skill_routing"
-        ],
-        "parallelGroup": 3,
-        "durationMs": 6.53,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Executed real M8.1–M8.6 models (sim_neural_network_ff) across 4 scene(s)",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.462Z",
-        "outputPreview": {
-          "experienceId": "m87-exp-b6f40e17b5",
-          "activeModels": [
-            {
-              "modelId": "sim_neural_network_ff",
-              "outputs": {
-                "epoch": 0,
-                "z1_0": 0.4,
-                "a1_0": 0.4,
-                "zOut": 0.33,
-                "yHat": 0.581759,
-                "mseLoss": 0.087463,
-                "w11": 0.5,
-                "wo1": 0.7
-              }
-            }
-          ]
-        },
-        "completedAt": "2026-12-10T16:03:28.468Z"
-      },
-      {
-        "stageId": "scene_composition",
-        "label": "Composing multi-modal scenes (M8.7)",
-        "status": "COMPLETED",
-        "dependencies": [
-          "visualization_model_execution"
-        ],
-        "parallelGroup": 4,
-        "durationMs": 0.02,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Composed 4 concept-grounded scenes (31s total)",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.468Z",
-        "outputPreview": {
-          "sceneCount": 4,
-          "scenes": [
-            {
-              "id": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "title": "1. Input Layer, Weights & Biases",
-              "modelId": "sim_neural_network_ff"
-            },
-            {
-              "id": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-              "title": "2. Weighted Sum & Nonlinear Activation",
-              "modelId": "sim_neural_network_ff"
-            },
-            {
-              "id": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "title": "3. Forward Propagation & Loss Calculation",
-              "modelId": "sim_neural_network_ff"
-            },
-            {
-              "id": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "title": "4. Gradient Descent Weight Updates",
-              "modelId": "sim_neural_network_ff"
-            }
-          ]
-        },
-        "completedAt": "2026-12-10T16:03:28.468Z"
-      },
-      {
-        "stageId": "audio_subtitle_generation",
-        "label": "Generating narration & synchronizing subtitles",
-        "status": "COMPLETED",
-        "dependencies": [
-          "scene_composition"
-        ],
-        "parallelGroup": 5,
-        "durationMs": 0.01,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Audio tracks ready & 20 synchronized subtitle cues aligned to timeline",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.468Z",
-        "outputPreview": {
-          "subtitleCueCount": 20,
-          "audioDegraded": false
-        },
-        "completedAt": "2026-12-10T16:03:28.468Z"
-      },
-      {
-        "stageId": "experience_assembly",
-        "label": "Assembling unified interactive experience",
-        "status": "COMPLETED",
-        "dependencies": [
-          "scene_composition",
-          "audio_subtitle_generation"
-        ],
-        "parallelGroup": 6,
-        "durationMs": 0.01,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Assembled unified experience m87-exp-b6f40e17b5 (m8.7.v1)",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.468Z",
-        "completedAt": "2026-12-10T16:03:28.468Z"
-      },
-      {
-        "stageId": "quality_validation",
-        "label": "Running 15-validator M8.8 quality gate",
-        "status": "COMPLETED",
-        "dependencies": [
-          "experience_assembly"
-        ],
-        "parallelGroup": 7,
-        "durationMs": 19.84,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "M8.8 Gate: APPROVED · Score 97.3/100 · Evidence 92% (0 critical, 0 warnings)",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.468Z",
-        "outputPreview": {
-          "reportId": "m88-rep-c7fb50a540",
-          "overallStatus": "PASS",
-          "releaseGate": "APPROVED",
-          "weightedScore": 97.3,
-          "evidenceCoverage": 0.921
-        },
-        "completedAt": "2026-12-10T16:03:28.488Z"
-      },
-      {
-        "stageId": "automatic_repair_revalidation",
-        "label": "Safe automatic repair & revalidation",
-        "status": "COMPLETED",
-        "dependencies": [
-          "quality_validation"
-        ],
-        "parallelGroup": 8,
-        "durationMs": 0.01,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "No repairs needed — M8.8 quality gate already APPROVED",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.488Z",
-        "completedAt": "2026-12-10T16:03:28.488Z"
-      },
-      {
-        "stageId": "preview_and_export_prep",
-        "label": "Preparing preview, versioning & exports (M8.9)",
-        "status": "COMPLETED",
-        "dependencies": [
-          "automatic_repair_revalidation"
-        ],
-        "parallelGroup": 9,
-        "durationMs": 101.51,
-        "attempts": 1,
-        "cacheHit": false,
-        "summary": "Preview ready · Version m810-ver-6cfbb21552 persisted · All 8 M8.9 export formats unlocked",
-        "warnings": [],
-        "startedAt": "2026-12-10T16:03:28.489Z",
-        "completedAt": "2026-12-10T16:03:28.590Z"
-      }
-    ],
-    "routingPlan": [
-      {
-        "stepId": "route_orchestrate",
-        "concept": "Neural Network Forward Propagation",
-        "requiredCapability": "Unified pipeline orchestration & dependency scheduling",
-        "selectedSkillId": "supreme-ai-orchestrator",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.10 Orchestrator + M7.9/M7.10 Semantic Layer",
-        "dependencies": [],
-        "parallelGroup": 0,
-        "rationale": "Coordinates semantic truth, skill selection, quality gating, and export without duplicating engines."
-      },
-      {
-        "stepId": "route_research",
-        "concept": "Input Layer",
-        "requiredCapability": "Domain concept decomposition & canonical verification",
-        "selectedSkillId": "algorithm-researcher",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M7.9/M7.10 Semantic Context",
-        "dependencies": [
-          "route_orchestrate"
-        ],
-        "parallelGroup": 1,
-        "rationale": "Extracts verified domain concepts for ai/feedforward_neural_networks."
-      },
-      {
-        "stepId": "route_domain_engine",
-        "concept": "Neural Network Forward Propagation",
-        "requiredCapability": "AI computational graph & forward-pass simulation",
-        "selectedSkillId": "ai-visualization-engineer",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.1 + M8.2 sim_neural_network_ff + M8.6 Controller",
-        "dependencies": [
-          "route_research"
-        ],
-        "parallelGroup": 2,
-        "rationale": "Selected AI Visualization Engineer because topic domain is 'ai' requiring layered neuron/weight propagation."
-      },
-      {
-        "stepId": "route_spatial",
-        "concept": "Layered Neural Computational Graph",
-        "requiredCapability": "3D spatial geometry & camera presets with 2D fallback",
-        "selectedSkillId": "3d-motion-designer",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.3 Universal 2D/3D Experience Engine",
-        "dependencies": [
-          "route_research"
-        ],
-        "parallelGroup": 2,
-        "rationale": "Included 3D Motion Designer because M8.3 planned mode '3D' adds pedagogical spatial clarity."
-      },
-      {
-        "stepId": "route_script_storyboard",
-        "concept": "Pedagogical Narrative & Scene Plan",
-        "requiredCapability": "Scene planning, explanations & synchronized narration script",
-        "selectedSkillId": "educational-scriptwriter",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.7 Experience Composer + Storyboard",
-        "dependencies": [
-          "route_research"
-        ],
-        "parallelGroup": 2,
-        "rationale": "Structures concept-ordered scenes directly mapped to learning objectives."
-      },
-      {
-        "stepId": "route_storyboard",
-        "concept": "Visual Composition & Transitions",
-        "requiredCapability": "Scene layouts & visual-semantic bindings",
-        "selectedSkillId": "storyboard-architect",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.7 Multi-Modal Scene Planner",
-        "dependencies": [
-          "route_research"
-        ],
-        "parallelGroup": 2,
-        "rationale": "Ensures every scene serves an explicit learning objective with clean visual layout."
-      },
-      {
-        "stepId": "route_interactive_design",
-        "concept": "Parameter Controls & Guided Exploration",
-        "requiredCapability": "Interactive controls, presets & parameter sensitivity",
-        "selectedSkillId": "interactive-learning-experience-designer",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.6 Real-Time Parameter & Experiment Controller",
-        "dependencies": [
-          "route_domain_engine"
-        ],
-        "parallelGroup": 3,
-        "rationale": "Binds real model parameters to interactive sliders, step/reset controls, and presets."
-      },
-      {
-        "stepId": "route_audio_subtitles",
-        "concept": "Narration & Synchronized Captions",
-        "requiredCapability": "Audio track configuration & duration-bounded SRT captions",
-        "selectedSkillId": "audio-narration-engineer",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.7 Audio/Subtitle Engine + M14 Subtitle Timing",
-        "dependencies": [
-          "route_script_storyboard"
-        ],
-        "parallelGroup": 3,
-        "rationale": "Synchronizes spoken narration scripts and non-overlapping subtitle cues with scene timeline."
-      },
-      {
-        "stepId": "route_fact_check",
-        "concept": "Scientific & Algorithmic Accuracy",
-        "requiredCapability": "Independent mathematical, physical & semantic verification",
-        "selectedSkillId": "scientific-accuracy-fact-checker",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.8 Quality Engine (Semantic + Scientific + Algorithm Validators)",
-        "dependencies": [
-          "route_interactive_design",
-          "route_audio_subtitles"
-        ],
-        "parallelGroup": 4,
-        "rationale": "Verifies equations, SI units, NIST SHA-256 outputs, and semantic domain isolation."
-      },
-      {
-        "stepId": "route_qa_gate",
-        "concept": "End-to-End Release Gate",
-        "requiredCapability": "15-validator modular quality scoring & release gating",
-        "selectedSkillId": "universal-qa-engineer",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.8 Interactive Experience Quality Engine",
-        "dependencies": [
-          "route_fact_check"
-        ],
-        "parallelGroup": 5,
-        "rationale": "Enforces evidence-separated scoring and non-overridable critical release gates."
-      },
-      {
-        "stepId": "route_safe_repair",
-        "concept": "Bounded Defect Repair",
-        "requiredCapability": "Controlled low-risk automatic repair & revalidation",
-        "selectedSkillId": "universal-debugger",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.8 Controlled Repair Loop",
-        "dependencies": [
-          "route_qa_gate"
-        ],
-        "parallelGroup": 6,
-        "rationale": "Applies safe deterministic fixes only when permitted and independently revalidates."
-      },
-      {
-        "stepId": "route_platform_packaging",
-        "concept": "Versioning & Multi-Format Delivery",
-        "requiredCapability": "Immutable experience versioning & portable packaging",
-        "selectedSkillId": "educational-platform-architect",
-        "skillFileExists": true,
-        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
-        "selectedEngine": "M8.9 Universal Exporter + M8.10 Version Store",
-        "dependencies": [
-          "route_safe_repair"
-        ],
-        "parallelGroup": 7,
-        "rationale": "Preserves version provenance, reproducibility seeds, and prepares multi-format exports."
-      }
-    ],
-    "repairAppliedCount": 0,
-    "exportJobs": [
-      {
-        "schemaVersion": "m8.9.v1",
-        "jobId": "m89-expjob-a72b4325b6",
-        "ownerId": "owner-m811-a",
-        "experienceId": "m87-exp-b6f40e17b5",
-        "experienceVersion": "m8.7.v1",
-        "topic": "Neural Network Forward Propagation",
-        "domain": "ai",
-        "formatId": "standalone_offline",
-        "options": {
-          "includeSubtitles": true,
-          "includeAudio": true,
-          "includeQualityReport": true,
-          "acknowledgeWarnings": true
-        },
-        "status": "COMPLETED",
-        "stageHistory": [
-          {
-            "status": "QUEUED",
-            "progressPct": 0,
-            "timestamp": "2026-12-10T16:03:28.733Z",
-            "message": "Export job queued"
-          },
-          {
-            "status": "PREPARING",
-            "progressPct": 20,
-            "timestamp": "2026-12-10T16:03:28.736Z",
-            "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-c7fb50a540"
-          },
-          {
-            "status": "RENDERING",
-            "progressPct": 50,
-            "timestamp": "2026-12-10T16:03:28.738Z",
-            "message": "Generating standalone_offline output artifacts"
-          },
-          {
-            "status": "PACKAGING",
-            "progressPct": 75,
-            "timestamp": "2026-12-10T16:03:28.743Z",
-            "message": "Packaging portable web bundle ZIP & extracted directory"
-          },
-          {
-            "status": "VALIDATING",
-            "progressPct": 90,
-            "timestamp": "2026-12-10T16:03:28.758Z",
-            "message": "Running independent ZIP, offline URL, and VM runtime validation"
-          },
-          {
-            "status": "COMPLETED",
-            "progressPct": 100,
-            "timestamp": "2026-12-10T16:03:28.765Z",
-            "message": "Export validated and ready (standalone_offline_m87-exp-b6f40e17b5.zip)"
-          }
-        ],
-        "progressPct": 100,
-        "createdAt": "2026-12-10T16:03:28.733Z",
-        "qualityGate": {
-          "qualityReportId": "m88-rep-c7fb50a540",
-          "qualitySchemaVersion": "m8.8.v1",
-          "overallStatus": "PASS",
-          "releaseGateDecision": "APPROVED",
-          "weightedScore": 97.3,
-          "evidenceCoverage": 0.921,
-          "criticalIssuesCount": 0,
-          "warningsCount": 0,
-          "notTestedCount": 5,
-          "warningsVisible": []
-        },
-        "artifacts": [
-          {
-            "artifactId": "art-fe4e3aa8",
-            "fileName": "standalone_offline_m87-exp-b6f40e17b5.zip",
-            "relativePath": "m89-expjob-a72b4325b6/standalone_offline_m87-exp-b6f40e17b5.zip",
-            "mimeType": "application/zip",
-            "sizeBytes": 28474,
-            "sha256": "4f4f22b50f5b842f0bb10b7a1c5a3c500325d3c91d47eb6a5cbbb2dc639482fa",
-            "entryPoint": "web_app/index.html"
-          }
-        ],
-        "startedAt": "2026-12-10T16:03:28.736Z",
-        "validation": {
-          "valid": true,
-          "formatId": "standalone_offline",
-          "validatedAt": "2026-12-10T16:03:28.765Z",
-          "checksPassed": [
-            "Required web asset present: index.html",
-            "Required web asset present: styles.css",
-            "Required web asset present: app.js",
-            "Required web asset present: experience-data.js",
-            "Required web asset present: manifest.json",
-            "Required web asset present: README.md",
-            "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
-            "Referenced local relative asset verified: ./assets/scene_1.svg",
-            "Referenced local relative asset verified: ./experience-data.js",
-            "Referenced local relative asset verified: ./app.js",
-            "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
-            "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
-            "Zero secret, token, or internal host path leakage across all archive files"
-          ],
-          "checksFailed": [],
-          "warnings": [
-            "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
-          ],
-          "metadata": {
-            "entryCount": 13
-          }
-        },
-        "completedAt": "2026-12-10T16:03:28.765Z",
-        "durationMs": 31.39
-      }
-    ],
-    "availableExportFormats": [
-      {
-        "formatId": "interactive_web",
-        "displayName": "Interactive Web Experience (.zip + standalone HTML/JS)",
-        "supportLevel": "NATIVE",
-        "interactiveControlsPreserved": true,
-        "ready": true
-      },
-      {
-        "formatId": "standalone_offline",
-        "displayName": "Standalone Offline Experience (.zip, zero network calls)",
-        "supportLevel": "NATIVE",
-        "interactiveControlsPreserved": true,
-        "ready": true
-      },
-      {
-        "formatId": "video_mp4",
-        "displayName": "Rendered Video Export (.mp4 via FFmpeg)",
-        "supportLevel": "LOSSY_RENDERED",
-        "interactiveControlsPreserved": false,
-        "ready": true
-      },
-      {
-        "formatId": "presentation_pptx",
-        "displayName": "Classroom Presentation (.pptx Office Open XML)",
-        "supportLevel": "LOSSY_STATIC",
-        "interactiveControlsPreserved": false,
-        "ready": true
-      },
-      {
-        "formatId": "document_html",
-        "displayName": "Educational Report (.html Self-Contained Print-Ready)",
-        "supportLevel": "LOSSY_STATIC",
-        "interactiveControlsPreserved": false,
-        "ready": true
-      },
-      {
-        "formatId": "document_pdf",
-        "displayName": "Scientific & Educational Report (.pdf 1.4)",
-        "supportLevel": "LOSSY_STATIC",
-        "interactiveControlsPreserved": false,
-        "ready": true
-      },
-      {
-        "formatId": "structured_package",
-        "displayName": "Structured Experience Package (.zip — m8.9.package.v1)",
-        "supportLevel": "NATIVE",
-        "interactiveControlsPreserved": true,
-        "ready": true
-      },
-      {
-        "formatId": "source_asset_package",
-        "displayName": "Source & Asset Reproducibility Package (.zip)",
-        "supportLevel": "NATIVE",
-        "interactiveControlsPreserved": true,
-        "ready": true
-      }
-    ],
-    "warnings": [],
-    "performance": {
-      "totalDurationMs": 133.14,
-      "stageDurationsMs": {
-        "input_validation": 0.05,
-        "semantic_understanding": 0.04,
-        "domain_concept_planning": 3.08,
-        "engine_skill_routing": 3.05,
-        "visualization_model_execution": 6.53,
-        "scene_composition": 0.02,
-        "audio_subtitle_generation": 0.01,
-        "experience_assembly": 0.01,
-        "quality_validation": 19.84,
-        "automatic_repair_revalidation": 0.01,
-        "preview_and_export_prep": 101.51
-      },
-      "cacheHits": 0,
-      "memoryRssMb": 153.16,
-      "heapUsedMb": 63.97,
-      "cpuCount": 28,
-      "platform": "win32-x64",
-      "providerPolicy": "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH",
-      "externalPaidApiCalls": 0,
-      "estimatedPaidCostUsd": 0
-    },
-    "createdAt": "2026-12-10T16:03:28.457Z",
-    "updatedAt": "2026-12-10T16:03:28.590Z",
-    "semanticTruth": {
-      "originalTopic": "Neural Network Forward Propagation",
-      "normalizedTopic": "Neural Network Forward Propagation",
-      "language": "en",
-      "domain": "ai",
-      "subdomain": "feedforward_neural_networks",
-      "coreConcepts": [
-        "Input Layer",
-        "Weights & Biases",
-        "Weighted Sum",
-        "Activation Function",
-        "Forward Propagation",
-        "Loss Function"
-      ],
-      "relatedConcepts": [
-        "Sigmoid / ReLU",
-        "Mean Squared Error",
-        "Gradient Update"
-      ],
-      "conceptDependencies": [
-        {
-          "from": "Input Layer",
-          "to": "Weighted Sum"
-        },
-        {
-          "from": "Weights & Biases",
-          "to": "Weighted Sum"
-        },
-        {
-          "from": "Weighted Sum",
-          "to": "Activation Function"
-        },
-        {
-          "from": "Activation Function",
-          "to": "Loss Function"
-        }
-      ],
-      "learningObjectives": [
-        "Compute weighted sums z = w·x + b across connected neural layers.",
-        "Observe how non-linear activation functions transform pre-activations into output predictions and MSE loss."
-      ],
-      "relevantAlgorithms": [
-        "sim_neural_network_ff"
-      ],
-      "relevantScientificModels": [],
-      "expectedVisualRepresentations": [
-        "Layered Neural Computational Graph",
-        "Weight/Activation Heatmap"
-      ],
-      "excludedConcepts": [
-        "bitcoin",
-        "sha-256",
-        "blockchain mining",
-        "dna helix"
-      ],
-      "recommendedMode": "3D",
-      "confidence": 0.97,
-      "evidenceSource": "M7.9/M7.10 + M8.1 canonical semantic context"
-    },
-    "experience": {
-      "schemaVersion": "m8.7.v1",
-      "experienceId": "m87-exp-b6f40e17b5",
-      "title": "Neural Network Forward Propagation & Training Lab",
-      "description": "Interactive multi-modal neural network lesson connecting inputs, weights, biases, activations, MSE loss, and real gradient updates.",
-      "topic": "Neural Network Forward Propagation",
-      "domain": "ai",
-      "audienceLevel": "intermediate",
-      "templateId": "computer_science_lesson",
-      "semanticContext": {
-        "schemaVersion": "m7.9_m8.1.v1",
-        "sourceEngine": "m7.9_m7.10_canonical",
-        "originalTopic": "Neural Network Forward Propagation",
-        "normalizedConceptId": "artificial_neural_network",
-        "primaryDomain": "artificial_intelligence",
-        "secondaryDomains": [
-          "linear_algebra",
-          "computer_science"
-        ],
-        "educationalObjective": "Understand how an Artificial Neural Network computes weighted sums with biases across layers and applies nonlinear activation functions during forward propagation.",
-        "knowledgeConcepts": [
-          "Neurons",
-          "Weights",
-          "Biases",
-          "Activation functions",
-          "Forward propagation",
-          "Neural network layers"
-        ],
-        "conceptDependencies": [
-          {
-            "from": "Neural network layers",
-            "to": "Neurons",
-            "relation": "contains"
-          },
-          {
-            "from": "Weights",
-            "to": "Forward propagation",
-            "relation": "scales_inputs"
-          },
-          {
-            "from": "Biases",
-            "to": "Forward propagation",
-            "relation": "shifts_pre_activation"
-          },
-          {
-            "from": "Activation functions",
-            "to": "Forward propagation",
-            "relation": "introduces_nonlinearity"
-          }
-        ],
-        "scientificMechanisms": [
-          "Linear combination z = W·x + b computed at each neuron",
-          "Nonlinear activation (ReLU, Sigmoid, or Tanh) transforms z into neuron output a = σ(z)",
-          "Layer-by-layer forward propagation maps input features to output prediction"
-        ],
-        "requiredObjects": [
-          "Input Layer Neurons",
-          "Hidden Layer Neurons",
-          "Output Neuron",
-          "Weights & Biases",
-          "Activation Function Unit"
-        ],
-        "objectRelationships": [
-          {
-            "from": "Input Layer Neurons",
-            "to": "Hidden Layer Neurons",
-            "relationship": "weighted_synapse",
-            "mechanism": "Weights scale incoming signals from input neurons to hidden neurons"
-          },
-          {
-            "from": "Hidden Layer Neurons",
-            "to": "Activation Function Unit",
-            "relationship": "transforms_activation",
-            "mechanism": "Activation function transforms pre-activation z into nonlinear output a"
-          },
-          {
-            "from": "Hidden Layer Neurons",
-            "to": "Output Neuron",
-            "relationship": "propagates_signal",
-            "mechanism": "Weighted hidden activations combine with output bias to produce final output"
-          }
-        ],
-        "accuracyConstraints": [
-          "Must compute exact deterministic forward propagation math z = Wx + b and a = f(z)",
-          "Must clearly separate pre-activation z from post-activation a"
-        ],
-        "excludedConcepts": [
-          "SHA-256",
-          "Proof of Work",
-          "Blockchain",
-          "Nonce",
-          "Genetic crossover"
-        ],
-        "supportingEvidence": [
-          "Goodfellow, Bengio & Courville (2016): Deep Learning, Ch. 6 Feedforward Networks"
-        ],
-        "semanticConfidence": 0.96,
-        "visualizationType": "neural_network"
-      },
-      "learningObjectives": [
-        {
-          "objectiveId": "obj-nn-1",
-          "statement": "Understand how input features combine with learnable weights and biases into a weighted sum.",
-          "targetConcepts": [
-            "Input Layer",
-            "Weights & Biases",
-            "Weighted Sum"
-          ],
-          "masteryClaimAllowed": false,
-          "assessmentHint": "Predict how increasing w11 shifts the hidden neuron pre-activation."
-        },
-        {
-          "objectiveId": "obj-nn-2",
-          "statement": "Observe nonlinear activation functions and forward propagation to the predicted output ŷ.",
-          "targetConcepts": [
-            "Activation Function",
-            "Forward Propagation"
-          ],
-          "masteryClaimAllowed": false,
-          "assessmentHint": "Switch activation between ReLU and Sigmoid and inspect output ŷ."
-        },
-        {
-          "objectiveId": "obj-nn-3",
-          "statement": "Measure MSE loss against the target and inspect gradient-based weight updates.",
-          "targetConcepts": [
-            "Loss Calculation",
-            "Weight Update"
-          ],
-          "masteryClaimAllowed": false,
-          "assessmentHint": "Adjust learningRate and step forward to watch MSE loss change."
-        }
-      ],
-      "scenes": [
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-          "order": 1,
-          "title": "1. Input Layer, Weights & Biases",
-          "purpose": "Present input vector (x0, x1) multiplied by learnable weights (w11, w22) and bias b1.",
-          "learningObjectiveId": "obj-nn-1",
-          "conceptsCovered": [
-            "Input Layer",
-            "Weights & Biases"
-          ],
-          "executionPolicy": "fixed_duration",
-          "durationSec": 7,
-          "layout": "comparison_2d_3d",
-          "visualComposition": {
-            "renderMode": "hybrid_2d_3d",
-            "visualizationType": "neural_network",
-            "primaryVisualElement": "Layered Neural Graph with Real Weight Edges (w11, w22, b1)",
-            "linkedToRealModel": true,
-            "spatial3DSummary": {
-              "mode": "hybrid_2d_3d",
-              "rationale": "Layered neural topology benefits from 3D depth separation across Input, Hidden, and Output planes to prevent dense synapse overlap. 2D layered view remains instantaneously available for crisp numerical weight inspection and WebGL fallback.",
-              "webglFallbackMode": "2d"
-            }
-          },
-          "modelBinding": {
-            "modelId": "sim_neural_network_ff",
-            "engineSource": "m82_simulation",
-            "initialParameters": {
-              "x0": 1,
-              "x1": 0.5,
-              "w11": 0.5,
-              "w22": -0.4,
-              "b1": 0.1,
-              "activation": "relu"
-            },
-            "isExplanatoryIllustrationOnly": false
-          },
-          "narrationSegments": [
-            {
-              "segmentId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "order": 1,
-              "text": "A feedforward neural network starts with numeric inputs x0 and x1. Each connection scales its signal by a learnable weight and shifts it with a bias term before entering the hidden layer.",
-              "startSec": 0,
-              "endSec": 7,
-              "voiceProfile": "en-US-JennyNeural",
-              "audioStatus": "provider_ready",
-              "providerName": "edge_tts",
-              "audioFilePath": null
-            }
-          ],
-          "subtitleCues": [
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-cue-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "segmentId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1",
-              "text": "A feedforward neural network starts with",
-              "startSec": 0,
-              "endSec": 1.53,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-cue-2",
-              "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "segmentId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1",
-              "text": "numeric inputs x0 and x1.",
-              "startSec": 1.53,
-              "endSec": 2.73,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-cue-3",
-              "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "segmentId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1",
-              "text": "Each connection scales its signal by a",
-              "startSec": 2.73,
-              "endSec": 4.184,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-cue-4",
-              "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "segmentId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1",
-              "text": "learnable weight and shifts it with a bias",
-              "startSec": 4.184,
-              "endSec": 5.547,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-cue-5",
-              "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-              "segmentId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1",
-              "text": "term before entering the hidden layer.",
-              "startSec": 5.547,
-              "endSec": 7,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            }
-          ],
-          "interactionPoints": [
-            {
-              "interactionId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-int-1",
-              "label": "Adjust x0 & x1",
-              "description": "Live M8.6 parameter control bound directly to real model sim_neural_network_ff.",
-              "modelId": "sim_neural_network_ff",
-              "parameterIds": [
-                "x0",
-                "x1",
-                "w11",
-                "b1"
-              ],
-              "actionType": "parameter_adjust",
-              "blocksAutoAdvance": false
-            }
-          ],
-          "entryCondition": "experience_start",
-          "exitCondition": "elapsed:7s",
-          "transitionIn": "cut",
-          "transitionOut": "crossfade"
-        },
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-          "order": 2,
-          "title": "2. Weighted Sum & Nonlinear Activation",
-          "purpose": "Compute z = Σ(w·x) + b and apply the selected activation function in real time.",
-          "learningObjectiveId": "obj-nn-2",
-          "conceptsCovered": [
-            "Weighted Sum",
-            "Activation Function"
-          ],
-          "executionPolicy": "user_controlled",
-          "durationSec": 8,
-          "layout": "simulation_with_parameter_panel",
-          "visualComposition": {
-            "renderMode": "hybrid_2d_3d",
-            "visualizationType": "neural_network",
-            "primaryVisualElement": "Live Pre-Activation z and Activation Curve Output (a1_0)",
-            "linkedToRealModel": true,
-            "spatial3DSummary": {
-              "mode": "hybrid_2d_3d",
-              "rationale": "Layered neural topology benefits from 3D depth separation across Input, Hidden, and Output planes to prevent dense synapse overlap. 2D layered view remains instantaneously available for crisp numerical weight inspection and WebGL fallback.",
-              "webglFallbackMode": "2d"
-            }
-          },
-          "modelBinding": {
-            "modelId": "sim_neural_network_ff",
-            "engineSource": "m82_simulation",
-            "initialParameters": {
-              "x0": 1,
-              "x1": 0.5,
-              "w11": 1.2,
-              "w22": -0.3,
-              "b1": 0.2,
-              "activation": "relu"
-            },
-            "isExplanatoryIllustrationOnly": false
-          },
-          "narrationSegments": [
-            {
-              "segmentId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-              "order": 1,
-              "text": "Each hidden neuron sums its weighted inputs plus bias to produce z, then applies a nonlinear activation such as ReLU or Sigmoid. Adjust w11, b1, or the activation function now to observe the real numerical change.",
-              "startSec": 0,
-              "endSec": 8,
-              "voiceProfile": "en-US-JennyNeural",
-              "audioStatus": "provider_ready",
-              "providerName": "edge_tts",
-              "audioFilePath": null
-            }
-          ],
-          "subtitleCues": [
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-cue-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-              "segmentId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1",
-              "text": "Each hidden neuron sums its weighted inputs\nplus bias to produce z,",
-              "startSec": 0,
-              "endSec": 2.552,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-cue-2",
-              "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-              "segmentId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1",
-              "text": "then applies a nonlinear activation such as\nReLU or Sigmoid.",
-              "startSec": 2.552,
-              "endSec": 4.838,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-cue-3",
-              "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-              "segmentId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1",
-              "text": "Adjust w11, b1,",
-              "startSec": 4.838,
-              "endSec": 6.038,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-cue-4",
-              "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-              "segmentId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1",
-              "text": "or the activation function now to observe the\nreal numerical change.",
-              "startSec": 6.038,
-              "endSec": 8,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            }
-          ],
-          "interactionPoints": [
-            {
-              "interactionId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-int-1",
-              "label": "Adjust w11 & w22",
-              "description": "Live M8.6 parameter control bound directly to real model sim_neural_network_ff.",
-              "modelId": "sim_neural_network_ff",
-              "parameterIds": [
-                "w11",
-                "w22",
-                "b1",
-                "activation"
-              ],
-              "actionType": "parameter_adjust",
-              "blocksAutoAdvance": true
-            }
-          ],
-          "entryCondition": "after:m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-          "exitCondition": "user_interaction_or_manual_advance",
-          "transitionIn": "crossfade",
-          "transitionOut": "crossfade"
-        },
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-          "order": 3,
-          "title": "3. Forward Propagation & Loss Calculation",
-          "purpose": "Propagate hidden activations to output prediction ŷ and compute exact MSE loss.",
-          "learningObjectiveId": "obj-nn-2",
-          "conceptsCovered": [
-            "Forward Propagation",
-            "Loss Calculation"
-          ],
-          "executionPolicy": "simulation_driven",
-          "durationSec": 7,
-          "layout": "visualization_with_side_panel",
-          "visualComposition": {
-            "renderMode": "hybrid_2d_3d",
-            "visualizationType": "neural_network",
-            "primaryVisualElement": "Output Prediction ŷ vs Target Y & Mean Squared Error Readout",
-            "linkedToRealModel": true,
-            "spatial3DSummary": {
-              "mode": "hybrid_2d_3d",
-              "rationale": "Layered neural topology benefits from 3D depth separation across Input, Hidden, and Output planes to prevent dense synapse overlap. 2D layered view remains instantaneously available for crisp numerical weight inspection and WebGL fallback.",
-              "webglFallbackMode": "2d"
-            }
-          },
-          "modelBinding": {
-            "modelId": "sim_neural_network_ff",
-            "engineSource": "m82_simulation",
-            "initialParameters": {
-              "x0": 1,
-              "x1": 0.5,
-              "w11": 0.8,
-              "b1": 0.1,
-              "targetY": 1,
-              "learningRate": 0.25
-            },
-            "recommendedSteps": 1,
-            "isExplanatoryIllustrationOnly": false
-          },
-          "narrationSegments": [
-            {
-              "segmentId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "order": 1,
-              "text": "Forward propagation combines the hidden activations into the final prediction y-hat. Comparing y-hat against the target label computes the Mean Squared Error loss that quantifies prediction error.",
-              "startSec": 0,
-              "endSec": 7,
-              "voiceProfile": "en-US-JennyNeural",
-              "audioStatus": "provider_ready",
-              "providerName": "edge_tts",
-              "audioFilePath": null
-            }
-          ],
-          "subtitleCues": [
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-cue-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "segmentId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1",
-              "text": "Forward propagation combines the hidden",
-              "startSec": 0,
-              "endSec": 1.422,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-cue-2",
-              "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "segmentId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1",
-              "text": "activations into the final prediction y-hat.",
-              "startSec": 1.422,
-              "endSec": 2.847,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-cue-3",
-              "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "segmentId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1",
-              "text": "Comparing y-hat against the target label",
-              "startSec": 2.847,
-              "endSec": 4.305,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-cue-4",
-              "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "segmentId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1",
-              "text": "computes the Mean Squared Error loss that",
-              "startSec": 4.305,
-              "endSec": 5.8,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-cue-5",
-              "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-              "segmentId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1",
-              "text": "quantifies prediction error.",
-              "startSec": 5.8,
-              "endSec": 7,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            }
-          ],
-          "interactionPoints": [
-            {
-              "interactionId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-int-1",
-              "label": "Adjust targetY & wo1",
-              "description": "Live M8.6 parameter control bound directly to real model sim_neural_network_ff.",
-              "modelId": "sim_neural_network_ff",
-              "parameterIds": [
-                "targetY",
-                "wo1"
-              ],
-              "actionType": "parameter_adjust",
-              "blocksAutoAdvance": false
-            }
-          ],
-          "entryCondition": "after:m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-          "exitCondition": "simulation_converged_or_duration_elapsed",
-          "transitionIn": "crossfade",
-          "transitionOut": "crossfade"
-        },
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-          "order": 4,
-          "title": "4. Gradient Descent Weight Updates",
-          "purpose": "Run live training steps to observe weight adjustments reducing MSE loss.",
-          "learningObjectiveId": "obj-nn-3",
-          "conceptsCovered": [
-            "Weight Update"
-          ],
-          "executionPolicy": "user_controlled",
-          "durationSec": 9,
-          "layout": "simulation_with_parameter_panel",
-          "visualComposition": {
-            "renderMode": "hybrid_2d_3d",
-            "visualizationType": "neural_network",
-            "primaryVisualElement": "Interactive Training Step Controller & Live Loss Trajectory",
-            "linkedToRealModel": true,
-            "spatial3DSummary": {
-              "mode": "hybrid_2d_3d",
-              "rationale": "Layered neural topology benefits from 3D depth separation across Input, Hidden, and Output planes to prevent dense synapse overlap. 2D layered view remains instantaneously available for crisp numerical weight inspection and WebGL fallback.",
-              "webglFallbackMode": "2d"
-            }
-          },
-          "modelBinding": {
-            "modelId": "sim_neural_network_ff",
-            "engineSource": "m82_simulation",
-            "initialParameters": {
-              "x0": 1,
-              "x1": 0.5,
-              "w11": 0.5,
-              "b1": 0.1,
-              "learningRate": 0.3,
-              "enableTrainingStep": true
-            },
-            "recommendedSteps": 5,
-            "isExplanatoryIllustrationOnly": false
-          },
-          "narrationSegments": [
-            {
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "order": 1,
-              "text": "During training, gradients with respect to each weight guide small updates scaled by the learning rate. Step the model forward or adjust learningRate to observe how the weights converge toward lower loss.",
-              "startSec": 0,
-              "endSec": 9,
-              "voiceProfile": "en-US-JennyNeural",
-              "audioStatus": "provider_ready",
-              "providerName": "edge_tts",
-              "audioFilePath": null
-            }
-          ],
-          "subtitleCues": [
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-cue-1",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "text": "During training,",
-              "startSec": 0,
-              "endSec": 1.2,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-cue-2",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "text": "gradients with respect to each weight guide",
-              "startSec": 1.2,
-              "endSec": 2.801,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-cue-3",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "text": "small updates scaled by the learning rate.",
-              "startSec": 2.801,
-              "endSec": 4.7,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-cue-4",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "text": "Step the model forward or adjust learningRate",
-              "startSec": 4.7,
-              "endSec": 5.9,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-cue-5",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "text": "to observe how the weights converge toward",
-              "startSec": 5.9,
-              "endSec": 7.799,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            },
-            {
-              "cueId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-cue-6",
-              "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-              "segmentId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1",
-              "text": "lower loss.",
-              "startSec": 7.799,
-              "endSec": 9,
-              "safeZone": "bottom_center",
-              "preservesNotation": true
-            }
-          ],
-          "interactionPoints": [
-            {
-              "interactionId": "m87-exp-b6f40e17b5-sc-4-nn_training_update-int-1",
-              "label": "Adjust learningRate & w11",
-              "description": "Live M8.6 parameter control bound directly to real model sim_neural_network_ff.",
-              "modelId": "sim_neural_network_ff",
-              "parameterIds": [
-                "learningRate",
-                "w11",
-                "b1",
-                "enableTrainingStep"
-              ],
-              "actionType": "parameter_adjust",
-              "blocksAutoAdvance": true
-            }
-          ],
-          "entryCondition": "after:m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-          "exitCondition": "user_interaction_or_manual_advance",
-          "transitionIn": "crossfade",
-          "transitionOut": "crossfade"
-        }
-      ],
-      "timeline": {
-        "playbackState": "IDLE",
-        "currentSceneIndex": 0,
-        "currentSceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-        "currentTimeSec": 0,
-        "totalEstimatedDurationSec": 31,
-        "playbackSpeed": 1,
-        "waitingForUserInteraction": false,
-        "sceneTimeRanges": [
-          {
-            "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-            "sceneIndex": 0,
-            "startSec": 0,
-            "endSec": 7,
-            "executionPolicy": "fixed_duration"
-          },
-          {
-            "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-            "sceneIndex": 1,
-            "startSec": 7,
-            "endSec": 15,
-            "executionPolicy": "user_controlled"
-          },
-          {
-            "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-            "sceneIndex": 2,
-            "startSec": 15,
-            "endSec": 22,
-            "executionPolicy": "simulation_driven"
-          },
-          {
-            "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-            "sceneIndex": 3,
-            "startSec": 22,
-            "endSec": 31,
-            "executionPolicy": "user_controlled"
-          }
-        ],
-        "lastSyncedAt": "2026-12-10T16:03:28.467Z"
-      },
-      "audioTracks": [
-        {
-          "trackId": "track-narration",
-          "kind": "narration",
-          "label": "Scene Narration",
-          "volume": 0.95,
-          "muted": false,
-          "providerStatus": "ready",
-          "note": "Reusing M7.8 audio provider \"edge_tts\" (en-US-JennyNeural); on-demand synthesis available without fabricating static audio files."
-        },
-        {
-          "trackId": "track-bgm",
-          "kind": "background_ambient",
-          "label": "Ambient Educational Bed",
-          "volume": 0.18,
-          "muted": false,
-          "providerStatus": "ready",
-          "note": "Optional procedural ambient bed via M7.8 FFmpeg."
-        },
-        {
-          "trackId": "track-sfx",
-          "kind": "sfx",
-          "label": "UI & Step Transition SFX",
-          "volume": 0.3,
-          "muted": false,
-          "providerStatus": "ready",
-          "note": "Subtle step feedback cues."
-        }
-      ],
-      "controllerSessions": {
-        "m86-ctl-af723bcba1": {
-          "schemaVersion": "m8.6.v1",
-          "sessionId": "m86-ctl-af723bcba1",
-          "modelId": "sim_neural_network_ff",
-          "modelVersion": "1.0.0",
-          "displayName": "Feed-Forward Neural Network & Gradient Step Simulation",
-          "domain": "artificial_intelligence",
-          "engineSource": "m82_simulation",
-          "executionState": "IDLE",
-          "updateMode": "live",
-          "activeRevision": 1,
-          "lastComputedRevision": 1,
-          "staleResultsRejected": 0,
-          "speedMultiplier": 1,
-          "seed": 42,
-          "stepIndex": 0,
-          "supportsStepBackward": true,
-          "parameters": [
-            {
-              "id": "x0",
-              "displayName": "Input x0",
-              "description": "First input feature value.",
-              "dataType": "number",
-              "defaultValue": 1,
-              "currentValue": 1,
-              "min": -3,
-              "max": 3,
-              "step": 0.1,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:-3",
-                "max:3"
-              ],
-              "dependencies": [],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "x1",
-              "displayName": "Input x1",
-              "description": "Second input feature value.",
-              "dataType": "number",
-              "defaultValue": 0.5,
-              "currentValue": 0.5,
-              "min": -3,
-              "max": 3,
-              "step": 0.1,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:-3",
-                "max:3"
-              ],
-              "dependencies": [],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "w11",
-              "displayName": "Weight w11 (x0 -> h1)",
-              "description": "Synaptic weight from input x0 to hidden neuron h1.",
-              "dataType": "number",
-              "defaultValue": 0.6,
-              "currentValue": 0.5,
-              "min": -3,
-              "max": 3,
-              "step": 0.1,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:-3",
-                "max:3"
-              ],
-              "dependencies": [
-                "x0",
-                "x1",
-                "b1",
-                "activation"
-              ],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "w22",
-              "displayName": "Weight w22 (x1 -> h2)",
-              "description": "Synaptic weight from input x1 to hidden neuron h2.",
-              "dataType": "number",
-              "defaultValue": 0.8,
-              "currentValue": -0.4,
-              "min": -3,
-              "max": 3,
-              "step": 0.1,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:-3",
-                "max:3"
-              ],
-              "dependencies": [
-                "x0",
-                "x1",
-                "b1",
-                "activation"
-              ],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "b1",
-              "displayName": "Bias b1 (Hidden h1)",
-              "description": "Additive bias offset for hidden neuron h1.",
-              "dataType": "number",
-              "defaultValue": 0.1,
-              "currentValue": 0.1,
-              "min": -2,
-              "max": 2,
-              "step": 0.05,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:-2",
-                "max:2"
-              ],
-              "dependencies": [
-                "w11",
-                "w22",
-                "activation"
-              ],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "wo1",
-              "displayName": "Output Weight wo1 (h1 -> y)",
-              "description": "Weight linking hidden neuron h1 to output neuron.",
-              "dataType": "number",
-              "defaultValue": 0.7,
-              "currentValue": 0.7,
-              "min": -3,
-              "max": 3,
-              "step": 0.1,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:-3",
-                "max:3"
-              ],
-              "dependencies": [],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "learningRate",
-              "displayName": "Learning Rate (eta)",
-              "description": "Gradient descent step size used when stepping a training update.",
-              "dataType": "number",
-              "defaultValue": 0.25,
-              "currentValue": 0.25,
-              "min": 0.01,
-              "max": 1,
-              "step": 0.05,
-              "unit": "η",
-              "validationRules": [
-                "type:number",
-                "min:0.01",
-                "max:1"
-              ],
-              "dependencies": [
-                "enableTrainingStep",
-                "targetY"
-              ],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "targetY",
-              "displayName": "Target Label (y_true)",
-              "description": "Ground-truth target used to compute MSE Loss = 0.5*(yHat - y_true)^2.",
-              "dataType": "number",
-              "defaultValue": 1,
-              "currentValue": 1,
-              "min": 0,
-              "max": 1,
-              "step": 0.1,
-              "unit": "",
-              "validationRules": [
-                "type:number",
-                "min:0",
-                "max:1"
-              ],
-              "dependencies": [],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "activation",
-              "displayName": "Activation Function",
-              "description": "Nonlinear activation applied to hidden layer pre-activations.",
-              "dataType": "enum",
-              "defaultValue": "relu",
-              "currentValue": "relu",
-              "unit": "",
-              "options": [
-                "relu",
-                "sigmoid",
-                "tanh"
-              ],
-              "validationRules": [
-                "type:enum",
-                "enum:relu|sigmoid|tanh"
-              ],
-              "dependencies": [],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            },
-            {
-              "id": "enableTrainingStep",
-              "displayName": "Enable Gradient Training Step",
-              "description": "When enabled, stepping forward performs a real backpropagation weight update to reduce MSE loss.",
-              "dataType": "boolean",
-              "defaultValue": true,
-              "currentValue": true,
-              "unit": "",
-              "validationRules": [
-                "type:boolean"
-              ],
-              "dependencies": [],
-              "modelId": "sim_neural_network_ff",
-              "supportsLiveUpdate": true,
-              "requiresReset": false,
-              "requiresRecompute": true
-            }
-          ],
-          "currentValues": {
-            "x0": 1,
-            "x1": 0.5,
-            "w11": 0.5,
-            "w22": -0.4,
-            "b1": 0.1,
-            "wo1": 0.7,
-            "learningRate": 0.25,
-            "targetY": 1,
-            "activation": "relu",
-            "enableTrainingStep": true
-          },
-          "pendingValues": null,
-          "outputs": {
-            "epoch": 0,
-            "z1_0": 0.4,
-            "a1_0": 0.4,
-            "zOut": 0.33,
-            "yHat": 0.581759,
-            "mseLoss": 0.087463,
-            "w11": 0.5,
-            "wo1": 0.7
-          },
-          "visualization": {
-            "engine": "m81_synced_scene",
-            "sceneId": "scene-neural-net-relu-0.5",
-            "visualizationType": "neural_network",
-            "nodes": [
-              {
-                "id": "nn_in0",
-                "kind": "input_neuron",
-                "label": "Input x0 = 1",
-                "subtitle": "Input Layer",
-                "x": 60,
-                "y": 80,
-                "width": 165,
-                "height": 85,
-                "color": "#1d4ed8",
-                "properties": {
-                  "value": 1,
-                  "layer": "input"
-                },
-                "explanation": "First input feature neuron x0 feeding weighted signals into the hidden layer.",
-                "conceptRef": "Neurons"
-              },
-              {
-                "id": "nn_in1",
-                "kind": "input_neuron",
-                "label": "Input x1 = 0.5",
-                "subtitle": "Input Layer",
-                "x": 60,
-                "y": 235,
-                "width": 165,
-                "height": 85,
-                "color": "#1d4ed8",
-                "properties": {
-                  "value": 0.5,
-                  "layer": "input"
-                },
-                "explanation": "Second input feature neuron x1 feeding weighted signals into the hidden layer.",
-                "conceptRef": "Neurons"
-              },
-              {
-                "id": "nn_h0",
-                "kind": "hidden_neuron",
-                "label": "Hidden h0",
-                "subtitle": "z1=0.4 → a1=0.4",
-                "x": 370,
-                "y": 75,
-                "width": 215,
-                "height": 95,
-                "color": "#6d28d9",
-                "highlighted": true,
-                "properties": {
-                  "z1": 0.4,
-                  "a1": 0.4,
-                  "bias": 0.1,
-                  "activation": "relu"
-                },
-                "explanation": "Hidden neuron h0 computes z = w11·x0 + w12·x1 + b1 = 0.4, then applies RELU to get a1 = 0.4.",
-                "conceptRef": "Activation functions"
-              },
-              {
-                "id": "nn_h1",
-                "kind": "hidden_neuron",
-                "label": "Hidden h1",
-                "subtitle": "z2=-0.05 → a2=0",
-                "x": 370,
-                "y": 230,
-                "width": 215,
-                "height": 95,
-                "color": "#6d28d9",
-                "properties": {
-                  "z2": -0.05,
-                  "a2": 0,
-                  "bias": -0.15,
-                  "activation": "relu"
-                },
-                "explanation": "Hidden neuron h1 computes z = w21·x0 + w22·x1 + b2 = -0.05, then applies RELU to get a2 = 0.",
-                "conceptRef": "Biases"
-              },
-              {
-                "id": "nn_act_unit",
-                "kind": "activation_unit",
-                "label": "Activation: RELU",
-                "subtitle": "Nonlinear transformation",
-                "x": 650,
-                "y": 45,
-                "width": 205,
-                "height": 75,
-                "color": "#0f766e",
-                "properties": {
-                  "function": "relu"
-                },
-                "explanation": "Activation functions introduce nonlinearity so multi-layer neural networks can learn non-linearly separable functions.",
-                "conceptRef": "Activation functions"
-              },
-              {
-                "id": "nn_out",
-                "kind": "output_neuron",
-                "label": "Output ŷ = 0.5818",
-                "subtitle": "z_out=0.33 (Sigmoid)",
-                "x": 740,
-                "y": 165,
-                "width": 225,
-                "height": 105,
-                "color": "#047857",
-                "highlighted": true,
-                "properties": {
-                  "zOut": 0.33,
-                  "yHat": 0.5818,
-                  "bias": 0.05
-                },
-                "explanation": "Output neuron combines wo1·a1 + wo2·a2 + bo = 0.33 and maps through Sigmoid to probability-like output ŷ = 0.5818.",
-                "conceptRef": "Forward propagation"
-              }
-            ],
-            "edges": [
-              {
-                "id": "rel_i0_h0",
-                "fromObjectId": "nn_in0",
-                "toObjectId": "nn_h0",
-                "relationshipKind": "weighted_synapse",
-                "label": "w11=0.5",
-                "mechanism": "Weight w11 scales input x0 into hidden neuron h0.",
-                "active": true
-              },
-              {
-                "id": "rel_i1_h0",
-                "fromObjectId": "nn_in1",
-                "toObjectId": "nn_h0",
-                "relationshipKind": "weighted_synapse",
-                "label": "w12=-0.4",
-                "mechanism": "Weight w12 scales input x1 into hidden neuron h0.",
-                "active": true
-              },
-              {
-                "id": "rel_i0_h1",
-                "fromObjectId": "nn_in0",
-                "toObjectId": "nn_h1",
-                "relationshipKind": "weighted_synapse",
-                "label": "w21=0.3",
-                "mechanism": "Weight w21 scales input x0 into hidden neuron h1.",
-                "active": true
-              },
-              {
-                "id": "rel_i1_h1",
-                "fromObjectId": "nn_in1",
-                "toObjectId": "nn_h1",
-                "relationshipKind": "weighted_synapse",
-                "label": "w22=-0.4",
-                "mechanism": "Weight w22 scales input x1 into hidden neuron h1.",
-                "active": true
-              },
-              {
-                "id": "rel_h0_act",
-                "fromObjectId": "nn_h0",
-                "toObjectId": "nn_act_unit",
-                "relationshipKind": "transforms_activation",
-                "label": "relu",
-                "mechanism": "Applies nonlinear activation to hidden pre-activations.",
-                "active": true
-              },
-              {
-                "id": "rel_h0_out",
-                "fromObjectId": "nn_h0",
-                "toObjectId": "nn_out",
-                "relationshipKind": "propagates_signal",
-                "label": "wo1=0.7",
-                "mechanism": "Hidden activation a1 propagates through weight wo1 to output.",
-                "active": true
-              },
-              {
-                "id": "rel_h1_out",
-                "fromObjectId": "nn_h1",
-                "toObjectId": "nn_out",
-                "relationshipKind": "propagates_signal",
-                "label": "wo2=-0.5",
-                "mechanism": "Hidden activation a2 propagates through weight wo2 to output.",
-                "active": true
-              }
-            ],
-            "activeConceptIds": [
-              "artificial_neural_network"
-            ],
-            "metrics": {
-              "epoch": 0,
-              "z1_0": 0.4,
-              "a1_0": 0.4,
-              "zOut": 0.33,
-              "yHat": 0.581759,
-              "mseLoss": 0.087463,
-              "w11": 0.5,
-              "wo1": 0.7
-            }
-          },
-          "assumptions": [
-            "Deterministic M8.2 simulation engine (neural_network)."
-          ],
-          "limitations": [
-            "Bounded to HARD_MAX_STEPS = 500 per run for responsive UI execution."
-          ],
-          "validationErrors": [],
-          "lastComputeDurationMs": 2.113,
-          "canUndo": false,
-          "canRedo": false,
-          "timeline": [
-            {
-              "eventId": "m86-ev-1",
-              "sequence": 1,
-              "timestamp": "2026-12-10T16:03:28.465Z",
-              "revisionId": 1,
-              "type": "INITIAL_STATE",
-              "executionState": "IDLE",
-              "summary": "Initialized Feed-Forward Neural Network & Gradient Step Simulation (rev 1).",
-              "details": {
-                "seed": 42
-              }
-            }
-          ],
-          "snapshots": [],
-          "createdAt": "2026-12-10T16:03:28.463Z",
-          "updatedAt": "2026-12-10T16:03:28.465Z"
-        }
-      },
-      "activeControllerSessionId": "m86-ctl-af723bcba1",
-      "parameterBindings": [
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-          "modelId": "sim_neural_network_ff",
-          "parameterIds": [
-            "x0",
-            "x1",
-            "w11",
-            "b1"
-          ],
-          "controllerSessionId": "m86-ctl-af723bcba1"
-        },
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-          "modelId": "sim_neural_network_ff",
-          "parameterIds": [
-            "w11",
-            "w22",
-            "b1",
-            "activation"
-          ],
-          "controllerSessionId": "m86-ctl-af723bcba1"
-        },
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-          "modelId": "sim_neural_network_ff",
-          "parameterIds": [
-            "targetY",
-            "wo1"
-          ],
-          "controllerSessionId": "m86-ctl-af723bcba1"
-        },
-        {
-          "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-          "modelId": "sim_neural_network_ff",
-          "parameterIds": [
-            "learningRate",
-            "w11",
-            "b1",
-            "enableTrainingStep"
-          ],
-          "controllerSessionId": "m86-ctl-af723bcba1"
-        }
-      ],
-      "orchestrationSkillsUsed": [
-        "supreme-ai-orchestrator",
-        "algorithm-researcher",
-        "scientific-accuracy-fact-checker",
-        "educational-scriptwriter",
-        "storyboard-architect",
-        "algorithm-animator",
-        "audio-narration-engineer",
-        "interactive-learning-experience-designer",
-        "universal-qa-engineer"
-      ],
-      "failures": [],
-      "validation": {
-        "valid": true,
-        "checkedAt": "2026-12-10T16:03:28.468Z",
-        "issues": [],
-        "traceability": [
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Input Layer",
-            "objectiveId": "obj-nn-1",
-            "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Layered Neural Graph with Real Weight Edges (w11, w22, b1)",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1"
-            ],
-            "validationStatus": "verified"
-          },
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Weights & Biases",
-            "objectiveId": "obj-nn-1",
-            "sceneId": "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Layered Neural Graph with Real Weight Edges (w11, w22, b1)",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-1-nn_inputs_weights-nar-1"
-            ],
-            "validationStatus": "verified"
-          },
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Weighted Sum",
-            "objectiveId": "obj-nn-2",
-            "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Live Pre-Activation z and Activation Curve Output (a1_0)",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1"
-            ],
-            "validationStatus": "verified"
-          },
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Activation Function",
-            "objectiveId": "obj-nn-2",
-            "sceneId": "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Live Pre-Activation z and Activation Curve Output (a1_0)",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation-nar-1"
-            ],
-            "validationStatus": "verified"
-          },
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Forward Propagation",
-            "objectiveId": "obj-nn-2",
-            "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Output Prediction ŷ vs Target Y & Mean Squared Error Readout",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1"
-            ],
-            "validationStatus": "verified"
-          },
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Loss Calculation",
-            "objectiveId": "obj-nn-2",
-            "sceneId": "m87-exp-b6f40e17b5-sc-3-nn_forward_loss",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Output Prediction ŷ vs Target Y & Mean Squared Error Readout",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-3-nn_forward_loss-nar-1"
-            ],
-            "validationStatus": "verified"
-          },
-          {
-            "topic": "Neural Network Forward Propagation",
-            "concept": "Weight Update",
-            "objectiveId": "obj-nn-3",
-            "sceneId": "m87-exp-b6f40e17b5-sc-4-nn_training_update",
-            "modelId": "sim_neural_network_ff",
-            "visualElement": "Interactive Training Step Controller & Live Loss Trajectory",
-            "narrationSegmentIds": [
-              "m87-exp-b6f40e17b5-sc-4-nn_training_update-nar-1"
-            ],
-            "validationStatus": "verified"
-          }
-        ],
-        "conceptCoverageRatio": 1,
-        "subtitleChecks": {
-          "totalCues": 20,
-          "overlappingCues": 0,
-          "overflowingCues": 0,
-          "missingFinalNarrationScenes": []
-        },
-        "masteryHonestyNotice": "PLAYBACK_COMPLETION_DOES_NOT_EQUAL_LEARNER_MASTERY"
-      },
-      "createdAt": "2026-12-10T16:03:28.467Z",
-      "updatedAt": "2026-12-10T16:03:28.467Z"
-    },
-    "qualityReport": {
-      "schemaVersion": "m8.8.v1",
-      "reportId": "m88-rep-c7fb50a540",
-      "experienceId": "m87-exp-b6f40e17b5",
-      "topic": "Neural Network Forward Propagation",
-      "domain": "ai",
-      "overallStatus": "PASS",
-      "weightedScore": 97.3,
-      "overallEvidenceCoverage": 0.921,
-      "weightsUsed": {
-        "semantic_correctness": 0.2,
-        "scientific_and_algorithm_correctness": 0.2,
-        "visual_semantic_consistency": 0.15,
-        "simulation_and_interaction": 0.15,
-        "audio_and_narration": 0.1,
-        "subtitle_and_timeline": 0.1,
-        "accessibility_and_usability": 0.05,
-        "performance_and_stability": 0.05
-      },
-      "categoryScores": [
-        {
-          "category": "semantic_correctness",
-          "weight": 0.2,
-          "score": 100,
-          "evidenceCoverage": 1,
-          "status": "PASS",
-          "validatorIds": [
-            "val_semantic_quality",
-            "val_concept_coverage",
-            "val_experience_completeness"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 3 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "scientific_and_algorithm_correctness",
-          "weight": 0.2,
-          "score": 95,
-          "evidenceCoverage": 0.875,
-          "status": "PASS",
-          "validatorIds": [
-            "val_scientific_correctness",
-            "val_algorithm_correctness"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "visual_semantic_consistency",
-          "weight": 0.15,
-          "score": 95,
-          "evidenceCoverage": 0.925,
-          "status": "PASS",
-          "validatorIds": [
-            "val_visual_semantic_consistency",
-            "val_2d_3d_rendering"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "simulation_and_interaction",
-          "weight": 0.15,
-          "score": 100,
-          "evidenceCoverage": 1,
-          "status": "PASS",
-          "validatorIds": [
-            "val_simulation_integrity",
-            "val_interaction_functionality"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "audio_and_narration",
-          "weight": 0.1,
-          "score": 95,
-          "evidenceCoverage": 0.8,
-          "status": "PASS",
-          "validatorIds": [
-            "val_audio_quality",
-            "val_narration_relevance"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "subtitle_and_timeline",
-          "weight": 0.1,
-          "score": 100,
-          "evidenceCoverage": 1,
-          "status": "PASS",
-          "validatorIds": [
-            "val_subtitle_sync",
-            "val_timeline_consistency"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "accessibility_and_usability",
-          "weight": 0.05,
-          "score": 95,
-          "evidenceCoverage": 0.7,
-          "status": "PASS",
-          "validatorIds": [
-            "val_accessibility"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        },
-        {
-          "category": "performance_and_stability",
-          "weight": 0.05,
-          "score": 95,
-          "evidenceCoverage": 0.85,
-          "status": "PASS",
-          "validatorIds": [
-            "val_performance"
-          ],
-          "criticalCount": 0,
-          "errorCount": 0,
-          "warningCount": 0,
-          "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
-        }
-      ],
-      "validatorResults": [
-        {
-          "validatorId": "val_semantic_quality",
-          "name": "Semantic Quality Validator",
-          "version": "1.0.0",
-          "category": "semantic_correctness",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.19,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "Canonical M7.9/M7.10 semantic context resolved cleanly",
-            "Neural network experience verified for layers, weights, biases, activation & forward propagation"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "canonical_semantic_context",
-              "summary": "Canonical domain=\"artificial_intelligence\", concept=\"artificial_neural_network\", confidence=0.96",
-              "data": {
-                "primaryDomain": "artificial_intelligence",
-                "normalizedConceptId": "artificial_neural_network",
-                "experienceDomain": "ai"
-              }
-            }
-          ]
-        },
-        {
-          "validatorId": "val_concept_coverage",
-          "name": "Concept Coverage Validator",
-          "version": "1.0.0",
-          "category": "semantic_correctness",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.054,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "All 7 essential learning-objective concepts covered across 4 scenes",
-            "Every scene maps to a declared learning objective"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "concept_coverage",
-              "summary": "7/7 concepts covered",
-              "data": {
-                "required": [
-                  "input layer",
-                  "weights & biases",
-                  "weighted sum",
-                  "activation function",
-                  "forward propagation",
-                  "loss calculation",
-                  "weight update"
-                ],
-                "missing": []
-              }
-            }
-          ]
-        },
-        {
-          "validatorId": "val_scientific_correctness",
-          "name": "Scientific Correctness Validator",
-          "version": "1.0.0",
-          "category": "scientific_and_algorithm_correctness",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.007,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 0.75,
-          "passedChecks": [
-            "Model \"sim_neural_network_ff\" exposes 1 documented assumption(s)"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [
-            "No M8.5 physical/biological analytical equation session active; algorithm validator covers CS models"
-          ],
-          "issues": [],
-          "evidence": []
-        },
-        {
-          "validatorId": "val_algorithm_correctness",
-          "name": "Algorithm Correctness Validator",
-          "version": "1.0.0",
-          "category": "scientific_and_algorithm_correctness",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.146,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "Neural network forward pass verified finite (yHat=0.581759, mseLoss=0.087463)",
-            "M8.4 reference algorithm engine (merge sort) independently verified"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": []
-        },
-        {
-          "validatorId": "val_visual_semantic_consistency",
-          "name": "Visual-Semantic Consistency Validator",
-          "version": "1.0.0",
-          "category": "visual_semantic_consistency",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.12,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "Scene \"m87-exp-b6f40e17b5-sc-1-nn_inputs_weights\" visual consistent with domain & model binding",
-            "Scene \"m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation\" visual consistent with domain & model binding",
-            "Scene \"m87-exp-b6f40e17b5-sc-3-nn_forward_loss\" visual consistent with domain & model binding",
-            "Scene \"m87-exp-b6f40e17b5-sc-4-nn_training_update\" visual consistent with domain & model binding"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "scenes_inspected",
-              "summary": "Inspected 4 scene visual bindings"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_simulation_integrity",
-          "name": "Simulation Integrity Validator",
-          "version": "1.0.0",
-          "category": "simulation_and_interaction",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.675,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-            "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-            "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-            "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-            "Active stale-revision commit gate verified (rejected outdated rev 1)"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "bindings_checked",
-              "summary": "Verified 4 bindings + active stale-gate probe"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_interaction_functionality",
-          "name": "Interaction Functionality Validator",
-          "version": "1.0.0",
-          "category": "simulation_and_interaction",
-          "executionStatus": "EXECUTED",
-          "durationMs": 2.465,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "All parameter bindings validated against \"sim_neural_network_ff\" schema",
-            "Active parameter mutation on \"sim_neural_network_ff\" verified real output recomputation",
-            "Reset control verified clean transition back to IDLE"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "active_interaction_probe",
-              "summary": "Verified real model mutation & reset on sim_neural_network_ff"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_2d_3d_rendering",
-          "name": "2D/3D Rendering Validator",
-          "version": "1.0.0",
-          "category": "visual_semantic_consistency",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.015,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 0.85,
-          "passedChecks": [
-            "All scenes declare explicit WebGL-to-2D graceful fallback",
-            "Active controller session provides live synchronized visualization payload"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [
-            "Live GPU WebGL frame rasterization not executed in headless Node test"
-          ],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "render_modes",
-              "summary": "Modes: hybrid_2d_3d"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_audio_quality",
-          "name": "Audio Quality Validator",
-          "version": "1.0.0",
-          "category": "audio_and_narration",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.013,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 0.6,
-          "passedChecks": [
-            "Narration track configured (status=ready, volume=0.95)",
-            "All audio track volumes within valid [0, 1] bounds"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [
-            "Acoustic waveform / LUFS / clipping analysis NOT_TESTED (interactive experience uses on-demand TTS/caption mode without materialized MP3 files)"
-          ],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "audio_tracks",
-              "summary": "3 tracks; materializedAudio=false"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_narration_relevance",
-          "name": "Narration Relevance Validator",
-          "version": "1.0.0",
-          "category": "audio_and_narration",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.008,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "All 4 scenes contain aligned narration segments"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "narration_segments",
-              "summary": "Checked 4 segments"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_subtitle_sync",
-          "name": "Subtitle Synchronization Validator",
-          "version": "1.0.0",
-          "category": "subtitle_and_timeline",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.017,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "All 20 subtitle cues strictly within scene duration bounds",
-            "Zero overlapping subtitle cues detected"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "subtitle_metrics",
-              "summary": "20 cues, 0 overlaps, 0 overflows"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_timeline_consistency",
-          "name": "Timeline Consistency Validator",
-          "version": "1.0.0",
-          "category": "subtitle_and_timeline",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.01,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "Timeline ranges aligned 1:1 with 4 scenes",
-            "Timeline total duration verified (31s)"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "timeline_duration",
-              "summary": "31s across 4 scenes"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_accessibility",
-          "name": "Accessibility Validator",
-          "version": "1.0.0",
-          "category": "accessibility_and_usability",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.013,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 0.7,
-          "passedChecks": [
-            "Accessible synchronized captions present for every narrated scene",
-            "All subtitle cues meet readability length threshold (<= 96 chars)"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [
-            "Interactive DOM keyboard focus ring & live contrast ratio require browser DOM session"
-          ],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "caption_accessibility",
-              "summary": "Verified captions & length across 4 scenes"
-            }
-          ]
-        },
-        {
-          "validatorId": "val_performance",
-          "name": "Performance Validator",
-          "version": "1.0.0",
-          "category": "performance_and_stability",
-          "executionStatus": "EXECUTED",
-          "durationMs": 1.299,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 0.85,
-          "passedChecks": [
-            "All 1 controller session(s) computed within 500ms budget",
-            "Bounded timeline (<=200) and snapshot (<=40) caps verified"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [
-            "Browser 60fps compositor frame pacing not measured in headless Node"
-          ],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "runtime_metrics",
-              "summary": "RSS=153.6 MB, CPUs=28",
-              "data": {
-                "memMb": 153.6,
-                "cpus": 28
-              }
-            }
-          ]
-        },
-        {
-          "validatorId": "val_experience_completeness",
-          "name": "Experience Completeness Validator",
-          "version": "1.0.0",
-          "category": "semantic_correctness",
-          "executionStatus": "EXECUTED",
-          "durationMs": 0.018,
-          "status": "PASS",
-          "score": 100,
-          "evidenceCoverage": 1,
-          "passedChecks": [
-            "Experience contains 4 structured scenes",
-            "All scene IDs are globally unique within experience",
-            "Pedagogical mastery honesty policy verified"
-          ],
-          "failedChecks": [],
-          "blockedChecks": [],
-          "untestedChecks": [],
-          "issues": [],
-          "evidence": [
-            {
-              "key": "completeness",
-              "summary": "4 scenes, 3 objectives, 9 canonical skills"
-            }
-          ]
-        }
-      ],
-      "criticalIssues": [],
-      "warnings": [],
-      "passedChecks": [
-        "Canonical M7.9/M7.10 semantic context resolved cleanly",
-        "Neural network experience verified for layers, weights, biases, activation & forward propagation",
-        "All 7 essential learning-objective concepts covered across 4 scenes",
-        "Every scene maps to a declared learning objective",
-        "Model \"sim_neural_network_ff\" exposes 1 documented assumption(s)",
-        "Neural network forward pass verified finite (yHat=0.581759, mseLoss=0.087463)",
-        "M8.4 reference algorithm engine (merge sort) independently verified",
-        "Scene \"m87-exp-b6f40e17b5-sc-1-nn_inputs_weights\" visual consistent with domain & model binding",
-        "Scene \"m87-exp-b6f40e17b5-sc-2-nn_weighted_sum_activation\" visual consistent with domain & model binding",
-        "Scene \"m87-exp-b6f40e17b5-sc-3-nn_forward_loss\" visual consistent with domain & model binding",
-        "Scene \"m87-exp-b6f40e17b5-sc-4-nn_training_update\" visual consistent with domain & model binding",
-        "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-        "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-        "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-        "Session \"m86-ctl-af723bcba1\" (sim_neural_network_ff) synchronized at rev 1",
-        "Active stale-revision commit gate verified (rejected outdated rev 1)",
-        "All parameter bindings validated against \"sim_neural_network_ff\" schema",
-        "Active parameter mutation on \"sim_neural_network_ff\" verified real output recomputation",
-        "Reset control verified clean transition back to IDLE",
-        "All scenes declare explicit WebGL-to-2D graceful fallback",
-        "Active controller session provides live synchronized visualization payload",
-        "Narration track configured (status=ready, volume=0.95)",
-        "All audio track volumes within valid [0, 1] bounds",
-        "All 4 scenes contain aligned narration segments",
-        "All 20 subtitle cues strictly within scene duration bounds",
-        "Zero overlapping subtitle cues detected",
-        "Timeline ranges aligned 1:1 with 4 scenes",
-        "Timeline total duration verified (31s)",
-        "Accessible synchronized captions present for every narrated scene",
-        "All subtitle cues meet readability length threshold (<= 96 chars)",
-        "All 1 controller session(s) computed within 500ms budget",
-        "Bounded timeline (<=200) and snapshot (<=40) caps verified",
-        "Experience contains 4 structured scenes",
-        "All scene IDs are globally unique within experience",
-        "Pedagogical mastery honesty policy verified"
-      ],
-      "failedChecks": [],
-      "blockedChecks": [],
-      "repairHistory": [],
-      "releaseGate": {
-        "decision": "APPROVED",
-        "criticalBlockers": [],
-        "reason": "All 15 quality validators passed (score=97.3, evidence coverage=92%).",
-        "overridePermitted": false
-      },
-      "executionEnvironment": {
-        "nodeVersion": "v24.22.1",
-        "platform": "win32",
-        "arch": "x64",
-        "cpuCount": 28,
-        "memoryRssMb": 153.6
-      },
-      "totalDurationMs": 5.75,
-      "timestamp": "2026-12-10T16:03:28.474Z"
-    },
-    "versionId": "m810-ver-6cfbb21552",
-    "completedAt": "2026-12-10T16:03:28.590Z"
-  },
-  {
-    "schemaVersion": "m8.10.v1",
     "jobId": "m810-job-b0fbf389f9",
     "ownerId": "owner-m811-a",
     "request": {
@@ -246774,5 +244083,2372 @@
     },
     "versionId": "m810-ver-a2baf36f77",
     "completedAt": "2026-12-11T21:54:32.689Z"
+  },
+  {
+    "schemaVersion": "m8.10.v1",
+    "jobId": "m810-job-eb7c38a15f",
+    "ownerId": "user-1",
+    "request": {
+      "topic": "Light Travels Earth 7.5 Laps Number",
+      "language": "en",
+      "audienceLevel": "intermediate",
+      "experienceType": "auto",
+      "outputFormat": "none",
+      "depth": "standard",
+      "seed": 128,
+      "options": {
+        "autoRepair": true,
+        "preferLocalFreeProviders": true,
+        "useCache": true,
+        "simulateAudioFailure": false,
+        "simulateCoreModelFailure": false
+      }
+    },
+    "status": "COMPLETED",
+    "currentStageId": null,
+    "completedStageCount": 11,
+    "totalStageCount": 11,
+    "stages": [
+      {
+        "stageId": "input_validation",
+        "label": "Validating topic & request",
+        "status": "COMPLETED",
+        "dependencies": [],
+        "parallelGroup": 0,
+        "durationMs": 0.2,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Validated topic \"Light Travels Earth 7.5 Laps Number\" (intermediate, standard, local/free providers preferred)",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:22.511Z",
+        "outputPreview": {
+          "topic": "Light Travels Earth 7.5 Laps Number",
+          "audienceLevel": "intermediate",
+          "outputFormat": "none"
+        },
+        "completedAt": "2026-12-13T01:17:22.511Z"
+      },
+      {
+        "stageId": "semantic_understanding",
+        "label": "Understanding topic (M7.9/M7.10)",
+        "status": "COMPLETED",
+        "dependencies": [
+          "input_validation"
+        ],
+        "parallelGroup": 1,
+        "durationMs": 0.22,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Resolved canonical domain \"physics/light_earth_laps_number\" (4 core concepts, excluded: 2)",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:22.511Z",
+        "outputPreview": {
+          "normalizedTopic": "Light Travels Earth 7.5 Laps Number",
+          "domain": "physics",
+          "recommendedMode": "2D",
+          "coreConcepts": [
+            "c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s",
+            "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+            "Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+            "Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng."
+          ],
+          "excludedConcepts": [
+            "bitcoin",
+            "projectile motion"
+          ]
+        },
+        "completedAt": "2026-12-13T01:17:22.511Z"
+      },
+      {
+        "stageId": "domain_concept_planning",
+        "label": "Planning domain concepts & objectives",
+        "status": "COMPLETED",
+        "dependencies": [
+          "semantic_understanding"
+        ],
+        "parallelGroup": 2,
+        "durationMs": 7.05,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Planned 3 learning objective(s) & 2 dependency edge(s) for 2D mode",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:22.511Z",
+        "outputPreview": {
+          "learningObjectives": [
+            "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây: Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+            "2. Cơ chế: c cố định, mét được neo vào c: Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+            "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng: Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng."
+          ],
+          "relevantAlgorithms": [],
+          "relevantScientificModels": []
+        },
+        "completedAt": "2026-12-13T01:17:22.518Z"
+      },
+      {
+        "stageId": "engine_skill_routing",
+        "label": "Routing 17 canonical Skills & M8 engines",
+        "status": "COMPLETED",
+        "dependencies": [
+          "semantic_understanding"
+        ],
+        "parallelGroup": 2,
+        "durationMs": 7,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Routed 11 relevant canonical Skill(s) across 8 dependency waves",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:22.511Z",
+        "outputPreview": {
+          "selectedSkills": [
+            "supreme-ai-orchestrator",
+            "algorithm-researcher",
+            "physics-simulator",
+            "educational-scriptwriter",
+            "storyboard-architect",
+            "interactive-learning-experience-designer",
+            "audio-narration-engineer",
+            "scientific-accuracy-fact-checker",
+            "universal-qa-engineer",
+            "universal-debugger",
+            "educational-platform-architect"
+          ]
+        },
+        "completedAt": "2026-12-13T01:17:22.518Z"
+      },
+      {
+        "stageId": "visualization_model_execution",
+        "label": "Executing real models & visualizations (M8.1–M8.6)",
+        "status": "COMPLETED",
+        "dependencies": [
+          "domain_concept_planning",
+          "engine_skill_routing"
+        ],
+        "parallelGroup": 3,
+        "durationMs": 2783.92,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Executed real M8.1–M8.6 models (sim_physics_kinematics) across 3 scene(s)",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:22.519Z",
+        "outputPreview": {
+          "experienceId": "m87-exp-cb52f9057f",
+          "activeModels": [
+            {
+              "modelId": "sim_physics_kinematics",
+              "outputs": {
+                "time": 0,
+                "position": 0,
+                "velocity": 0,
+                "acceleration": 5,
+                "kineticEnergy": 0
+              }
+            }
+          ]
+        },
+        "completedAt": "2026-12-13T01:17:25.303Z"
+      },
+      {
+        "stageId": "scene_composition",
+        "label": "Composing multi-modal scenes (M8.7)",
+        "status": "COMPLETED",
+        "dependencies": [
+          "visualization_model_execution"
+        ],
+        "parallelGroup": 4,
+        "durationMs": 0.18,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Composed 3 concept-grounded scenes (18s total)",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:25.303Z",
+        "outputPreview": {
+          "sceneCount": 3,
+          "scenes": [
+            {
+              "id": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+              "title": "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây",
+              "modelId": "sim_physics_kinematics"
+            },
+            {
+              "id": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "title": "2. Cơ chế: c cố định, mét được neo vào c",
+              "modelId": "sim_physics_kinematics"
+            },
+            {
+              "id": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+              "title": "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng",
+              "modelId": "sim_physics_kinematics"
+            }
+          ]
+        },
+        "completedAt": "2026-12-13T01:17:25.303Z"
+      },
+      {
+        "stageId": "audio_subtitle_generation",
+        "label": "Generating narration & synchronizing subtitles",
+        "status": "COMPLETED",
+        "dependencies": [
+          "scene_composition"
+        ],
+        "parallelGroup": 5,
+        "durationMs": 0.21,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Audio tracks ready & 13 synchronized subtitle cues aligned to timeline",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:25.303Z",
+        "outputPreview": {
+          "subtitleCueCount": 13,
+          "audioDegraded": false
+        },
+        "completedAt": "2026-12-13T01:17:25.303Z"
+      },
+      {
+        "stageId": "experience_assembly",
+        "label": "Assembling unified interactive experience",
+        "status": "COMPLETED",
+        "dependencies": [
+          "scene_composition",
+          "audio_subtitle_generation"
+        ],
+        "parallelGroup": 6,
+        "durationMs": 0.17,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Assembled unified experience m87-exp-cb52f9057f (m8.7.v1)",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:25.303Z",
+        "completedAt": "2026-12-13T01:17:25.303Z"
+      },
+      {
+        "stageId": "quality_validation",
+        "label": "Running 15-validator M8.8 quality gate",
+        "status": "COMPLETED",
+        "dependencies": [
+          "experience_assembly"
+        ],
+        "parallelGroup": 7,
+        "durationMs": 37.29,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "M8.8 Gate: APPROVED · Score 97.3/100 · Evidence 92% (0 critical, 0 warnings)",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:25.303Z",
+        "outputPreview": {
+          "reportId": "m88-rep-c49222780d",
+          "overallStatus": "PASS",
+          "releaseGate": "APPROVED",
+          "weightedScore": 97.3,
+          "evidenceCoverage": 0.921
+        },
+        "completedAt": "2026-12-13T01:17:25.341Z"
+      },
+      {
+        "stageId": "automatic_repair_revalidation",
+        "label": "Safe automatic repair & revalidation",
+        "status": "COMPLETED",
+        "dependencies": [
+          "quality_validation"
+        ],
+        "parallelGroup": 8,
+        "durationMs": 0.17,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "No repairs needed — M8.8 quality gate already APPROVED",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:25.341Z",
+        "completedAt": "2026-12-13T01:17:25.341Z"
+      },
+      {
+        "stageId": "preview_and_export_prep",
+        "label": "Preparing preview, versioning & exports (M8.9)",
+        "status": "COMPLETED",
+        "dependencies": [
+          "automatic_repair_revalidation"
+        ],
+        "parallelGroup": 9,
+        "durationMs": 365.9,
+        "attempts": 1,
+        "cacheHit": false,
+        "summary": "Preview ready · Version m810-ver-c7c38cfc5d persisted · All 8 M8.9 export formats unlocked",
+        "warnings": [],
+        "startedAt": "2026-12-13T01:17:25.341Z",
+        "completedAt": "2026-12-13T01:17:25.707Z"
+      }
+    ],
+    "routingPlan": [
+      {
+        "stepId": "route_orchestrate",
+        "concept": "Light Travels Earth 7.5 Laps Number",
+        "requiredCapability": "Unified pipeline orchestration & dependency scheduling",
+        "selectedSkillId": "supreme-ai-orchestrator",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.10 Orchestrator + M7.9/M7.10 Semantic Layer",
+        "dependencies": [],
+        "parallelGroup": 0,
+        "rationale": "Coordinates semantic truth, skill selection, quality gating, and export without duplicating engines."
+      },
+      {
+        "stepId": "route_research",
+        "concept": "c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s",
+        "requiredCapability": "Domain concept decomposition & canonical verification",
+        "selectedSkillId": "algorithm-researcher",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M7.9/M7.10 Semantic Context",
+        "dependencies": [
+          "route_orchestrate"
+        ],
+        "parallelGroup": 1,
+        "rationale": "Extracts verified domain concepts for physics/light_earth_laps_number."
+      },
+      {
+        "stepId": "route_domain_engine",
+        "concept": "Light Travels Earth 7.5 Laps Number",
+        "requiredCapability": "Scientific law computation & dimensional verification",
+        "selectedSkillId": "physics-simulator",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.5 Science Lab (dynamic) + M8.6 Controller",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Selected Physics/Science Simulator for real numerical equations in domain 'physics'."
+      },
+      {
+        "stepId": "route_script_storyboard",
+        "concept": "Pedagogical Narrative & Scene Plan",
+        "requiredCapability": "Scene planning, explanations & synchronized narration script",
+        "selectedSkillId": "educational-scriptwriter",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Experience Composer + Storyboard",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Structures concept-ordered scenes directly mapped to learning objectives."
+      },
+      {
+        "stepId": "route_storyboard",
+        "concept": "Visual Composition & Transitions",
+        "requiredCapability": "Scene layouts & visual-semantic bindings",
+        "selectedSkillId": "storyboard-architect",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Multi-Modal Scene Planner",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Ensures every scene serves an explicit learning objective with clean visual layout."
+      },
+      {
+        "stepId": "route_interactive_design",
+        "concept": "Parameter Controls & Guided Exploration",
+        "requiredCapability": "Interactive controls, presets & parameter sensitivity",
+        "selectedSkillId": "interactive-learning-experience-designer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.6 Real-Time Parameter & Experiment Controller",
+        "dependencies": [
+          "route_domain_engine"
+        ],
+        "parallelGroup": 3,
+        "rationale": "Binds real model parameters to interactive sliders, step/reset controls, and presets."
+      },
+      {
+        "stepId": "route_audio_subtitles",
+        "concept": "Narration & Synchronized Captions",
+        "requiredCapability": "Audio track configuration & duration-bounded SRT captions",
+        "selectedSkillId": "audio-narration-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Audio/Subtitle Engine + M14 Subtitle Timing",
+        "dependencies": [
+          "route_script_storyboard"
+        ],
+        "parallelGroup": 3,
+        "rationale": "Synchronizes spoken narration scripts and non-overlapping subtitle cues with scene timeline."
+      },
+      {
+        "stepId": "route_fact_check",
+        "concept": "Scientific & Algorithmic Accuracy",
+        "requiredCapability": "Independent mathematical, physical & semantic verification",
+        "selectedSkillId": "scientific-accuracy-fact-checker",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Quality Engine (Semantic + Scientific + Algorithm Validators)",
+        "dependencies": [
+          "route_interactive_design",
+          "route_audio_subtitles"
+        ],
+        "parallelGroup": 4,
+        "rationale": "Verifies equations, SI units, NIST SHA-256 outputs, and semantic domain isolation."
+      },
+      {
+        "stepId": "route_qa_gate",
+        "concept": "End-to-End Release Gate",
+        "requiredCapability": "15-validator modular quality scoring & release gating",
+        "selectedSkillId": "universal-qa-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Interactive Experience Quality Engine",
+        "dependencies": [
+          "route_fact_check"
+        ],
+        "parallelGroup": 5,
+        "rationale": "Enforces evidence-separated scoring and non-overridable critical release gates."
+      },
+      {
+        "stepId": "route_safe_repair",
+        "concept": "Bounded Defect Repair",
+        "requiredCapability": "Controlled low-risk automatic repair & revalidation",
+        "selectedSkillId": "universal-debugger",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Controlled Repair Loop",
+        "dependencies": [
+          "route_qa_gate"
+        ],
+        "parallelGroup": 6,
+        "rationale": "Applies safe deterministic fixes only when permitted and independently revalidates."
+      },
+      {
+        "stepId": "route_platform_packaging",
+        "concept": "Versioning & Multi-Format Delivery",
+        "requiredCapability": "Immutable experience versioning & portable packaging",
+        "selectedSkillId": "educational-platform-architect",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.9 Universal Exporter + M8.10 Version Store",
+        "dependencies": [
+          "route_safe_repair"
+        ],
+        "parallelGroup": 7,
+        "rationale": "Preserves version provenance, reproducibility seeds, and prepares multi-format exports."
+      }
+    ],
+    "repairAppliedCount": 0,
+    "exportJobs": [
+      {
+        "schemaVersion": "m8.9.v1",
+        "jobId": "m89-expjob-37d2619910",
+        "ownerId": "user-1",
+        "experienceId": "m87-exp-cb52f9057f",
+        "experienceVersion": "m8.7.v1",
+        "topic": "Light Travels Earth 7.5 Laps Number",
+        "domain": "physics",
+        "formatId": "video_mp4",
+        "options": {
+          "aspectRatio": "9:16",
+          "width": 1080,
+          "height": 1920,
+          "fps": 60,
+          "bitrateKbps": 5500,
+          "includeSubtitles": true,
+          "includeAudio": true,
+          "audioMode": "voice_and_music",
+          "locale": "vi",
+          "excludeMusicTracks": [
+            "Clash Defiant",
+            "Black Vortex",
+            "The Descent",
+            "Distant",
+            "Dramatic Action",
+            "Adventure Epic",
+            "Strength of the Titans",
+            "Neon Laser Horizon",
+            "Cyborg Ninja",
+            "Volatile Reaction",
+            "Impact Prelude",
+            "Hero Down"
+          ],
+          "acknowledgeWarnings": true
+        },
+        "status": "COMPLETED",
+        "stageHistory": [
+          {
+            "status": "QUEUED",
+            "progressPct": 0,
+            "timestamp": "2026-12-13T01:17:26.449Z",
+            "message": "Export job queued"
+          },
+          {
+            "status": "PREPARING",
+            "progressPct": 20,
+            "timestamp": "2026-12-13T01:17:26.452Z",
+            "message": "Preparing Rendered Video Export (.mp4 via FFmpeg) with M8.8 report m88-rep-c49222780d"
+          },
+          {
+            "status": "RENDERING",
+            "progressPct": 50,
+            "timestamp": "2026-12-13T01:17:26.453Z",
+            "message": "Generating video_mp4 output artifacts"
+          },
+          {
+            "status": "PACKAGING",
+            "progressPct": 75,
+            "timestamp": "2026-12-13T01:18:54.233Z",
+            "message": "Finalizing rendered MP4, SRT subtitles, and decoded preview frame"
+          },
+          {
+            "status": "VALIDATING",
+            "progressPct": 90,
+            "timestamp": "2026-12-13T01:18:54.254Z",
+            "message": "Probing MP4 streams with FFprobe and verifying frame decode"
+          },
+          {
+            "status": "COMPLETED",
+            "progressPct": 100,
+            "timestamp": "2026-12-13T01:18:54.338Z",
+            "message": "Export validated and ready (experience.mp4)"
+          }
+        ],
+        "progressPct": 100,
+        "createdAt": "2026-12-13T01:17:26.449Z",
+        "qualityGate": {
+          "qualityReportId": "m88-rep-c49222780d",
+          "qualitySchemaVersion": "m8.8.v1",
+          "overallStatus": "PASS",
+          "releaseGateDecision": "APPROVED",
+          "weightedScore": 97.3,
+          "evidenceCoverage": 0.921,
+          "criticalIssuesCount": 0,
+          "warningsCount": 0,
+          "notTestedCount": 5,
+          "warningsVisible": []
+        },
+        "artifacts": [
+          {
+            "artifactId": "art-fa030c7d",
+            "fileName": "experience.mp4",
+            "relativePath": "m89-expjob-37d2619910/experience.mp4",
+            "mimeType": "video/mp4",
+            "sizeBytes": 5001322,
+            "sha256": "48b9a069e83b7daa56c7f3609b3d219fa5e7f7d878482f8f1583887974d12056"
+          },
+          {
+            "artifactId": "art-341f749e",
+            "fileName": "subtitles.srt",
+            "relativePath": "m89-expjob-37d2619910/subtitles.srt",
+            "mimeType": "application/x-subrip",
+            "sizeBytes": 823,
+            "sha256": "a361587d706ca873cffcbb8ab67771bf238ddb344e4b90008ae4bf772367526a"
+          },
+          {
+            "artifactId": "art-ab58d637",
+            "fileName": "frame_preview.png",
+            "relativePath": "m89-expjob-37d2619910/frame_preview.png",
+            "mimeType": "image/png",
+            "sizeBytes": 407212,
+            "sha256": "cdb84a1e390a51d1b2feb2e05bde3bcd8fe86b442a32720a2be587698cf1d49a"
+          }
+        ],
+        "startedAt": "2026-12-13T01:17:26.452Z",
+        "validation": {
+          "valid": true,
+          "formatId": "video_mp4",
+          "validatedAt": "2026-12-13T01:18:54.338Z",
+          "checksPassed": [
+            "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+            "FFprobe verified video codec h264",
+            "FFprobe verified pixel format yuv420p",
+            "FFprobe verified duration 18.00s matches expected 18.00s",
+            "FFprobe verified audio stream aac (2ch · music-only \"Crusade\" (incompetech))",
+            "Decoded representative PNG video frame verified non-empty",
+            "Companion SRT subtitle track verified with valid timecodes"
+          ],
+          "checksFailed": [],
+          "warnings": [
+            "Video MP4 is a rendered recording; interactive controls are not preserved in MP4 format."
+          ],
+          "metadata": {
+            "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+            "sizeBytes": 5001322,
+            "durationSec": 18,
+            "videoCodec": "h264",
+            "pixFmt": "yuv420p",
+            "width": 1080,
+            "height": 1920,
+            "rFrameRate": "60/1",
+            "fps": 60,
+            "audioCodec": "aac",
+            "audioMode": "music_only",
+            "voiceUsed": false,
+            "musicTrackTitle": "Crusade",
+            "musicProvider": "incompetech",
+            "musicAuthor": "Kevin MacLeod (incompetech.com)",
+            "musicLicense": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "musicLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+            "musicSourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100884",
+            "loudnormApplied": true,
+            "loudnormTargetLufs": -14,
+            "tiktokSafeZoneCompliant": true
+          }
+        },
+        "completedAt": "2026-12-13T01:18:54.338Z",
+        "durationMs": 87888.87
+      },
+      {
+        "schemaVersion": "m8.9.v1",
+        "jobId": "m89-expjob-ef8712b41b",
+        "ownerId": "user-1",
+        "experienceId": "m87-exp-cb52f9057f",
+        "experienceVersion": "m8.7.v1",
+        "topic": "Light Travels Earth 7.5 Laps Number",
+        "domain": "physics",
+        "formatId": "standalone_offline",
+        "options": {
+          "includeSubtitles": true,
+          "includeAudio": true,
+          "includeQualityReport": true,
+          "acknowledgeWarnings": true
+        },
+        "status": "COMPLETED",
+        "stageHistory": [
+          {
+            "status": "QUEUED",
+            "progressPct": 0,
+            "timestamp": "2026-12-13T01:19:01.506Z",
+            "message": "Export job queued"
+          },
+          {
+            "status": "PREPARING",
+            "progressPct": 20,
+            "timestamp": "2026-12-13T01:19:01.509Z",
+            "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-c49222780d"
+          },
+          {
+            "status": "RENDERING",
+            "progressPct": 50,
+            "timestamp": "2026-12-13T01:19:01.510Z",
+            "message": "Generating standalone_offline output artifacts"
+          },
+          {
+            "status": "PACKAGING",
+            "progressPct": 75,
+            "timestamp": "2026-12-13T01:19:01.518Z",
+            "message": "Packaging portable web bundle ZIP & extracted directory"
+          },
+          {
+            "status": "VALIDATING",
+            "progressPct": 90,
+            "timestamp": "2026-12-13T01:19:01.534Z",
+            "message": "Running independent ZIP, offline URL, and VM runtime validation"
+          },
+          {
+            "status": "COMPLETED",
+            "progressPct": 100,
+            "timestamp": "2026-12-13T01:19:01.542Z",
+            "message": "Export validated and ready (standalone_offline_m87-exp-cb52f9057f.zip)"
+          }
+        ],
+        "progressPct": 100,
+        "createdAt": "2026-12-13T01:19:01.506Z",
+        "qualityGate": {
+          "qualityReportId": "m88-rep-c49222780d",
+          "qualitySchemaVersion": "m8.8.v1",
+          "overallStatus": "PASS",
+          "releaseGateDecision": "APPROVED",
+          "weightedScore": 97.3,
+          "evidenceCoverage": 0.921,
+          "criticalIssuesCount": 0,
+          "warningsCount": 0,
+          "notTestedCount": 5,
+          "warningsVisible": []
+        },
+        "artifacts": [
+          {
+            "artifactId": "art-d5884001",
+            "fileName": "standalone_offline_m87-exp-cb52f9057f.zip",
+            "relativePath": "m89-expjob-ef8712b41b/standalone_offline_m87-exp-cb52f9057f.zip",
+            "mimeType": "application/zip",
+            "sizeBytes": 24120,
+            "sha256": "ae1fdd55d23be2f0e227eef37061d5880b5376da5ce5c4a6856b0e4176d576a3",
+            "entryPoint": "web_app/index.html"
+          }
+        ],
+        "startedAt": "2026-12-13T01:19:01.509Z",
+        "validation": {
+          "valid": true,
+          "formatId": "standalone_offline",
+          "validatedAt": "2026-12-13T01:19:01.542Z",
+          "checksPassed": [
+            "Required web asset present: index.html",
+            "Required web asset present: styles.css",
+            "Required web asset present: app.js",
+            "Required web asset present: experience-data.js",
+            "Required web asset present: manifest.json",
+            "Required web asset present: README.md",
+            "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+            "Referenced local relative asset verified: ./assets/scene_1.svg",
+            "Referenced local relative asset verified: ./experience-data.js",
+            "Referenced local relative asset verified: ./app.js",
+            "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+            "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+            "Zero secret, token, or internal host path leakage across all archive files"
+          ],
+          "checksFailed": [],
+          "warnings": [
+            "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+          ],
+          "metadata": {
+            "entryCount": 12
+          }
+        },
+        "completedAt": "2026-12-13T01:19:01.542Z",
+        "durationMs": 35.93
+      }
+    ],
+    "availableExportFormats": [
+      {
+        "formatId": "interactive_web",
+        "displayName": "Interactive Web Experience (.zip + standalone HTML/JS)",
+        "supportLevel": "NATIVE",
+        "interactiveControlsPreserved": true,
+        "ready": true
+      },
+      {
+        "formatId": "standalone_offline",
+        "displayName": "Standalone Offline Experience (.zip, zero network calls)",
+        "supportLevel": "NATIVE",
+        "interactiveControlsPreserved": true,
+        "ready": true
+      },
+      {
+        "formatId": "video_mp4",
+        "displayName": "Rendered Video Export (.mp4 via FFmpeg)",
+        "supportLevel": "LOSSY_RENDERED",
+        "interactiveControlsPreserved": false,
+        "ready": true
+      },
+      {
+        "formatId": "presentation_pptx",
+        "displayName": "Classroom Presentation (.pptx Office Open XML)",
+        "supportLevel": "LOSSY_STATIC",
+        "interactiveControlsPreserved": false,
+        "ready": true
+      },
+      {
+        "formatId": "document_html",
+        "displayName": "Educational Report (.html Self-Contained Print-Ready)",
+        "supportLevel": "LOSSY_STATIC",
+        "interactiveControlsPreserved": false,
+        "ready": true
+      },
+      {
+        "formatId": "document_pdf",
+        "displayName": "Scientific & Educational Report (.pdf 1.4)",
+        "supportLevel": "LOSSY_STATIC",
+        "interactiveControlsPreserved": false,
+        "ready": true
+      },
+      {
+        "formatId": "structured_package",
+        "displayName": "Structured Experience Package (.zip — m8.9.package.v1)",
+        "supportLevel": "NATIVE",
+        "interactiveControlsPreserved": true,
+        "ready": true
+      },
+      {
+        "formatId": "source_asset_package",
+        "displayName": "Source & Asset Reproducibility Package (.zip)",
+        "supportLevel": "NATIVE",
+        "interactiveControlsPreserved": true,
+        "ready": true
+      }
+    ],
+    "warnings": [],
+    "performance": {
+      "totalDurationMs": 3198.77,
+      "stageDurationsMs": {
+        "input_validation": 0.2,
+        "semantic_understanding": 0.22,
+        "domain_concept_planning": 7.05,
+        "engine_skill_routing": 7,
+        "visualization_model_execution": 2783.92,
+        "scene_composition": 0.18,
+        "audio_subtitle_generation": 0.21,
+        "experience_assembly": 0.17,
+        "quality_validation": 37.29,
+        "automatic_repair_revalidation": 0.17,
+        "preview_and_export_prep": 365.9
+      },
+      "cacheHits": 0,
+      "memoryRssMb": 178.39,
+      "heapUsedMb": 91.13,
+      "cpuCount": 28,
+      "platform": "win32-x64",
+      "providerPolicy": "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH",
+      "externalPaidApiCalls": 0,
+      "estimatedPaidCostUsd": 0
+    },
+    "createdAt": "2026-12-13T01:17:22.508Z",
+    "updatedAt": "2026-12-13T01:17:25.707Z",
+    "semanticTruth": {
+      "originalTopic": "Light Travels Earth 7.5 Laps Number",
+      "normalizedTopic": "Light Travels Earth 7.5 Laps Number",
+      "language": "en",
+      "domain": "physics",
+      "subdomain": "light_earth_laps_number",
+      "coreConcepts": [
+        "c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s",
+        "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+        "Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+        "Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng."
+      ],
+      "relatedConcepts": [
+        "c: ≈ 299.792 km/s",
+        "CHU VI TRÁI ĐẤT: ≈ 40.075 km",
+        "VÒNG / GIÂY: ≈ 7,5"
+      ],
+      "conceptDependencies": [
+        {
+          "from": "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+          "to": "Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa."
+        },
+        {
+          "from": "Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+          "to": "Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng."
+        }
+      ],
+      "learningObjectives": [
+        "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây: Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+        "2. Cơ chế: c cố định, mét được neo vào c: Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+        "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng: Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng."
+      ],
+      "relevantAlgorithms": [],
+      "relevantScientificModels": [],
+      "expectedVisualRepresentations": [
+        "30fps Animated STEM Diagram (light_earth_laps_number) & 3-Step Mechanism Stage"
+      ],
+      "excludedConcepts": [
+        "bitcoin",
+        "projectile motion"
+      ],
+      "recommendedMode": "2D",
+      "confidence": 0.96,
+      "evidenceSource": "M7.9/M7.10 + M8.7 curated STEM registry (light_earth_laps_number)"
+    },
+    "experience": {
+      "schemaVersion": "m8.7.v1",
+      "experienceId": "m87-exp-cb52f9057f",
+      "title": "Light Travels Earth 7.5 Laps Number — Con số sốc: 7,5 vòng Trái Đất mỗi giây",
+      "description": "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm. KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s",
+      "topic": "Light Travels Earth 7.5 Laps Number",
+      "domain": "physics",
+      "audienceLevel": "intermediate",
+      "templateId": "physics_experiment",
+      "semanticContext": {
+        "schemaVersion": "m7.9_m8.1.v1",
+        "sourceEngine": "m7.9_m7.10_canonical",
+        "originalTopic": "Light Travels Earth 7.5 Laps Number",
+        "normalizedConceptId": "light_travels_earth_7_5_laps_number",
+        "primaryDomain": "general_science",
+        "secondaryDomains": [],
+        "educationalObjective": "Explore the core mechanism and concept relationships of Light Travels Earth 7.5 Laps Number.",
+        "knowledgeConcepts": [
+          "Light Travels Earth 7.5 Laps Number",
+          "Mechanism",
+          "Relationships"
+        ],
+        "conceptDependencies": [
+          {
+            "from": "Light Travels Earth 7.5 Laps Number",
+            "to": "Mechanism",
+            "relation": "explained_by"
+          }
+        ],
+        "scientificMechanisms": [
+          "Structured conceptual representation of Light Travels Earth 7.5 Laps Number"
+        ],
+        "requiredObjects": [
+          "Core Concept",
+          "Mechanism Node",
+          "Outcome State"
+        ],
+        "objectRelationships": [
+          {
+            "from": "Core Concept",
+            "to": "Mechanism Node",
+            "relationship": "depends_on",
+            "mechanism": "Core principle governing Light Travels Earth 7.5 Laps Number"
+          },
+          {
+            "from": "Mechanism Node",
+            "to": "Outcome State",
+            "relationship": "transitions_to",
+            "mechanism": "Observable educational outcome"
+          }
+        ],
+        "accuracyConstraints": [
+          "Represent only verified concepts within the stated domain"
+        ],
+        "excludedConcepts": [],
+        "supportingEvidence": [
+          "M7.1/M7.9 canonical domain ontology"
+        ],
+        "semanticConfidence": 0.78,
+        "visualizationType": "abstract_conceptual"
+      },
+      "learningObjectives": [
+        {
+          "objectiveId": "obj-light_earth_laps_number-1",
+          "statement": "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+          "targetConcepts": [
+            "Hook số: ≈ 7,5 vòng xích đạo / giây",
+            "c ≈ 299.792 km/s (định nghĩa mét gắn với c)",
+            "Chu vi xích đạo ≈ 40.075 km"
+          ],
+          "masteryClaimAllowed": false,
+          "assessmentHint": "Hook số: ≈ 7,5 vòng xích đạo / giây"
+        },
+        {
+          "objectiveId": "obj-light_earth_laps_number-2",
+          "statement": "Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+          "targetConcepts": [
+            "Mét SI neo vào c và đồng hồ nguyên tử",
+            "Trong chân không c là cận trên tốc độ nhân quả",
+            "Trong nước/thủy tinh ánh sáng chậm hơn vì tương tác môi trường"
+          ],
+          "masteryClaimAllowed": false,
+          "assessmentHint": "Mét SI neo vào c và đồng hồ nguyên tử"
+        },
+        {
+          "objectiveId": "obj-light_earth_laps_number-3",
+          "statement": "Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng.",
+          "targetConcepts": [
+            "1 giây ánh sáng ≈ 299.792 km",
+            "Mặt Trăng ≈ 1,3 giây ánh sáng",
+            "Hệ thống định vị phụ thuộc đồng bộ thời gian cực chính xác"
+          ],
+          "masteryClaimAllowed": false,
+          "assessmentHint": "1 giây ánh sáng ≈ 299.792 km"
+        }
+      ],
+      "scenes": [
+        {
+          "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+          "order": 1,
+          "title": "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây",
+          "purpose": "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
+          "learningObjectiveId": "obj-light_earth_laps_number-1",
+          "conceptsCovered": [
+            "Hook số: ≈ 7,5 vòng xích đạo / giây",
+            "c ≈ 299.792 km/s (định nghĩa mét gắn với c)",
+            "Chu vi xích đạo ≈ 40.075 km"
+          ],
+          "executionPolicy": "fixed_duration",
+          "durationSec": 6,
+          "layout": "simulation_with_parameter_panel",
+          "visualComposition": {
+            "renderMode": "2d",
+            "visualizationType": "abstract_conceptual",
+            "primaryVisualElement": "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "linkedToRealModel": true,
+            "spatial3DSummary": {
+              "mode": "2d",
+              "rationale": "2D diagram prioritizes conceptual clarity and zero depth distortion for abstract/computational topics.",
+              "webglFallbackMode": "2d"
+            }
+          },
+          "modelBinding": {
+            "modelId": "sim_physics_kinematics",
+            "engineSource": "m82_simulation",
+            "initialParameters": {},
+            "isExplanatoryIllustrationOnly": true
+          },
+          "narrationSegments": [
+            {
+              "segmentId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1",
+              "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+              "order": 1,
+              "text": "Ánh sáng: 7,5 vòng/giây! c ≈ 299.792 km/s chia chu vi ≈ 40.075 km cho ra gần 7,5 vòng Trái Đất mỗi giây!",
+              "startSec": 0,
+              "endSec": 6,
+              "voiceProfile": "en-US-JennyNeural",
+              "audioStatus": "provider_ready",
+              "providerName": "edge_tts",
+              "audioFilePath": null
+            }
+          ],
+          "subtitleCues": [
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-cue-1",
+              "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+              "segmentId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1",
+              "text": "Ánh sáng:",
+              "startSec": 0,
+              "endSec": 1.2,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-cue-2",
+              "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+              "segmentId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1",
+              "text": "7,5 vòng/giây!",
+              "startSec": 1.2,
+              "endSec": 2.4,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-cue-3",
+              "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+              "segmentId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1",
+              "text": "c ≈ 299.792 km/s chia chu vi ≈ 40.075 km cho",
+              "startSec": 2.4,
+              "endSec": 3.98,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-cue-4",
+              "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+              "segmentId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1",
+              "text": "ra gần 7,5 vòng Trái Đất mỗi giây!",
+              "startSec": 3.98,
+              "endSec": 6,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            }
+          ],
+          "interactionPoints": [
+            {
+              "interactionId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-int-1",
+              "label": "Adjust mass & force",
+              "description": "Live M8.6 parameter control bound directly to real model sim_physics_kinematics.",
+              "modelId": "sim_physics_kinematics",
+              "parameterIds": [
+                "mass",
+                "force",
+                "velocity"
+              ],
+              "actionType": "parameter_adjust",
+              "blocksAutoAdvance": false
+            }
+          ],
+          "entryCondition": "experience_start",
+          "exitCondition": "elapsed:6s",
+          "transitionIn": "cut",
+          "transitionOut": "crossfade"
+        },
+        {
+          "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+          "order": 2,
+          "title": "2. Cơ chế: c cố định, mét được neo vào c",
+          "purpose": "Mét SI được định nghĩa qua khoảng cách ánh sáng đi trong 1/299.792.458 giây — c không “ước lượng” nữa.",
+          "learningObjectiveId": "obj-light_earth_laps_number-2",
+          "conceptsCovered": [
+            "Mét SI neo vào c và đồng hồ nguyên tử",
+            "Trong chân không c là cận trên tốc độ nhân quả",
+            "Trong nước/thủy tinh ánh sáng chậm hơn vì tương tác môi trường"
+          ],
+          "executionPolicy": "simulation_driven",
+          "durationSec": 6,
+          "layout": "simulation_with_parameter_panel",
+          "visualComposition": {
+            "renderMode": "2d",
+            "visualizationType": "abstract_conceptual",
+            "primaryVisualElement": "2. Cơ chế: c cố định, mét được neo vào c (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "linkedToRealModel": true,
+            "spatial3DSummary": {
+              "mode": "2d",
+              "rationale": "2D diagram prioritizes conceptual clarity and zero depth distortion for abstract/computational topics.",
+              "webglFallbackMode": "2d"
+            }
+          },
+          "modelBinding": {
+            "modelId": "sim_physics_kinematics",
+            "engineSource": "m82_simulation",
+            "initialParameters": {},
+            "isExplanatoryIllustrationOnly": true
+          },
+          "narrationSegments": [
+            {
+              "segmentId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1",
+              "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "order": 1,
+              "text": "Từ 1983, một mét là quãng đường ánh sáng đi trong đúng 1/299.792.458 giây. Vì thế c = 299.792.458 m/s theo định nghĩa, không phải đo lại mỗi lần!",
+              "startSec": 0,
+              "endSec": 6,
+              "voiceProfile": "en-US-JennyNeural",
+              "audioStatus": "provider_ready",
+              "providerName": "edge_tts",
+              "audioFilePath": null
+            }
+          ],
+          "subtitleCues": [
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-cue-1",
+              "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "segmentId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1",
+              "text": "Từ 1983,",
+              "startSec": 0,
+              "endSec": 1.2,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-cue-2",
+              "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "segmentId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1",
+              "text": "một mét là quãng đường ánh sáng đi trong đúng",
+              "startSec": 1.2,
+              "endSec": 2.4,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-cue-3",
+              "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "segmentId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1",
+              "text": "1/299.792.458 giây.",
+              "startSec": 2.4,
+              "endSec": 3.6,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-cue-4",
+              "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "segmentId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1",
+              "text": "Vì thế c = 299.792.458 m/s theo định nghĩa,",
+              "startSec": 3.6,
+              "endSec": 4.8,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-cue-5",
+              "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+              "segmentId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1",
+              "text": "không phải đo lại mỗi lần!",
+              "startSec": 4.8,
+              "endSec": 6,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            }
+          ],
+          "interactionPoints": [
+            {
+              "interactionId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-int-1",
+              "label": "Adjust mass & force",
+              "description": "Live M8.6 parameter control bound directly to real model sim_physics_kinematics.",
+              "modelId": "sim_physics_kinematics",
+              "parameterIds": [
+                "mass",
+                "force",
+                "velocity"
+              ],
+              "actionType": "parameter_adjust",
+              "blocksAutoAdvance": false
+            }
+          ],
+          "entryCondition": "after:m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+          "exitCondition": "simulation_converged_or_duration_elapsed",
+          "transitionIn": "crossfade",
+          "transitionOut": "crossfade"
+        },
+        {
+          "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+          "order": 3,
+          "title": "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng",
+          "purpose": "Một giây ánh sáng ≈ 300.000 km — khoảng cách Mặt Trăng ≈ 1,3 giây ánh sáng.",
+          "learningObjectiveId": "obj-light_earth_laps_number-3",
+          "conceptsCovered": [
+            "1 giây ánh sáng ≈ 299.792 km",
+            "Mặt Trăng ≈ 1,3 giây ánh sáng",
+            "Hệ thống định vị phụ thuộc đồng bộ thời gian cực chính xác"
+          ],
+          "executionPolicy": "user_controlled",
+          "durationSec": 6,
+          "layout": "simulation_with_parameter_panel",
+          "visualComposition": {
+            "renderMode": "2d",
+            "visualizationType": "abstract_conceptual",
+            "primaryVisualElement": "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "linkedToRealModel": true,
+            "spatial3DSummary": {
+              "mode": "2d",
+              "rationale": "2D diagram prioritizes conceptual clarity and zero depth distortion for abstract/computational topics.",
+              "webglFallbackMode": "2d"
+            }
+          },
+          "modelBinding": {
+            "modelId": "sim_physics_kinematics",
+            "engineSource": "m82_simulation",
+            "initialParameters": {},
+            "isExplanatoryIllustrationOnly": true
+          },
+          "narrationSegments": [
+            {
+              "segmentId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1",
+              "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+              "order": 1,
+              "text": "Mặt Trăng cách khoảng 1,3 giây ánh sáng; nói chuyện với tàu vũ trụ xa phải tính độ trễ. GPS cũng hiệu chỉnh thời gian vì ánh sáng và tương đối tính!",
+              "startSec": 0,
+              "endSec": 6,
+              "voiceProfile": "en-US-JennyNeural",
+              "audioStatus": "provider_ready",
+              "providerName": "edge_tts",
+              "audioFilePath": null
+            }
+          ],
+          "subtitleCues": [
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-cue-1",
+              "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+              "segmentId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1",
+              "text": "Mặt Trăng cách khoảng 1,3 giây ánh sáng;",
+              "startSec": 0,
+              "endSec": 1.655,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-cue-2",
+              "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+              "segmentId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1",
+              "text": "nói chuyện với tàu vũ trụ xa phải tính độ trễ.",
+              "startSec": 1.655,
+              "endSec": 2.979,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-cue-3",
+              "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+              "segmentId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1",
+              "text": "GPS cũng hiệu chỉnh thời gian vì ánh sáng và",
+              "startSec": 2.979,
+              "endSec": 4.8,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            },
+            {
+              "cueId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-cue-4",
+              "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+              "segmentId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1",
+              "text": "tương đối tính!",
+              "startSec": 4.8,
+              "endSec": 6,
+              "safeZone": "bottom_center",
+              "preservesNotation": true
+            }
+          ],
+          "interactionPoints": [
+            {
+              "interactionId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-int-1",
+              "label": "Adjust mass & force",
+              "description": "Live M8.6 parameter control bound directly to real model sim_physics_kinematics.",
+              "modelId": "sim_physics_kinematics",
+              "parameterIds": [
+                "mass",
+                "force",
+                "velocity"
+              ],
+              "actionType": "parameter_adjust",
+              "blocksAutoAdvance": true
+            }
+          ],
+          "entryCondition": "after:m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+          "exitCondition": "user_interaction_or_manual_advance",
+          "transitionIn": "crossfade",
+          "transitionOut": "crossfade"
+        }
+      ],
+      "timeline": {
+        "playbackState": "IDLE",
+        "currentSceneIndex": 0,
+        "currentSceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+        "currentTimeSec": 0,
+        "totalEstimatedDurationSec": 18,
+        "playbackSpeed": 1,
+        "waitingForUserInteraction": false,
+        "sceneTimeRanges": [
+          {
+            "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+            "sceneIndex": 0,
+            "startSec": 0,
+            "endSec": 6,
+            "executionPolicy": "fixed_duration"
+          },
+          {
+            "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+            "sceneIndex": 1,
+            "startSec": 6,
+            "endSec": 12,
+            "executionPolicy": "simulation_driven"
+          },
+          {
+            "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+            "sceneIndex": 2,
+            "startSec": 12,
+            "endSec": 18,
+            "executionPolicy": "user_controlled"
+          }
+        ],
+        "lastSyncedAt": "2026-12-13T01:17:25.300Z"
+      },
+      "audioTracks": [
+        {
+          "trackId": "track-narration",
+          "kind": "narration",
+          "label": "Scene Narration",
+          "volume": 0.95,
+          "muted": false,
+          "providerStatus": "ready",
+          "note": "Reusing M7.8 audio provider \"edge_tts\" (en-US-JennyNeural); on-demand synthesis available without fabricating static audio files."
+        },
+        {
+          "trackId": "track-bgm",
+          "kind": "background_ambient",
+          "label": "Ambient Educational Bed",
+          "volume": 0.18,
+          "muted": false,
+          "providerStatus": "ready",
+          "note": "Optional procedural ambient bed via M7.8 FFmpeg."
+        },
+        {
+          "trackId": "track-sfx",
+          "kind": "sfx",
+          "label": "UI & Step Transition SFX",
+          "volume": 0.3,
+          "muted": false,
+          "providerStatus": "ready",
+          "note": "Subtle step feedback cues."
+        }
+      ],
+      "controllerSessions": {
+        "m86-ctl-ce49537e52": {
+          "schemaVersion": "m8.6.v1",
+          "sessionId": "m86-ctl-ce49537e52",
+          "modelId": "sim_physics_kinematics",
+          "modelVersion": "1.0.0",
+          "displayName": "Newtonian Mechanics & Force-Motion Simulation",
+          "domain": "physics",
+          "engineSource": "m82_simulation",
+          "executionState": "IDLE",
+          "updateMode": "live",
+          "activeRevision": 1,
+          "lastComputedRevision": 1,
+          "staleResultsRejected": 0,
+          "speedMultiplier": 1,
+          "seed": 42,
+          "stepIndex": 0,
+          "supportsStepBackward": true,
+          "parameters": [
+            {
+              "id": "mass",
+              "displayName": "Mass (kg)",
+              "description": "Object mass in kilograms.",
+              "dataType": "number",
+              "defaultValue": 2,
+              "currentValue": 2,
+              "min": 0.1,
+              "max": 100,
+              "step": 0.5,
+              "unit": "kg",
+              "validationRules": [
+                "type:number",
+                "min:0.1",
+                "max:100"
+              ],
+              "dependencies": [],
+              "modelId": "sim_physics_kinematics",
+              "supportsLiveUpdate": true,
+              "requiresReset": false,
+              "requiresRecompute": true
+            },
+            {
+              "id": "force",
+              "displayName": "Applied Force (N)",
+              "description": "Net horizontal force in Newtons.",
+              "dataType": "number",
+              "defaultValue": 10,
+              "currentValue": 10,
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "unit": "N",
+              "validationRules": [
+                "type:number",
+                "min:-50",
+                "max:50"
+              ],
+              "dependencies": [],
+              "modelId": "sim_physics_kinematics",
+              "supportsLiveUpdate": true,
+              "requiresReset": false,
+              "requiresRecompute": true
+            },
+            {
+              "id": "velocity",
+              "displayName": "Initial Velocity (m/s)",
+              "description": "Starting velocity.",
+              "dataType": "number",
+              "defaultValue": 0,
+              "currentValue": 0,
+              "min": -20,
+              "max": 20,
+              "step": 0.5,
+              "unit": "m/s",
+              "validationRules": [
+                "type:number",
+                "min:-20",
+                "max:20"
+              ],
+              "dependencies": [],
+              "modelId": "sim_physics_kinematics",
+              "supportsLiveUpdate": true,
+              "requiresReset": false,
+              "requiresRecompute": true
+            },
+            {
+              "id": "gravity",
+              "displayName": "Gravity g (m/s²)",
+              "description": "Gravitational acceleration constant.",
+              "dataType": "number",
+              "defaultValue": 9.81,
+              "currentValue": 9.81,
+              "min": 0,
+              "max": 25,
+              "step": 0.1,
+              "unit": "m/s²",
+              "validationRules": [
+                "type:number",
+                "min:0",
+                "max:25"
+              ],
+              "dependencies": [],
+              "modelId": "sim_physics_kinematics",
+              "supportsLiveUpdate": true,
+              "requiresReset": false,
+              "requiresRecompute": true
+            },
+            {
+              "id": "dt",
+              "displayName": "Time Step dt (s)",
+              "description": "Integration step size.",
+              "dataType": "number",
+              "defaultValue": 0.5,
+              "currentValue": 0.5,
+              "min": 0.05,
+              "max": 2,
+              "step": 0.05,
+              "unit": "s",
+              "validationRules": [
+                "type:number",
+                "min:0.05",
+                "max:2"
+              ],
+              "dependencies": [],
+              "modelId": "sim_physics_kinematics",
+              "supportsLiveUpdate": true,
+              "requiresReset": false,
+              "requiresRecompute": true
+            }
+          ],
+          "currentValues": {
+            "mass": 2,
+            "force": 10,
+            "velocity": 0,
+            "gravity": 9.81,
+            "dt": 0.5
+          },
+          "pendingValues": null,
+          "outputs": {
+            "time": 0,
+            "position": 0,
+            "velocity": 0,
+            "acceleration": 5,
+            "kineticEnergy": 0
+          },
+          "visualization": {
+            "engine": "m81_synced_scene",
+            "sceneId": "scene-physics_kinematics",
+            "visualizationType": "physics",
+            "nodes": [
+              {
+                "id": "obj_1",
+                "kind": "body",
+                "label": "Core Concept",
+                "subtitle": "physics",
+                "x": 60,
+                "y": 130,
+                "width": 220,
+                "height": 110,
+                "color": "#1d4ed8",
+                "properties": {
+                  "domain": "physics",
+                  "index": 0
+                },
+                "explanation": "Structured conceptual representation of Physics Kinematics",
+                "conceptRef": "Physics Kinematics"
+              },
+              {
+                "id": "obj_2",
+                "kind": "field_line",
+                "label": "Mechanism Node",
+                "subtitle": "physics",
+                "x": 340,
+                "y": 130,
+                "width": 220,
+                "height": 110,
+                "color": "#6d28d9",
+                "properties": {
+                  "domain": "physics",
+                  "index": 1
+                },
+                "explanation": "Structured conceptual representation of Physics Kinematics",
+                "conceptRef": "Mechanism"
+              },
+              {
+                "id": "obj_3",
+                "kind": "force_vector",
+                "label": "Outcome State",
+                "subtitle": "physics",
+                "x": 620,
+                "y": 130,
+                "width": 220,
+                "height": 110,
+                "color": "#047857",
+                "properties": {
+                  "domain": "physics",
+                  "index": 2
+                },
+                "explanation": "Structured conceptual representation of Physics Kinematics",
+                "conceptRef": "Relationships"
+              }
+            ],
+            "edges": [
+              {
+                "id": "rel_1",
+                "fromObjectId": "obj_1",
+                "toObjectId": "obj_2",
+                "relationshipKind": "depends_on",
+                "label": "depends_on",
+                "mechanism": "Core principle governing Physics Kinematics",
+                "active": true
+              },
+              {
+                "id": "rel_2",
+                "fromObjectId": "obj_2",
+                "toObjectId": "obj_3",
+                "relationshipKind": "transitions_to",
+                "label": "transitions_to",
+                "mechanism": "Observable educational outcome",
+                "active": true
+              }
+            ],
+            "activeConceptIds": [
+              "physics_kinematics"
+            ],
+            "metrics": {
+              "time": 0,
+              "position": 0,
+              "velocity": 0,
+              "acceleration": 5,
+              "kineticEnergy": 0
+            }
+          },
+          "assumptions": [
+            "Deterministic M8.2 simulation engine (kinematics_fallback)."
+          ],
+          "limitations": [
+            "Bounded to HARD_MAX_STEPS = 500 per run for responsive UI execution."
+          ],
+          "validationErrors": [],
+          "lastComputeDurationMs": 3.352,
+          "canUndo": false,
+          "canRedo": false,
+          "timeline": [
+            {
+              "eventId": "m86-ev-1",
+              "sequence": 1,
+              "timestamp": "2026-12-13T01:17:25.297Z",
+              "revisionId": 1,
+              "type": "INITIAL_STATE",
+              "executionState": "IDLE",
+              "summary": "Initialized Newtonian Mechanics & Force-Motion Simulation (rev 1).",
+              "details": {
+                "seed": 42
+              }
+            }
+          ],
+          "snapshots": [],
+          "createdAt": "2026-12-13T01:17:25.293Z",
+          "updatedAt": "2026-12-13T01:17:25.297Z"
+        }
+      },
+      "activeControllerSessionId": "m86-ctl-ce49537e52",
+      "parameterBindings": [
+        {
+          "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+          "modelId": "sim_physics_kinematics",
+          "parameterIds": [
+            "mass",
+            "force",
+            "velocity"
+          ],
+          "controllerSessionId": "m86-ctl-ce49537e52"
+        },
+        {
+          "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+          "modelId": "sim_physics_kinematics",
+          "parameterIds": [
+            "mass",
+            "force",
+            "velocity"
+          ],
+          "controllerSessionId": "m86-ctl-ce49537e52"
+        },
+        {
+          "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+          "modelId": "sim_physics_kinematics",
+          "parameterIds": [
+            "mass",
+            "force",
+            "velocity"
+          ],
+          "controllerSessionId": "m86-ctl-ce49537e52"
+        }
+      ],
+      "orchestrationSkillsUsed": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "algorithm-animator",
+        "audio-narration-engineer",
+        "interactive-learning-experience-designer",
+        "universal-qa-engineer"
+      ],
+      "failures": [],
+      "validation": {
+        "valid": true,
+        "checkedAt": "2026-12-13T01:17:25.301Z",
+        "issues": [],
+        "traceability": [
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Hook số: ≈ 7,5 vòng xích đạo / giây",
+            "objectiveId": "obj-light_earth_laps_number-1",
+            "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "c ≈ 299.792 km/s (định nghĩa mét gắn với c)",
+            "objectiveId": "obj-light_earth_laps_number-1",
+            "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Chu vi xích đạo ≈ 40.075 km",
+            "objectiveId": "obj-light_earth_laps_number-1",
+            "sceneId": "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Mét SI neo vào c và đồng hồ nguyên tử",
+            "objectiveId": "obj-light_earth_laps_number-2",
+            "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "2. Cơ chế: c cố định, mét được neo vào c (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Trong chân không c là cận trên tốc độ nhân quả",
+            "objectiveId": "obj-light_earth_laps_number-2",
+            "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "2. Cơ chế: c cố định, mét được neo vào c (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Trong nước/thủy tinh ánh sáng chậm hơn vì tương tác môi trường",
+            "objectiveId": "obj-light_earth_laps_number-2",
+            "sceneId": "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "2. Cơ chế: c cố định, mét được neo vào c (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "1 giây ánh sáng ≈ 299.792 km",
+            "objectiveId": "obj-light_earth_laps_number-3",
+            "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Mặt Trăng ≈ 1,3 giây ánh sáng",
+            "objectiveId": "obj-light_earth_laps_number-3",
+            "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1"
+            ],
+            "validationStatus": "verified"
+          },
+          {
+            "topic": "Light Travels Earth 7.5 Laps Number",
+            "concept": "Hệ thống định vị phụ thuộc đồng bộ thời gian cực chính xác",
+            "objectiveId": "obj-light_earth_laps_number-3",
+            "sceneId": "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2",
+            "modelId": "sim_physics_kinematics",
+            "visualElement": "3. Đời thường: tín hiệu GPS và độ trễ ánh sáng (KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s)",
+            "narrationSegmentIds": [
+              "m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2-nar-1"
+            ],
+            "validationStatus": "verified"
+          }
+        ],
+        "conceptCoverageRatio": 1,
+        "subtitleChecks": {
+          "totalCues": 13,
+          "overlappingCues": 0,
+          "overflowingCues": 0,
+          "missingFinalNarrationScenes": []
+        },
+        "masteryHonestyNotice": "PLAYBACK_COMPLETION_DOES_NOT_EQUAL_LEARNER_MASTERY"
+      },
+      "createdAt": "2026-12-13T01:17:25.300Z",
+      "updatedAt": "2026-12-13T01:17:25.300Z"
+    },
+    "qualityReport": {
+      "schemaVersion": "m8.8.v1",
+      "reportId": "m88-rep-c49222780d",
+      "experienceId": "m87-exp-cb52f9057f",
+      "topic": "Light Travels Earth 7.5 Laps Number",
+      "domain": "physics",
+      "overallStatus": "PASS",
+      "weightedScore": 97.3,
+      "overallEvidenceCoverage": 0.921,
+      "weightsUsed": {
+        "semantic_correctness": 0.2,
+        "scientific_and_algorithm_correctness": 0.2,
+        "visual_semantic_consistency": 0.15,
+        "simulation_and_interaction": 0.15,
+        "audio_and_narration": 0.1,
+        "subtitle_and_timeline": 0.1,
+        "accessibility_and_usability": 0.05,
+        "performance_and_stability": 0.05
+      },
+      "categoryScores": [
+        {
+          "category": "semantic_correctness",
+          "weight": 0.2,
+          "score": 100,
+          "evidenceCoverage": 1,
+          "status": "PASS",
+          "validatorIds": [
+            "val_semantic_quality",
+            "val_concept_coverage",
+            "val_experience_completeness"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 3 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "scientific_and_algorithm_correctness",
+          "weight": 0.2,
+          "score": 95,
+          "evidenceCoverage": 0.875,
+          "status": "PASS",
+          "validatorIds": [
+            "val_scientific_correctness",
+            "val_algorithm_correctness"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "visual_semantic_consistency",
+          "weight": 0.15,
+          "score": 95,
+          "evidenceCoverage": 0.925,
+          "status": "PASS",
+          "validatorIds": [
+            "val_visual_semantic_consistency",
+            "val_2d_3d_rendering"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "simulation_and_interaction",
+          "weight": 0.15,
+          "score": 100,
+          "evidenceCoverage": 1,
+          "status": "PASS",
+          "validatorIds": [
+            "val_simulation_integrity",
+            "val_interaction_functionality"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "audio_and_narration",
+          "weight": 0.1,
+          "score": 95,
+          "evidenceCoverage": 0.8,
+          "status": "PASS",
+          "validatorIds": [
+            "val_audio_quality",
+            "val_narration_relevance"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "subtitle_and_timeline",
+          "weight": 0.1,
+          "score": 100,
+          "evidenceCoverage": 1,
+          "status": "PASS",
+          "validatorIds": [
+            "val_subtitle_sync",
+            "val_timeline_consistency"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "accessibility_and_usability",
+          "weight": 0.05,
+          "score": 95,
+          "evidenceCoverage": 0.7,
+          "status": "PASS",
+          "validatorIds": [
+            "val_accessibility"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        },
+        {
+          "category": "performance_and_stability",
+          "weight": 0.05,
+          "score": 95,
+          "evidenceCoverage": 0.85,
+          "status": "PASS",
+          "validatorIds": [
+            "val_performance"
+          ],
+          "criticalCount": 0,
+          "errorCount": 0,
+          "warningCount": 0,
+          "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+        }
+      ],
+      "validatorResults": [
+        {
+          "validatorId": "val_semantic_quality",
+          "name": "Semantic Quality Validator",
+          "version": "1.0.0",
+          "category": "semantic_correctness",
+          "executionStatus": "EXECUTED",
+          "durationMs": 1.841,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "Canonical M7.9/M7.10 semantic context resolved cleanly"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "canonical_semantic_context",
+              "summary": "Canonical domain=\"general_science\", concept=\"light_travels_earth_7_5_laps_number\", confidence=0.78",
+              "data": {
+                "primaryDomain": "general_science",
+                "normalizedConceptId": "light_travels_earth_7_5_laps_number",
+                "experienceDomain": "physics"
+              }
+            }
+          ]
+        },
+        {
+          "validatorId": "val_concept_coverage",
+          "name": "Concept Coverage Validator",
+          "version": "1.0.0",
+          "category": "semantic_correctness",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.744,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "All 9 essential learning-objective concepts covered across 3 scenes",
+            "Every scene maps to a declared learning objective"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "concept_coverage",
+              "summary": "9/9 concepts covered",
+              "data": {
+                "required": [
+                  "hook so: ≈ 7,5 vong xich đao / giay",
+                  "c ≈ 299.792 km/s (đinh nghia met gan voi c)",
+                  "chu vi xich đao ≈ 40.075 km",
+                  "met si neo vao c va đong ho nguyen tu",
+                  "trong chan khong c la can tren toc đo nhan qua",
+                  "trong nuoc/thuy tinh anh sang cham hon vi tuong tac moi truong",
+                  "1 giay anh sang ≈ 299.792 km",
+                  "mat trang ≈ 1,3 giay anh sang",
+                  "he thong đinh vi phu thuoc đong bo thoi gian cuc chinh xac"
+                ],
+                "missing": []
+              }
+            }
+          ]
+        },
+        {
+          "validatorId": "val_scientific_correctness",
+          "name": "Scientific Correctness Validator",
+          "version": "1.0.0",
+          "category": "scientific_and_algorithm_correctness",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.5,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 0.75,
+          "passedChecks": [
+            "Model \"sim_physics_kinematics\" exposes 1 documented assumption(s)"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [
+            "No M8.5 physical/biological analytical equation session active; algorithm validator covers CS models"
+          ],
+          "issues": [],
+          "evidence": []
+        },
+        {
+          "validatorId": "val_algorithm_correctness",
+          "name": "Algorithm Correctness Validator",
+          "version": "1.0.0",
+          "category": "scientific_and_algorithm_correctness",
+          "executionStatus": "EXECUTED",
+          "durationMs": 8.402,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "M8.4 reference algorithm engine (merge sort) independently verified"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": []
+        },
+        {
+          "validatorId": "val_visual_semantic_consistency",
+          "name": "Visual-Semantic Consistency Validator",
+          "version": "1.0.0",
+          "category": "visual_semantic_consistency",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.846,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "Scene \"m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0\" visual consistent with domain & model binding",
+            "Scene \"m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1\" visual consistent with domain & model binding",
+            "Scene \"m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2\" visual consistent with domain & model binding"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "scenes_inspected",
+              "summary": "Inspected 3 scene visual bindings"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_simulation_integrity",
+          "name": "Simulation Integrity Validator",
+          "version": "1.0.0",
+          "category": "simulation_and_interaction",
+          "executionStatus": "EXECUTED",
+          "durationMs": 7.772,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "Session \"m86-ctl-ce49537e52\" (sim_physics_kinematics) synchronized at rev 1",
+            "Session \"m86-ctl-ce49537e52\" (sim_physics_kinematics) synchronized at rev 1",
+            "Session \"m86-ctl-ce49537e52\" (sim_physics_kinematics) synchronized at rev 1",
+            "Active stale-revision commit gate verified (rejected outdated rev 1)"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "bindings_checked",
+              "summary": "Verified 3 bindings + active stale-gate probe"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_interaction_functionality",
+          "name": "Interaction Functionality Validator",
+          "version": "1.0.0",
+          "category": "simulation_and_interaction",
+          "executionStatus": "EXECUTED",
+          "durationMs": 1.446,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "All parameter bindings validated against \"sim_physics_kinematics\" schema"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "active_interaction_probe",
+              "summary": "Verified real model mutation & reset on sim_physics_kinematics"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_2d_3d_rendering",
+          "name": "2D/3D Rendering Validator",
+          "version": "1.0.0",
+          "category": "visual_semantic_consistency",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.201,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 0.85,
+          "passedChecks": [
+            "All scenes declare explicit WebGL-to-2D graceful fallback",
+            "Active controller session provides live synchronized visualization payload"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [
+            "Live GPU WebGL frame rasterization not executed in headless Node test"
+          ],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "render_modes",
+              "summary": "Modes: 2d"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_audio_quality",
+          "name": "Audio Quality Validator",
+          "version": "1.0.0",
+          "category": "audio_and_narration",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.213,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 0.6,
+          "passedChecks": [
+            "Narration track configured (status=ready, volume=0.95)",
+            "All audio track volumes within valid [0, 1] bounds"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [
+            "Acoustic waveform / LUFS / clipping analysis NOT_TESTED (interactive experience uses on-demand TTS/caption mode without materialized MP3 files)"
+          ],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "audio_tracks",
+              "summary": "3 tracks; materializedAudio=false"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_narration_relevance",
+          "name": "Narration Relevance Validator",
+          "version": "1.0.0",
+          "category": "audio_and_narration",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.161,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "All 3 scenes contain aligned narration segments"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "narration_segments",
+              "summary": "Checked 3 segments"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_subtitle_sync",
+          "name": "Subtitle Synchronization Validator",
+          "version": "1.0.0",
+          "category": "subtitle_and_timeline",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.326,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "All 13 subtitle cues strictly within scene duration bounds",
+            "Zero overlapping subtitle cues detected"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "subtitle_metrics",
+              "summary": "13 cues, 0 overlaps, 0 overflows"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_timeline_consistency",
+          "name": "Timeline Consistency Validator",
+          "version": "1.0.0",
+          "category": "subtitle_and_timeline",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.259,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "Timeline ranges aligned 1:1 with 3 scenes",
+            "Timeline total duration verified (18s)"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "timeline_duration",
+              "summary": "18s across 3 scenes"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_accessibility",
+          "name": "Accessibility Validator",
+          "version": "1.0.0",
+          "category": "accessibility_and_usability",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.288,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 0.7,
+          "passedChecks": [
+            "Accessible synchronized captions present for every narrated scene",
+            "All subtitle cues meet readability length threshold (<= 96 chars)"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [
+            "Interactive DOM keyboard focus ring & live contrast ratio require browser DOM session"
+          ],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "caption_accessibility",
+              "summary": "Verified captions & length across 3 scenes"
+            }
+          ]
+        },
+        {
+          "validatorId": "val_performance",
+          "name": "Performance Validator",
+          "version": "1.0.0",
+          "category": "performance_and_stability",
+          "executionStatus": "EXECUTED",
+          "durationMs": 2.391,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 0.85,
+          "passedChecks": [
+            "All 1 controller session(s) computed within 500ms budget",
+            "Bounded timeline (<=200) and snapshot (<=40) caps verified"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [
+            "Browser 60fps compositor frame pacing not measured in headless Node"
+          ],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "runtime_metrics",
+              "summary": "RSS=146.7 MB, CPUs=28",
+              "data": {
+                "memMb": 146.7,
+                "cpus": 28
+              }
+            }
+          ]
+        },
+        {
+          "validatorId": "val_experience_completeness",
+          "name": "Experience Completeness Validator",
+          "version": "1.0.0",
+          "category": "semantic_correctness",
+          "executionStatus": "EXECUTED",
+          "durationMs": 0.252,
+          "status": "PASS",
+          "score": 100,
+          "evidenceCoverage": 1,
+          "passedChecks": [
+            "Experience contains 3 structured scenes",
+            "All scene IDs are globally unique within experience",
+            "Pedagogical mastery honesty policy verified"
+          ],
+          "failedChecks": [],
+          "blockedChecks": [],
+          "untestedChecks": [],
+          "issues": [],
+          "evidence": [
+            {
+              "key": "completeness",
+              "summary": "3 scenes, 3 objectives, 9 canonical skills"
+            }
+          ]
+        }
+      ],
+      "criticalIssues": [],
+      "warnings": [],
+      "passedChecks": [
+        "Canonical M7.9/M7.10 semantic context resolved cleanly",
+        "All 9 essential learning-objective concepts covered across 3 scenes",
+        "Every scene maps to a declared learning objective",
+        "Model \"sim_physics_kinematics\" exposes 1 documented assumption(s)",
+        "M8.4 reference algorithm engine (merge sort) independently verified",
+        "Scene \"m87-exp-cb52f9057f-sc-1-curated_stem_light_earth_laps_number_0\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-cb52f9057f-sc-2-curated_stem_light_earth_laps_number_1\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-cb52f9057f-sc-3-curated_stem_light_earth_laps_number_2\" visual consistent with domain & model binding",
+        "Session \"m86-ctl-ce49537e52\" (sim_physics_kinematics) synchronized at rev 1",
+        "Session \"m86-ctl-ce49537e52\" (sim_physics_kinematics) synchronized at rev 1",
+        "Session \"m86-ctl-ce49537e52\" (sim_physics_kinematics) synchronized at rev 1",
+        "Active stale-revision commit gate verified (rejected outdated rev 1)",
+        "All parameter bindings validated against \"sim_physics_kinematics\" schema",
+        "All scenes declare explicit WebGL-to-2D graceful fallback",
+        "Active controller session provides live synchronized visualization payload",
+        "Narration track configured (status=ready, volume=0.95)",
+        "All audio track volumes within valid [0, 1] bounds",
+        "All 3 scenes contain aligned narration segments",
+        "All 13 subtitle cues strictly within scene duration bounds",
+        "Zero overlapping subtitle cues detected",
+        "Timeline ranges aligned 1:1 with 3 scenes",
+        "Timeline total duration verified (18s)",
+        "Accessible synchronized captions present for every narrated scene",
+        "All subtitle cues meet readability length threshold (<= 96 chars)",
+        "All 1 controller session(s) computed within 500ms budget",
+        "Bounded timeline (<=200) and snapshot (<=40) caps verified",
+        "Experience contains 3 structured scenes",
+        "All scene IDs are globally unique within experience",
+        "Pedagogical mastery honesty policy verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "repairHistory": [],
+      "releaseGate": {
+        "decision": "APPROVED",
+        "criticalBlockers": [],
+        "reason": "All 15 quality validators passed (score=97.3, evidence coverage=92%).",
+        "overridePermitted": false
+      },
+      "executionEnvironment": {
+        "nodeVersion": "v24.22.1",
+        "platform": "win32",
+        "arch": "x64",
+        "cpuCount": 28,
+        "memoryRssMb": 146.7
+      },
+      "totalDurationMs": 27.61,
+      "timestamp": "2026-12-13T01:17:25.331Z"
+    },
+    "versionId": "m810-ver-c7c38cfc5d",
+    "completedAt": "2026-12-13T01:17:25.707Z"
   }
 ]

@@ -1,21 +1,21 @@
 {
-  "cursor": 0,
-  "generation": 174,
-  "waves": 17,
+  "cursor": 4,
+  "generation": 193,
+  "waves": 25,
   "lastAgents": [
-    "VisualGeneratorAgent",
-    "VideoGeneratorAgent",
-    "StoryboardAgent",
-    "QAInspectorAgent",
-    "GrowthOptimizerAgent"
+    "GrowthOptimizerAgent",
+    "ManagerAgent",
+    "TrendHunterAgent",
+    "ResearchAgent",
+    "ScriptwriterAgent"
   ],
   "lastPromoted": [
-    "VisualGeneratorAgent: [rail:gen174] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
-    "VideoGeneratorAgent: [rail:gen174] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
-    "StoryboardAgent: [rail:gen174] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
-    "QAInspectorAgent: [rail:other] Review pipeline gates and agent inputs",
-    "GrowthOptimizerAgent: [rail:gen174] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "GrowthOptimizerAgent: [rail:gen193] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "ManagerAgent: [rail:gen193] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "TrendHunterAgent: [rail:gen193] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "ResearchAgent: [rail:gen193] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+    "ScriptwriterAgent: [rail:duration] Keep spoken word budget ≥ durationTargetSec × SPOKEN_WORDS_PER_SEC end-to-end",
     "suite: injected 10 CONTENT_VISUAL_FORCE rail(s)"
   ],
-  "updatedAt": "2026-12-13T00:12:28.514Z"
+  "updatedAt": "2026-12-13T01:33:24.824Z"
 }

@@ -1,20 +1,22 @@
 {
-  "ts": "2026-12-13T00:11:34.137Z",
-  "planTs": "2026-12-13T00:11:34.135Z",
+  "ts": "2026-12-13T01:27:50.363Z",
+  "planTs": "2026-12-13T01:27:50.361Z",
   "targets": [
+    "revenue_mode_1_plus_3",
     "viral_visual_atoms_engage",
     "agent_suite_reliability",
-    "tiktok_publish_reliability",
-    "revenue_mode_1_plus_3"
+    "tiktok_publish_reliability"
   ],
   "patchIds": [
-    "recursive-model-gen-174"
+    "recursive-model-gen-193"
   ],
   "filesChanged": [
     "server/src/agents/selfImproveRails.ts",
     "server/src/m811/agentIntegration.ts"
   ],
   "proposedFiles": [
+    "server/src/m811/revenueMode.ts",
+    "server/src/m811/revenueMode.test.ts",
     "server/src/m89/viralVisualAtoms.py",
     "server/src/m89/viralMotionRenderer.py",
     "server/src/m89/viralMotionBridge.ts",
@@ -31,18 +33,16 @@
     "server/src/agents/growthOptimizer.ts",
     "server/src/m811/tiktokAutoPublisher.ts",
     "server/src/m811/tiktokAutoPublisher.test.ts",
-    "server/src/m811/tiktokOauthCli.ts",
-    "server/src/m811/revenueMode.ts",
-    "server/src/m811/revenueMode.test.ts"
+    "server/src/m811/tiktokOauthCli.ts"
   ],
-  "fingerprint": "6ca4b1d0bb664c8e",
+  "fingerprint": "e2c1b3f1b79fcaee",
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "status": "APPLIED",
-  "summary": "MODEL gen 174: 1 patch(es) + 6 rail(s) via hermes-ollama/qwen2.5-coder:7b — VisualGeneratorAgent, VideoGeneratorAgent, StoryboardAgent, QAInspectorAgent, GrowthOptimizerAgent | VisualGeneratorAgent: [rail:gen174] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | VideoGeneratorAgent: [rail:gen174] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | StoryboardAgent: [rail:gen174] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact | QAInspectorAgent: [rail:other] Review pipeline gates and agent inputs | GrowthOptimizerAgent: [rail:gen174] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | suite: injected 10 CONTENT_VISUAL_FORCE rail(s) | branch: visual_atoms_motion → m811_complexity_uplift (improved → advance from visual_atoms_motion)",
+  "summary": "MODEL gen 193: 1 patch(es) + 6 rail(s) via hermes-ollama/qwen3.8:27b — GrowthOptimizerAgent, ManagerAgent, TrendHunterAgent, ResearchAgent, ScriptwriterAgent | GrowthOptimizerAgent: [rail:gen193] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | ManagerAgent: [rail:gen193] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact | TrendHunterAgent: [rail:gen193] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact | ResearchAgent: [rail:gen193] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact | ScriptwriterAgent: [rail:duration] Keep spoken word budget ≥ durationTargetSec × SPOKEN_WORDS_PER_SEC end-to-end | suite: injected 10 CONTENT_VISUAL_FORCE rail(s) | branch: revenue_plumbing → skill_docs (improved → advance from revenue_plumbing)",
   "modelAssist": {
     "status": "APPLIED",
     "provider": "hermes-ollama",
-    "model": "qwen2.5-coder:7b",
+    "model": "qwen3.8:27b",
     "path": "ollama_adapter",
     "patchesProposed": 1,
     "patchesApplied": 1,
@@ -51,14 +51,14 @@
   },
   "intelligenceMode": "model",
   "branch": {
-    "id": 2,
-    "previous": "visual_atoms_motion",
-    "next": "m811_complexity_uplift",
+    "id": 10,
+    "previous": "revenue_plumbing",
+    "next": "skill_docs",
     "advanced": true,
-    "reason": "improved → advance from visual_atoms_motion",
-    "advances": 13
+    "reason": "improved → advance from revenue_plumbing",
+    "advances": 21
   },
-  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-13T00-11-34-137Z-bf135d7cd4dc3fee.patch",
-  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-13T00-11-34-137Z-bf135d7cd4dc3fee.md",
+  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-13T01-27-50-363Z-7bd93889cda03bf8.patch",
+  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-13T01-27-50-363Z-7bd93889cda03bf8.md",
   "latestApplyPath": "C:\\Project\\video\\.evolution\\singularity\\latest_apply.json"
 }
