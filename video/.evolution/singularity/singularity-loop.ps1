@@ -41,7 +41,7 @@ function Run-Acceptance {
   Push-Location $ServerDir
   $tscRaw = & npx tsc --noEmit -p tsconfig.json 2>&1
   $tscCode = $LASTEXITCODE
-  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts 2>&1
+  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts src/m811/singularitySmoke.test.ts 2>&1
   $testCode = $LASTEXITCODE
   Pop-Location
   if ($tscCode -ne 0) {
