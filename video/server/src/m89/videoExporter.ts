@@ -57,6 +57,14 @@ const FFPROBE = getFFprobeCommand();
 /** Keep the last 12 tracks so all 13 real epic tracks (3 Pixabay + 10 Incompetech) rotate without repeats. */
 export const RECENT_MUSIC_HISTORY_LIMIT = 12;
 
+
+/** x264 preset for full-frame re-encode passes; env override for slow CI runners. */
+export function resolveX264Preset(env: NodeJS.ProcessEnv = process.env): string {
+  const allowed = ["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"];
+  const raw = String(env.M89_X264_PRESET ?? "").trim().toLowerCase();
+  return allowed.includes(raw) ? raw : "veryfast";
+}
+
 export function resolveRecentMusicHistoryPath(customPath?: string): string {
   if (customPath && customPath.trim()) return path.resolve(customPath.trim());
   return path.resolve(process.cwd(), "data", "m89_exports", "recent_music_tracks.json");
@@ -758,7 +766,7 @@ export async function renderExperienceToMp4(params: {
           "-c:v",
           "libx264",
           "-preset",
-          "veryfast",
+          resolveX264Preset(),
           "-profile:v",
           "high",
           "-level",
@@ -823,7 +831,7 @@ export async function renderExperienceToMp4(params: {
           "-c:v",
           "libx264",
           "-preset",
-          "veryfast",
+          resolveX264Preset(),
           "-profile:v",
           "high",
           "-level",

@@ -395,12 +395,16 @@ export async function optimizeTikTokVideo(opts: {
   };
   const fps = parseFps(parsed.streams?.[0]?.avg_frame_rate || parsed.streams?.[0]?.r_frame_rate);
   const duration = Number.parseFloat(String(parsed.format?.duration ?? "0"));
-  const frames = Math.max(1, Math.round((Number.isFinite(duration) && duration > 0 ? duration : 10) * 60));
+  // Follow the source fps (gate accepts >=30) instead of forcing 60: zoompan
+  // at 60fps + preset slow made readiness optimization alone take ~1min on
+  // 2-core CI runners for a 12s clip.
+  const outFps = Math.min(60, Math.max(30, Math.round(fps)));
+  const frames = Math.max(1, Math.round((Number.isFinite(duration) && duration > 0 ? duration : 10) * outFps));
   const motion = Number.isFinite(opts.motion ?? 0.22) ? Math.min(0.6, Math.max(0.05, opts.motion ?? 0.22)) : 0.22;
 
   const filters = [
     "scale=1152:2048:flags=lanczos",
-    `zoompan=z='1+${motion}*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=60`,
+    `zoompan=z='1+${motion}*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=${outFps}`,
   ];
   let localSrt: string | null = null;
   if (opts.burnSubtitles && opts.srtPath && fs.existsSync(opts.srtPath)) {
@@ -425,7 +429,7 @@ export async function optimizeTikTokVideo(opts: {
     "-c:v",
     "libx264",
     "-preset",
-    "slow",
+    "veryfast",
     "-crf",
     "18",
     "-pix_fmt",

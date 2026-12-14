@@ -24,10 +24,18 @@ describe("M8.11 singularity real-job smoke", () => {
     const prevGrok = process.env.M811_GROK_VISION_QA;
     const prevTt = process.env.M811_TIKTOK_AUTO_PUBLISH;
     const prevPrivacy = process.env.TIKTOK_PRIVACY_LEVEL;
+    const prevRenderFps = process.env.M811_RENDER_FPS;
+    const prevPreset = process.env.M89_X264_PRESET;
     process.env.AGENT_LLM = "off";
     process.env.M811_GROK_VISION_QA = "0";
     process.env.M811_TIKTOK_AUTO_PUBLISH = "0";
     process.env.TIKTOK_PRIVACY_LEVEL = "SELF_ONLY";
+    // Smoke load reduction (CI 2-core runners timed out at 180s rendering the
+    // default 24s Format B plan at 60fps, plus readiness re-encode): 30fps is
+    // still inside the readiness gate (>=30fps, 1080x1920, 8-30s) and the
+    // explicit 10s/2-scene job below keeps real MP4 + gate verification.
+    process.env.M811_RENDER_FPS = "30";
+    process.env.M89_X264_PRESET = "ultrafast";
 
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m811-singularity-smoke-"));
     tmpDirs.push(tmp);
@@ -45,6 +53,16 @@ describe("M8.11 singularity real-job smoke", () => {
         topic: "Merge Sort Algorithm",
         async: false,
         produceVideo: true,
+        durationTargetSec: 10,
+        audioMode: "music_only",
+        // Explicit overlay also skips the QA repair re-render loop (a second
+        // full 1080x1920 render); readiness gate below still verifies the MP4.
+        textOverlay: [
+          { role: "hook", text: "Merge Sort chia để trị", fromSec: 0, toSec: 2 },
+          { role: "payoff", text: "O(n log n)", fromSec: 6, toSec: 8.5 },
+          { role: "comment", text: "8 số thì mấy tầng?", fromSec: 8.5, toSec: 10 },
+        ],
+        sceneCount: 2,
       });
 
       assert.notEqual(res.job.state, "FAILED", `smoke job failed: ${res.job.error?.code ?? "unknown"}`);
@@ -106,6 +124,10 @@ describe("M8.11 singularity real-job smoke", () => {
       else process.env.M811_TIKTOK_AUTO_PUBLISH = prevTt;
       if (prevPrivacy === undefined) delete process.env.TIKTOK_PRIVACY_LEVEL;
       else process.env.TIKTOK_PRIVACY_LEVEL = prevPrivacy;
+      if (prevRenderFps === undefined) delete process.env.M811_RENDER_FPS;
+      else process.env.M811_RENDER_FPS = prevRenderFps;
+      if (prevPreset === undefined) delete process.env.M89_X264_PRESET;
+      else process.env.M89_X264_PRESET = prevPreset;
     }
   });
 });

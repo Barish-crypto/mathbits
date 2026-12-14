@@ -247,6 +247,17 @@ function atomicWriteJson(filePath: string, data: unknown): void {
   fs.renameSync(tmp, filePath);
 }
 
+/**
+ * Render fps for CREATE exports. Production default stays 60; operators/tests
+ * on slow runners may set M811_RENDER_FPS (24..60) — the TikTok readiness
+ * gate accepts >=30fps, so 30 halves frame count without lowering the gate.
+ */
+export function resolveM811RenderFps(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.M811_RENDER_FPS);
+  if (!Number.isFinite(raw) || raw <= 0) return 60;
+  return Math.min(60, Math.max(24, Math.round(raw)));
+}
+
 export class M811AutonomousCreatorService {
   private readonly storeDir: string;
   private readonly jobsPath: string;
@@ -1468,7 +1479,7 @@ export class M811AutonomousCreatorService {
                     aspectRatio: "9:16",
                     width: 1080,
                     height: 1920,
-                    fps: 60,
+                    fps: resolveM811RenderFps(),
                     bitrateKbps: 5500,
                     includeSubtitles: true,
                     includeAudio: true,
@@ -1795,7 +1806,7 @@ export class M811AutonomousCreatorService {
                       aspectRatio: "9:16",
                       width: 1080,
                       height: 1920,
-                      fps: 60,
+                      fps: resolveM811RenderFps(),
                       bitrateKbps: 5500,
                       includeSubtitles: true,
                       includeAudio: true,
@@ -2109,7 +2120,7 @@ export class M811AutonomousCreatorService {
                   aspectRatio: "9:16",
                   width: 1080,
                   height: 1920,
-                  fps: 60,
+                  fps: resolveM811RenderFps(),
                   bitrateKbps: 5500,
                   includeSubtitles: true,
                   includeAudio: true,
