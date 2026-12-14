@@ -53,7 +53,15 @@ export function resolvePythonInterpreter(): string {
   return candidates[0]!;
 }
 
+let cachedRuntime: PythonRuntimeInfo | null = null;
+
 export function resolvePythonRuntime(): PythonRuntimeInfo {
+  if (cachedRuntime) return cachedRuntime;
+  cachedRuntime = resolvePythonRuntimeUncached();
+  return cachedRuntime;
+}
+
+function resolvePythonRuntimeUncached(): PythonRuntimeInfo {
   const explicit = process.env.P1_PYTHON?.trim();
   const candidates = explicit ? [explicit] : ["python3", "python"];
   const sources = explicit ? (["P1_PYTHON"] as const) : (["python3", "python"] as const);
@@ -76,4 +84,22 @@ export function resolvePythonRuntime(): PythonRuntimeInfo {
     numpy: null,
     pillow: null,
   };
+}
+
+/**
+ * For tests that genuinely need the Python scientific stack (numpy + Pillow,
+ * e.g. viralMotionRenderer.py / viralVisualAtoms.py): returns an explicit
+ * skip reason when no interpreter provides it (typical CI image), or null
+ * when the stack is available and the test must run for real. Tests should
+ * `return t.skip(reason)` instead of failing on a missing environment
+ * dependency — and must not skip when this returns null.
+ */
+export function pythonNumpySkipReason(): string | null {
+  const info = resolvePythonRuntime();
+  if (info.numpy && info.pillow) return null;
+  return (
+    `requires Python with numpy+Pillow; probe of P1_PYTHON/python3/python found ` +
+    `interpreter=${info.interpreter} numpy=${info.numpy ?? "missing"} pillow=${info.pillow ?? "missing"} ` +
+    `(install numpy+Pillow or set P1_PYTHON to an interpreter that has them to run this test)`
+  );
 }

@@ -337,7 +337,7 @@ export class FFmpegRenderer {
     for (let i = 1; i < clipPaths.length; i++) {
       const trans = xfadeName(scenes[i]?.transition);
       const outLabel = i === clipPaths.length - 1 ? "[vout]" : `[v${i}]`;
-      filter += `${lastLabel}[${i}:v]xfade=transition=${trans}:duration=${td}:offset=${offset.toFixed(3)}${outLabel};`;
+      filter += `${lastLabel}[${i}:v]xfade=transition=${trans}:duration=${td.toFixed(3)}:offset=${offset.toFixed(3)}${outLabel};`;
       lastLabel = outLabel;
       offset += Math.max(0.2, sceneDur(scenes[i]) - td);
     }

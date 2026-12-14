@@ -16,6 +16,7 @@ import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "../agents/manager.js";
+import { resolvePythonInterpreter } from "../m89/pythonRuntime.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -63,8 +64,9 @@ for ts in timestamps:
         frames[ts] = f
 
 opening_luma = None
-if 0.0 in frames:
-    arr = frames[0.0]
+# Opening sample is timestamps[0] (0.25-0.5s, after fade-in), never exactly 0.0.
+if timestamps and timestamps[0] in frames:
+    arr = frames[timestamps[0]]
     opening_luma = float(np.mean(0.299 * arr[:,:,0] + 0.587 * arr[:,:,1] + 0.114 * arr[:,:,2]))
 
 # Motion check between timestamps[1] and timestamps[2] if present (1.0s apart in scene 0)
@@ -372,7 +374,7 @@ export async function generateTikTokCoverImage(
       "utf8"
     ).toString("base64");
 
-    await execFileAsync("python", ["-c", PY_MINIMAL_COVER_SCRIPT, payloadB64], {
+    await execFileAsync(resolvePythonInterpreter(), ["-c", PY_MINIMAL_COVER_SCRIPT, payloadB64], {
       timeout: 15_000,
       env: { ...process.env, PYTHONUTF8: "1" },
     });
@@ -530,7 +532,7 @@ export async function runVisualFrameQa(params: {
 
   try {
     const { stdout } = await execFileAsync(
-      "python",
+      resolvePythonInterpreter(),
       ["-c", PY_QA_SCRIPT, getFFmpegCommand(), params.mp4Path, timestamps.join(",")],
       { timeout: 25_000, maxBuffer: 4 * 1024 * 1024 }
     );

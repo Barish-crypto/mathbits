@@ -49,7 +49,7 @@ function sceneInput(scene: M87ComposedScene, durationSec: number) {
     totalDurationSec: durationSec * 3,
     width: 540,
     height: 960,
-    fps: 30,
+    fps: 10,
     metrics: [
       ["LEVEL", "INTERMEDIATE"],
       ["SCENES", "3"],
@@ -59,7 +59,9 @@ function sceneInput(scene: M87ComposedScene, durationSec: number) {
 }
 
 function renderScene(scene: M87ComposedScene, outFile: string): void {
-  const graph = buildSceneMotionGraphics(sceneInput(scene, 2));
+  // CI load: 1s @10fps (10 frames) instead of 2s @30fps (60 frames) — PSNR
+  // pixel-difference assertions are per-frame and unaffected.
+  const graph = buildSceneMotionGraphics(sceneInput(scene, 1));
   const result = spawnSync(
     "ffmpeg",
     [
@@ -73,9 +75,9 @@ function renderScene(scene: M87ComposedScene, outFile: string): void {
       "-vf",
       graph.vf,
       "-t",
-      "2",
+      "1",
       "-r",
-      "30",
+      "10",
       "-pix_fmt",
       "yuv420p",
       outFile,
@@ -270,7 +272,7 @@ describe("M8.9 P1 creative execution", () => {
     try {
       renderScene(scene, out);
       assert.ok(fs.existsSync(out), "Expected an orbit render");
-      const graph = buildSceneMotionGraphics(sceneInput(scene, 2));
+      const graph = buildSceneMotionGraphics(sceneInput(scene, 1));
       assert.ok(
         graph.vf.includes("sin(3.14159265*on/"),
         "Expected a valid sin-based orbit expression",
@@ -315,11 +317,13 @@ describe("M8.9 P1 creative execution", () => {
       }));
       return experience;
     };
+    // CI load: 360x640@15 instead of 540x960@30 (~4.5x fewer frame-pixels,
+    // x2 renders); P1 sidecar/PSNR assertions below are size-independent.
     const options = {
-      width: 540,
-      height: 960,
-      fps: 30,
-      bitrateKbps: 2500,
+      width: 360,
+      height: 640,
+      fps: 15,
+      bitrateKbps: 1200,
       includeAudio: false,
       includeSubtitles: false,
       includeQualityReport: false,

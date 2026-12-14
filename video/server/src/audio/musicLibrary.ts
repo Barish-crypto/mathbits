@@ -32,9 +32,12 @@ function attribution(title: string): AudioAttribution {
 export function clampMusicDurationSec(durationSec: number, fallback = 15): number {
   const fb =
     typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 15;
-  return typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
-    ? durationSec
-    : fb;
+  const raw =
+    typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+      ? durationSec
+      : fb;
+  // Round so filtergraph interpolations never emit long float decimals.
+  return Number(raw.toFixed(3));
 }
 
 /** Short SFX lavfi duration — NaN/Infinity → safe 0.12–1.2s window. */
@@ -45,12 +48,12 @@ export function clampSfxDurationSec(durationSec: number, fallback = 0.35): numbe
     typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
       ? durationSec
       : fb;
-  return Math.min(1.2, Math.max(0.12, raw));
+  return Number(Math.min(1.2, Math.max(0.12, raw)).toFixed(3));
 }
 
 function bedFilter(mood: ContentAudioMood, durationSec: number): string {
-  const d = Math.max(2, clampMusicDurationSec(durationSec));
-  const fadeOutSt = Math.max(0.5, d - 1.5);
+  const d = Number(Math.max(2, clampMusicDurationSec(durationSec)).toFixed(3));
+  const fadeOutSt = Number(Math.max(0.5, d - 1.5).toFixed(3));
   switch (mood) {
     case "epic_trend":
       // Primary music-only bed: pulsing bass + fifth + pad + shimmer + soft noise drive.
@@ -353,8 +356,8 @@ export async function copyOrLoopMusicToDuration(
 ): Promise<MusicRenderResult> {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const ffmpeg = getFFmpegCommand();
-  const d = Math.max(2, clampMusicDurationSec(durationSec));
-  const fadeOutSt = Math.max(0.5, d - 1.2);
+  const d = Number(Math.max(2, clampMusicDurationSec(durationSec)).toFixed(3));
+  const fadeOutSt = Number(Math.max(0.5, d - 1.2).toFixed(3));
   const offset =
     typeof startOffsetSec === "number" && Number.isFinite(startOffsetSec) && startOffsetSec > 0
       ? Math.min(45, Math.floor(startOffsetSec))

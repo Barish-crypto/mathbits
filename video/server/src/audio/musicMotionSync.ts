@@ -236,7 +236,7 @@ export async function renderMotionSyncedMusic(
   const ffmpeg = getFFmpegCommand();
   // `-ss` + `-stream_loop -1` hangs ffmpeg forever; apply the offset as an atrim filter instead.
   const offsetSec = Number.isFinite(plan.offsetSec) && plan.offsetSec > 0 ? plan.offsetSec : 0;
-  const offsetFilter = offsetSec > 0 ? `atrim=start=${offsetSec},asetpts=PTS-STARTPTS,` : "";
+  const offsetFilter = offsetSec > 0 ? `atrim=start=${offsetSec.toFixed(3)},asetpts=PTS-STARTPTS,` : "";
   const af = `${offsetFilter}${vol},afade=t=in:st=0:d=0.25,afade=t=out:st=${fadeOutSt}:d=1.1,loudnorm=I=-14:TP=-1.5:LRA=11`;
   await execFileAsync(ffmpeg, [
     "-y",

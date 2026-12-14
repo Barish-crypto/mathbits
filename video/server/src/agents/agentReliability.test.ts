@@ -254,9 +254,12 @@ describe("agent reliability upgrades", () => {
     const sw = new ScriptwriterAgent();
     const sb = new StoryboardAgent();
     const qa = new QAInspectorAgent();
-    assert.equal(sw.version, "1.3.0");
-    assert.equal(sb.version, "1.3.0");
-    assert.equal(qa.version, "1.3.0");
+    // Agent class versions are independent of the prompt catalog version:
+    // classes were bumped (1.4.1/1.4.1/1.4.3) while PRODUCTION_PROMPT_VERSION
+    // in prompts/productionPrompts.ts remains "prod-prompts-v1.3".
+    assert.equal(sw.version, "1.4.1");
+    assert.equal(sb.version, "1.4.1");
+    assert.equal(qa.version, "1.4.3");
     const script = await sw.execute(
       { topic: "ngủ ngon", research: "", language: "vi", mode: "faceless", durationTargetSec: 30 },
       ctx

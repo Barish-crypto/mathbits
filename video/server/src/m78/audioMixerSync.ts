@@ -453,7 +453,7 @@ export async function mixAudioLayersReal(opts: {
 
   // Normalize narration stem format cleanly (no aggressive compression)
   filterParts.push(
-    `[0:a]aresample=${sr},aformat=sample_fmts=fltp:channel_layouts=${ch},highpass=f=75,apad=whole_dur=${padDur},atrim=0:${padDur},asetpts=PTS-STARTPTS[narr_raw]`
+    `[0:a]aresample=${sr},aformat=sample_fmts=fltp:channel_layouts=${ch},highpass=f=75,apad=whole_dur=${padDur.toFixed(2)},atrim=0:${padDur.toFixed(2)},asetpts=PTS-STARTPTS[narr_raw]`
   );
 
   let nextIdx = 1;
@@ -468,7 +468,7 @@ export async function mixAudioLayersReal(opts: {
     // Split narration for clean sidechain ducking
     filterParts.push(`[narr_raw]asplit=2[narr_mix][narr_sc]`);
     filterParts.push(
-      `[${mIdx}:a]aresample=${sr},aformat=sample_fmts=fltp:channel_layouts=${ch},volume=${musicGainDb}dB,atrim=0:${padDur},asetpts=PTS-STARTPTS[bgm_pre]`
+      `[${mIdx}:a]aresample=${sr},aformat=sample_fmts=fltp:channel_layouts=${ch},volume=${musicGainDb.toFixed(2)}dB,atrim=0:${padDur},asetpts=PTS-STARTPTS[bgm_pre]`
     );
     filterParts.push(
       `[bgm_pre][narr_sc]sidechaincompress=threshold=0.03:ratio=4:attack=25:release=320:makeup=1[bgm_duck]`
@@ -490,7 +490,7 @@ export async function mixAudioLayersReal(opts: {
     const delayMs = Math.max(0, Math.round(s.startSec * 1000));
     const lbl = `[sfx${i}]`;
     filterParts.push(
-      `[${sIdx}:a]aresample=${sr},aformat=sample_fmts=fltp:channel_layouts=${ch},adelay=${delayMs}|${delayMs},apad=whole_dur=${padDur},atrim=0:${padDur}${lbl}`
+      `[${sIdx}:a]aresample=${sr},aformat=sample_fmts=fltp:channel_layouts=${ch},adelay=${delayMs}|${delayMs},apad=whole_dur=${padDur.toFixed(2)},atrim=0:${padDur.toFixed(2)}${lbl}`
     );
     mixInputs.push(lbl);
   }

@@ -10,6 +10,7 @@ import {
   resolveVisualAtomsMode,
   resolveVisualAtomsMotif,
 } from "./viralMotionBridge.js";
+import { pythonNumpySkipReason, resolvePythonInterpreter } from "./pythonRuntime.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -61,7 +62,9 @@ describe("Viral Visual Atoms (generate → slice → animate)", () => {
     );
   });
 
-  it("Python viralVisualAtoms generate→slice→compose runs locally ($0)", () => {
+  it("Python viralVisualAtoms generate→slice→compose runs locally ($0)", (t) => {
+    const skipReason = pythonNumpySkipReason();
+    if (skipReason) return t.skip(skipReason);
     const py = path.join(here, "viralVisualAtoms.py");
     const code = `
 import sys
@@ -77,7 +80,7 @@ meta = render_visual_atoms_into(canvas, (20, 20, 340, 220), seed=7, t_norm=0.5, 
 assert meta.get("motif") == "brain", meta
 print("ATOMS_OK", len(atoms), canvas.size[0], canvas.size[1], meta.get("motif"))
 `;
-    const res = spawnSync("python", ["-c", code], { encoding: "utf8", timeout: 20000 });
+    const res = spawnSync(resolvePythonInterpreter(), ["-c", code], { encoding: "utf8", timeout: 20000 });
     assert.equal(res.status, 0, `python failed: ${res.stderr || res.stdout}`);
     assert.match(String(res.stdout), /ATOMS_OK 6 360 240 brain/);
   });

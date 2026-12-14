@@ -1,4 +1,4 @@
-import { describe, it, before } from "node:test";
+import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,8 +8,36 @@ import { QualityChecker } from "./qualityChecker.js";
 import type { RenderJobConfig } from "./types.js";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 
-const outputDir = path.resolve("C:/Project/video/server/data/renderout");
-const assetsDir = path.resolve("C:/Project/video/server/data/testassets");
+// CI load + portability: render at 360x640@15 (same 9:16 path, ~18x fewer
+// frame-pixels than 1080x1920@30) into a temp dir under cwd — the old
+// hardcoded C:/Project path became a literal "C:" dir on Linux CI, and
+// os.tmpdir() can be a small tmpfs that trips the render disk preflight.
+const TEST_WIDTH = 360;
+const TEST_HEIGHT = 640;
+const TEST_FPS = 15;
+const workDir = fs.mkdtempSync(path.join(process.cwd(), ".tmp-render-test-"));
+const outputDir = path.join(workDir, "renderout");
+const assetsDir = path.join(workDir, "testassets");
+
+/** Real ffprobe verification: h264 video at test size + duration (audio:{} renders no audio stream; if one exists it must be aac). */
+function assertProbeOk(file: string, minDurationSec: number): void {
+  const raw = execFileSync(
+    getFFprobeCommand(),
+    ["-v", "error", "-show_streams", "-show_format", "-of", "json", file],
+    { encoding: "utf8" }
+  );
+  const probe = JSON.parse(raw) as {
+    streams: Array<{ codec_type: string; codec_name: string; width?: number; height?: number }>;
+    format: { duration?: string };
+  };
+  const video = probe.streams.find((st) => st.codec_type === "video");
+  const audio = probe.streams.find((st) => st.codec_type === "audio");
+  assert.equal(video?.codec_name, "h264");
+  assert.equal(video?.width, TEST_WIDTH);
+  assert.equal(video?.height, TEST_HEIGHT);
+  if (audio) assert.equal(audio.codec_name, "aac");
+  assert.ok(Number(probe.format.duration) >= minDurationSec, `duration ${probe.format.duration} < ${minDurationSec}`);
+}
 
 function hasBinary(cmd: string): boolean {
   try {
@@ -28,6 +56,10 @@ describe("Rendering Engine - Extended", () => {
     fs.mkdirSync(assetsDir, { recursive: true });
   });
 
+  after(() => {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  });
+
   it("detects ffmpeg availability honestly", () => {
     // Documents machine capability; used to gate integration tests below.
     assert.equal(typeof ffmpegAvailable, "boolean");
@@ -43,9 +75,9 @@ describe("Rendering Engine - Extended", () => {
       const renderer = new FFmpegRenderer();
       const config: RenderJobConfig = {
         jobId: "test-audio",
-        width: 1080,
-        height: 1920,
-        fps: 30,
+        width: TEST_WIDTH,
+        height: TEST_HEIGHT,
+        fps: TEST_FPS,
         scenes: [
           {
             sceneNumber: 1,
@@ -62,6 +94,7 @@ describe("Rendering Engine - Extended", () => {
 
       const out = await renderer.render(config);
       assert.ok(fs.existsSync(out));
+      assertProbeOk(out, 0.8);
       const qc = new QualityChecker();
       const report = await qc.check(out);
       assert.ok(report.overallScore > 0);
@@ -75,9 +108,9 @@ describe("Rendering Engine - Extended", () => {
       const renderer = new FFmpegRenderer();
       const config: RenderJobConfig = {
         jobId: "test-transitions",
-        width: 1080,
-        height: 1920,
-        fps: 30,
+        width: TEST_WIDTH,
+        height: TEST_HEIGHT,
+        fps: TEST_FPS,
         scenes: [
           {
             sceneNumber: 1,
@@ -101,6 +134,7 @@ describe("Rendering Engine - Extended", () => {
 
       const out = await renderer.render(config);
       assert.ok(fs.existsSync(out));
+      assertProbeOk(out, 1.5);
       const qc = new QualityChecker();
       const report = await qc.check(out);
       assert.ok(report.overallScore > 0);
@@ -114,9 +148,9 @@ describe("Rendering Engine - Extended", () => {
       const renderer = new FFmpegRenderer();
       const config: RenderJobConfig = {
         jobId: "test-no-subs",
-        width: 1080,
-        height: 1920,
-        fps: 30,
+        width: TEST_WIDTH,
+        height: TEST_HEIGHT,
+        fps: TEST_FPS,
         scenes: [
           {
             sceneNumber: 1,
@@ -132,6 +166,7 @@ describe("Rendering Engine - Extended", () => {
       };
       const out = await renderer.render(config);
       assert.ok(fs.existsSync(out));
+      assertProbeOk(out, 0.8);
       const qc = new QualityChecker();
       const report = await qc.check(out);
       assert.ok(report.overallScore > 0);
@@ -148,9 +183,9 @@ describe("Rendering Engine - Extended", () => {
       () =>
         renderer.render({
           jobId: "missing-ffmpeg",
-          width: 1080,
-          height: 1920,
-          fps: 30,
+          width: TEST_WIDTH,
+          height: TEST_HEIGHT,
+          fps: TEST_FPS,
           scenes: [
             {
               sceneNumber: 1,
