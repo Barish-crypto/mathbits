@@ -112,14 +112,14 @@ export function buildDesignPlanRenderBinding(
     narrationText,
     captionCues,
     // Không đốt hook/payoff/comment chữ lớn giữa khung (hướng Abigail
-    // 2026-12-14): chỉ nhãn ngắn của plan được render, và tắt hẳn khi board
+    // 2026-12-14): chỉ nhãn ngắn + mốc số verified ngắn hạn của plan được render, và tắt hẳn khi board
     // đã tự render headline/pills/caption. Overlay tường minh vẫn thắng.
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
         : opts?.boardProvidesHookCaption
           ? []
-          : plan.overlayCues.filter((c) => c.role === "label"),
+          : plan.overlayCues.filter((c) => c.role === "label" || c.role === "milestone"),
     renderBinding: `${plan.schemaVersion}:${plan.format}:${plan.representation}:${plan.rendererBinding.engine}`,
     storyboard: {
       representation: plan.representation,

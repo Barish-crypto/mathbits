@@ -1162,6 +1162,69 @@ export function auditCaptionCueFragments(
   return out;
 }
 
+/**
+ * Caption karaoke theo hướng video mẫu Abigail gửi 2026-12-15: cụm 2-4 từ
+ * hiện đồng bộ tạo nhịp đọc, thay câu caption dài đứng yên. Không cắt giữa
+ * cụm từ tiếng Việt / không kết thúc bằng từ treo; cụm cuối 1 từ được gộp
+ * vào cụm trước khi còn chỗ. Timing chia theo tỉ lệ số từ trong cue gốc —
+ * không bịa timing từng từ khi nguồn không có.
+ */
+export function splitKaraokeCaptionChunks(text: string, maxWords = 4): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const ws = clean.split(" ");
+  if (ws.length <= maxWords) return [clean];
+  const chunks: string[] = [];
+  let i = 0;
+  while (i < ws.length) {
+    const remaining = ws.length - i;
+    let take = Math.min(maxWords, remaining);
+    // Tránh cụm cuối 1 từ: rút 1 từ từ cụm này cho cụm sau thành 2.
+    if (remaining - take === 1 && take > 2) take -= 1;
+    // Không cắt giữa cụm từ ghép / sau từ treo: lùi biên khi còn >=2 từ.
+    while (
+      take > 2 &&
+      i + take < ws.length &&
+      (isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!) ||
+        DANGLING_VI_ENDINGS.has(ws[i + take - 1]!.toLowerCase().replace(/[,:;.!?]+$/, "")))
+    ) {
+      take -= 1;
+    }
+    chunks.push(ws.slice(i, i + take).join(" "));
+    i += take;
+  }
+  return chunks.map((c) => {
+    const t = c.trim();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }).filter(Boolean);
+}
+
+/** Mở rộng cue caption sẵn có thành cụm karaoke 2-4 từ, timing tỉ lệ theo từ. */
+export function expandCaptionCuesToKaraoke<T extends { startSec: number; endSec: number; text: string }>(
+  cues: T[]
+): T[] {
+  const out: T[] = [];
+  for (const cue of cues) {
+    const chunks = splitKaraokeCaptionChunks(cue.text);
+    if (chunks.length <= 1) {
+      out.push(cue);
+      continue;
+    }
+    const totalWords = chunks.reduce((n, c) => n + c.split(/\s+/).length, 0);
+    const span = Math.max(0.1, cue.endSec - cue.startSec);
+    let cursor = cue.startSec;
+    chunks.forEach((chunk, idx) => {
+      const wordsInChunk = chunk.split(/\s+/).length;
+      const end = idx === chunks.length - 1
+        ? cue.endSec
+        : Number((cursor + (span * wordsInChunk) / Math.max(1, totalWords)).toFixed(3));
+      out.push({ ...cue, startSec: Number(cursor.toFixed(3)), endSec: end, text: chunk });
+      cursor = end;
+    });
+  }
+  return out;
+}
+
 export function splitViralVietnameseCues(
   script: string,
   totalDurSec: number,

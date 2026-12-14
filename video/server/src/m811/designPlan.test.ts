@@ -113,9 +113,12 @@ describe("DesignPlan golden topics", () => {
     assert.ok(plan!.loopOrCommentPrompt.includes("2.000.000"), plan!.loopOrCommentPrompt);
     assert.ok(plan!.cover.title.split(" ").length <= 5, plan!.cover.title);
     // Không hook/payoff/comment chữ lớn giữa khung (Abigail 2026-12-14):
-    // overlay plan chỉ giữ nhãn ngắn, hook/payoff ở cover/caption.
-    assert.deepEqual(plan!.overlayCues.map((c) => c.role), ["label"]);
-    assert.ok(plan!.overlayCues[0]!.text.includes("một nửa"));
+    // overlay plan chỉ giữ nhãn ngắn + mốc số verified ngắn hạn (hướng
+    // video mẫu π 2026-12-15), hook/payoff ở cover/caption.
+    assert.deepEqual(plan!.overlayCues.map((c) => c.role), ["milestone", "label"]);
+    assert.ok(plan!.overlayCues.find((c) => c.role === "label")!.text.includes("một nửa"));
+    assert.ok(plan!.milestones!.length >= 1);
+    assert.ok(plan!.milestones!.every((m) => m.durationSec <= 2.5));
     assert.equal(plan!.scenes[0]!.startSec, 0);
     assert.ok(plan!.scenes.every((s) => s.endSec <= 24));
     assert.ok(plan!.captionPost.hashtags.length >= 3 && plan!.captionPost.hashtags.length <= 5);
@@ -333,9 +336,12 @@ describe("DesignPlan golden topics", () => {
     assert.equal(six.scenes[5]!.endSec, 40);
     assert.equal(validateDesignPlan(six, brief).gate, "proceed",
       validateDesignPlan(six, brief).errors.join("; "));
-    // Không ép thì vẫn 4 scene mặc định.
+    // Không ép: nhịp cảnh ngắn theo ý (hướng video mẫu π 2026-12-15) —
+    // 24s thành 6 scene, thân bài tách cảnh ngắn đổi hình liên tục.
     const def = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
-    assert.equal(def.scenes.length, 4);
+    assert.equal(def.scenes.length, 6);
+    assert.ok(def.scenes.every((sc) => sc.endSec - sc.startSec <= 5.01),
+      `scene dài nhất ${Math.max(...def.scenes.map((sc) => sc.endSec - sc.startSec))}s`);
   });
 
   it("Microwave Radiation Myth: decimal payoff traces to claim, not blocked", () => {

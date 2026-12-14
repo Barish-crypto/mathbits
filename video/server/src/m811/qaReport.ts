@@ -23,6 +23,7 @@ import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 import type { SubtitleTimingInfo } from "./subtitleTiming.js";
 import type { OcrEvidenceResult } from "./ocrEvidence.js";
+import { expandCaptionCuesToKaraoke } from "../m89/videoLocalization.js";
 
 export const QA_REPORT_SCHEMA_VERSION = "qa-report.v1" as const;
 export const QA_PUBLISH_THRESHOLD = 85;
@@ -513,7 +514,7 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     }
     // Chữ rác/chưa Việt hóa trên hình là lỗi chặn đăng, không phải warning:
     // video thật từng qua QA với hook "Blood Blue Veins Myth: Hb-O₂ đỏ tươi |?".
-    const bigCenterCues = plan.overlayCues.filter((c) => c.role !== "label");
+    const bigCenterCues = plan.overlayCues.filter((c) => c.role !== "label" && c.role !== "milestone");
     if (bigCenterCues.length > 0) {
       b.issue("text", "critical", "BIG_CENTER_TEXT",
         `Overlay ${bigCenterCues.map((c) => c.role).join(",")} chữ lớn giữa khung: hook/payoff thuộc cover/caption, khung hình phải dành cho hình ảnh trực quan`,
@@ -560,6 +561,34 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Caption mảnh cụt: ${captionFragments.join("; ")}`,
         "designPlan.scenes[].captionCues", true, "caption_timing",
         "designPlan.scenes[].captionCues");
+    }
+    // Caption karaoke (hướng video mẫu π): cụm >5 từ là câu dài đứng yên
+    // che nhịp đọc; milestone hiện >2.5s che chủ thể. Cả hai sửa được.
+    const longCaptionChunks = plan.scenes.flatMap((scene) =>
+      scene.captionCues
+        .filter((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 5)
+        .map((c) => `scene ${scene.sceneIndex}: "${c.text}"`)
+    );
+    b.check("text", "caption_karaoke_chunks", "Caption karaoke cụm 2-4 từ",
+      longCaptionChunks.length === 0 ? "PASS" : "FAIL", 2,
+      longCaptionChunks.length === 0
+        ? "caption cues đều cụm ngắn đồng bộ"
+        : longCaptionChunks.join("; "),
+      "design_plan", true);
+    if (longCaptionChunks.length > 0) {
+      b.issue("text", "error", "CAPTION_CHUNK_TOO_LONG",
+        `Caption câu dài đứng yên: ${longCaptionChunks.join("; ")}`,
+        "designPlan.scenes[].captionCues", true, "caption_timing",
+        "designPlan.scenes[].captionCues");
+    }
+    const longMilestoneIdx = plan.overlayCues.findIndex(
+      (c) => c.role === "milestone" && c.toSec - c.fromSec > 2.5
+    );
+    if (longMilestoneIdx >= 0) {
+      b.issue("text", "error", "MILESTONE_COVERS_SUBJECT",
+        `Mốc số hiện quá 2.5s che chủ thể: "${plan.overlayCues[longMilestoneIdx]!.text}"`,
+        `designPlan.overlayCues[${longMilestoneIdx}]`, true, "overlay_text",
+        `designPlan.overlayCues[${longMilestoneIdx}].text`);
     }
     const layoutTruncated = visual?.layoutQa?.truncatedCount ?? null;
     if (layoutTruncated != null) {
@@ -900,7 +929,7 @@ export function planRepairActions(
       case "overlay_text":
       case "label_fix": {
         const m = issue.target?.match(/overlayCues\[(\d+)\]/);
-        const idx = m ? Number(m[1]) : plan.overlayCues.findIndex((c) => c.role !== "label");
+        const idx = m ? Number(m[1]) : plan.overlayCues.findIndex((c) => c.role !== "label" && c.role !== "milestone");
         const cue = idx >= 0 ? plan.overlayCues[idx] : undefined;
         if (!cue) {
           skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Không xác định được overlay cue đích" });
@@ -909,16 +938,21 @@ export function planRepairActions(
         const sceneCue = plan.scenes.flatMap((s) => s.overlayTexts)
           .find((o) => o.text === cue.text);
         const claimLocked = sceneCue?.claimId != null && verifiedClaimIds.has(sceneCue.claimId);
-        if (cue.role !== "label") {
+        if (cue.role !== "label" && cue.role !== "milestone") {
           // Repair chữ lớn giữa khung = gỡ mọi cue hook/payoff/comment
-          // (chỉ số giảm dần để splice không lệch), giữ nhãn ngắn.
+          // (chỉ số giảm dần để splice không lệch), giữ nhãn ngắn + mốc số.
           const bigIdx = plan.overlayCues
-            .map((c, i) => (c.role !== "label" ? i : -1))
+            .map((c, i) => (c.role !== "label" && c.role !== "milestone" ? i : -1))
             .filter((i) => i >= 0)
             .sort((a, b) => b - a);
           for (const i of bigIdx) {
             push(issue, "overlay_text", `designPlan.overlayCues[${i}].text`, plan.overlayCues[i]!.text, "");
           }
+          break;
+        }
+        if (cue.role === "milestone") {
+          // Mốc số dài: giữ nguyên số verified, chỉ rút thời gian hiện.
+          push(issue, "overlay_text", `designPlan.overlayCues[${idx}].text`, cue.text, cue.text);
           break;
         }
         const sanitized = sanitizeOnScreenText(cue.text)
@@ -1014,6 +1048,12 @@ export function applyRepairActions(
         } else {
           const old = cue.text;
           cue.text = action.after;
+          if (cue.role === "milestone" && cue.toSec - cue.fromSec > 2) {
+            cue.toSec = Number((cue.fromSec + 2).toFixed(2));
+            for (const m of next.milestones ?? []) {
+              if (m.text === old) m.durationSec = 2;
+            }
+          }
           for (const scene of next.scenes) {
             for (const overlay of scene.overlayTexts) {
               if (overlay.text === old) overlay.text = action.after;
@@ -1079,8 +1119,11 @@ export function applyRepairActions(
             }
           }
         }
-        if (JSON.stringify(cleaned) !== JSON.stringify(scene.captionCues)) changed = true;
-        scene.captionCues = cleaned;
+        // Câu caption dài đứng yên -> chia lại cụm karaoke 2-4 từ,
+        // timing tỉ lệ theo từ trong cue gốc.
+        const karaoke = expandCaptionCuesToKaraoke(cleaned);
+        if (JSON.stringify(karaoke) !== JSON.stringify(scene.captionCues)) changed = true;
+        scene.captionCues = karaoke;
       }
       ok = changed;
       reason = changed ? "" : "caption cues đã hợp lệ, không có gì để clamp";

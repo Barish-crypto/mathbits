@@ -97,6 +97,7 @@ import {
   localizeViralConceptCardLine,
   localizeViralStatPillValue,
   resolveCuratedSceneKeyLine,
+  expandCaptionCuesToKaraoke,
   type M89VideoLocale,
 } from "./videoLocalization.js";
 
@@ -697,14 +698,17 @@ export async function renderViralMotionVideoOnly(params: {
     // Scale cues proportionally to rendered scene duration
     const rawDur = Math.max(0.5, Number(scene.durationSec) || dur);
     const scale = dur / rawDur;
-    const cues =
+    // Caption karaoke cụm 2-4 từ (hướng video mẫu π): mở rộng cue sẵn có,
+    // timing chia tỉ lệ theo từ trong cue gốc, không bịa timing từng từ.
+    const cues = expandCaptionCuesToKaraoke(
       loc.subtitleCues.length > 0
         ? loc.subtitleCues.map((c) => ({
             startSec: Number(((Number(c.startSec) || 0) * scale).toFixed(3)),
             endSec: Number(((Number(c.endSec) || rawDur) * scale).toFixed(3)),
             text: c.text,
           }))
-        : [{ startSec: 0, endSec: dur, text: loc.purpose || loc.title }];
+        : [{ startSec: 0, endSec: dur, text: loc.purpose || loc.title }]
+    );
 
     const localizedCards = conceptCards
       .slice(0, 3)

@@ -25,13 +25,14 @@ import type {
 } from "./topicBrief.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import { claimDisplayText } from "./claimLocalization.js";
+import { splitKaraokeCaptionChunks } from "../m89/videoLocalization.js";
 import { pickWeightedFormat, type M811FormatId } from "./formatMetrics.js";
 
 export const DESIGN_PLAN_SCHEMA_VERSION = "design-plan.v1" as const;
 
 export type DesignPlanFormat = "A_music_only" | "B_hook_board" | "C_explainer_voice";
 export type DesignPlanRepresentation = TopicBriefRepresentationKind;
-export type DesignPlanOverlayRole = "hook" | "label" | "payoff" | "comment_prompt";
+export type DesignPlanOverlayRole = "hook" | "label" | "payoff" | "comment_prompt" | "milestone";
 
 export interface DesignPlanOverlayText {
   role: DesignPlanOverlayRole;
@@ -71,6 +72,12 @@ export interface DesignPlan {
   scenes: DesignPlanScene[];
   /** Cues sẵn sàng cho đường render M8.9; rỗng ở Format A. */
   overlayCues: M89TextOverlayCue[];
+  /**
+   * Mốc số/năm verified nhấn lớn ngắn hạn (hướng video mẫu π 2026-12-15):
+   * mỗi mốc truy về claim verified, hiện <=2.5s ở phần dưới-trung tâm qua
+   * overlay role milestone; không phải hook chữ lớn giữa khung kéo dài.
+   */
+  milestones?: Array<{ text: string; claimId: string; atSec: number; durationSec: number }>;
   audio: {
     mode: "music_only" | "voice_and_music" | "voice_only";
     voiceId: string | null;
@@ -192,6 +199,11 @@ const ENGLISH_ON_SCREEN_WORDS = new Set([
 export function auditOnScreenText(text: string, language: string): string[] {
   const issues: string[] = [];
   if (/\|/.test(text)) issues.push(`chứa ký tự phân đoạn "|" nội bộ: "${text}"`);
+  // Chữ Hán/Hiragana/Katakana/Hangul sót trên hình (lỗi video mẫu π):
+  // không thuộc claim tiếng Việt thì chặn, tránh chữ lạ không truy vết được.
+  if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(text)) {
+    issues.push(`chứa chữ lạ CJK không thuộc claim: "${text}"`);
+  }
   if (/(^|\s)[|/\\&+—–-](\s|$|[?.!])/.test(text.replace(/\s+/g, " ").trim())) {
     issues.push(`kết thúc/bắt đầu bằng token phân đoạn cụt: "${text}"`);
   }
@@ -413,18 +425,25 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
   return "Xem hình sẽ thấy toàn bộ cơ chế.";
 }
 
-function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | null {
+function deriveLabel(
+  brief: TopicBrief,
+  coreClaim: TopicBriefClaim
+): { text: string; claimId: string } | null {
   const f = fold(coreClaim.text);
   if (f.includes("mot nua") && (f.includes("doan") || f.includes("loai"))) {
-    return "Mỗi lần đoán, loại một nửa";
+    return { text: "Mỗi lần đoán, loại một nửa", claimId: coreClaim.claimId };
   }
   const second = verifiedClaims(brief).find(
     (c) => c.mustShowOnScreen && c.claimId !== coreClaim.claimId
   );
   if (second) {
     const label = shorten(firstSentence(displaySegment(claimDisplayText(second))), 7);
-    // Label là chữ thật trên hình: chưa Việt hóa thì bỏ label, không chặn job.
-    return auditOnScreenText(label, brief.language).length === 0 ? label : null;
+    // Label là chữ thật trên hình: chưa Việt hóa thì bỏ label, không chặn
+    // job. claimId phải là claim sinh ra label (không phải claim lõi) để
+    // validator truy vết số đúng nguồn.
+    return auditOnScreenText(label, brief.language).length === 0
+      ? { text: label, claimId: second.claimId }
+      : null;
   }
   return null;
 }
@@ -451,23 +470,51 @@ function deriveCommentPrompt(brief: TopicBrief, coreClaim: TopicBriefClaim): str
   return "Ví dụ nào bạn muốn xem tiếp theo?";
 }
 
-function chunkCaption(text: string, maxChars = 52): string[] {
-  const chunks: string[] = [];
-  let current = "";
-  for (const w of words(text)) {
-    const next = current ? `${current} ${w}` : w;
-    if (next.length <= maxChars) current = next;
-    else {
-      if (current) chunks.push(current);
-      current = w;
+function chunkCaption(text: string): string[] {
+  // Caption karaoke cụm 2-4 từ (hướng video mẫu π): nhịp đọc đồng bộ thay
+  // câu dài đứng yên; timing chia đều theo cụm trong scene ở dưới.
+  return splitKaraokeCaptionChunks(sanitizeOnScreenText(text));
+}
+
+/**
+ * Mốc số/năm đáng nhớ từ claim verified: năm, số + đơn vị, hoặc số thập
+ * phân đặc trưng (π ≈ 3,1416). Chỉ lấy số thật trong claim — validator
+ * truy vết lại, số bịa không qua được.
+ */
+function deriveMilestones(
+  brief: TopicBrief,
+  duration: number,
+  labelCue: M89TextOverlayCue | null
+): Array<{ text: string; claimId: string; atSec: number; durationSec: number }> {
+  const found: Array<{ text: string; claimId: string }> = [];
+  const seen = new Set<string>();
+  const pattern =
+    /(\d[\d.,]*\s*(?:cạnh|năm|lần|bước|giây|ngày|%|GHz|eV|km\/h|chữ số|phần trăm))|(năm\s+\d{3,4})|(\d+[.,]\d{2}(?!\d)|\d+[.,]\d{4,})/gi;
+  for (const claim of verifiedClaims(brief)) {
+    const text = claimDisplayText(claim);
+    for (const m of text.matchAll(pattern)) {
+      const milestone = sanitizeOnScreenText(m[0]).replace(/\s+/g, " ").trim();
+      const key = milestone.toLowerCase();
+      if (!milestone || seen.has(key) || words(milestone).length > 4) continue;
+      seen.add(key);
+      found.push({ text: milestone, claimId: claim.claimId });
+      if (found.length >= 3) break;
     }
+    if (found.length >= 3) break;
   }
-  if (current) chunks.push(current);
-  // Chunk nối câu không được hiện như mảnh viết thường cụt đầu câu.
-  return chunks.map((c) => {
-    const t = sanitizeOnScreenText(c);
-    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-  });
+  // Rải mốc trong thân bài, tránh chồng label cue; mỗi mốc 2s.
+  const out: Array<{ text: string; claimId: string; atSec: number; durationSec: number }> = [];
+  let cursor = 3.5;
+  for (const item of found) {
+    let at = cursor;
+    if (labelCue && at < labelCue.toSec && at + 2 > labelCue.fromSec) {
+      at = round2(labelCue.toSec + 0.5);
+    }
+    if (at + 2 > duration - 7) break;
+    out.push({ ...item, atSec: round2(at), durationSec: 2 });
+    cursor = at + 4;
+  }
+  return out;
 }
 
 /**
@@ -498,7 +545,8 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
 
   const hookText = deriveHook(brief, coreClaim);
   const payoffText = derivePayoff(brief, coreClaim);
-  const labelText = format === "A_music_only" ? null : deriveLabel(brief, coreClaim);
+  const label = format === "A_music_only" ? null : deriveLabel(brief, coreClaim);
+  const labelText = label?.text ?? null;
   const commentPrompt = deriveCommentPrompt(brief, coreClaim);
   // Chữ thật sự hiển thị (cover/caption/thoại) không lấy learningObjective
   // tiếng Anh nội bộ của registry curated; objective chỉ dùng khi sạch audit.
@@ -514,16 +562,27 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // hiển thị hook/payoff/comment chữ lớn giữa khung nữa — khung hình dành
   // cho mô phỏng/hình minh họa động kể chuyện. Overlay plan chỉ giữ nhãn
   // ngắn (label) nếu có; hook/payoff vẫn là metadata cho cover/caption/QA.
-  const overlayCues: M89TextOverlayCue[] =
+  const labelCue: M89TextOverlayCue | null =
     format === "A_music_only" || !labelText
-      ? []
+      ? null
       : buildFormatBOverlayCues({
           hook: hookText,
           label: labelText,
           payoff: payoffText,
           commentPrompt,
           durationSec: duration,
-        }).filter((c) => c.role === "label");
+        }).find((c) => c.role === "label") ?? null;
+  const milestones =
+    format === "A_music_only" ? [] : deriveMilestones(brief, duration, labelCue);
+  const overlayCues: M89TextOverlayCue[] = [
+    ...(labelCue ? [labelCue] : []),
+    ...milestones.map((m) => ({
+      fromSec: m.atSec,
+      toSec: round2(m.atSec + m.durationSec),
+      text: m.text,
+      role: "milestone" as const,
+    })),
+  ].sort((a, b) => a.fromSec - b.fromSec);
 
   const mustShow = verifiedClaims(brief).filter((c) => c.mustShowOnScreen);
   const bodyClaimIds = (mustShow.length ? mustShow : [coreClaim]).map((c) => c.claimId);
@@ -565,9 +624,17 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // Storyboard bounds: mặc định 4 scene hook/thân/payoff/comment. Khi
   // người dùng ép sceneCount, giữ nguyên nhịp hook/payoff/comment nhưng
   // gộp (ít scene) hoặc tách thân bài (nhiều scene) cho đúng số đã ép.
+  // Nhịp cảnh ngắn theo ý (hướng video mẫu π): mặc định thân bài tách
+  // thành nhiều cảnh ngắn đổi hình liên tục thay một cảnh thân 15s đứng
+  // yên — 24s thành 6 scene (thân 3 cảnh ~5s), 28s thành 7 scene.
+  // sceneCount tường minh của người dùng vẫn thắng tuyệt đối.
   const requestedScenes = Number.isInteger(input.sceneCount)
     ? Math.max(1, Math.min(8, input.sceneCount!))
-    : 4;
+    : duration <= 18
+      ? 4
+      : duration <= 26
+        ? 6
+        : 7;
   const bodyObjective = `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, claim hiện trên hình truy về TopicBrief.`;
   const hookObjective = `Hook: đặt lời hứa "${hookText}" bằng hình ngay từ frame đầu.`;
   const payoffObjective = `Payoff: trả đúng lời hứa của hook — ${payoffText}`;
@@ -593,16 +660,12 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     sceneBounds = [[0, 2]];
     sceneObjectives = [hookObjective];
     sceneRoles = [["hook"]];
-    // Scene thân đầu tiên phải chứa trọn label cue (validator: overlay
-    // nằm trong scene), nên biên đầu tiên không được cắt qua label.
-    const labelEnd = overlayCues.find((c) => c.role === "label")?.toSec ?? 2;
     let bodyCursor = 2;
     for (let b = 0; b < bodyParts; b++) {
       const start = bodyCursor;
       const remaining = payoffStart - bodyCursor;
       const partsLeft = bodyParts - b;
       let end = b === bodyParts - 1 ? payoffStart : round2(bodyCursor + remaining / partsLeft);
-      if (b === 0 && bodyParts > 1) end = Math.max(end, Math.min(payoffStart - 0.5, round2(labelEnd)));
       bodyCursor = end;
       sceneBounds.push([start, end]);
       sceneObjectives.push(bodyObjective);
@@ -612,10 +675,53 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     sceneObjectives.push(payoffObjective, commentObjective);
     sceneRoles.push(["payoff"], ["comment_prompt"]);
   }
+  // Label cue phải nằm trọn trong một scene (validator) mà không ép cảnh
+  // thân đầu dài ra phá nhịp ngắn: dời label vào scene chứa điểm bắt đầu
+  // của nó (hoặc scene kế tiếp nếu còn <1.5s), rồi gỡ chồng mốc số.
+  if (labelCue) {
+    const host = sceneBounds.find(([a, b]) => labelCue.fromSec >= a && labelCue.fromSec < b)
+      ?? sceneBounds[1] ?? sceneBounds[0]!;
+    if (labelCue.toSec > host[1]) {
+      if (host[1] - labelCue.fromSec >= 1.5) {
+        labelCue.toSec = round2(host[1]);
+      } else {
+        const next = sceneBounds[sceneBounds.indexOf(host) + 1] ?? host;
+        labelCue.fromSec = round2(next[0] + 0.2);
+        labelCue.toSec = round2(Math.min(next[1], labelCue.fromSec + 2.5));
+      }
+    }
+    for (const cue of overlayCues) {
+      if (cue.role === "milestone" && cue.fromSec < labelCue.toSec && cue.toSec > labelCue.fromSec) {
+        const dur = cue.toSec - cue.fromSec;
+        cue.fromSec = round2(labelCue.toSec + 0.3);
+        cue.toSec = round2(cue.fromSec + dur);
+        const m = milestones.find((x) => x.text === cue.text);
+        if (m) m.atSec = cue.fromSec;
+      }
+    }
+    overlayCues.sort((a, b) => a.fromSec - b.fromSec);
+  }
   const lastSceneIndex = sceneBounds.length - 1;
   const payoffSceneIndex = requestedScenes >= 3 ? lastSceneIndex - (requestedScenes === 3 ? 0 : 1) : lastSceneIndex;
   const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
-    const overlayTexts = sceneRoles[i]!.flatMap((role) => overlayFor(role));
+    const overlayTexts = [
+      ...sceneRoles[i]!.filter((r) => r !== "label").flatMap((role) => overlayFor(role)),
+      // Label/mốc số thuộc scene chứa trọn khoảng thời gian của cue.
+      ...overlayCues
+        .filter((c) => (c.role === "label" || c.role === "milestone")
+          && c.fromSec >= startSec - 0.01 && c.toSec <= endSec + 0.01)
+        .map((c) => ({
+          role: c.role as DesignPlanOverlayRole,
+          text: c.text,
+          startSec: c.fromSec,
+          endSec: c.toSec,
+          safeZone: "bottom" as const,
+          claimId:
+            c.role === "milestone"
+              ? milestones.find((m) => m.text === c.text)?.claimId ?? coreClaim.claimId
+              : label?.claimId ?? coreClaim.claimId,
+        })),
+    ];
     // Narration theo vai scene: hook câu đầu, comment câu cuối, payoff câu
     // áp chót, phần còn lại chia cho các scene thân bài.
     const narrationForScene = (): string | null => {
@@ -729,6 +835,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     loopOrCommentPrompt: commentPrompt,
     scenes,
     overlayCues,
+    milestones,
     audio: {
       mode: audioMode,
       voiceId: null,
@@ -799,10 +906,37 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     errors.push("Format A là đối chứng music_only, không được có overlay cues");
   }
   for (const cue of plan.overlayCues) {
-    if (cue.role !== "label") {
+    if (cue.role !== "label" && cue.role !== "milestone") {
       errors.push(
         `overlay ${cue.role} chữ lớn giữa khung bị cấm: hook/payoff thuộc cover/caption, khung hình dành cho hình ảnh trực quan`
       );
+    }
+    if (cue.role === "milestone") {
+      if (cue.toSec - cue.fromSec > 2.5) {
+        errors.push("overlay milestone hiện quá 2.5s — mốc số chỉ nhấn ngắn hạn, không che chủ thể");
+      }
+      if (words(cue.text).length > 4 || !/\d/.test(cue.text)) {
+        errors.push(`overlay milestone phải là số/năm + đơn vị ngắn: "${cue.text}"`);
+      }
+    }
+  }
+  for (const milestone of plan.milestones ?? []) {
+    const claim = claimMap.get(milestone.claimId);
+    if (!claim || !VERIFIED.has(claim.verifiability)) {
+      errors.push(`milestone "${milestone.text}": claimId ${milestone.claimId} không verified`);
+      continue;
+    }
+    const claimNumbers = new Set([
+      ...numbersIn(claim.text),
+      ...numbersIn(claim.localizedText ?? ""),
+    ]);
+    for (const n of numbersIn(milestone.text)) {
+      if (!claimNumbers.has(n) && !numbersIn(brief.rawTopic).includes(n)) {
+        errors.push(`milestone "${milestone.text}": số "${n}" không có trong claim — hứa quá bằng chứng`);
+      }
+    }
+    if (milestone.durationSec > 2.5) {
+      errors.push(`milestone "${milestone.text}": durationSec vượt 2.5s`);
     }
   }
   if (plan.format !== "C_explainer_voice" && plan.audio.mode !== "music_only") {
@@ -821,14 +955,19 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     ...numbersIn(brief.rawTopic),
     ...numbersIn(brief.coreIdea),
   ]);
-  const checkPromise = (label: string, text: string, claimId: string) => {
+  const checkPromise = (
+    label: string,
+    text: string,
+    claimId: string,
+    requireMustShow = true
+  ) => {
     const claim = claimMap.get(claimId);
     if (!claim) {
       errors.push(`${label}: claimId ${claimId} không tồn tại trong TopicBrief`);
       return;
     }
-    if (!VERIFIED.has(claim.verifiability) || !claim.mustShowOnScreen) {
-      errors.push(`${label}: claim ${claimId} phải verified + mustShowOnScreen`);
+    if (!VERIFIED.has(claim.verifiability) || (requireMustShow && !claim.mustShowOnScreen)) {
+      errors.push(`${label}: claim ${claimId} phải verified${requireMustShow ? " + mustShowOnScreen" : ""}`);
     }
     const claimNumbers = new Set([...numbersIn(claim.text), ...numbersIn(claim.localizedText ?? "")]);
     for (const n of numbersIn(text)) {
@@ -909,7 +1048,12 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (!overlay.claimId) {
         errors.push(`scene ${scene.sceneIndex}: overlay ${overlay.role} thiếu claimId`);
       } else {
-        checkPromise(`overlay ${overlay.role}`, overlay.text, overlay.claimId);
+        checkPromise(
+          `overlay ${overlay.role}`,
+          overlay.text,
+          overlay.claimId,
+          overlay.role !== "milestone"
+        );
       }
     }
     if (plan.format !== "C_explainer_voice" && scene.narration) {
@@ -926,6 +1070,11 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       }
       if (cue.text.length > 52) {
         errors.push(`scene ${scene.sceneIndex}: caption cue vượt 2 dòng x 26 ký tự`);
+      }
+      if (words(cue.text).length > 5) {
+        errors.push(
+          `scene ${scene.sceneIndex}: caption cue ${words(cue.text).length} từ — karaoke cụm 2-4 từ, không câu dài đứng yên: "${cue.text}"`
+        );
       }
       if (cue.endSec > plan.durationTargetSec + 0.01) {
         errors.push(`scene ${scene.sceneIndex}: caption cue vượt thời lượng`);

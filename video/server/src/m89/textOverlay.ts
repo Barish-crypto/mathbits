@@ -20,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type M89TextOverlayRole = "hook" | "label" | "payoff" | "comment";
+export type M89TextOverlayRole = "hook" | "label" | "payoff" | "comment" | "milestone";
 
 export interface M89TextOverlayCue {
   /** Seconds from video start when the cue appears. */
@@ -54,6 +54,10 @@ const ROLE_LAYOUT: Record<M89TextOverlayRole, RoleLayout> = {
   label: { y: 1210, fontSize: 48, maxLines: 2, fontColor: "0xe2e8f0" },
   payoff: { y: 300, fontSize: 76, maxLines: 2, fontColor: "0xfde68a" },
   comment: { y: 1210, fontSize: 54, maxLines: 2, fontColor: "0xffffff" },
+  // Mốc số/năm verified phóng lớn ngắn hạn ở phần dưới-trung tâm (hướng
+  // video mẫu π 2026-12-15): không phải hook chữ lớn giữa khung kéo dài,
+  // tối đa 1 dòng số + đơn vị, hiện <=2.5s rồi nhường hình kể chuyện.
+  milestone: { y: 1080, fontSize: 96, maxLines: 1, fontColor: "0xfacc15" },
 };
 
 /**
@@ -237,6 +241,17 @@ export function validateOverlayCues(
         `${tag}: toSec ${cue.toSec} exceeds video duration ${opts.durationSec}`
       );
     }
+    if (cue.role === "milestone") {
+      if (cue.toSec - cue.fromSec > 2.5) {
+        issues.push(`${tag}: milestone hiện quá 2.5s — mốc số chỉ nhấn ngắn hạn`);
+      }
+      if (cue.text.trim().split(/\s+/).filter(Boolean).length > 4) {
+        issues.push(`${tag}: milestone vượt 4 từ (chỉ số/năm + đơn vị)`);
+      }
+      if (!/\d/.test(cue.text)) {
+        issues.push(`${tag}: milestone phải chứa số/năm verified`);
+      }
+    }
     const box = layoutOverlayCue(cue, opts.width, opts.height);
     if (box.overflow) {
       issues.push(
@@ -302,13 +317,13 @@ export function normalizeOverlayCues(raw: unknown): M89TextOverlayCue[] {
   if (!Array.isArray(raw)) {
     throw new Error("M89_INVALID_TEXT_OVERLAY: expected an array of cues");
   }
-  const roles: M89TextOverlayRole[] = ["hook", "label", "payoff", "comment"];
+  const roles: M89TextOverlayRole[] = ["hook", "label", "payoff", "comment", "milestone"];
   return raw.map((item, i) => {
     const c = (item ?? {}) as Record<string, unknown>;
     const role = String(c.role ?? "") as M89TextOverlayRole;
     if (!roles.includes(role)) {
       throw new Error(
-        `M89_INVALID_TEXT_OVERLAY: cue[${i}] role must be hook|label|payoff|comment`
+        `M89_INVALID_TEXT_OVERLAY: cue[${i}] role must be hook|label|payoff|comment|milestone`
       );
     }
     const fromSec = Number(c.fromSec);

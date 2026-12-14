@@ -218,7 +218,7 @@ def draw_text_shadow(
 ) -> None:
     x, y = xy
     draw.text((x + offset, y + offset), text, font=font, fill=shadow)
-    draw.text((x, y), text, font=font, fill=fill)
+    draw.text((x, y), text, font=font, fill=fill, stroke_width=2, stroke_fill=(0, 0, 0))
 
 
 # ---------------------------------------------------------------------------
@@ -4459,6 +4459,12 @@ def draw_natural_viral_caption(
 
     cap_font = font
     max_cap_w = cw - 56
+    # Karaoke chunk 2-4 words (pi sample direction): larger gold bold type,
+    # centered in the lower caption pill, never over the central subject.
+    if len(text.strip().split()) <= 4:
+        bigger = load_font(BOLD_FONTS, int(font.size * 1.45))
+        if draw.textbbox((0, 0), text.strip(), font=bigger)[2] <= max_cap_w:
+            cap_font = bigger
     orig_norm = " ".join(text.strip().split())
     lines = wrap_lines_exact(draw, text, cap_font, max_cap_w, max_lines=2)
     # Gracefully step down font size if a long Vietnamese caption would drop words beyond 2 lines
@@ -4487,12 +4493,11 @@ def draw_natural_viral_caption(
         for w in words:
             wb = draw.textbbox((0, 0), w, font=cap_font)
             ww = wb[2] - wb[0]
+            # Whole karaoke chunk in bold gold with black stroke (pi sample
+            # direction); emphasis words keep the accent underline.
+            draw_text_shadow(draw, (cur_x, ly), w, cap_font, (250, 204, 21), offset=2)
             if is_emphasis_word(w):
-                # Natural high-contrast gold keyword emphasis + crisp accent underline (no jarring box!)
-                draw_text_shadow(draw, (cur_x, ly), w, cap_font, (250, 204, 21), offset=2)
                 draw.line([(cur_x, ly + cap_font.size + 6), (cur_x + ww, ly + cap_font.size + 6)], fill=accent, width=3)
-            else:
-                draw_text_shadow(draw, (cur_x, ly), w, cap_font, (248, 250, 252), offset=2)
             cur_x += ww + space_w
 
     # Smooth reading progress bar tucked cleanly along bottom inner edge of caption pill

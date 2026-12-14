@@ -30,6 +30,7 @@ import {
   localizeMetricValue,
   localizeSceneContent,
   localizeTopicTitle,
+  expandCaptionCuesToKaraoke,
   resolveDomainBadgeLabel,
   type M89VideoLocale,
   type VisualDomainBadgeKey,
@@ -390,6 +391,7 @@ function drawTextFilter(
     fontsize: number;
     fontcolor: string;
     shadow?: boolean;
+    border?: boolean;
     enable?: string;
     maxLen?: number;
   }
@@ -425,6 +427,9 @@ function drawTextFilter(
   ];
   if (opts.shadow) {
     parts.push("shadowcolor=0x000000@0.65", "shadowx=0", "shadowy=2");
+  }
+  if (opts.border) {
+    parts.push("borderw=3", "bordercolor=black@0.85");
   }
   if (opts.enable) {
     parts.push(`enable='${opts.enable}'`);
@@ -827,13 +832,17 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=${captionH}:color=0x020617@0.82:t=fill`);
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=2:color=0x${theme.accent}@0.55:t=fill`);
 
-  const cues =
+  // Caption karaoke cụm 2-4 từ vàng đậm viền đen, căn giữa vùng
+  // dưới-trung tâm trong safe zone (hướng video mẫu π 2026-12-15):
+  // nhịp đọc đồng bộ, không đè chủ thể trung tâm của stage phía trên.
+  const cues = expandCaptionCuesToKaraoke(
     localizedScene.subtitleCues.length > 0
-      ? localizedScene.subtitleCues
-      : [{ startSec: 0, endSec: sceneDurationSec, text: purposeText || localizedScene.title }];
+      ? localizedScene.subtitleCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text }))
+      : [{ startSec: 0, endSec: sceneDurationSec, text: purposeText || localizedScene.title }]
+  );
 
-  const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.23 : 0.28)));
-  const maxCapChars = isPortrait ? 34 : 72;
+  const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.30 : 0.32)));
+  const maxCapChars = isPortrait ? 30 : 72;
 
   const rawSceneDur = Math.max(0.5, Number(scene.durationSec) || sceneDurationSec);
   const cueScale = sceneDurationSec / rawSceneDur;
@@ -855,11 +864,13 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const totalTextH = lines.length * capFontSize + Math.max(0, lines.length - 1) * (lineStep - capFontSize);
     const baseCapY = captionTop + Math.max(12, Math.round((captionH - totalTextH) / 2));
     lines.forEach((line, li) => {
-      const dt = drawTextFilter(ctx, fontReg, line, {
-        x: padX + 20,
+      const dt = drawTextFilter(ctx, fontBold, line, {
+        x: `${padX}+(${captionW}-text_w)/2`,
         y: baseCapY + li * lineStep,
         fontsize: capFontSize,
-        fontcolor: "0xf8fafc",
+        fontcolor: "0xfacc15",
+        border: true,
+        shadow: true,
         enable: `between(t,${cStart.toFixed(2)},${cEnd.toFixed(2)})`,
       });
       if (dt) filters.push(dt);
