@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
-import { analyzeTikTokReadiness, buildTikTokOptimizeEncodeArgs, prepareTikTokReadyVideo } from "./tiktokReadiness.js";
+import { analyzeTikTokReadiness, buildTikTokOptimizeEncodeArgs, mergeFreezeIntervals, prepareTikTokReadyVideo } from "./tiktokReadiness.js";
 
 function runFfmpeg(args: string[]): void {
   execFileSync(getFFmpegCommand(), args, { stdio: "pipe", timeout: 120_000 });
@@ -135,4 +135,18 @@ test("M811 TikTok optimize encode args pin Windows/TikTok-compatible codec profi
   }
   assert.match(args30, /-level:v 4\.1/);
   assert.match(args60, /-level:v 4\.2/);
+});
+
+test("mergeFreezeIntervals counts micro-split static beats as one freeze event", () => {
+  // freezedetect on CI ffmpeg splits one static board beat into many
+  // micro-intervals; counting each split blocked good 60s jobs.
+  const micro = Array.from({ length: 20 }, (_, i) => ({ start: i * 0.55, end: i * 0.55 + 0.4 }));
+  const merged = mergeFreezeIntervals(micro);
+  assert.equal(merged.length, 1);
+  assert.ok(Math.abs(merged[0]!.end - merged[0]!.start - 10.85) < 0.01, "full freeze span preserved");
+  const separate = mergeFreezeIntervals([
+    { start: 0, end: 1 },
+    { start: 3, end: 4 },
+  ]);
+  assert.equal(separate.length, 2, "genuinely separate freezes stay separate");
 });

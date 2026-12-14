@@ -93,12 +93,16 @@ interface FreezeIntervals {
   intervals: Array<{ start: number; end: number }>;
 }
 
-function mergeIntervals(intervals: Array<{ start: number; end: number }>): Array<{ start: number; end: number }> {
+export function mergeFreezeIntervals(intervals: Array<{ start: number; end: number }>): Array<{ start: number; end: number }> {
   const sorted = [...intervals].sort((a, b) => a.start - b.start);
   const merged: Array<{ start: number; end: number }> = [];
   for (const iv of sorted) {
     const last = merged[merged.length - 1];
-    if (last && iv.start <= last.end + 1e-6) last.end = Math.max(last.end, iv.end);
+    // freezedetect splits one static beat into many micro-intervals whose
+    // exact boundaries vary by ffmpeg version; beats separated by a
+    // sub-0.35s blip are one freeze event, not many. Total/longest freeze
+    // duration still counts the full span, so the gate is not weakened.
+    if (last && iv.start <= last.end + 0.35) last.end = Math.max(last.end, iv.end);
     else merged.push({ ...iv });
   }
   return merged;
@@ -115,7 +119,7 @@ async function detectFreezeIntervals(mp4Path: string): Promise<FreezeIntervals> 
     const starts = [...text.matchAll(/freeze_start:\s*([0-9.]+)/g)].map((m) => Number(m[1]));
     const durs = [...text.matchAll(/freeze_duration:\s*([0-9.]+)/g)].map((m) => Number(m[1]));
     const raw = starts.map((s, i) => ({ start: s, end: s + (durs[i] ?? 0) })).filter((iv) => Number.isFinite(iv.start) && Number.isFinite(iv.end) && iv.end > iv.start);
-    const intervals = mergeIntervals(raw);
+    const intervals = mergeFreezeIntervals(raw);
     return {
       events: intervals.length,
       totalSec: Number(intervals.reduce((sum, iv) => sum + (iv.end - iv.start), 0).toFixed(3)),

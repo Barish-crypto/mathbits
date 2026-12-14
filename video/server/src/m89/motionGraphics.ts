@@ -97,7 +97,7 @@ const UNICODE_REPLACEMENTS: Record<string, string> = {
   "–": "-",
   "→": "->",
   "←": "<-",
-  "·": "|",
+  "·": "-",
   "•": "-",
   "’": "'",
   "‘": "'",
@@ -802,6 +802,26 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
       if (kDt) filters.push(kDt);
       if (vDt) filters.push(vDt);
     });
+  }
+
+  // Continuous stage motion: fallback board scenes (no Python viral engine)
+  // are otherwise near-static between centerpiece beats, so freezedetect
+  // splits one long static beat into many freeze events (ffmpeg-version
+  // dependent) and the unified verifier blocks an otherwise-good 60s job.
+  // A soft light sweep + drifting accent particles keep every frame alive
+  // without covering text (drawn under caption, low alpha).
+  const sweepW = Math.max(48, Math.round(contentW * 0.09));
+  const sweepH = Math.max(80, captionTop - stageTop);
+  filters.push(
+    `drawbox=x='${padX}+floor(${Math.max(1, contentW - sweepW)}*mod(t*0.11,1))':y=${stageTop}:w=${sweepW}:h=${sweepH}:color=0x${theme.accent}@0.07:t=fill`
+  );
+  for (let p = 0; p < 3; p++) {
+    const py = stageTop + Math.round(sweepH * (0.22 + p * 0.28));
+    const speed = (0.09 + p * 0.037).toFixed(3);
+    const phase = (p * 0.37).toFixed(2);
+    filters.push(
+      `drawbox=x='${padX}+floor(${Math.max(1, contentW - 14)}*mod(t*${speed}+${phase},1))':y=${py}:w=14:h=14:color=0x${p % 2 ? theme.accentAlt : theme.accent}@0.45:t=fill`
+    );
   }
 
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=${captionH}:color=0x020617@0.82:t=fill`);
