@@ -427,7 +427,7 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
   // ── Hình ───────────────────────────────────────────────────────────────
   if (!visual || visual.status === "SKIPPED") {
     b.check("visual", "frame_qa", "Visual frame QA trên MP4 thật", "UNAVAILABLE", 3,
-      visual ? "Visual frame QA bị skip (thiếu Python/Pillow?)" : "Chưa chạy visual frame QA",
+      visual ? "Visual frame QA bị skip (FFmpeg không decode được frame)" : "Chưa chạy visual frame QA",
       "visual_frame_qa", true);
     b.unavailable("visual_frame_qa", visual ? "bị skip" : "chưa chạy");
   } else {

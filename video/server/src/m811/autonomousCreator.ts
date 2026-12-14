@@ -1432,7 +1432,22 @@ export class M811AutonomousCreatorService {
           .slice(0, 12)
           .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
-        const requestedAudioMode = designBinding.audioMode;
+        // RENDERING resolve lại audio mode từ nguồn sự thật (explicit >
+        // env > curated topic > preferViralFormats) thay vì tin mù
+        // designBinding: plan có thể ép voice cho sourced Format C dù
+        // người dùng/env/preferViralFormats nói khác. Kết quả resolve
+        // thắng và được ghi ngược vào binding để export options, QA và
+        // repair cùng nhìn một mode.
+        const requestedAudioMode = resolveM811AudioMode({
+          explicit: normalizedCreateOptions.audioMode,
+          topic: selection.selectedTopic,
+          envAudioMode: process.env.M811_AUDIO_MODE,
+          preferViralFormats,
+        });
+        if (designBinding.audioMode !== requestedAudioMode) {
+          designBinding.audioMode = requestedAudioMode;
+          job.designPlanRender = designBinding;
+        }
 
                 this.transition(
                   job,

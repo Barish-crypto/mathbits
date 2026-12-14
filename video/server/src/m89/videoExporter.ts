@@ -472,12 +472,20 @@ export async function renderExperienceToMp4(params: {
   const fps = Number(options.fps ?? 60);
   const bitrateKbps = Number(options.bitrateKbps ?? 5500);
   const locale: M89VideoLocale = options.locale ?? DEFAULT_M89_VIDEO_LOCALE;
-  const timeoutMs = Number(options.timeoutMs ?? DEFAULT_EXPORT_TIMEOUT_MS);
   const maxBytes = Number(options.maxArtifactBytes ?? DEFAULT_MAX_ARTIFACT_BYTES);
 
   // Scene durations follow authored proportions; optional targetDurationSec scales the full experience.
   const sceneDurs = resolveExportSceneDurations(experience, options);
   const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
+  // Timeout mỗi lệnh ffmpeg phải scale theo thời lượng video: cap cố
+  // định 120s giết render 60s 1080x1920/60fps trên máy chậm/CI không
+  // numpy (fallback lavfi) và cả vòng repair re-render, biến video tốt
+  // thành FAILED/BLOCKED. Explicit timeoutMs vẫn thắng; trần 15 phút
+  // giữ tính chất chống treo.
+  const timeoutMs = Number(
+    options.timeoutMs ??
+      Math.min(900_000, Math.max(DEFAULT_EXPORT_TIMEOUT_MS, Math.ceil(totalDurationSec * 10_000)))
+  );
 
   const tempDir = path.join(outputDir, `_tmp_video_${crypto.randomBytes(3).toString("hex")}`);
   fs.mkdirSync(tempDir, { recursive: true });

@@ -403,10 +403,23 @@ function scanAgentSuiteReliability(videoRoot: string): EvidenceSignal[] {
         if (!fs.existsSync(p)) continue;
         jobsScanned += 1;
         try {
-          const raw = fs.readFileSync(p, "utf8");
+          // Bounded read: summary của job render thật có thể rất lớn và
+          // CI chạy song song nhiều suite ghi vào cùng data dir; đọc cả
+          // file + regex [^\]]+ backtrack từng làm test này timeout
+          // 180s trên runner 2 core. Chỉ cần đầu file để thấy
+          // passed/warnings, regex tuyến tính không backtrack.
+          const fd = fs.openSync(p, "r");
+          let raw = "";
+          try {
+            const buf = Buffer.alloc(256 * 1024);
+            const bytes = fs.readSync(fd, buf, 0, buf.length, 0);
+            raw = buf.subarray(0, bytes).toString("utf8");
+          } finally {
+            fs.closeSync(fd);
+          }
           const hasWarn =
             /"passed"\s*:\s*false/.test(raw) ||
-            /"warnings"\s*:\s*\[[^\]]+".+"/.test(raw);
+            /"warnings"\s*:\s*\[\s*"/.test(raw);
           if (hasWarn) {
             warnJobs += 1;
             if (warnSamples.length < 3) warnSamples.push(job.slice(0, 48));

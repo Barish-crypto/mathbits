@@ -1,12 +1,15 @@
 /**
  * M8.11 — Automated Visual Frame QA Gate (Real MP4 Pixel Inspection)
  *
- * Inspects the actual rendered experience.mp4 using FFmpeg + Python/Pillow/NumPy:
+ * Inspects the actual rendered experience.mp4 using FFmpeg rawvideo frames
+ * decoded and measured in JS (no Python/numpy/Pillow dependency — CI images
+ * without the scientific stack previously SKIPPED this gate, zeroing the
+ * mandatory visual QA dimension and BLOCKING otherwise-good renders):
  *  1. Opening Black-Frame Guard (t = 0.0s mean luma > 12)
  *  2. Inter-Scene Visual Diversity Guard (mean pixel delta across scene midpoints > 2.5)
  *  3. Intra-Scene Motion Guard (frame delta across 1.0s inside scene 0 > 0.4)
  *
- * Honest degradation: if Python/PIL/NumPy is unavailable, returns status="SKIPPED"
+ * Honest degradation: if FFmpeg cannot decode frames, returns status="SKIPPED"
  * without fabricating pass results.
  */
 import fs from "node:fs";
@@ -39,55 +42,76 @@ export interface M811VisualFrameQaResult {
   checkedAt: string;
 }
 
-const PY_QA_SCRIPT = `
-import json, subprocess, sys
-import numpy as np
-from PIL import Image
-from io import BytesIO
+const FRAME_W = 270;
+const FRAME_H = 480;
 
-ffmpeg_cmd = sys.argv[1]
-mp4_path = sys.argv[2]
-timestamps = [float(x) for x in sys.argv[3].split(",") if x.strip()]
+/** Decode one scaled RGB24 frame via FFmpeg; null when undecodable. */
+async function grabFrameRgb(mp4Path: string, ts: number): Promise<Buffer | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      getFFmpegCommand(),
+      [
+        "-v", "error",
+        "-ss", ts.toFixed(3),
+        "-i", mp4Path,
+        "-frames:v", "1",
+        "-vf", `scale=${FRAME_W}:${FRAME_H}`,
+        "-f", "rawvideo",
+        "-pix_fmt", "rgb24",
+        "pipe:1",
+      ],
+      { timeout: 15_000, maxBuffer: FRAME_W * FRAME_H * 3 + 1024, encoding: "buffer" }
+    );
+    const buf = stdout as unknown as Buffer;
+    return buf.length >= FRAME_W * FRAME_H * 3 ? buf : null;
+  } catch {
+    return null;
+  }
+}
 
-def grab_frame(ts):
-    cmd = [ffmpeg_cmd, "-v", "error", "-ss", f"{ts:.3f}", "-i", mp4_path, "-frames:v", "1", "-vf", "scale=270:480", "-f", "image2pipe", "-vcodec", "png", "pipe:1"]
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
-    if proc.returncode != 0 or not proc.stdout:
-        return None
-    img = Image.open(BytesIO(proc.stdout)).convert("RGB")
-    return np.asarray(img, dtype=np.float32)
+function meanLuma(frame: Buffer): number {
+  let sum = 0;
+  const pixels = FRAME_W * FRAME_H;
+  for (let i = 0; i < pixels * 3; i += 3) {
+    sum += 0.299 * frame[i]! + 0.587 * frame[i + 1]! + 0.114 * frame[i + 2]!;
+  }
+  return sum / pixels;
+}
 
-frames = {}
-for ts in timestamps:
-    f = grab_frame(ts)
-    if f is not None:
-        frames[ts] = f
+function meanAbsDelta(a: Buffer, b: Buffer): number {
+  const n = Math.min(a.length, b.length, FRAME_W * FRAME_H * 3);
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += Math.abs(a[i]! - b[i]!);
+  return sum / n;
+}
 
-opening_luma = None
-# Opening sample is timestamps[0] (0.25-0.5s, after fade-in), never exactly 0.0.
-if timestamps and timestamps[0] in frames:
-    arr = frames[timestamps[0]]
-    opening_luma = float(np.mean(0.299 * arr[:,:,0] + 0.587 * arr[:,:,1] + 0.114 * arr[:,:,2]))
-
-# Motion check between timestamps[1] and timestamps[2] if present (1.0s apart in scene 0)
-motion_delta = None
-if len(timestamps) >= 3 and timestamps[1] in frames and timestamps[2] in frames:
-    motion_delta = float(np.mean(np.abs(frames[timestamps[1]] - frames[timestamps[2]])))
-
-# Inter-scene visual diversity across scene midpoints (timestamps[3:])
-scene_ts = [ts for ts in timestamps[3:] if ts in frames]
-scene_deltas = []
-for i in range(len(scene_ts) - 1):
-    d = float(np.mean(np.abs(frames[scene_ts[i]] - frames[scene_ts[i + 1]])))
-    scene_deltas.append(d)
-avg_scene_delta = float(np.mean(scene_deltas)) if scene_deltas else None
-
-print(json.dumps({
-    "openingLuma": round(opening_luma, 2) if opening_luma is not None else None,
-    "motionDelta": round(motion_delta, 2) if motion_delta is not None else None,
-    "avgSceneDelta": round(avg_scene_delta, 2) if avg_scene_delta is not None else None,
-}))
-`;
+async function measureFrames(
+  mp4Path: string,
+  timestamps: number[]
+): Promise<{ openingLuma: number | null; motionDelta: number | null; avgSceneDelta: number | null }> {
+  const frames = new Map<number, Buffer>();
+  for (const ts of timestamps) {
+    const frame = await grabFrameRgb(mp4Path, ts);
+    if (frame) frames.set(ts, frame);
+  }
+  const opening = timestamps[0] !== undefined ? frames.get(timestamps[0]) : undefined;
+  const openingLuma = opening ? Number(meanLuma(opening).toFixed(2)) : null;
+  const m1 = timestamps[1] !== undefined ? frames.get(timestamps[1]) : undefined;
+  const m2 = timestamps[2] !== undefined ? frames.get(timestamps[2]) : undefined;
+  const motionDelta = m1 && m2 ? Number(meanAbsDelta(m1, m2).toFixed(2)) : null;
+  const sceneFrames = timestamps
+    .slice(3)
+    .map((ts) => frames.get(ts))
+    .filter((f): f is Buffer => Boolean(f));
+  const sceneDeltas: number[] = [];
+  for (let i = 0; i + 1 < sceneFrames.length; i++) {
+    sceneDeltas.push(meanAbsDelta(sceneFrames[i]!, sceneFrames[i + 1]!));
+  }
+  const avgSceneDelta = sceneDeltas.length
+    ? Number((sceneDeltas.reduce((a, b) => a + b, 0) / sceneDeltas.length).toFixed(2))
+    : null;
+  return { openingLuma, motionDelta, avgSceneDelta };
+}
 
 const PY_MINIMAL_COVER_SCRIPT = `
 import base64, json, os, sys
@@ -531,16 +555,7 @@ export async function runVisualFrameQa(params: {
   }
 
   try {
-    const { stdout } = await execFileAsync(
-      resolvePythonInterpreter(),
-      ["-c", PY_QA_SCRIPT, getFFmpegCommand(), params.mp4Path, timestamps.join(",")],
-      { timeout: 25_000, maxBuffer: 4 * 1024 * 1024 }
-    );
-    const parsed = JSON.parse(stdout.trim()) as {
-      openingLuma: number | null;
-      motionDelta: number | null;
-      avgSceneDelta: number | null;
-    };
+    const parsed = await measureFrames(params.mp4Path, timestamps);
 
     if (parsed.openingLuma === null && parsed.motionDelta === null && parsed.avgSceneDelta === null) {
       return {

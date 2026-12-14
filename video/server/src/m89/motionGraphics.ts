@@ -581,9 +581,25 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const totalDurStr = Math.max(0.5, totalDurationSec).toFixed(2);
   const startOffStr = sceneStartOffsetSec.toFixed(2);
 
-  const lavfiSource = `gradients=s=${width}x${height}:c0=${theme.gradStart}:c1=${theme.gradEnd}:x0=0:y0=0:x1=${width}:y1=${height}:r=${fps}:d=${durStr}`;
+  // Per-scene gradient direction + accent tint: fallback lavfi scenes
+  // otherwise share one static background/layout and fail the visual
+  // diversity gate (avgSceneDelta < 2.5) on machines without the viral
+  // Python engine. Rotating the gradient and tinting by scene keeps
+  // each beat visually distinct without touching text/safe zones.
+  const gradDirs = [
+    { x0: 0, y0: 0, x1: width, y1: height },
+    { x0: width, y0: 0, x1: 0, y1: height },
+    { x0: 0, y0: height, x1: width, y1: 0 },
+    { x0: width, y0: height, x1: 0, y1: 0 },
+  ] as const;
+  const gradDir = gradDirs[sceneIndex % gradDirs.length]!;
+  const lavfiSource = `gradients=s=${width}x${height}:c0=${theme.gradStart}:c1=${theme.gradEnd}:x0=${gradDir.x0}:y0=${gradDir.y0}:x1=${gradDir.x1}:y1=${gradDir.y1}:r=${fps}:d=${durStr}`;
 
   const filters: string[] = [];
+  if (sceneIndex > 0) {
+    const tint = sceneIndex % 2 === 1 ? theme.accent : theme.accentAlt;
+    filters.push(`drawbox=x=0:y=0:w=${width}:h=${height}:color=0x${tint}@0.12:t=fill`);
+  }
 
   const topBarH = Math.round(height * 0.075);
   const botBarH = Math.round(height * 0.085);
