@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import { FormatMetricsPanel } from "./FormatMetricsPanel";
+import { BoundedSingularityPanel } from "./BoundedSingularityPanel";
 import {
   formatCreateArtifactKindLabel,
   formatCreateAudioLabel,
@@ -4091,6 +4092,8 @@ export function M811AutonomousCreator() {
       </section>
 
       <FormatMetricsPanel />
+
+      <BoundedSingularityPanel />
 
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section

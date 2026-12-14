@@ -840,6 +840,97 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     return true;
   }
 
+  // ── Bounded Singularity lát 1: đề xuất tự cải thiện có phanh, chờ duyệt ──
+  // Chưa tự áp dụng code: generate chỉ ghi ledger, decision chỉ đổi trạng thái.
+  if (path === "/api/v1/autonomous-creator/bounded-singularity" && method === "GET") {
+    const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+    const {
+      collectFailureClusters,
+      loadBoundedLedger,
+    } = await import("../../m811/boundedSingularity.js");
+    const { loadFormatMetrics, recommendFormatWeights } = await import(
+      "../../m811/formatMetrics.js"
+    );
+    const jobs = getSharedM811AutonomousCreator().listJobs(user.id);
+    const recommendation = recommendFormatWeights(loadFormatMetrics());
+    const clusters = collectFailureClusters({
+      jobs,
+      formatAggregates: recommendation.aggregates,
+    });
+    sendOk({ clusters, ledger: loadBoundedLedger() });
+    return true;
+  }
+
+  if (
+    path === "/api/v1/autonomous-creator/bounded-singularity/generate" &&
+    method === "POST"
+  ) {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot generate singularity proposals", {});
+      return true;
+    }
+    try {
+      const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+      const {
+        appendProposals,
+        collectFailureClusters,
+        generateBoundedProposals,
+        loadBoundedLedger,
+      } = await import("../../m811/boundedSingularity.js");
+      const { loadFormatMetrics, recommendFormatWeights } = await import(
+        "../../m811/formatMetrics.js"
+      );
+      const jobs = getSharedM811AutonomousCreator().listJobs(user.id);
+      const recommendation = recommendFormatWeights(loadFormatMetrics());
+      const clusters = collectFailureClusters({
+        jobs,
+        formatAggregates: recommendation.aggregates,
+      });
+      const generated = generateBoundedProposals(
+        clusters,
+        loadBoundedLedger().proposals,
+      );
+      const ledger = appendProposals(generated);
+      sendOk({ clusters, generated, ledger }, { status: 201 });
+    } catch (err) {
+      sendErr(
+        "VALIDATION_ERROR",
+        err instanceof Error ? err.message : "Generate proposals failed",
+        {},
+      );
+    }
+    return true;
+  }
+
+  const boundedDecisionMatch =
+    /^\/api\/v1\/autonomous-creator\/bounded-singularity\/proposals\/([a-zA-Z0-9_-]+)\/decision$/.exec(
+      path,
+    );
+  if (boundedDecisionMatch && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot decide singularity proposals", {});
+      return true;
+    }
+    const b = { ...((req.body ?? {}) as Record<string, unknown>) };
+    const decision = b.decision;
+    if (decision !== "approved" && decision !== "rejected") {
+      sendErr("VALIDATION_ERROR", "decision phải là approved hoặc rejected", {});
+      return true;
+    }
+    try {
+      const { transitionProposal } = await import("../../m811/boundedSingularity.js");
+      const proposal = transitionProposal(boundedDecisionMatch[1], decision, {
+        decidedBy: user.id,
+        note: typeof b.note === "string" ? b.note : undefined,
+      });
+      sendOk({ proposal });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Decision failed";
+      sendErr(msg.includes("NOT_FOUND") ? "RESOURCE_NOT_FOUND" : "VALIDATION_ERROR", msg, {});
+    }
+    return true;
+  }
+
   if (path === "/api/v1/autonomous-creator/jobs" && method === "GET") {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
     const svc = getSharedM811AutonomousCreator();
