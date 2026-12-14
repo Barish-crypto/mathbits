@@ -441,7 +441,10 @@ describe("M8.9 — Universal Experience Exporter", () => {
     );
     const astarText0 = astarFirst.renderedTexts.join(" ");
     assert.ok(astarText0.includes("LƯỚI TÌM ĐƯỜNG A*"), `Expected A* 2D grid header, got: ${astarText0}`);
-    assert.ok(astarText0.includes("MỞ ĐẦU | CƠ CHẾ CỐT LÕI"), `Expected Hook opener cue on Scene 0, got: ${astarText0}`);
+    // Hook cue separator is "-": normalizeMathGlyphs maps "·" to "-" (03e6869)
+    // so the stray "|" garbage no longer appears on screen.
+    assert.ok(astarText0.includes("MỞ ĐẦU - CƠ CHẾ CỐT LÕI"), `Expected Hook opener cue on Scene 0, got: ${astarText0}`);
+    assert.ok(!astarText0.includes("MỞ ĐẦU |"), `Hook opener cue must not carry stray "|", got: ${astarText0}`);
 
     const astarLast = buildSceneMotionGraphics({
       experience: astarExp,
@@ -573,7 +576,13 @@ describe("M8.9 — Universal Experience Exporter", () => {
       metrics: [["comparisons", String(msSnaps[2]!.outputs.comparisons)]],
       simulationSnapshot: msSnaps[2],
     });
-    assert.ok(msVisual.renderedTexts.join(" ").includes("MERGE SORT"), "Expected Merge Sort centerpiece header");
+    // Centerpiece header is the short Vietnamese label (no big English center
+    // text, no stray "|"); the algorithm name + verified trace stay in the
+    // status line under the bars.
+    const msText = msVisual.renderedTexts.join(" ");
+    assert.ok(msText.includes("SẮP XẾP CHIA ĐỂ TRỊ - O(n log n)"), `Expected Merge Sort centerpiece header, got: ${msText}`);
+    assert.ok(msText.includes("Merge Sort"), `Expected Merge Sort status trace, got: ${msText}`);
+    assert.ok(msText.includes("ĐÃ XÁC MINH"), `Expected verified sorting trace, got: ${msText}`);
 
     // 2) Calculus Derivatives & Integrals (real M8.4 central-difference f'(1.5)=3.0 & Simpson ∫_0^3 x^2 dx = 9.0)
     const calcExp = await composer.composeFromTopic({ topic: "Calculus Derivatives and Integrals" });
