@@ -22,6 +22,7 @@ import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
 import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 import type { SubtitleTimingInfo } from "./subtitleTiming.js";
+import type { OcrEvidenceResult } from "./ocrEvidence.js";
 
 export const QA_REPORT_SCHEMA_VERSION = "qa-report.v1" as const;
 export const QA_PUBLISH_THRESHOLD = 85;
@@ -186,6 +187,8 @@ export interface BuildQaReportInput {
     truePeakDbtp?: number | null;
   } | null;
   subtitleTiming?: SubtitleTimingInfo | null;
+  /** OCR chữ trên frame render (chỉ khi máy có tesseract); thiếu thì UNAVAILABLE. */
+  ocr?: OcrEvidenceResult | null;
   safeZoneCompliant?: boolean | null;
   packaging?: {
     coverPresent?: boolean;
@@ -545,6 +548,21 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       "Chưa đo safe-zone", "mp4_metadata");
   }
 
+  if (input.ocr) {
+    b.check("text", "ocr_on_screen_text", "OCR thấy chữ kỳ vọng trên hình",
+      input.ocr.status, 1, input.ocr.detail, "ocr");
+    if (input.ocr.status === "UNAVAILABLE") {
+      b.unavailable("ocr", input.ocr.detail);
+    } else if (input.ocr.status === "FAIL") {
+      b.issue("text", "warning", "OCR_EXPECTED_TEXT_NOT_FOUND",
+        input.ocr.detail, "ocrEvidence", false);
+    }
+  } else {
+    b.check("text", "ocr_on_screen_text", "OCR thấy chữ kỳ vọng trên hình", "UNAVAILABLE", 1,
+      "Chưa chạy OCR evidence", "ocr");
+    b.unavailable("ocr", "chưa chạy OCR evidence");
+  }
+
   // ── Âm thanh ───────────────────────────────────────────────────────────
   const audio = input.audio ?? null;
   if (!audio) {
@@ -580,6 +598,20 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       b.check("audio", "loudness", "Loudness −14 LUFS ±1", "UNAVAILABLE", 2,
         "Chưa đo loudness và không ghi nhận loudnorm", "audio_status", true);
       b.unavailable("loudness", "chưa đo loudness sau render");
+    }
+    if (plan?.format === "C_explainer_voice") {
+      const voiceOk = audio.voiceUsed === true;
+      b.check("audio", "format_c_voice", "Format C có thoại thật từ DesignPlan narration",
+        voiceOk ? "PASS" : "FAIL", 2,
+        voiceOk
+          ? "voiceUsed=true, narration từ DesignPlan"
+          : `Format C nhưng voiceUsed=${audio.voiceUsed ?? "?"} fallback=${audio.fallbackReason ?? "?"}`,
+        "audio_status", true);
+      if (!voiceOk) {
+        b.issue("audio", "critical", "FORMAT_C_VOICE_MISSING",
+          "Format C không có track thoại thật (provider voice không cấu hình/không dùng được); không fake success",
+          "audioSubtitleStatus.voiceUsed", false);
+      }
     }
     if (audio.fallbackReason) {
       b.issue("audio", "warning", "AUDIO_FALLBACK",
@@ -919,7 +951,34 @@ export function applyRepairActions(
     } else if (action.kind === "scene_duration") {
       const after = Number(action.after);
       if (Number.isFinite(after) && after > 0 && after < next.payoff.atSec) {
+        const delta = Number((next.payoff.atSec - after).toFixed(2));
         next.payoff.atSec = after;
+        // Dịch thật payoff/comment cue và biên scene để re-render đổi nhịp,
+        // không chỉ đổi con số atSec trong contract.
+        for (const cue of next.overlayCues) {
+          if (cue.role === "payoff" || cue.role === "comment") {
+            const dur = cue.endSec - cue.fromSec;
+            cue.fromSec = Number(Math.max(0, cue.fromSec - delta).toFixed(2));
+            cue.endSec = Number(Math.min(next.durationTargetSec, cue.fromSec + dur).toFixed(2));
+          }
+        }
+        for (const scene of next.scenes) {
+          for (const overlay of scene.overlayTexts) {
+            if (overlay.role === "payoff" || overlay.role === "comment_prompt") {
+              const dur = overlay.endSec - overlay.startSec;
+              overlay.startSec = Number(Math.max(0, overlay.startSec - delta).toFixed(2));
+              overlay.endSec = Number(Math.min(next.durationTargetSec, overlay.startSec + dur).toFixed(2));
+            }
+          }
+        }
+        // Scene payoff bắt đầu sớm hơn; scene thân bài co lại tương ứng.
+        const payoffScene = next.scenes.find((sc) =>
+          sc.overlayTexts.some((o) => o.role === "payoff"));
+        if (payoffScene && payoffScene.startSec > after) {
+          const bodyScene = next.scenes[payoffScene.sceneIndex - 1];
+          payoffScene.startSec = after;
+          if (bodyScene && bodyScene.endSec > after) bodyScene.endSec = after;
+        }
         ok = true;
       } else {
         reason = "payoff.atSec đích không hợp lệ";

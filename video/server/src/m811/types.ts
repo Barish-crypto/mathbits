@@ -14,6 +14,10 @@ import type { M89TextOverlayCue } from "../m89/textOverlay.js";
 import type { TopicBrief, TopicBriefValidation } from "./topicBrief.js";
 import type { DesignPlan, DesignPlanValidation } from "./designPlan.js";
 import type { QAReport, RepairAction } from "./qaReport.js";
+import type { DesignPlanRenderBinding } from "./designPlanRender.js";
+import type { OcrEvidenceResult } from "./ocrEvidence.js";
+import type { VideoScorecard } from "./videoQualityScorecard.js";
+import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -288,6 +292,21 @@ export interface M811AutonomousJob {
   qaReports?: QAReport[];
   /** Lịch sử RepairAction của vòng tự sửa có giới hạn. */
   repairActions?: RepairAction[];
+  /** Binding DesignPlan → render/packaging thực tế đã dùng cho job (lát cắt 4). */
+  designPlanRender?: DesignPlanRenderBinding | null;
+  /** P1.3 frame verification summary từ render cuối. */
+  p1FrameVerification?: P1VerificationSummary | null;
+  /** Scorecard kỹ thuật trên MP4 cuối. */
+  videoScorecard?: VideoScorecard | null;
+  /** OCR evidence chữ trên hình (UNAVAILABLE khi máy không có tesseract). */
+  ocrEvidence?: OcrEvidenceResult | null;
+  /** Loudness đo sau render bằng ffmpeg loudnorm analysis. */
+  loudnessMeasurement?: {
+    loudnessLufs: number;
+    truePeakDbtp: number | null;
+    loudnessRangeLu: number | null;
+    measuredAt: string;
+  } | null;
   tiktokAutoPublish?: M811TikTokAutoPublishResult | null;
   musicAttribution?: M811MusicAttribution | null;
   agentExecution?: M811AgentExecutionSummary | null;

@@ -24,8 +24,12 @@ export const M811_MIN_SCENE_SEC = 1.5;
 
 export interface NormalizedM811CreateOptions {
   durationTargetSec: number;
+  /** True when the caller set duration explicitly; otherwise DesignPlan format duration drives render. */
+  durationExplicit: boolean;
   language: M811Language;
   sceneCount: number;
+  /** True when the caller set sceneCount explicitly; otherwise DesignPlan scene count drives compose. */
+  sceneCountExplicit: boolean;
   audioMode?: M811AudioMode;
   preferViralFormats?: boolean;
   /** Disable near-duplicate topic redirect (controlled format experiments). */
@@ -133,8 +137,10 @@ export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): N
     input.textOverlay === undefined ? undefined : normalizeOverlayCues(input.textOverlay);
   return {
     durationTargetSec,
+    durationExplicit: input.durationTargetSec !== undefined && input.durationTargetSec !== null && input.durationTargetSec !== "",
     language,
     sceneCount,
+    sceneCountExplicit: input.sceneCount !== undefined && input.sceneCount !== null && input.sceneCount !== "",
     ...(audioMode ? { audioMode } : {}),
     ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
     ...(allowTopicRepeat !== undefined ? { allowTopicRepeat } : {}),

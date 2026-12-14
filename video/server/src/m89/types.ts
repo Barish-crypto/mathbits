@@ -53,6 +53,19 @@ export interface M89ExportOptions {
    * the historical no-overlay render byte-for-byte.
    */
   textOverlay?: M89TextOverlayCue[];
+  /**
+   * DesignPlan scene timing profile (seconds per planned scene). The exporter
+   * resamples this profile onto the composed experience scene count and
+   * normalizes it to targetDurationSec, so plan rhythm drives board pacing
+   * even when compose produced a different number of scenes.
+   */
+  sceneDurationsSec?: number[];
+  /** DesignPlan narration script (Format C). Overrides curated/subtitle-derived voiceover text. */
+  narrationText?: string;
+  /** DesignPlan caption cues (Format C). Overrides experience-derived SRT cues. */
+  captionCues?: Array<{ startSec: number; endSec: number; text: string }>;
+  /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
+  renderBinding?: string;
   /** Optional recently used music track titles/basenames to rotate away from. */
   excludeMusicTracks?: string[];
   includeQualityReport?: boolean;

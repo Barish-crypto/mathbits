@@ -1,0 +1,163 @@
+/**
+ * DesignPlan → render/packaging adapter (Autonomous Universal Education
+ * Creator, lát cắt 4).
+ *
+ * Trước lát này DesignPlan chỉ lái lớp overlay chữ; timing scene, format
+ * A/B/C, narration/caption Format C, cover và caption đăng bài vẫn do các
+ * đường cũ quyết định. Adapter này là điểm nối duy nhất: lifecycle lấy
+ * binding từ đây cho compose (sceneCount/experienceType), export M8.9
+ * (scene durations, narration, caption cues, audio mode, overlay) và đóng
+ * gói (cover/captionPost). Không có DesignPlan hợp lệ thì trả null và
+ * lifecycle giữ nguyên hành vi cũ.
+ */
+import type { M89ExportOptions, M89TextOverlayCue } from "../m89/types.js";
+import type { DesignPlan } from "./designPlan.js";
+
+export interface DesignPlanRenderBinding {
+  format: DesignPlan["format"];
+  representation: DesignPlan["representation"];
+  /** M8.10 compose experience type derived from the planned representation. */
+  experienceType: "guided_simulation" | "visual_explainer";
+  durationTargetSec: number;
+  sceneCount: number;
+  /** Planned per-scene durations; exporter resamples onto composed scenes. */
+  sceneDurationsSec: number[];
+  audioMode: DesignPlan["audio"]["mode"];
+  /** Format C narration script joined from scenes; null for A/B. */
+  narrationText: string | null;
+  /** Format C caption cues on the plan timeline; empty for A/B. */
+  captionCues: Array<{ startSec: number; endSec: number; text: string }>;
+  overlayCues: M89TextOverlayCue[];
+  renderBinding: string;
+  coverTitle: string;
+  captionPost: { text: string; hashtags: string[] };
+  /** Human-readable notes on what the plan drives vs what compose cannot take. */
+  notes: string[];
+}
+
+export function experienceTypeForRepresentation(
+  representation: DesignPlan["representation"]
+): DesignPlanRenderBinding["experienceType"] {
+  return representation === "algorithm_board" || representation === "domain_simulation"
+    ? "guided_simulation"
+    : "visual_explainer";
+}
+
+/**
+ * Build the render binding for a validated DesignPlan. Explicit user overlay
+ * cues still win over plan cues (historical precedence); everything else —
+ * timing, format audio, narration, caption, cover, caption post — comes
+ * from the plan.
+ */
+export function buildDesignPlanRenderBinding(
+  plan: DesignPlan,
+  opts?: { explicitTextOverlay?: M89TextOverlayCue[] | null }
+): DesignPlanRenderBinding {
+  const sceneDurationsSec = plan.scenes.map((s) =>
+    Number(Math.max(0.5, s.endSec - s.startSec).toFixed(2))
+  );
+  const narrationText =
+    plan.format === "C_explainer_voice"
+      ? plan.scenes
+          .map((s) => (s.narration ?? "").trim())
+          .filter(Boolean)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim() || null
+      : null;
+  const captionCues =
+    plan.format === "C_explainer_voice"
+      ? plan.scenes.flatMap((s) =>
+          s.captionCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text }))
+        )
+      : [];
+  const notes: string[] = [
+    `DesignPlan ${plan.format}/${plan.representation} lái render: ${plan.durationTargetSec}s, ${plan.scenes.length} planned scenes, audio=${plan.audio.mode}`,
+  ];
+  if (plan.format === "C_explainer_voice" && !narrationText) {
+    notes.push(
+      "Format C nhưng DesignPlan không có narration: voice sẽ fallback trung thực (NO_NARRATION_TEXT), không fake success"
+    );
+  }
+  notes.push(
+    "M8.10 compose không nhận representation/scene timing trực tiếp: representation lái experienceType, timing lái qua exporter sceneDurationsSec (resample theo profile)"
+  );
+  return {
+    format: plan.format,
+    representation: plan.representation,
+    experienceType: experienceTypeForRepresentation(plan.representation),
+    durationTargetSec: plan.durationTargetSec,
+    sceneCount: plan.scenes.length,
+    sceneDurationsSec,
+    audioMode: plan.audio.mode,
+    narrationText,
+    captionCues,
+    overlayCues:
+      opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
+        ? opts.explicitTextOverlay
+        : plan.overlayCues,
+    renderBinding: `${plan.schemaVersion}:${plan.format}:${plan.representation}:${plan.rendererBinding.engine}`,
+    coverTitle: plan.cover.title,
+    captionPost: plan.captionPost,
+    notes,
+  };
+}
+
+/** Export options fragment driven by the binding; merge into M8.9 options. */
+export function designPlanExportOptions(
+  binding: DesignPlanRenderBinding
+): Pick<
+  M89ExportOptions,
+  | "audioMode"
+  | "targetDurationSec"
+  | "sceneDurationsSec"
+  | "narrationText"
+  | "captionCues"
+  | "textOverlay"
+  | "renderBinding"
+> {
+  return {
+    audioMode: binding.audioMode,
+    targetDurationSec: binding.durationTargetSec,
+    sceneDurationsSec: binding.sceneDurationsSec,
+    ...(binding.narrationText ? { narrationText: binding.narrationText } : {}),
+    ...(binding.captionCues.length > 0 ? { captionCues: binding.captionCues } : {}),
+    ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
+    renderBinding: binding.renderBinding,
+  };
+}
+
+export interface PostReadyCopyLike {
+  title: string;
+  description: string;
+  hashtagLine: string;
+  captionBody: string;
+}
+
+/**
+ * Packaging precedence: a valid DesignPlan cover/captionPost wins over the
+ * legacy viral copy builder, because cover and hook must make the same
+ * promise. Falls back to the legacy copy when the plan packaging is
+ * incomplete (title >5 words, caption empty, hashtags outside 3..5).
+ */
+export function resolveDesignPlanPackaging(
+  plan: DesignPlan | null | undefined,
+  fallback: PostReadyCopyLike
+): PostReadyCopyLike & { source: "design_plan" | "legacy" } {
+  if (!plan) return { ...fallback, source: "legacy" };
+  const title = plan.cover.title.trim();
+  const titleWords = title.split(/\s+/).filter(Boolean).length;
+  const captionText = plan.captionPost.text.trim();
+  const hashtags = plan.captionPost.hashtags.filter((h) => h.trim().length > 1);
+  if (!title || titleWords > 5 || !captionText || hashtags.length < 3 || hashtags.length > 5) {
+    return { ...fallback, source: "legacy" };
+  }
+  const hashtagLine = hashtags.join(" ");
+  return {
+    title,
+    description: captionText,
+    hashtagLine,
+    captionBody: `${captionText}\n${hashtagLine}`,
+    source: "design_plan",
+  };
+}

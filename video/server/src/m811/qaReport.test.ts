@@ -276,4 +276,47 @@ describe("qaReport golden", () => {
       }
     }
   });
+
+  it("lát 4: Format C thiếu thoại thật thì FAIL trung thực, không fake success", () => {
+    const p = plan();
+    p.format = "C_explainer_voice";
+    p.audio = { mode: "voice_and_music", voiceId: "vi-VN-HoaiMyNeural", musicPolicy: "local_attributed", loudnessTargetLufs: -14 };
+    const report = buildQaReport(goodInput({
+      designPlan: p,
+      audio: {
+        actualAudioMode: "music_only", voiceUsed: false, musicAvailable: true,
+        fallbackReason: "TTS_UNAVAILABLE", loudnormApplied: true,
+        loudnessLufs: -14.1, truePeakDbtp: -1.5,
+      },
+    }));
+    assert.ok(report.issues.some((i) => i.code === "FORMAT_C_VOICE_MISSING"));
+    assert.notEqual(report.decision, "publishable");
+  });
+
+  it("lát 4: loudness đo sau render ngoài -14±1 thì issue sửa được bằng audio_mix", () => {
+    const report = buildQaReport(goodInput({
+      audio: {
+        actualAudioMode: "music_only", voiceUsed: false, musicAvailable: true,
+        fallbackReason: null, loudnormApplied: true,
+        loudnessLufs: -20.5, truePeakDbtp: -3,
+      },
+    }));
+    const issue = report.issues.find((i) => i.code === "LOUDNESS_OFF_TARGET");
+    assert.ok(issue?.autoRepairable, JSON.stringify(report.issues));
+    const planned = planRepairActions(report, plan(), brief());
+    assert.ok(planned.actions.some((a) => a.kind === "audio_mix"));
+  });
+
+  it("lát 4: OCR unavailable là bằng chứng thiếu, không mặc định PASS", () => {
+    const report = buildQaReport(goodInput({
+      ocr: {
+        status: "UNAVAILABLE", tool: null, framesChecked: 0,
+        expectedTexts: ["20 lần đoán"], foundTexts: [],
+        detail: "tesseract không có trên máy này", checkedAt: new Date().toISOString(),
+      },
+    }));
+    const text = report.dimensions.find((d) => d.id === "text");
+    assert.ok(text?.checks.some((c) => c.checkId === "ocr_on_screen_text" && c.status === "UNAVAILABLE"));
+    assert.ok(report.layersUnavailable.some((u) => u.layer === "ocr"));
+  });
 });

@@ -15,6 +15,19 @@ import type { M89AudioMode, M89ExportOptions, M89ExportValidationResult } from "
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { trackedExecFile } from "../utils/trackedExec.js";
 import { formatSrtTimestamp } from "../utils/srtTime.js";
+import {
+  buildCaptionCuesSrt,
+  parseLoudnormAnalysis,
+  resolveExportSceneDurations,
+  type LoudnessMeasurement,
+} from "./renderBindingHelpers.js";
+export {
+  buildCaptionCuesSrt,
+  parseLoudnormAnalysis,
+  resampleSceneDurationProfile,
+  resolveExportSceneDurations,
+  type LoudnessMeasurement,
+} from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
@@ -172,8 +185,11 @@ export function buildExperienceSrt(
 /** Collect clean localized voiceover narration across all scenes for free Edge TTS synthesis. */
 export function buildSceneVoiceoverText(
   exp: M87ComposedExperience,
-  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE,
+  narrationOverride?: string | null
 ): string {
+  const override = (narrationOverride ?? "").replace(/\s+/g, " ").trim();
+  if (override.length >= 4) return override;
   const curated = findCuratedStemSpec(exp.topic || exp.title);
   if (curated && isViralContentFormat(curated.contentFormat)) {
     const curatedScripts = curated.scenes
@@ -297,6 +313,10 @@ export interface VideoExportOutput {
     musicSourceUrl?: string;
     loudnormApplied?: boolean;
     loudnormTargetLufs?: number;
+    sceneDurationsSec?: number[];
+    narrationSource?: "design_plan" | "curated_or_subtitle";
+    captionSource?: "design_plan" | "experience";
+    renderBinding?: string;
     /** True when Format B text overlay cues were burned into the MP4. */
     textOverlayApplied?: boolean;
     textOverlayCueCount?: number;
@@ -320,31 +340,6 @@ export interface VideoExportOutput {
                 /** Verification mode used for this render ("light" default, "deep" for leave-one-out evidence). */
                 p1VerificationMode?: "light" | "deep";
             }
-
-/**
- * Resolve per-scene render durations.
- * Default preserves the historical 6s cap per scene (fast deterministic demo/test renders).
- * When `targetDurationSec` is supplied, every scene is scaled proportionally to its authored duration,
- * so a 3-scene experience renders as one long video instead of 3 short 6s clips.
- */
-export function resolveExportSceneDurations(
-  experience: M87ComposedExperience,
-  options: Pick<M89ExportOptions, "targetDurationSec">
-): number[] {
-  const authoredDurs = experience.scenes.map((s) => Math.max(0.5, Number(s.durationSec) || 3));
-  const authoredTotal = authoredDurs.reduce((a, b) => a + b, 0);
-  const requested = Number(options.targetDurationSec);
-  if (!Number.isFinite(requested) || requested <= 0 || experience.scenes.length === 0) {
-    return experience.scenes.map((s) => Math.max(1.5, Math.min(6, Number(s.durationSec) || 3)));
-  }
-  const minPerScene = 1.5;
-  if (requested / experience.scenes.length < minPerScene) {
-    return experience.scenes.map(() => minPerScene);
-  }
-  return experience.scenes.map((_, i) =>
-    Number((requested * (authoredDurs[i]! / authoredTotal)).toFixed(2))
-  );
-}
 
 /**
  * Test-only injection points for P1.3 failure-integrity tests. Production calls
@@ -884,7 +879,7 @@ export async function renderExperienceToMp4(params: {
                       voiceUsed = false;
                       voiceAvailable = false;
                     } else {
-                      const voiceText = buildSceneVoiceoverText(experience, locale);
+                      const voiceText = buildSceneVoiceoverText(experience, locale, options.narrationText);
                       if (voiceText.length < 4) {
                         if (audioMode === "voice_only") {
                           throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but no narration text was available");
@@ -1087,9 +1082,18 @@ export async function renderExperienceToMp4(params: {
     }
 
     let srtPath: string | undefined;
+    const designCaptionCues = (options.captionCues ?? []).filter(
+      (c) => c.text.trim().length > 0 && c.endSec > c.startSec
+    );
     if (options.includeSubtitles !== false) {
       srtPath = path.join(outputDir, "subtitles.srt");
-      fs.writeFileSync(srtPath, buildExperienceSrt(experience, locale, effectiveSceneDurs), "utf8");
+      fs.writeFileSync(
+        srtPath,
+        designCaptionCues.length > 0
+          ? buildCaptionCuesSrt(designCaptionCues)
+          : buildExperienceSrt(experience, locale, effectiveSceneDurs),
+        "utf8"
+      );
     }
 
     // Extract a real representative decoded frame to verify full video decodability
@@ -1190,6 +1194,12 @@ export async function renderExperienceToMp4(params: {
           musicSourceUrl,
           loudnormApplied,
           loudnormTargetLufs: loudnormApplied ? -14 : undefined,
+          sceneDurationsSec: effectiveSceneDurs,
+          narrationSource: (options.narrationText ?? "").trim().length >= 4
+            ? "design_plan"
+            : "curated_or_subtitle",
+          captionSource: designCaptionCues.length > 0 ? "design_plan" : "experience",
+          renderBinding: options.renderBinding,
           textOverlayApplied: overlayCues.length > 0,
           textOverlayCueCount: overlayCues.length,
           tiktokSafeZoneCompliant: allSafeZoneCompliant,
@@ -1207,6 +1217,28 @@ export async function renderExperienceToMp4(params: {
               }
             }
           }
+
+/**
+ * Measure integrated loudness of a rendered MP4 with ffmpeg loudnorm analysis.
+ * Returns null (never a fabricated value) when ffmpeg is unavailable, the file
+ * has no audio, or the analysis output cannot be parsed.
+ */
+export async function measureMp4Loudness(
+  mp4Path: string,
+  timeoutMs = 60_000
+): Promise<LoudnessMeasurement | null> {
+  try {
+    const res = await trackedExecFile(
+      FFMPEG,
+      ["-hide_banner", "-i", mp4Path, "-vn", "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+      { timeout: timeoutMs }
+    );
+    return parseLoudnormAnalysis(`${res.stderr}\n${res.stdout}`);
+  } catch (err) {
+    const e = err as { stderr?: string; stdout?: string; message?: string };
+    return parseLoudnormAnalysis(`${e.stderr ?? ""}\n${e.stdout ?? ""}\n${e.message ?? ""}`);
+  }
+}
 
 /**
  * Independently probes and validates an exported MP4 via real FFprobe + frame inspection.
@@ -1235,6 +1267,12 @@ export async function validateExportedMp4(params: {
   loudnormApplied?: boolean;
   loudnormTargetLufs?: number;
   tiktokSafeZoneCompliant?: boolean;
+  p1VerificationSummary?: P1VerificationSummary;
+  sceneDurationsSec?: number[];
+  narrationSource?: string;
+  captionSource?: string;
+  renderBinding?: string;
+  measureLoudness?: boolean;
 }): Promise<M89ExportValidationResult> {
   const checksPassed: string[] = [];
   const checksFailed: string[] = [];
@@ -1355,6 +1393,38 @@ export async function validateExportedMp4(params: {
       checksPassed.push(`FFprobe verified audio stream ${aStream.codec_name} (${aStream.channels ?? 2}ch${trackLabel})`);
     } else {
       checksFailed.push("Expected audio stream missing from MP4");
+    }
+  }
+
+  if (params.p1VerificationSummary) {
+    metadata.p1VerificationSummary = params.p1VerificationSummary;
+    metadata.p1VerificationMode = params.p1VerificationSummary.mode;
+  }
+  if (params.sceneDurationsSec) metadata.sceneDurationsSec = params.sceneDurationsSec;
+  if (params.narrationSource) metadata.narrationSource = params.narrationSource;
+  if (params.captionSource) metadata.captionSource = params.captionSource;
+  if (params.renderBinding) metadata.renderBinding = params.renderBinding;
+
+  if (params.expectAudio && aStream && params.measureLoudness !== false) {
+    const loudness = await measureMp4Loudness(params.mp4Path);
+    if (loudness) {
+      metadata.loudnessLufs = loudness.loudnessLufs;
+      metadata.truePeakDbtp = loudness.truePeakDbtp;
+      metadata.loudnessRangeLu = loudness.loudnessRangeLu;
+      metadata.loudnessMeasured = true;
+      if (loudness.loudnessLufs >= -15 && loudness.loudnessLufs <= -13 &&
+          (loudness.truePeakDbtp == null || loudness.truePeakDbtp <= -1)) {
+        checksPassed.push(
+          `FFmpeg loudnorm analysis measured ${loudness.loudnessLufs} LUFS (target -14±1), true peak ${loudness.truePeakDbtp ?? "?"} dBTP`
+        );
+      } else {
+        warnings.push(
+          `Measured loudness ${loudness.loudnessLufs} LUFS / true peak ${loudness.truePeakDbtp ?? "?"} dBTP is outside -14±1 LUFS, <=-1 dBTP`
+        );
+      }
+    } else {
+      metadata.loudnessMeasured = false;
+      warnings.push("Loudness measurement unavailable (ffmpeg loudnorm analysis produced no parseable result)");
     }
   }
 

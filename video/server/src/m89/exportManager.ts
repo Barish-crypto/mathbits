@@ -358,6 +358,17 @@ export class M89UniversalExperienceExporter {
           loudnormApplied: videoOut.loudnormApplied,
           loudnormTargetLufs: videoOut.loudnormTargetLufs,
           tiktokSafeZoneCompliant: videoOut.tiktokSafeZoneCompliant,
+          p1VerificationSummary: videoOut.p1VerificationSummary,
+          sceneDurationsSec: videoOut.sceneDurationsSec,
+          narrationSource: videoOut.narrationSource,
+          captionSource: videoOut.captionSource,
+          renderBinding: videoOut.renderBinding,
+          voiceUsed: videoOut.voiceUsed,
+          voiceAvailable: videoOut.voiceAvailable,
+          musicAvailable: videoOut.musicAvailable,
+          fallbackReason: videoOut.fallbackReason ?? null,
+          requestedAudioMode: videoOut.requestedAudioMode,
+          audioValidation: videoOut.audioValidation,
         });
       } else if (formatId === "presentation_pptx") {
         const { buffer } = buildPptxArchive({ experience: exp, qualityReport: qReport });

@@ -1324,6 +1324,9 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
 
         const defaults = normalizeM811CreateOptions({});
             assert.equal(defaults.durationTargetSec, 18);
+            assert.equal(defaults.durationExplicit, false);
+            assert.equal(defaults.sceneCountExplicit, false);
+            assert.equal(normalizeM811CreateOptions({ durationTargetSec: 30 }).durationExplicit, true);
             assert.equal(defaults.language, "vi");
             assert.equal(defaults.sceneCount, 3);
             assert.equal(defaults.durationTargetSec / defaults.sceneCount, 6);

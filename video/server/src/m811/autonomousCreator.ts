@@ -86,6 +86,15 @@ import {
 } from "./qaReport.js";
 import { analyzeSubtitleTiming } from "./subtitleTiming.js";
 import {
+  buildDesignPlanRenderBinding,
+  designPlanExportOptions,
+  resolveDesignPlanPackaging,
+  type DesignPlanRenderBinding,
+} from "./designPlanRender.js";
+import { runOcrEvidence, type OcrEvidenceResult } from "./ocrEvidence.js";
+import { buildVideoScorecard, type VideoScorecard } from "./videoQualityScorecard.js";
+import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
+import {
   applyFunnelToPostReady,
   getSharedRevenueMode,
   type FunnelCaptionPack,
@@ -684,8 +693,8 @@ export class M811AutonomousCreatorService {
       const produceVideo = opts.produceVideo !== false;
           const normalizedCreateOptions = normalizeM811CreateOptions(opts);
         const agentLanguage: M811Language = normalizedCreateOptions.language;
-        const durationTargetSec = normalizedCreateOptions.durationTargetSec;
-        const requestedSceneCount = normalizedCreateOptions.sceneCount;
+        let durationTargetSec = normalizedCreateOptions.durationTargetSec;
+        let requestedSceneCount = normalizedCreateOptions.sceneCount;
         const preferViralFormats =
           normalizedCreateOptions.preferViralFormats ??
           resolveM811PreferViral({
@@ -928,7 +937,9 @@ export class M811AutonomousCreatorService {
         research,
         semanticTruth: canonicalSemantic,
         p1Creative: job.p1CreativeDirection ?? null,
-        durationTargetSec,
+        durationTargetSec: normalizedCreateOptions.durationExplicit
+          ? durationTargetSec
+          : undefined,
         audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
         preferViralFormats,
       });
@@ -950,6 +961,21 @@ export class M811AutonomousCreatorService {
           { code: "DESIGN_PLAN_BLOCKED", stage: "PLANNING" as M811JobState, recoverable: true }
         );
       }
+      // Lát cắt 4: DesignPlan lái render thật — format quyết định thời
+      // lượng/scene count khi người dùng không ép tường minh, representation
+      // quyết định experienceType compose, binding mang timing/narration/
+      // caption/cover/captionPost xuống export + đóng gói.
+      const designBinding = buildDesignPlanRenderBinding(designPlan, {
+        explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+      });
+      job.designPlanRender = designBinding;
+      if (!normalizedCreateOptions.durationExplicit) {
+        durationTargetSec = designBinding.durationTargetSec;
+      }
+      if (!normalizedCreateOptions.sceneCountExplicit) {
+        requestedSceneCount = designBinding.sceneCount;
+      }
+      job.warnings.push(...designBinding.notes.map((n) => `DESIGN_PLAN_RENDER: ${n}`));
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("PLANNING", stageStart);
 
@@ -976,7 +1002,7 @@ export class M811AutonomousCreatorService {
                 topic: selection.selectedTopic,
                 language: agentLanguage,
                 audienceLevel: "intermediate",
-                experienceType: "auto",
+                experienceType: designBinding.experienceType,
                 outputFormat: "none",
                 depth: "standard",
                 seed: 42 + (previouslyProduced.length % 100),
@@ -1041,12 +1067,7 @@ export class M811AutonomousCreatorService {
         }));
         const totalCues = m810Job.experience.scenes.reduce((n, sc) => n + sc.subtitleCues.length, 0);
         const audioStage = m810Job.stages.find((s) => s.stageId === "audio_subtitle_generation");
-        const plannedAudioMode = resolveM811AudioMode({
-                  explicit: normalizedCreateOptions.audioMode,
-                  topic: selection.selectedTopic,
-                  envAudioMode: process.env.M811_AUDIO_MODE,
-                  preferViralFormats,
-                });
+        const plannedAudioMode = designBinding.audioMode;
         job.audioSubtitleStatus = {
           ...job.audioSubtitleStatus,
           audioMode: plannedAudioMode,
@@ -1215,6 +1236,11 @@ export class M811AutonomousCreatorService {
       let musicAttribution: M811MusicAttribution | null = null;
       let visualFrameQa: M811VisualFrameQaResult | null = null;
       let grokVisionQa: M811GrokVisionQaResult | null = null;
+      let latestP1Verification: P1VerificationSummary | null = null;
+      let latestScorecard: VideoScorecard | null = null;
+      let latestOcr: OcrEvidenceResult | null = null;
+      let loudnessMeasurement: M811AutonomousJob["loudnessMeasurement"] = null;
+      let coverGenerated = false;
       let latestDeepInspect: { freezeEvents?: number; duplicatePairs?: number; durationSec?: number } | null = null;
       let recentMusicTracks: string[] = [];
 
@@ -1232,12 +1258,7 @@ export class M811AutonomousCreatorService {
           .slice(0, 12)
           .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
-        const requestedAudioMode = resolveM811AudioMode({
-                  explicit: normalizedCreateOptions.audioMode,
-                  topic: job.topicSelection?.selectedTopic,
-                  envAudioMode: process.env.M811_AUDIO_MODE,
-                  preferViralFormats,
-                });
+        const requestedAudioMode = designBinding.audioMode;
 
                 this.transition(
                   job,
@@ -1262,19 +1283,11 @@ export class M811AutonomousCreatorService {
                     bitrateKbps: 5500,
                     includeSubtitles: true,
                     includeAudio: true,
-                                        audioMode: requestedAudioMode,
                                         locale: agentLanguage === "en" ? "en" : "vi",
-                                        targetDurationSec: durationTargetSec,
                                         excludeMusicTracks: recentMusicTracks,
-                                        // Overlay tường minh của người dùng thắng;
-                                        // không có thì dùng cues tự sinh từ
-                                        // DesignPlan (Format B/C). Format A cues
-                                        // rỗng nên render giữ nguyên đường cũ.
-                                        ...(normalizedCreateOptions.textOverlay
-                                          ? { textOverlay: normalizedCreateOptions.textOverlay }
-                                          : job.designPlan && job.designPlan.overlayCues.length > 0
-                                            ? { textOverlay: job.designPlan.overlayCues }
-                                            : {}),
+                                        // DesignPlan binding lái audio/timing/
+                                        // narration/caption/overlay (lát 4).
+                                        ...designPlanExportOptions(designBinding),
                                         acknowledgeWarnings: true,
                                         _testTtsUnavailable: opts._testTtsUnavailable === true,
                                       },
@@ -1293,6 +1306,19 @@ export class M811AutonomousCreatorService {
                 loudnormApplied = Boolean(valMeta.loudnormApplied ?? false);
                 loudnormTargetLufs = typeof valMeta.loudnormTargetLufs === "number" ? valMeta.loudnormTargetLufs : undefined;
                 tiktokSafeZoneCompliant = valMeta.tiktokSafeZoneCompliant !== false;
+                if (valMeta.p1VerificationSummary && typeof valMeta.p1VerificationSummary === "object") {
+                  latestP1Verification = valMeta.p1VerificationSummary as P1VerificationSummary;
+                  job.p1FrameVerification = latestP1Verification;
+                }
+                if (typeof valMeta.loudnessLufs === "number") {
+                  loudnessMeasurement = {
+                    loudnessLufs: valMeta.loudnessLufs,
+                    truePeakDbtp: typeof valMeta.truePeakDbtp === "number" ? valMeta.truePeakDbtp : null,
+                    loudnessRangeLu: typeof valMeta.loudnessRangeLu === "number" ? valMeta.loudnessRangeLu : null,
+                    measuredAt: new Date().toISOString(),
+                  };
+                  job.loudnessMeasurement = loudnessMeasurement;
+                }
 
                 const actualVoiceUsed = Boolean(valMeta.voiceUsed ?? false);
                 const rawActualAudioMode =
@@ -1440,12 +1466,7 @@ export class M811AutonomousCreatorService {
         job.agentExecution = agentSession.buildSummary();
         recordStageDur("RENDERING", stageStart);
       } else {
-        const composeAudioMode = resolveM811AudioMode({
-                  explicit: normalizedCreateOptions.audioMode,
-                  topic: job.topicSelection?.selectedTopic,
-                  envAudioMode: process.env.M811_AUDIO_MODE,
-                  preferViralFormats,
-                });
+        const composeAudioMode = designBinding.audioMode;
         await agentSession.runVideoGenerator({
           m811Stage: "COMPOSING",
           sceneCount: job.sceneCount,
@@ -1590,15 +1611,9 @@ export class M811AutonomousCreatorService {
                       bitrateKbps: 5500,
                       includeSubtitles: true,
                       includeAudio: true,
-                      audioMode: resolveM811AudioMode({
-                                              explicit: normalizedCreateOptions.audioMode,
-                                              topic: job.topicSelection?.selectedTopic,
-                                              envAudioMode: process.env.M811_AUDIO_MODE,
-                                              preferViralFormats,
-                                            }),
-                                            locale: agentLanguage === "en" ? "en" : "vi",
-                                            targetDurationSec: durationTargetSec,
-                                            excludeMusicTracks: recentMusicTracks,
+                      locale: agentLanguage === "en" ? "en" : "vi",
+                      excludeMusicTracks: recentMusicTracks,
+                      ...designPlanExportOptions(designBinding),
                       acknowledgeWarnings: true,
                     },
                   });
@@ -1807,12 +1822,17 @@ export class M811AutonomousCreatorService {
           unifiedVerification,
           visualFrameQa,
           grokVisionQa,
+          p1FrameVerification: latestP1Verification,
+          scorecard: latestScorecard,
+          ocr: latestOcr,
           audio: {
             actualAudioMode: job.audioSubtitleStatus.actualAudioMode ?? null,
             voiceUsed: job.audioSubtitleStatus.voiceUsed,
             musicAvailable: job.audioSubtitleStatus.musicAvailable,
             fallbackReason: job.audioSubtitleStatus.fallbackReason ?? null,
             loudnormApplied,
+            loudnessLufs: loudnessMeasurement?.loudnessLufs ?? null,
+            truePeakDbtp: loudnessMeasurement?.truePeakDbtp ?? null,
           },
           subtitleTiming: subtitleTimingForVerification() ?? null,
           safeZoneCompliant: tiktokSafeZoneCompliant,
@@ -1826,6 +1846,38 @@ export class M811AutonomousCreatorService {
           durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,
           targetDurationSec: durationTargetSec,
         });
+      if (renderedMp4Path && fs.existsSync(renderedMp4Path)) {
+        // Cover từ DesignPlan trước QA để packaging evidence là thật.
+        try {
+          const coverPathEarly = path.join(jobArtifactDir, "cover.png");
+          coverGenerated = await generateTikTokCoverImage(
+            renderedMp4Path,
+            coverPathEarly,
+            designBinding.coverTitle,
+            selection.domain
+          );
+        } catch (coverErr) {
+          job.warnings.push(
+            `Cover generation before QA warning: ${coverErr instanceof Error ? coverErr.message : String(coverErr)}`
+          );
+        }
+        try {
+          latestScorecard = await buildVideoScorecard({
+            mp4Path: renderedMp4Path,
+            srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : null,
+          });
+          job.videoScorecard = latestScorecard;
+        } catch (scoreErr) {
+          job.warnings.push(
+            `Video scorecard warning: ${scoreErr instanceof Error ? scoreErr.message : String(scoreErr)}`
+          );
+        }
+        latestOcr = await runOcrEvidence({
+          framesDir: qaFramesDir,
+          expectedTexts: [designPlan.hook.text, designPlan.payoff.text],
+        });
+        job.ocrEvidence = latestOcr;
+      }
       let qaReport = buildJobQaReport(0);
       qaReports.push(qaReport);
       if (
@@ -1849,6 +1901,12 @@ export class M811AutonomousCreatorService {
             initialReport: qaReport,
             brief: job.topicBrief ?? null,
             evaluate: async (repairedPlan, round) => {
+              // Repair lái output thật: binding dựng lại từ plan đã sửa nên
+              // caption cues, payoff/scene timing, narration và audio/loudnorm
+              // của vòng sửa đều vào re-render, không chỉ overlay.
+              const repairedBinding = buildDesignPlanRenderBinding(repairedPlan, {
+                explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+              });
               const repairedExport = await this.m810.exportFromJob({
                 jobId: job.m810JobId!,
                 actor: { id: job.tenantId, role: "owner" },
@@ -1861,11 +1919,9 @@ export class M811AutonomousCreatorService {
                   bitrateKbps: 5500,
                   includeSubtitles: true,
                   includeAudio: true,
-                  audioMode: job.audioSubtitleStatus.requestedAudioMode ?? "music_only",
                   locale: agentLanguage === "en" ? "en" : "vi",
-                  targetDurationSec: durationTargetSec,
                   excludeMusicTracks: recentMusicTracks,
-                  textOverlay: repairedPlan.overlayCues,
+                  ...designPlanExportOptions(repairedBinding),
                   acknowledgeWarnings: true,
                 },
               });
@@ -1911,6 +1967,49 @@ export class M811AutonomousCreatorService {
                 }
               }
               job.designPlan = repairedPlan;
+              job.designPlanRender = repairedBinding;
+              const repairedMeta = (repairedExport.validation?.metadata ?? {}) as Record<string, unknown>;
+              if (repairedMeta.p1VerificationSummary && typeof repairedMeta.p1VerificationSummary === "object") {
+                latestP1Verification = repairedMeta.p1VerificationSummary as P1VerificationSummary;
+                job.p1FrameVerification = latestP1Verification;
+              }
+              if (typeof repairedMeta.loudnessLufs === "number") {
+                loudnessMeasurement = {
+                  loudnessLufs: repairedMeta.loudnessLufs,
+                  truePeakDbtp: typeof repairedMeta.truePeakDbtp === "number" ? repairedMeta.truePeakDbtp : null,
+                  loudnessRangeLu: typeof repairedMeta.loudnessRangeLu === "number" ? repairedMeta.loudnessRangeLu : null,
+                  measuredAt: new Date().toISOString(),
+                };
+                job.loudnessMeasurement = loudnessMeasurement;
+              }
+              if (typeof repairedMeta.voiceUsed === "boolean") {
+                job.audioSubtitleStatus = {
+                  ...job.audioSubtitleStatus,
+                  voiceUsed: repairedMeta.voiceUsed,
+                  actualAudioMode:
+                    typeof repairedMeta.audioMode === "string"
+                      ? (repairedMeta.audioMode as typeof job.audioSubtitleStatus.actualAudioMode)
+                      : job.audioSubtitleStatus.actualAudioMode,
+                  fallbackReason:
+                    typeof repairedMeta.fallbackReason === "string"
+                      ? repairedMeta.fallbackReason
+                      : job.audioSubtitleStatus.fallbackReason,
+                };
+              }
+              if (renderedMp4Path && fs.existsSync(renderedMp4Path)) {
+                try {
+                  latestScorecard = await buildVideoScorecard({
+                    mp4Path: renderedMp4Path,
+                    srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : null,
+                  });
+                  job.videoScorecard = latestScorecard;
+                } catch { /* giữ scorecard vòng trước, QA vẫn có bằng chứng cũ */ }
+                latestOcr = await runOcrEvidence({
+                  framesDir: qaFramesDir,
+                  expectedTexts: [repairedPlan.hook.text, repairedPlan.payoff.text],
+                });
+                job.ocrEvidence = latestOcr;
+              }
               if (renderedMp4Path && m810Job.experience) {
                 visualFrameQa = await runVisualFrameQa({
                   mp4Path: renderedMp4Path,
@@ -2146,17 +2245,19 @@ export class M811AutonomousCreatorService {
           m810Job.experience.topic || selection.selectedTopic,
           agentLanguage === "en" ? "en" : "vi"
         );
-        const coverTitle = resolveViralCoverTitle(
-          selection.selectedTopic || m810Job.experience.topic,
-          localizedCoverTitle
-        );
+        const coverTitle =
+          designBinding.coverTitle ||
+          resolveViralCoverTitle(
+            selection.selectedTopic || m810Job.experience.topic,
+            localizedCoverTitle
+          );
         const coverOk = await generateTikTokCoverImage(
           renderedMp4Path,
           coverPath,
           coverTitle,
           selection.domain
         );
-        if (coverOk) {
+        if (coverOk && !collectedArtifacts.some((a) => a.kind === "cover_image")) {
           collectedArtifacts.push({
             artifactId: `${job.jobId}_cover_png`,
             jobId: job.jobId,
@@ -2239,6 +2340,11 @@ export class M811AutonomousCreatorService {
         unifiedVerification,
         qaReports: job.qaReports ?? [],
         repairActions: job.repairActions ?? [],
+        designPlanRender: job.designPlanRender ?? null,
+        p1FrameVerification: job.p1FrameVerification ?? null,
+        videoScorecard: job.videoScorecard ?? null,
+        ocrEvidence: job.ocrEvidence ?? null,
+        loudnessMeasurement: job.loudnessMeasurement ?? null,
         tiktokAutoPublish,
         musicAttribution,
         knowledgeAndLearning,
@@ -2258,7 +2364,7 @@ export class M811AutonomousCreatorService {
         agentLanguage === "en" ? "en" : "vi"
       );
       const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
-      const postCopy = buildViralPostReadyCopy({
+      const legacyPostCopy = buildViralPostReadyCopy({
         topic: selection.selectedTopic,
         fallbackTitle: localizedPostTitle,
         tiktokTitle: tiktokMeta?.title,
@@ -2267,6 +2373,9 @@ export class M811AutonomousCreatorService {
         language: agentLanguage === "en" ? "en" : "vi",
         includeFunnelCta: true,
       });
+      const packaged = resolveDesignPlanPackaging(job.designPlan ?? designPlan, legacyPostCopy);
+      const postCopy = { ...legacyPostCopy, ...packaged };
+      job.warnings.push(`PACKAGING_SOURCE: ${packaged.source}`);
       // Revenue Mode path (1): funnel impression when caption packaged
       getSharedRevenueMode().recordFunnelImpression({
         tenantId: job.tenantId,
