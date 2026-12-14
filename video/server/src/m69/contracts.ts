@@ -20,9 +20,9 @@ export const M69_ERROR_CODES = [
   "PERMISSION_DENIED",
   "RESOURCE_NOT_FOUND",
   "RESOURCE_CONFLICT",
-    "IDEMPOTENCY_CONFLICT",
-    "TOPIC_POOL_EXHAUSTED",
-    "CONFLICT",
+  "IDEMPOTENCY_CONFLICT",
+  "TOPIC_POOL_EXHAUSTED",
+  "CONFLICT",
   "RATE_LIMITED",
   "RESOURCE_UNAVAILABLE",
   "WORKFLOW_INVALID",
@@ -173,6 +173,8 @@ export function httpStatusForErrorCode(code: M69ErrorCode): number {
       return 404;
     case "RESOURCE_CONFLICT":
     case "IDEMPOTENCY_CONFLICT":
+    case "TOPIC_POOL_EXHAUSTED":
+    case "CONFLICT":
     case "JOB_NOT_CANCELLABLE":
       return 409;
     case "ARTIFACT_INTEGRITY_FAILURE":

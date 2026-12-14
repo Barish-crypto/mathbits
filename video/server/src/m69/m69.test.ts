@@ -86,8 +86,8 @@ after(() => {
 });
 
 describe("M6.9 — API Contract, Versioning & OpenAPI Accuracy", () => {
-  it("exposes all 14 canonical error codes with valid HTTP status mappings and strips secrets/stacks", () => {
-    assert.equal(M69_ERROR_CODES.length, 14);
+  it("exposes all 16 canonical error codes with valid HTTP status mappings and strips secrets/stacks", () => {
+    assert.equal(M69_ERROR_CODES.length, 16); // includes IDEMPOTENCY_CONFLICT/TOPIC_POOL_EXHAUSTED/CONFLICT used by M8.11 routes; see contracts.ts
     for (const code of M69_ERROR_CODES) {
       const status = httpStatusForErrorCode(code);
       assert.ok(status >= 400 && status <= 599, `valid status for ${code}`);

@@ -1,4 +1,19 @@
-const detectAlgorithmVizKind = (_topic: string): string => "merge_sort";
+/**
+ * Keyword detection restored after the prune stub returned "merge_sort" for
+ * every topic, silently stealing unsupported domains (economics etc.) into
+ * the algorithms plugin. Unknown topics return "generic" -> detectConcept
+ * returns null and the topic stays honestly unsupported.
+ */
+const detectAlgorithmVizKind = (topic: string): string => {
+  const t = topic.toLowerCase();
+  if (/merge\s*sort|sắp xếp trộn/.test(t)) return "merge_sort";
+  if (/bubble\s*sort|sắp xếp nổi bọt/.test(t)) return "bubble_sort";
+  if (/binary\s*search|tìm kiếm nhị phân/.test(t)) return "binary_search";
+  if (/\bbfs\b|\bdfs\b|breadth[- ]first|depth[- ]first|duyệt (đồ thị|theo chiều)/.test(t)) return "graph";
+  if (/dijkstra/.test(t)) return "dijkstra";
+  if (/graph traversal|duyệt đồ thị/.test(t)) return "graph_traversal";
+  return "generic";
+};
 const framesForTopic = (_topic: string, _count?: number): { frames: Array<Record<string, any>> } => ({ frames: [] });
 import type {
   DomainModel,

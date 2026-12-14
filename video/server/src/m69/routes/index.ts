@@ -9,6 +9,10 @@
  * 5. M8.1–M8.6 Interactive Visualization, Simulation & STEM Labs
  * 6. M8.7–M8.11 Experience Composer, Quality Engine, Exporter & Autonomous Creators
  */
+import { platformMetaSubRouter } from "./platformMetaRoutes.js";
+import { intelligenceSubRouter } from "./intelligenceRoutes.js";
+import { jobsBatchesWorkflowsSubRouter } from "./jobsBatchesWorkflowsRoutes.js";
+import { artifactsKnowledgeObservabilitySubRouter } from "./artifactsKnowledgeObservabilityRoutes.js";
 import { experienceCreatorSubRouter } from "./experienceCreatorRoutes.js";
 import { interactiveLabsSubRouter } from "./interactiveLabsRoutes.js";
 import type { M69RouteContext, M69SubRouterModule } from "./types.js";
@@ -29,6 +33,10 @@ export {
 } from "./types.js";
 
 export const M69_SUB_ROUTERS: readonly M69SubRouterModule[] = [
+  platformMetaSubRouter,
+  intelligenceSubRouter,
+  jobsBatchesWorkflowsSubRouter,
+  artifactsKnowledgeObservabilitySubRouter,
   interactiveLabsSubRouter,
   experienceCreatorSubRouter,
 ];

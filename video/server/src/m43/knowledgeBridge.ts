@@ -255,6 +255,38 @@ export async function buildAndValidateResearchWithM3(opts: {
     }
   }
 
+  // M3 KnowledgeService lives outside this repo (C:/Project/.cursor/...) and
+  // is absent in CI/clean checkouts. Persist the same sources/claims locally
+  // so traceability survives, honestly marked as not M3-connected.
+  if (!m3Connected) {
+    try {
+      fs.mkdirSync(knowledgeDir, { recursive: true });
+      const localStorePath = path.join(knowledgeDir, "knowledge-store.json");
+      fs.writeFileSync(
+        localStorePath,
+        JSON.stringify(
+          {
+            m3Connected: false,
+            note: "M3 KnowledgeService unavailable in this environment; local deterministic store only",
+            jobId: opts.jobId,
+            domainId,
+            conceptId,
+            sources,
+            claims: baseClaims,
+            contradictions,
+            persistedAt: new Date().toISOString(),
+          },
+          null,
+          2
+        ),
+        "utf-8"
+      );
+      knowledgeStorePath = path.resolve(localStorePath);
+    } catch {
+      knowledgeStorePath = null;
+    }
+  }
+
   // Enforce strict rule: never VERIFIED without consulted evidence + passing validator
   for (const c of baseClaims) {
     const hasConsulted = c.sourceReferences.some((sid) =>
