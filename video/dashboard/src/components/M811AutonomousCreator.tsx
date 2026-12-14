@@ -165,6 +165,16 @@ interface M811AutonomousJob {
     confidence: number;
   } | null;
   designPlanValidation?: { gate: string } | null;
+  qaReports?: Array<{
+    round: number;
+    overallScore: number;
+    evidenceCoverage: number;
+    decision: string;
+    decisionReason: string;
+    dimensions: Array<{ id: string; label: string; score: number; maxScore: number }>;
+    issues: Array<{ severity: string; code: string; message: string; autoRepairable: boolean }>;
+  }>;
+  repairActions?: Array<{ round: number; kind: string; target: string; resolved: boolean }>;
   research: {
     establishedFacts: string[];
     modelAssumptions: string[];
@@ -1681,6 +1691,42 @@ export function M811AutonomousCreator() {
               </p>
             </div>
           )}
+
+          {(currentJob.qaReports?.length ?? 0) > 0 && (() => {
+            const qa = currentJob.qaReports![currentJob.qaReports!.length - 1];
+            const color = qa.decision === "publishable"
+              ? "border-emerald-800/60 bg-emerald-950/20 text-emerald-300"
+              : qa.decision === "repair"
+                ? "border-amber-800/60 bg-amber-950/20 text-amber-300"
+                : "border-rose-800/60 bg-rose-950/20 text-rose-300";
+            return (
+              <div
+                data-testid="m811-create-qa-report"
+                className={`rounded-xl border p-3 text-xs text-slate-300 space-y-1 ${color}`}
+              >
+                <p className="font-semibold">
+                  QAReport {qa.overallScore}/100 · {qa.decision} · vòng {qa.round} ·
+                  evidence {Math.round(qa.evidenceCoverage * 100)}%
+                </p>
+                <p className="text-slate-400">
+                  {qa.dimensions.map((d) => `${d.label} ${d.score}/${d.maxScore}`).join(" · ")}
+                </p>
+                <p className="text-slate-400">{qa.decisionReason}</p>
+                {qa.issues.slice(0, 4).map((i, idx) => (
+                  <p key={idx} className="text-slate-400">
+                    [{i.severity}] {i.code}: {i.message}
+                    {i.autoRepairable ? " (tự sửa được)" : ""}
+                  </p>
+                ))}
+                {(currentJob.repairActions?.length ?? 0) > 0 && (
+                  <p className="text-slate-400">
+                    Repair: {currentJob.repairActions!.map(
+                      (a) => `vòng ${a.round} ${a.kind}${a.resolved ? " ✓" : ""}`).join(" · ")}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           {currentJob.warnings.length > 0 && (
             <div

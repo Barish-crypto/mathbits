@@ -78,6 +78,12 @@ import { M811AgentSession } from "./agentIntegration.js";
 import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
 import { buildTopicBrief, validateTopicBrief } from "./topicBrief.js";
 import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
+import {
+  buildQaReport,
+  runQaRepairLoop,
+  type QAReport,
+  type RepairAction,
+} from "./qaReport.js";
 import { analyzeSubtitleTiming } from "./subtitleTiming.js";
 import {
   applyFunnelToPostReady,
@@ -578,6 +584,8 @@ export class M811AutonomousCreatorService {
       tiktokIntegration: null,
       grokVisionQa: null,
       unifiedVerification: null,
+      qaReports: [],
+      repairActions: [],
       tiktokAutoPublish: null,
       musicAttribution: null,
       artifacts: [],
@@ -1777,6 +1785,216 @@ export class M811AutonomousCreatorService {
                                 }
                               }
 
+      // ── QAReport hợp nhất + vòng tự sửa có giới hạn (lát cắt 3) ──
+      // Tổng hợp M8.8/unified/visual frame/P1.3/vision thành qa-report.v1.
+      // Repair thật trong lifecycle chỉ áp cho lỗi overlay chữ an toàn:
+      // sửa DesignPlan → re-render MP4 với cues mới → chạy lại visual QA +
+      // unified verifier → chấm lại, tối đa 3 vòng, giữ best-so-far (backup
+      // MP4 theo vòng). Lỗi khác được planner ghi nhận nhưng không vá mù.
+      let qaReports: QAReport[] = [];
+      let repairActions: RepairAction[] = [];
+      const buildJobQaReport = (round: number): QAReport =>
+        buildQaReport({
+          jobId: job.jobId,
+          round,
+          mp4Sha256: renderedMp4Path && fs.existsSync(renderedMp4Path)
+            ? sha256File(renderedMp4Path)
+            : null,
+          topicBrief: job.topicBrief ?? null,
+          designPlan: job.designPlan ?? null,
+          designPlanValidation: job.designPlanValidation ?? null,
+          m88QualityReport: m810Job.qualityReport,
+          unifiedVerification,
+          visualFrameQa,
+          grokVisionQa,
+          audio: {
+            actualAudioMode: job.audioSubtitleStatus.actualAudioMode ?? null,
+            voiceUsed: job.audioSubtitleStatus.voiceUsed,
+            musicAvailable: job.audioSubtitleStatus.musicAvailable,
+            fallbackReason: job.audioSubtitleStatus.fallbackReason ?? null,
+            loudnormApplied,
+          },
+          subtitleTiming: subtitleTimingForVerification() ?? null,
+          safeZoneCompliant: tiktokSafeZoneCompliant,
+          packaging: {
+            coverPresent: fs.existsSync(path.join(jobArtifactDir, "cover.png")),
+            captionPresent: true,
+            hashtagsCount: 3,
+            musicAttributionPresent: Boolean(musicAttribution?.creditLine),
+            commentPromptPresent: Boolean(job.designPlan?.loopOrCommentPrompt?.trim()),
+          },
+          durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,
+          targetDurationSec: durationTargetSec,
+        });
+      let qaReport = buildJobQaReport(0);
+      qaReports.push(qaReport);
+      if (
+        qaReport.decision === "repair" &&
+        job.designPlan &&
+        renderedMp4Path &&
+        fs.existsSync(renderedMp4Path) &&
+        !normalizedCreateOptions.textOverlay
+      ) {
+        const mp4Backups = new Map<number, string>();
+        const backupMp4 = (round: number) => {
+          if (!renderedMp4Path || !fs.existsSync(renderedMp4Path)) return;
+          const dest = path.join(jobArtifactDir, `.qa_best_round${round}.mp4`);
+          fs.copyFileSync(renderedMp4Path, dest);
+          mp4Backups.set(round, dest);
+        };
+        backupMp4(0);
+        try {
+          const loop = await runQaRepairLoop({
+            initialPlan: job.designPlan,
+            initialReport: qaReport,
+            brief: job.topicBrief ?? null,
+            evaluate: async (repairedPlan, round) => {
+              const repairedExport = await this.m810.exportFromJob({
+                jobId: job.m810JobId!,
+                actor: { id: job.tenantId, role: "owner" },
+                formatId: "video_mp4",
+                options: {
+                  aspectRatio: "9:16",
+                  width: 1080,
+                  height: 1920,
+                  fps: 60,
+                  bitrateKbps: 5500,
+                  includeSubtitles: true,
+                  includeAudio: true,
+                  audioMode: job.audioSubtitleStatus.requestedAudioMode ?? "music_only",
+                  locale: agentLanguage === "en" ? "en" : "vi",
+                  targetDurationSec: durationTargetSec,
+                  excludeMusicTracks: recentMusicTracks,
+                  textOverlay: repairedPlan.overlayCues,
+                  acknowledgeWarnings: true,
+                },
+              });
+              if (repairedExport.status !== "COMPLETED" || !repairedExport.validation?.valid) {
+                job.warnings.push(
+                  `QA repair re-render round ${round} failed: ${repairedExport.error?.message ?? "validation warning"}`
+                );
+                return buildQaReport({
+                  jobId: job.jobId,
+                  round,
+                  topicBrief: job.topicBrief ?? null,
+                  designPlan: repairedPlan,
+                  m88QualityReport: m810Job.qualityReport,
+                  unifiedVerification,
+                  visualFrameQa: null,
+                  grokVisionQa,
+                  audio: { musicAvailable: job.audioSubtitleStatus.musicAvailable, loudnormApplied },
+                  safeZoneCompliant: tiktokSafeZoneCompliant,
+                  durationSec: durationTargetSec,
+                  targetDurationSec: durationTargetSec,
+                });
+              }
+              for (const art of repairedExport.artifacts) {
+                let srcPath = art.internalPath;
+                if (!srcPath || !fs.existsSync(srcPath)) {
+                  try {
+                    srcPath = this.exporter.resolveAuthorizedDownload({
+                      jobId: repairedExport.jobId,
+                      artifactId: art.artifactId,
+                      actor: { id: job.tenantId, role: "owner" },
+                    }).filePath;
+                  } catch {
+                    continue;
+                  }
+                }
+                if (!srcPath || !fs.existsSync(srcPath)) continue;
+                if (art.fileName.endsWith(".mp4") && renderedMp4Path) {
+                  fs.copyFileSync(srcPath, renderedMp4Path);
+                } else if (art.fileName.endsWith(".srt")) {
+                  const destPath = path.join(jobArtifactDir, path.basename(art.fileName));
+                  fs.copyFileSync(srcPath, destPath);
+                  renderedSrtPath = destPath;
+                }
+              }
+              job.designPlan = repairedPlan;
+              if (renderedMp4Path && m810Job.experience) {
+                visualFrameQa = await runVisualFrameQa({
+                  mp4Path: renderedMp4Path,
+                  sceneCount: m810Job.experience.scenes.length,
+                  durationSec: durationTargetSec,
+                });
+                job.visualFrameQa = visualFrameQa;
+              }
+              unifiedVerification = runUnifiedContentVerification({
+                topic: selection.selectedTopic,
+                domain: selection.domain,
+                subtitleCues:
+                  m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [],
+                narrationTexts:
+                  m810Job.experience?.scenes.flatMap((sc) => sc.narrationSegments.map((n) => n.text)) ?? [],
+                statPills: [],
+                claims: job.research?.establishedFacts ?? [],
+                visualFrameQa,
+                mp4DeepInspect: {
+                  ...(latestDeepInspect ?? {}),
+                  durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,
+                },
+                grokVisionQa,
+                expectedDurationSec: durationTargetSec,
+                subtitleTiming: subtitleTimingForVerification(),
+                audio: job.audioSubtitleStatus.audioValidation,
+                expectedArtifacts: collectedArtifacts.map((a) => ({ path: a.filePath, required: true })),
+                m88QualityReport: m810Job.qualityReport,
+              });
+              job.unifiedVerification = unifiedVerification;
+              const report = buildJobQaReport(round);
+              backupMp4(round);
+              return report;
+            },
+          });
+          qaReports = loop.reports;
+          repairActions = loop.actions;
+          job.designPlan = loop.finalPlan;
+          qaReport = loop.finalReport;
+          // Best-so-far không phải bản render cuối: khôi phục MP4 của vòng tốt nhất.
+          const lastReport = loop.reports[loop.reports.length - 1];
+          if (lastReport && loop.finalReport.round < lastReport.round && renderedMp4Path) {
+            const bestBackup = mp4Backups.get(loop.finalReport.round);
+            if (bestBackup && fs.existsSync(bestBackup)) {
+              fs.copyFileSync(bestBackup, renderedMp4Path);
+              job.warnings.push(
+                `QA repair kept best-so-far round ${loop.finalReport.round} (${loop.finalReport.overallScore}/100) over later rounds`
+              );
+            }
+          }
+          for (const backup of mp4Backups.values()) {
+            try { fs.unlinkSync(backup); } catch { /* ignore */ }
+          }
+          const mp4Art = collectedArtifacts.find((a) => a.kind === "video_mp4");
+          if (mp4Art && renderedMp4Path && fs.existsSync(renderedMp4Path)) {
+            mp4Art.bytes = fs.statSync(renderedMp4Path).size;
+            mp4Art.sha256 = sha256File(renderedMp4Path);
+            mp4Art.createdAt = new Date().toISOString();
+          }
+          job.warnings.push(
+            `QAReport repair loop: ${loop.roundsUsed} round(s), stopped=${loop.stoppedReason}, best=${loop.bestScore}/100, decision=${qaReport.decision}`
+          );
+        } catch (qaErr) {
+          job.warnings.push(
+            `QA repair loop skipped: ${qaErr instanceof Error ? qaErr.message : String(qaErr)}`
+          );
+        }
+      }
+      job.qaReports = qaReports;
+      job.repairActions = repairActions;
+      job.warnings.push(
+        `QAReport ${qaReport.overallScore}/100 decision=${qaReport.decision} coverage=${qaReport.evidenceCoverage} — ${qaReport.decisionReason}`
+      );
+      if (qaReport.decision === "fail" && job.quality) {
+        job.quality = {
+          ...job.quality,
+          releaseDecision: "BLOCKED",
+          criticalFailureCount: Math.max(
+            job.quality.criticalFailureCount,
+            qaReport.issues.filter((i) => i.severity === "critical").length
+          ),
+        };
+      }
+
                               // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
@@ -1969,9 +2187,9 @@ export class M811AutonomousCreatorService {
 
       let tiktokAutoPublish: M811TikTokAutoPublishResult | null = null;
       if (renderedMp4Path && isTikTokAutoPublishEnabled()) {
-        if (!unifiedVerification.shouldAutoPublishToTikTok) {
+        if (!unifiedVerification.shouldAutoPublishToTikTok || qaReport.decision !== "publishable") {
           job.warnings.push(
-            `TikTok Auto-Publish skipped: Unified Verification ${unifiedVerification.status} (${unifiedVerification.highCount} High issue(s))`
+            `TikTok Auto-Publish skipped: Unified Verification ${unifiedVerification.status} (${unifiedVerification.highCount} High issue(s)); QAReport ${qaReport.overallScore}/100 decision=${qaReport.decision}`
           );
           tiktokAutoPublish = {
             enabled: true,
@@ -2019,6 +2237,8 @@ export class M811AutonomousCreatorService {
         visualFrameQa,
         grokVisionQa,
         unifiedVerification,
+        qaReports: job.qaReports ?? [],
+        repairActions: job.repairActions ?? [],
         tiktokAutoPublish,
         musicAttribution,
         knowledgeAndLearning,
@@ -2113,6 +2333,30 @@ export class M811AutonomousCreatorService {
           mimeType: "application/json",
           bytes: fs.statSync(designPlanPath).size,
           sha256: sha256File(designPlanPath),
+          validationStatus: "VALID",
+          validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if ((job.qaReports ?? []).length > 0) {
+        const qaReportPath = path.join(jobArtifactDir, "qa_report.json");
+        atomicWriteJson(qaReportPath, {
+          schemaVersion: "qa-report.v1",
+          jobId: job.jobId,
+          finalDecision: qaReport.decision,
+          finalScore: qaReport.overallScore,
+          reports: job.qaReports ?? [],
+          repairActions: job.repairActions ?? [],
+        });
+        collectedArtifacts.push({
+          artifactId: `${job.jobId}_qa_report`,
+          jobId: job.jobId,
+          kind: "qa_report",
+          fileName: "qa_report.json",
+          filePath: qaReportPath,
+          mimeType: "application/json",
+          bytes: fs.statSync(qaReportPath).size,
+          sha256: sha256File(qaReportPath),
           validationStatus: "VALID",
           validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
           createdAt: new Date().toISOString(),

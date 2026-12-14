@@ -9,3 +9,4 @@ export * from "./tiktokAutoPublisher.js";
 export * from "./unifiedContentVerifier.js";
 export * from "./revenueMode.js";
 export * from "./singularityEngine.js";
+export * from "./qaReport.js";

@@ -13,6 +13,7 @@ import type { M811AudioMode, M811Language } from "./createOptions.js";
 import type { M89TextOverlayCue } from "../m89/textOverlay.js";
 import type { TopicBrief, TopicBriefValidation } from "./topicBrief.js";
 import type { DesignPlan, DesignPlanValidation } from "./designPlan.js";
+import type { QAReport, RepairAction } from "./qaReport.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -154,7 +155,7 @@ export interface M811StateTransitionEntry {
 export interface M811ArtifactRecord {
   artifactId: string;
   jobId: string;
-  kind: "topic_brief" | "design_plan" | "video_mp4" | "cover_image" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
+  kind: "topic_brief" | "design_plan" | "qa_report" | "video_mp4" | "cover_image" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
   fileName: string;
   filePath: string;
   mimeType: string;
@@ -283,6 +284,10 @@ export interface M811AutonomousJob {
   visualFrameQa?: M811VisualFrameQaResult | null;
   grokVisionQa?: M811GrokVisionQaResult | null;
   unifiedVerification?: UnifiedVerificationReport | null;
+  /** QAReport hợp nhất theo vòng chấm (qa-report.v1); phần tử cuối là bản quyết định. */
+  qaReports?: QAReport[];
+  /** Lịch sử RepairAction của vòng tự sửa có giới hạn. */
+  repairActions?: RepairAction[];
   tiktokAutoPublish?: M811TikTokAutoPublishResult | null;
   musicAttribution?: M811MusicAttribution | null;
   agentExecution?: M811AgentExecutionSummary | null;

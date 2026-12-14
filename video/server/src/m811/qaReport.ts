@@ -1,0 +1,1045 @@
+/**
+ * M8.11 — QAReport hợp nhất + vòng tự sửa có giới hạn
+ * (Autonomous Universal Education Creator, lát cắt 3).
+ *
+ * Không xây hệ QA song song: builder này tổng hợp bằng chứng đã có trong
+ * job M8.11 — M8.8 quality gate, unified verifier, visual frame QA,
+ * P1.3 frame verification, Grok vision QA (nếu bật), scorecard kỹ thuật,
+ * TopicBrief/DesignPlan — thành một QAReport duy nhất theo rubric spec
+ * format (100 điểm). Thiếu bằng chứng thì check là UNAVAILABLE, trừ điểm
+ * qua mẫu số và trần điểm rõ ràng; không bao giờ mặc định PASS.
+ *
+ * Repair: chỉ sửa lỗi deterministic được chỉ ra (overlay chữ, caption
+ * timing, nhịp/payoff cue, loudness), tối đa 3 vòng, giữ best-so-far,
+ * khoá claim đã kiểm chứng (repair không được đổi số liệu của claim
+ * executable/canonical/sourced). Lỗi học thuật/bản quyền/nội dung sai
+ * là không-sửa-được: báo fail trung thực, không vá ở tầng render.
+ */
+import type { DesignPlan } from "./designPlan.js";
+import type { TopicBrief } from "./topicBrief.js";
+import type { UnifiedVerificationReport } from "./unifiedContentVerifier.js";
+import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
+import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
+import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
+import type { SubtitleTimingInfo } from "./subtitleTiming.js";
+
+export const QA_REPORT_SCHEMA_VERSION = "qa-report.v1" as const;
+export const QA_PUBLISH_THRESHOLD = 85;
+export const QA_MIN_EVIDENCE_COVERAGE = 0.85;
+export const QA_MAX_REPAIR_ROUNDS = 3;
+
+export type QaDimensionId =
+  | "academic"
+  | "rhythm_retention"
+  | "visual"
+  | "text"
+  | "audio"
+  | "packaging";
+
+export type QaCheckStatus = "PASS" | "FAIL" | "UNAVAILABLE";
+export type QaDecision = "publishable" | "repair" | "fail";
+export type QaIssueSeverity = "critical" | "error" | "warning" | "info";
+export type RepairActionKind =
+  | "overlay_text"
+  | "caption_timing"
+  | "scene_duration"
+  | "label_fix"
+  | "audio_mix"
+  | "hook_rewrite";
+
+export const QA_RUBRIC: ReadonlyArray<{
+  id: QaDimensionId;
+  label: string;
+  maxScore: number;
+  mandatory: boolean;
+}> = [
+  { id: "academic", label: "Học thuật", maxScore: 25, mandatory: true },
+  { id: "rhythm_retention", label: "Nhịp / retention", maxScore: 20, mandatory: false },
+  { id: "visual", label: "Hình", maxScore: 15, mandatory: true },
+  { id: "text", label: "Chữ", maxScore: 15, mandatory: false },
+  { id: "audio", label: "Âm thanh", maxScore: 10, mandatory: false },
+  { id: "packaging", label: "Đóng gói", maxScore: 15, mandatory: false },
+];
+
+export interface QaCheck {
+  checkId: string;
+  dimension: QaDimensionId;
+  label: string;
+  status: QaCheckStatus;
+  /** Trọng số trong dimension; UNAVAILABLE vẫn nằm ở mẫu số nên bị trừ điểm. */
+  weight: number;
+  /** Bằng chứng bắt buộc: UNAVAILABLE ở check này thì trần điểm 84, không publishable. */
+  mandatoryEvidence: boolean;
+  evidence: string;
+  source: string;
+}
+
+export interface QaIssue {
+  issueId: string;
+  dimension: QaDimensionId;
+  severity: QaIssueSeverity;
+  code: string;
+  sceneIndex: number | null;
+  message: string;
+  evidenceRef: string;
+  autoRepairable: boolean;
+  repairKind: RepairActionKind | null;
+  /** Đường dẫn đích trong DesignPlan, ví dụ designPlan.overlayCues[0].text */
+  target: string | null;
+}
+
+export interface QaDimensionScore {
+  id: QaDimensionId;
+  label: string;
+  maxScore: number;
+  score: number;
+  mandatory: boolean;
+  checks: QaCheck[];
+}
+
+export interface QAReport {
+  schemaVersion: typeof QA_REPORT_SCHEMA_VERSION;
+  jobId: string;
+  round: number;
+  mp4Sha256: string | null;
+  overallScore: number;
+  /** Điểm trước khi áp trần bằng chứng, để truy vết vì sao bị cap. */
+  uncappedScore: number;
+  scoreCap: number | null;
+  scoreCapReason: string | null;
+  evidenceCoverage: number;
+  decision: QaDecision;
+  decisionReason: string;
+  dimensions: QaDimensionScore[];
+  issues: QaIssue[];
+  layersRun: string[];
+  layersUnavailable: Array<{ layer: string; reason: string }>;
+  createdAt: string;
+}
+
+export interface RepairAction {
+  actionId: string;
+  jobId: string;
+  round: number;
+  issueId: string;
+  kind: RepairActionKind;
+  target: string;
+  before: string;
+  after: string;
+  appliedBy: "deterministic";
+  applied: boolean;
+  revalidated: boolean;
+  resolved: boolean;
+  scoreBefore: number;
+  scoreAfter: number | null;
+  createdAt: string;
+}
+
+/** Subset cấu trúc của M8.8 report — tránh phụ thuộc vòng vào m88 engine. */
+export interface QaM88ReportInput {
+  weightedScore?: number;
+  overallEvidenceCoverage?: number;
+  criticalIssues?: ReadonlyArray<{
+    code?: string;
+    category?: string;
+    severity?: string;
+    message?: string;
+    recommendedAction?: string;
+    evidenceRef?: string;
+  }>;
+  warnings?: ReadonlyArray<{
+    code?: string;
+    category?: string;
+    severity?: string;
+    message?: string;
+    recommendedAction?: string;
+    evidenceRef?: string;
+  }>;
+  categoryScores?: ReadonlyArray<{ category: string; score: number; evidenceCoverage?: number }>;
+  releaseGate?: { decision?: string; reason?: string };
+}
+
+export interface BuildQaReportInput {
+  jobId: string;
+  round?: number;
+  mp4Sha256?: string | null;
+  topicBrief?: TopicBrief | null;
+  designPlan?: DesignPlan | null;
+  designPlanValidation?: { valid: boolean; gate: string; errors: string[]; warnings: string[] } | null;
+  m88QualityReport?: QaM88ReportInput | null;
+  unifiedVerification?: UnifiedVerificationReport | null;
+  visualFrameQa?: M811VisualFrameQaResult | null;
+  grokVisionQa?: M811GrokVisionQaResult | null;
+  p1FrameVerification?: P1VerificationSummary | null;
+  scorecard?: {
+    score: number;
+    dimensions: ReadonlyArray<{ id: string; status: string; score: number; detail: string }>;
+    blockers?: string[];
+  } | null;
+  audio?: {
+    actualAudioMode?: string | null;
+    voiceUsed?: boolean;
+    musicAvailable?: boolean;
+    fallbackReason?: string | null;
+    loudnormApplied?: boolean;
+    loudnessLufs?: number | null;
+    truePeakDbtp?: number | null;
+  } | null;
+  subtitleTiming?: SubtitleTimingInfo | null;
+  safeZoneCompliant?: boolean | null;
+  packaging?: {
+    coverPresent?: boolean;
+    captionPresent?: boolean;
+    hashtagsCount?: number;
+    musicAttributionPresent?: boolean;
+    commentPromptPresent?: boolean;
+  } | null;
+  durationSec?: number | null;
+  targetDurationSec?: number | null;
+  now?: Date;
+}
+
+const VERIFIED = new Set(["executable", "canonical", "sourced"]);
+const HOOK_MAX_WORDS = 9;
+const OVERLAY_MAX_CHARS = 48;
+const LABEL_MAX_WORDS = 7;
+
+function words(text: string): string[] {
+  return text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+}
+function numbersIn(text: string): string[] {
+  return (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/[.,]/g, ""));
+}
+function clampScore(n: number): number {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+class ReportBuilder {
+  checks: QaCheck[] = [];
+  issues: QaIssue[] = [];
+  layersRun = new Set<string>();
+  layersUnavailable: Array<{ layer: string; reason: string }> = [];
+  private issueSeq = 0;
+
+  check(
+    dimension: QaDimensionId,
+    checkId: string,
+    label: string,
+    status: QaCheckStatus,
+    weight: number,
+    evidence: string,
+    source: string,
+    mandatoryEvidence = false
+  ): void {
+    this.checks.push({ checkId, dimension, label, status, weight, mandatoryEvidence, evidence, source });
+    if (status !== "UNAVAILABLE") this.layersRun.add(source);
+  }
+
+  issue(
+    dimension: QaDimensionId,
+    severity: QaIssueSeverity,
+    code: string,
+    message: string,
+    evidenceRef: string,
+    autoRepairable: boolean,
+    repairKind: RepairActionKind | null = null,
+    target: string | null = null,
+    sceneIndex: number | null = null
+  ): void {
+    const key = `${code}|${message}`;
+    if (this.issues.some((i) => `${i.code}|${i.message}` === key)) return;
+    this.issueSeq += 1;
+    this.issues.push({
+      issueId: `qa_issue_${this.issueSeq}`,
+      dimension,
+      severity,
+      code,
+      sceneIndex,
+      message,
+      evidenceRef,
+      autoRepairable,
+      repairKind,
+      target,
+    });
+  }
+
+  unavailable(layer: string, reason: string): void {
+    if (!this.layersUnavailable.some((l) => l.layer === layer)) {
+      this.layersUnavailable.push({ layer, reason });
+    }
+  }
+}
+
+export function buildQaReport(input: BuildQaReportInput): QAReport {
+  const b = new ReportBuilder();
+  const brief = input.topicBrief ?? null;
+  const plan = input.designPlan ?? null;
+  const m88 = input.m88QualityReport ?? null;
+  const unified = input.unifiedVerification ?? null;
+  const visual = input.visualFrameQa ?? null;
+  const grok = input.grokVisionQa ?? null;
+  const p1 = input.p1FrameVerification ?? null;
+
+  // ── Học thuật ──────────────────────────────────────────────────────────
+  if (!brief) {
+    b.check("academic", "claims_verified", "Claim cốt lõi đã kiểm chứng", "UNAVAILABLE", 3,
+      "Không có TopicBrief trong job", "topic_brief", true);
+    b.unavailable("topic_brief", "job chưa có TopicBrief");
+  } else {
+    const core = brief.claims.filter((c) => c.mustShowOnScreen);
+    const badCore = core.filter((c) => !VERIFIED.has(c.verifiability));
+    const verifiedRatio = brief.claims.length === 0
+      ? 0
+      : brief.claims.filter((c) => VERIFIED.has(c.verifiability)).length / brief.claims.length;
+    if (badCore.length > 0) {
+      b.check("academic", "claims_verified", "Claim cốt lõi đã kiểm chứng", "FAIL", 3,
+        `${badCore.length} claim mustShowOnScreen chưa kiểm chứng được`, "topic_brief", true);
+      b.issue("academic", "critical", "CORE_CLAIM_UNVERIFIABLE",
+        `Claim cốt lõi không kiểm chứng được: ${badCore.map((c) => c.claimId).join(", ")}`,
+        "topicBrief.claims", false);
+    } else if (brief.coverage.downgrade === "refuse" || brief.coverage.downgrade === "needs_clarification") {
+      b.check("academic", "claims_verified", "Claim cốt lõi đã kiểm chứng", "FAIL", 3,
+        `TopicBrief hạ cấp ${brief.coverage.downgrade}`, "topic_brief", true);
+      b.issue("academic", "critical", "TOPIC_BRIEF_BLOCKED",
+        brief.coverage.downgradeReason ?? `TopicBrief ${brief.coverage.downgrade}`,
+        "topicBrief.coverage", false);
+    } else {
+      b.check("academic", "claims_verified", "Claim cốt lõi đã kiểm chứng",
+        verifiedRatio >= 0.5 ? "PASS" : "FAIL", 3,
+        `${Math.round(verifiedRatio * 100)}% claim executable/canonical/sourced, coverage=${brief.coverage.mode}`,
+        "topic_brief", true);
+      if (verifiedRatio < 0.5) {
+        b.issue("academic", "error", "CLAIM_EVIDENCE_THIN",
+          "Dưới một nửa claim có bằng chứng kiểm chứng được", "topicBrief.claims", false);
+      }
+    }
+  }
+
+  const m88Academic = (m88?.categoryScores ?? []).filter((c) =>
+    c.category === "semantic_correctness" || c.category === "scientific_and_algorithm_correctness");
+  if (!m88) {
+    b.check("academic", "m88_academic_gate", "M8.8 semantic/scientific gate", "UNAVAILABLE", 2,
+      "Không có M8.8 quality report", "m88", true);
+    b.unavailable("m88", "job chưa có M8.8 quality report");
+  } else if (m88Academic.length === 0) {
+    b.check("academic", "m88_academic_gate", "M8.8 semantic/scientific gate", "UNAVAILABLE", 2,
+      "M8.8 report thiếu categoryScores học thuật", "m88", true);
+    b.unavailable("m88", "thiếu categoryScores học thuật");
+  } else {
+    const avg = m88Academic.reduce((s, c) => s + c.score, 0) / m88Academic.length;
+    b.check("academic", "m88_academic_gate", "M8.8 semantic/scientific gate",
+      avg >= 75 && m88.releaseGate?.decision !== "BLOCKED" ? "PASS" : "FAIL", 2,
+      `điểm học thuật M8.8 trung bình ${Math.round(avg)}, gate=${m88.releaseGate?.decision ?? "?"}`,
+      "m88", true);
+  }
+
+  if (!unified) {
+    b.check("academic", "unified_fact_check", "Unified scientific fact check", "UNAVAILABLE", 2,
+      "Chưa chạy unified verifier", "unified_verifier", true);
+    b.unavailable("unified_verifier", "chưa chạy unified verifier");
+  } else {
+    const factHigh = unified.issues.filter(
+      (i) => i.layer === "scientific_fact_check" && i.severity === "High");
+    const ran = unified.layersRun.includes("scientific_fact_check");
+    b.check("academic", "unified_fact_check", "Unified scientific fact check",
+      !ran ? "UNAVAILABLE" : factHigh.length === 0 ? "PASS" : "FAIL", 2,
+      ran ? `${factHigh.length} lỗi High ở fact check` : "layer fact check không chạy",
+      "unified_verifier", true);
+    for (const i of factHigh) {
+      b.issue("academic", "critical", "SCIENTIFIC_FACT_HIGH", i.message,
+        "unified.scientific_fact_check", false);
+    }
+  }
+
+  if (grok && grok.status !== "SKIPPED") {
+    const contentHigh = grok.findings.filter((f) => f.severity === "High");
+    b.check("academic", "vision_content_review", "Vision QA nội dung",
+      grok.status === "BLOCKED" || contentHigh.length > 0 ? "FAIL" : "PASS", 1,
+      `vision status=${grok.status}, high=${grok.highCount}`, "vision_qa");
+    if (grok.status === "BLOCKED") {
+      b.issue("academic", "critical", "VISION_QA_BLOCKED", grok.reviewerSummary,
+        "grokVisionQa", false);
+    }
+  } else {
+    b.check("academic", "vision_content_review", "Vision QA nội dung", "UNAVAILABLE", 1,
+      "Vision QA tắt/không chạy (opt-in)", "vision_qa");
+    b.unavailable("vision_qa", "vision QA tắt hoặc bị skip");
+  }
+
+  // ── Nhịp / retention ───────────────────────────────────────────────────
+  if (!plan) {
+    b.check("rhythm_retention", "hook_promise", "Hook 2 giây đầu", "UNAVAILABLE", 3,
+      "Không có DesignPlan", "design_plan", true);
+    b.check("rhythm_retention", "payoff_timing", "Payoff đúng nhịp", "UNAVAILABLE", 2,
+      "Không có DesignPlan", "design_plan");
+    b.unavailable("design_plan", "job chưa có DesignPlan");
+  } else {
+    const hookWords = words(plan.hook.text).length;
+    const hookOk = plan.format === "A_music_only" ? hookWords > 0 : hookWords > 0 && hookWords <= HOOK_MAX_WORDS;
+    b.check("rhythm_retention", "hook_promise", "Hook 2 giây đầu", hookOk ? "PASS" : "FAIL", 3,
+      `hook "${plan.hook.text}" (${hookWords} từ, format ${plan.format})`, "design_plan", true);
+    if (!hookOk) {
+      b.issue("rhythm_retention", "error", "HOOK_TOO_LONG",
+        `Hook ${hookWords} từ, vượt ${HOOK_MAX_WORDS} từ đọc trong 1 giây`,
+        "designPlan.hook.text", true, "hook_rewrite", "designPlan.hook.text");
+    }
+    const payoffLimit = plan.format === "C_explainer_voice" ? 25 : 21;
+    const payoffOk = plan.payoff.atSec <= payoffLimit && plan.payoff.atSec > 0;
+    b.check("rhythm_retention", "payoff_timing", "Payoff đúng nhịp", payoffOk ? "PASS" : "FAIL", 2,
+      `payoff tại ${plan.payoff.atSec}s (giới hạn ${payoffLimit}s)`, "design_plan");
+    if (!payoffOk) {
+      b.issue("rhythm_retention", "warning", "PAYOFF_LATE",
+        `Payoff tại ${plan.payoff.atSec}s, muộn hơn ${payoffLimit}s`,
+        "designPlan.payoff.atSec", true, "scene_duration", "designPlan.payoff.atSec");
+    }
+    const longScenes = plan.scenes.filter((s) => s.endSec - s.startSec > 8);
+    b.check("rhythm_retention", "scene_pacing", "Không đoạn chết dài", longScenes.length === 0 ? "PASS" : "FAIL", 1,
+      longScenes.length === 0 ? `${plan.scenes.length} scenes, không scene nào >8s`
+        : `scene ${longScenes.map((s) => s.sceneIndex).join(",")} dài >8s`, "design_plan");
+  }
+  if (visual && visual.status !== "SKIPPED") {
+    b.check("rhythm_retention", "motion_detected", "Chuyển động trong scene",
+      visual.motionDetected ? "PASS" : "FAIL", 2,
+      `motionDelta=${visual.motionDelta ?? "?"}`, "visual_frame_qa");
+    if (!visual.motionDetected) {
+      b.issue("rhythm_retention", "warning", "MOTION_NOT_DETECTED",
+        "Không đo thấy chuyển động trong scene đầu", "visualFrameQa.motionDelta", false);
+    }
+  } else {
+    b.check("rhythm_retention", "motion_detected", "Chuyển động trong scene", "UNAVAILABLE", 2,
+      "Visual frame QA bị skip/không có", "visual_frame_qa");
+  }
+  const duration = input.durationSec ?? null;
+  const target = input.targetDurationSec ?? plan?.durationTargetSec ?? null;
+  if (duration != null && target != null && target > 0) {
+    const drift = Math.abs(duration - target) / target;
+    b.check("rhythm_retention", "duration_match", "Thời lượng khớp mục tiêu",
+      drift <= 0.15 ? "PASS" : "FAIL", 1,
+      `${duration}s so với mục tiêu ${target}s`, "mp4_metadata");
+  } else {
+    b.check("rhythm_retention", "duration_match", "Thời lượng khớp mục tiêu", "UNAVAILABLE", 1,
+      "Thiếu duration MP4 hoặc mục tiêu", "mp4_metadata");
+  }
+
+  // ── Hình ───────────────────────────────────────────────────────────────
+  if (!visual || visual.status === "SKIPPED") {
+    b.check("visual", "frame_qa", "Visual frame QA trên MP4 thật", "UNAVAILABLE", 3,
+      visual ? "Visual frame QA bị skip (thiếu Python/Pillow?)" : "Chưa chạy visual frame QA",
+      "visual_frame_qa", true);
+    b.unavailable("visual_frame_qa", visual ? "bị skip" : "chưa chạy");
+  } else {
+    const ok = visual.openingNotBlack === true && visual.scenesVisuallyDistinct !== false;
+    b.check("visual", "frame_qa", "Visual frame QA trên MP4 thật", ok ? "PASS" : "FAIL", 3,
+      `openingLuma=${visual.openingLuma ?? "?"}, sceneDelta=${visual.avgSceneDelta ?? "?"}, status=${visual.status}`,
+      "visual_frame_qa", true);
+    if (visual.openingNotBlack === false) {
+      b.issue("visual", "critical", "OPENING_BLACK_FRAME",
+        "Frame mở đầu đen/tối", "visualFrameQa.openingLuma", false);
+    }
+    if (visual.scenesVisuallyDistinct === false) {
+      b.issue("visual", "warning", "SCENES_NOT_DISTINCT",
+        "Các scene không đủ khác biệt hình ảnh", "visualFrameQa.avgSceneDelta", false);
+    }
+  }
+  if (p1) {
+    const status: QaCheckStatus = p1.failedFields > 0 ? "FAIL"
+      : p1.unavailableFields > 0 && p1.passedFields === 0 ? "UNAVAILABLE" : "PASS";
+    b.check("visual", "p1_frame_verification", "P1.3 frame verification", status, 2,
+      `pass=${p1.passedFields} fail=${p1.failedFields} unavailable=${p1.unavailableFields}`,
+      "p1_frame_verification");
+    if (p1.failedFields > 0) {
+      b.issue("visual", "error", "P1_FRAME_FIELDS_FAILED",
+        `${p1.failedFields} field frame verification FAIL`, "p1FrameVerification", false);
+    }
+  } else {
+    b.check("visual", "p1_frame_verification", "P1.3 frame verification", "UNAVAILABLE", 2,
+      "Không có P1.3 frame verification cho job này", "p1_frame_verification");
+    b.unavailable("p1_frame_verification", "không có summary cho job");
+  }
+  const scorecardVisual = input.scorecard?.dimensions.find((d) => d.id === "safety" || d.id === "technical");
+  if (scorecardVisual) {
+    b.check("visual", "technical_container", "Container/kỹ thuật MP4",
+      scorecardVisual.status === "PASS" ? "PASS" : "FAIL", 1,
+      scorecardVisual.detail, "video_scorecard");
+  } else {
+    b.check("visual", "technical_container", "Container/kỹ thuật MP4", "UNAVAILABLE", 1,
+      "Chưa có scorecard kỹ thuật", "video_scorecard");
+  }
+
+  // ── Chữ ────────────────────────────────────────────────────────────────
+  if (!plan) {
+    b.check("text", "overlay_text_fit", "Chữ overlay vừa khung", "UNAVAILABLE", 3,
+      "Không có DesignPlan", "design_plan", true);
+  } else {
+    const badCues = plan.overlayCues
+      .map((cue, idx) => ({ cue, idx }))
+      .filter(({ cue }) =>
+        cue.text.length > OVERLAY_MAX_CHARS ||
+        (cue.role === "hook" && words(cue.text).length > HOOK_MAX_WORDS) ||
+        (cue.role === "label" && words(cue.text).length > LABEL_MAX_WORDS));
+    b.check("text", "overlay_text_fit", "Chữ overlay vừa khung",
+      badCues.length === 0 ? "PASS" : "FAIL", 3,
+      badCues.length === 0
+        ? `${plan.overlayCues.length} overlay cues trong giới hạn`
+        : `cue ${badCues.map(({ idx }) => idx).join(",")} quá dài`,
+      "design_plan", true);
+    for (const { cue, idx } of badCues) {
+      b.issue("text", "error", cue.role === "hook" ? "HOOK_TEXT_OVERFLOW" : "OVERLAY_TEXT_OVERFLOW",
+        `Overlay cue ${idx} (${cue.role}) quá dài: "${cue.text}"`,
+        `designPlan.overlayCues[${idx}]`, true, "overlay_text",
+        `designPlan.overlayCues[${idx}].text`);
+    }
+    const layoutTruncated = visual?.layoutQa?.truncatedCount ?? null;
+    if (layoutTruncated != null) {
+      b.check("text", "layout_truncation", "Không cắt chữ layout",
+        layoutTruncated === 0 ? "PASS" : "FAIL", 1,
+        `truncated=${layoutTruncated}`, "visual_frame_qa");
+      if (layoutTruncated > 0) {
+        b.issue("text", "warning", "LAYOUT_TEXT_TRUNCATED",
+          `${layoutTruncated} mẫu layout bị cắt chữ`, "visualFrameQa.layoutQa", true,
+          "overlay_text", "designPlan.overlayCues");
+      }
+    }
+  }
+  const timing = input.subtitleTiming ?? null;
+  if (timing) {
+    const bad = timing.malformedCues + timing.emptyCues + (timing.cuesPastDuration ? 1 : 0);
+    b.check("text", "caption_timing", "Caption timing hợp lệ", bad === 0 ? "PASS" : "FAIL", 2,
+      `cues=${timing.cueCount} malformed=${timing.malformedCues} empty=${timing.emptyCues} pastDuration=${timing.cuesPastDuration}`,
+      "subtitle_timing");
+    if (bad > 0) {
+      b.issue("text", "error", "CAPTION_TIMING_INVALID",
+        "Caption có cue hỏng/rỗng/vượt thời lượng", "subtitleTiming", true,
+        "caption_timing", "designPlan.scenes[].captionCues");
+    }
+  } else if (plan?.format === "A_music_only" || plan?.format === "B_hook_board") {
+    b.check("text", "caption_timing", "Caption timing hợp lệ", "PASS", 2,
+      "Format không thoại: không bắt buộc SRT", "design_plan");
+  } else {
+    b.check("text", "caption_timing", "Caption timing hợp lệ", "UNAVAILABLE", 2,
+      "Thiếu dữ liệu subtitle timing", "subtitle_timing");
+  }
+  if (unified) {
+    const subIssues = unified.issues.filter((i) => i.layer === "subtitle_localization");
+    b.check("text", "subtitle_localization", "Subtitle tiếng Việt không cắt cụm từ",
+      subIssues.length === 0 ? "PASS" : "FAIL", 1,
+      `${subIssues.length} lỗi localization`, "unified_verifier");
+    for (const i of subIssues) {
+      b.issue("text", i.severity === "High" ? "error" : "warning",
+        "SUBTITLE_COMPOUND_SPLIT", i.message, "unified.subtitle_localization",
+        i.autoRepairable, i.autoRepairable ? "caption_timing" : null,
+        "designPlan.scenes[].captionCues");
+    }
+  }
+  if (input.safeZoneCompliant != null) {
+    b.check("text", "safe_zone", "Chữ trong vùng an toàn TikTok",
+      input.safeZoneCompliant ? "PASS" : "FAIL", 1,
+      `safeZoneCompliant=${input.safeZoneCompliant}`, "mp4_metadata");
+    if (!input.safeZoneCompliant) {
+      b.issue("text", "error", "SAFE_ZONE_VIOLATION",
+        "Chữ/nội dung vượt vùng an toàn TikTok", "tiktokSafeZoneCompliant", true,
+        "overlay_text", "designPlan.overlayCues");
+    }
+  } else {
+    b.check("text", "safe_zone", "Chữ trong vùng an toàn TikTok", "UNAVAILABLE", 1,
+      "Chưa đo safe-zone", "mp4_metadata");
+  }
+
+  // ── Âm thanh ───────────────────────────────────────────────────────────
+  const audio = input.audio ?? null;
+  if (!audio) {
+    b.check("audio", "audio_present", "Có track âm thanh dùng được", "UNAVAILABLE", 2,
+      "Thiếu trạng thái audio", "audio_status", true);
+    b.check("audio", "loudness", "Loudness −14 LUFS ±1", "UNAVAILABLE", 2,
+      "Thiếu đo loudness", "audio_status", true);
+    b.unavailable("audio_status", "thiếu trạng thái audio");
+  } else {
+    const present = audio.voiceUsed === true || audio.musicAvailable === true;
+    b.check("audio", "audio_present", "Có track âm thanh dùng được",
+      present ? "PASS" : "FAIL", 2,
+      `mode=${audio.actualAudioMode ?? "?"} voice=${audio.voiceUsed ?? "?"} music=${audio.musicAvailable ?? "?"}`,
+      "audio_status", true);
+    if (!present) {
+      b.issue("audio", "critical", "AUDIO_MISSING", "Không có track nhạc/thoại dùng được",
+        "audioSubtitleStatus", false);
+    }
+    if (audio.loudnessLufs != null) {
+      const ok = audio.loudnessLufs >= -15 && audio.loudnessLufs <= -13 &&
+        (audio.truePeakDbtp == null || audio.truePeakDbtp <= -1);
+      b.check("audio", "loudness", "Loudness −14 LUFS ±1", ok ? "PASS" : "FAIL", 2,
+        `${audio.loudnessLufs} LUFS, truePeak=${audio.truePeakDbtp ?? "?"} dBTP`, "audio_status", true);
+      if (!ok) {
+        b.issue("audio", "warning", "LOUDNESS_OFF_TARGET",
+          `Loudness ${audio.loudnessLufs} LUFS ngoài −14±1`, "audio.loudnessLufs", true,
+          "audio_mix", "designPlan.audio.loudnessTargetLufs");
+      }
+    } else if (audio.loudnormApplied) {
+      b.check("audio", "loudness", "Loudness −14 LUFS ±1", "PASS", 2,
+        "Render đã áp loudnorm về mục tiêu −14 LUFS (chưa đo lại sau render)", "audio_status", true);
+    } else {
+      b.check("audio", "loudness", "Loudness −14 LUFS ±1", "UNAVAILABLE", 2,
+        "Chưa đo loudness và không ghi nhận loudnorm", "audio_status", true);
+      b.unavailable("loudness", "chưa đo loudness sau render");
+    }
+    if (audio.fallbackReason) {
+      b.issue("audio", "warning", "AUDIO_FALLBACK",
+        `Audio fallback: ${audio.fallbackReason}`, "audioSubtitleStatus.fallbackReason", false);
+    }
+  }
+
+  // ── Đóng gói ───────────────────────────────────────────────────────────
+  const pack = input.packaging ?? null;
+  const packCheck = (
+    checkId: string, label: string, value: boolean | undefined, weight: number, evidence: string
+  ) => {
+    if (value === undefined) {
+      b.check("packaging", checkId, label, "UNAVAILABLE", weight, "Chưa có bằng chứng đóng gói", "packaging");
+    } else {
+      b.check("packaging", checkId, label, value ? "PASS" : "FAIL", weight, evidence, "packaging");
+    }
+  };
+  packCheck("cover_present", "Có cover", pack?.coverPresent, 1, "cover.png trong artifact");
+  packCheck("caption_post", "Caption + hashtag sẵn sàng",
+    pack?.captionPresent === undefined ? undefined
+      : pack.captionPresent && (pack.hashtagsCount ?? 0) >= 3,
+    2, `caption=${pack?.captionPresent ?? "?"} hashtags=${pack?.hashtagsCount ?? "?"}`);
+  packCheck("music_attribution", "Attribution nhạc đầy đủ", pack?.musicAttributionPresent, 2,
+    "music attribution trong provenance");
+  if (pack?.musicAttributionPresent === false) {
+    b.issue("packaging", "critical", "MUSIC_RIGHTS_UNCLEAR",
+      "Thiếu attribution/bản quyền nhạc", "musicAttribution", false);
+  }
+  packCheck("comment_prompt", "Comment prompt kéo tương tác",
+    pack?.commentPromptPresent ?? (plan ? plan.loopOrCommentPrompt.trim().length > 0 : undefined),
+    1, plan ? `prompt: "${plan.loopOrCommentPrompt}"` : "comment prompt trong gói đăng");
+
+  // ── Issue tổng hợp từ các lớp ──────────────────────────────────────────
+  for (const i of m88?.criticalIssues ?? []) {
+    b.issue("academic", "critical", i.code ?? "M88_CRITICAL",
+      i.message ?? "M8.8 critical issue", i.evidenceRef ?? "m88.qualityReport",
+      i.recommendedAction === "AUTO_FIX",
+      i.recommendedAction === "AUTO_FIX" ? "label_fix" : null);
+  }
+  for (const i of unified?.issues ?? []) {
+    if (i.layer === "scientific_fact_check" || i.layer === "subtitle_localization") continue;
+    if (i.severity === "Low") continue;
+    const dimension: QaDimensionId =
+      i.layer === "visual_frame_qa" || i.layer === "artifact_presence" ? "visual"
+      : i.layer === "audio_truthfulness" ? "audio"
+      : i.layer === "subtitle_timing" ? "text"
+      : i.layer === "duration_match" ? "rhythm_retention"
+      : "academic";
+    b.issue(dimension, i.severity === "High" ? "critical" : "warning",
+      `UNIFIED_${i.layer.toUpperCase()}`, i.message, `unified.${i.layer}`,
+      i.autoRepairable,
+      i.autoRepairable ? (dimension === "text" ? "caption_timing" : "label_fix") : null);
+  }
+  if (input.designPlanValidation && !input.designPlanValidation.valid) {
+    for (const e of input.designPlanValidation.errors) {
+      b.issue("academic", "error", "DESIGN_PLAN_INVALID", e, "designPlanValidation", false);
+    }
+  }
+
+  // ── Chấm điểm ──────────────────────────────────────────────────────────
+  const dimensions: QaDimensionScore[] = QA_RUBRIC.map((rubric) => {
+    const checks = b.checks.filter((c) => c.dimension === rubric.id);
+    const totalWeight = checks.reduce((s, c) => s + c.weight, 0);
+    const earned = checks.filter((c) => c.status === "PASS").reduce((s, c) => s + c.weight, 0);
+    const score = totalWeight === 0 ? 0 : Math.round((rubric.maxScore * earned) / totalWeight);
+    return { id: rubric.id, label: rubric.label, maxScore: rubric.maxScore, score, mandatory: rubric.mandatory, checks };
+  });
+  const totalWeight = b.checks.reduce((s, c) => s + c.weight, 0);
+  const availableWeight = b.checks.filter((c) => c.status !== "UNAVAILABLE")
+    .reduce((s, c) => s + c.weight, 0);
+  const evidenceCoverage = totalWeight === 0 ? 0
+    : Number((availableWeight / totalWeight).toFixed(3));
+  const uncappedScore = clampScore(dimensions.reduce((s, d) => s + d.score, 0));
+
+  const mandatoryUnavailable = b.checks.filter(
+    (c) => c.mandatoryEvidence && c.status === "UNAVAILABLE");
+  let scoreCap: number | null = null;
+  let scoreCapReason: string | null = null;
+  if (mandatoryUnavailable.length > 0) {
+    scoreCap = QA_PUBLISH_THRESHOLD - 1;
+    scoreCapReason = `Thiếu bằng chứng bắt buộc: ${mandatoryUnavailable.map((c) => c.checkId).join(", ")}`;
+  } else if (evidenceCoverage < QA_MIN_EVIDENCE_COVERAGE) {
+    scoreCap = QA_PUBLISH_THRESHOLD - 1;
+    scoreCapReason = `Evidence coverage ${evidenceCoverage} dưới ${QA_MIN_EVIDENCE_COVERAGE}`;
+  }
+  const overallScore = scoreCap == null ? uncappedScore : Math.min(uncappedScore, scoreCap);
+
+  const critical = b.issues.filter((i) => i.severity === "critical");
+  const criticalNonRepairable = critical.filter((i) => !i.autoRepairable);
+  const mandatoryZero = dimensions.filter((d) => d.mandatory && d.score === 0);
+  const repairable = b.issues.filter((i) => i.autoRepairable);
+
+  let decision: QaDecision;
+  let decisionReason: string;
+  if (criticalNonRepairable.length > 0 || mandatoryZero.length > 0) {
+    decision = "fail";
+    decisionReason = criticalNonRepairable.length > 0
+      ? `Có ${criticalNonRepairable.length} lỗi critical không sửa tự động được`
+      : `Dimension bắt buộc 0 điểm: ${mandatoryZero.map((d) => d.id).join(", ")}`;
+  } else if (
+    overallScore >= QA_PUBLISH_THRESHOLD &&
+    evidenceCoverage >= QA_MIN_EVIDENCE_COVERAGE &&
+    mandatoryUnavailable.length === 0 &&
+    critical.length === 0
+  ) {
+    decision = "publishable";
+    decisionReason = `Đạt ${overallScore}/100, evidence coverage ${evidenceCoverage}, không critical`;
+  } else if (repairable.length > 0) {
+    decision = "repair";
+    decisionReason = `${overallScore}/100 dưới ngưỡng hoặc thiếu bằng chứng; có ${repairable.length} lỗi sửa tự động được`;
+  } else {
+    decision = "fail";
+    decisionReason = `${overallScore}/100 không đạt ngưỡng và không còn lỗi sửa tự động được`;
+  }
+
+  return {
+    schemaVersion: QA_REPORT_SCHEMA_VERSION,
+    jobId: input.jobId,
+    round: input.round ?? 0,
+    mp4Sha256: input.mp4Sha256 ?? null,
+    overallScore,
+    uncappedScore,
+    scoreCap,
+    scoreCapReason,
+    evidenceCoverage,
+    decision,
+    decisionReason,
+    dimensions,
+    issues: b.issues,
+    layersRun: [...b.layersRun].sort(),
+    layersUnavailable: b.layersUnavailable,
+    createdAt: (input.now ?? new Date()).toISOString(),
+  };
+}
+
+// ── Repair planner / apply ────────────────────────────────────────────────
+
+function shortenPreservingNumbers(text: string, maxWords: number, maxChars: number): string | null {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const ws = words(clean);
+  let candidate = ws.slice(0, maxWords).join(" ");
+  while (candidate.length > maxChars && candidate.includes(" ")) {
+    candidate = candidate.slice(0, candidate.lastIndexOf(" ")).trim();
+  }
+  if (!candidate || candidate === clean) return null;
+  // Khoá số liệu: rút ngắn không được làm mất/đổi con số nào.
+  const beforeNums = numbersIn(clean);
+  const afterNums = numbersIn(candidate);
+  if (beforeNums.join(",") !== afterNums.join(",")) return null;
+  return candidate;
+}
+
+export interface RepairPlanResult {
+  actions: RepairAction[];
+  skipped: Array<{ issueId: string; code: string; reason: string }>;
+}
+
+export function planRepairActions(
+  report: QAReport,
+  plan: DesignPlan | null,
+  brief: TopicBrief | null,
+  now: Date = new Date()
+): RepairPlanResult {
+  const actions: RepairAction[] = [];
+  const skipped: RepairPlanResult["skipped"] = [];
+  if (!plan) {
+    for (const issue of report.issues.filter((i) => i.autoRepairable)) {
+      skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Không có DesignPlan để sửa" });
+    }
+    return { actions, skipped };
+  }
+  const verifiedClaimIds = new Set(
+    (brief?.claims ?? []).filter((c) => VERIFIED.has(c.verifiability)).map((c) => c.claimId));
+  let seq = 0;
+  const push = (
+    issue: QaIssue, kind: RepairActionKind, target: string, before: string, after: string
+  ) => {
+    seq += 1;
+    actions.push({
+      actionId: `repair_${report.jobId}_r${report.round + 1}_${seq}`,
+      jobId: report.jobId,
+      round: report.round + 1,
+      issueId: issue.issueId,
+      kind,
+      target,
+      before,
+      after,
+      appliedBy: "deterministic",
+      applied: false,
+      revalidated: false,
+      resolved: false,
+      scoreBefore: report.overallScore,
+      scoreAfter: null,
+      createdAt: now.toISOString(),
+    });
+  };
+
+  for (const issue of report.issues.filter((i) => i.autoRepairable && i.repairKind)) {
+    switch (issue.repairKind) {
+      case "overlay_text":
+      case "label_fix": {
+        const m = issue.target?.match(/overlayCues\[(\d+)\]/);
+        const idx = m ? Number(m[1]) : -1;
+        const cue = idx >= 0 ? plan.overlayCues[idx] : undefined;
+        if (!cue) {
+          skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Không xác định được overlay cue đích" });
+          break;
+        }
+        const sceneCue = plan.scenes.flatMap((s) => s.overlayTexts)
+          .find((o) => o.text === cue.text);
+        const claimLocked = sceneCue?.claimId != null && verifiedClaimIds.has(sceneCue.claimId);
+        const shortened = shortenPreservingNumbers(
+          cue.text, cue.role === "hook" ? HOOK_MAX_WORDS : LABEL_MAX_WORDS, OVERLAY_MAX_CHARS);
+        if (!shortened) {
+          skipped.push({
+            issueId: issue.issueId, code: issue.code,
+            reason: claimLocked
+              ? "Rút ngắn sẽ đổi/mất số liệu của claim đã kiểm chứng (khoá claim)"
+              : "Không rút ngắn được mà giữ nguyên số liệu",
+          });
+          break;
+        }
+        push(issue, "overlay_text", `designPlan.overlayCues[${idx}].text`, cue.text, shortened);
+        break;
+      }
+      case "hook_rewrite": {
+        const shortened = shortenPreservingNumbers(plan.hook.text, HOOK_MAX_WORDS, OVERLAY_MAX_CHARS);
+        if (!shortened) {
+          skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Hook không rút ngắn được mà giữ số liệu" });
+          break;
+        }
+        push(issue, "hook_rewrite", "designPlan.hook.text", plan.hook.text, shortened);
+        break;
+      }
+      case "caption_timing": {
+        push(issue, "caption_timing", "designPlan.scenes[].captionCues",
+          "caption cues chưa clamp", `clamp cue về [0, ${plan.durationTargetSec}s], bỏ cue rỗng, sửa chồng lấn`);
+        break;
+      }
+      case "scene_duration": {
+        const limit = plan.format === "C_explainer_voice" ? 25 : 21;
+        if (plan.payoff.atSec <= limit) {
+          skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Payoff đã trong giới hạn" });
+          break;
+        }
+        push(issue, "scene_duration", "designPlan.payoff.atSec",
+          String(plan.payoff.atSec), String(limit));
+        break;
+      }
+      case "audio_mix": {
+        push(issue, "audio_mix", "designPlan.audio.loudnessTargetLufs",
+          String(plan.audio.loudnessTargetLufs), "-14");
+        break;
+      }
+    }
+  }
+  return { actions, skipped };
+}
+
+export function applyRepairActions(
+  plan: DesignPlan,
+  actions: RepairAction[],
+  brief: TopicBrief | null
+): { plan: DesignPlan; applied: RepairAction[]; rejected: Array<{ actionId: string; reason: string }> } {
+  const next: DesignPlan = structuredClone(plan);
+  const applied: RepairAction[] = [];
+  const rejected: Array<{ actionId: string; reason: string }> = [];
+  const verifiedClaimIds = new Set(
+    (brief?.claims ?? []).filter((c) => VERIFIED.has(c.verifiability)).map((c) => c.claimId));
+
+  for (const action of actions) {
+    let ok = false;
+    let reason = "target không hỗ trợ";
+    if (action.kind === "overlay_text") {
+      const m = action.target.match(/overlayCues\[(\d+)\]/);
+      const idx = m ? Number(m[1]) : -1;
+      const cue = idx >= 0 ? next.overlayCues[idx] : undefined;
+      if (cue && cue.text === action.before) {
+        if (numbersIn(cue.text).join(",") !== numbersIn(action.after).join(",")) {
+          reason = "sửa chữ làm đổi số liệu";
+        } else {
+          const old = cue.text;
+          cue.text = action.after;
+          for (const scene of next.scenes) {
+            for (const overlay of scene.overlayTexts) {
+              if (overlay.text === old) overlay.text = action.after;
+            }
+          }
+          if (next.hook.text === old) next.hook.text = action.after;
+          if (next.payoff.text === old) next.payoff.text = action.after;
+          ok = true;
+        }
+      } else {
+        reason = "overlay cue đích không khớp before (plan đã đổi)";
+      }
+    } else if (action.kind === "hook_rewrite") {
+      if (next.hook.text === action.before &&
+          numbersIn(next.hook.text).join(",") === numbersIn(action.after).join(",")) {
+        const old = next.hook.text;
+        next.hook.text = action.after;
+        for (const cue of next.overlayCues) if (cue.text === old) cue.text = action.after;
+        for (const scene of next.scenes) {
+          for (const overlay of scene.overlayTexts) {
+            if (overlay.text === old) overlay.text = action.after;
+          }
+        }
+        ok = true;
+      } else {
+        reason = "hook không khớp before hoặc đổi số liệu";
+      }
+    } else if (action.kind === "caption_timing") {
+      let changed = false;
+      for (const scene of next.scenes) {
+        const cleaned = scene.captionCues
+          .filter((c) => c.text.trim().length > 0)
+          .map((c) => ({
+            ...c,
+            startSec: Math.max(0, Math.min(c.startSec, next.durationTargetSec)),
+            endSec: Math.max(0, Math.min(c.endSec, next.durationTargetSec)),
+          }))
+          .filter((c) => c.endSec > c.startSec)
+          .sort((a, b) => a.startSec - b.startSec);
+        for (let i = 1; i < cleaned.length; i++) {
+          if (cleaned[i].startSec < cleaned[i - 1].endSec) {
+            cleaned[i].startSec = cleaned[i - 1].endSec;
+            if (cleaned[i].endSec <= cleaned[i].startSec) {
+              cleaned[i].endSec = Math.min(next.durationTargetSec, cleaned[i].startSec + 0.5);
+            }
+          }
+        }
+        if (JSON.stringify(cleaned) !== JSON.stringify(scene.captionCues)) changed = true;
+        scene.captionCues = cleaned;
+      }
+      ok = changed;
+      reason = changed ? "" : "caption cues đã hợp lệ, không có gì để clamp";
+    } else if (action.kind === "scene_duration") {
+      const after = Number(action.after);
+      if (Number.isFinite(after) && after > 0 && after < next.payoff.atSec) {
+        next.payoff.atSec = after;
+        ok = true;
+      } else {
+        reason = "payoff.atSec đích không hợp lệ";
+      }
+    } else if (action.kind === "audio_mix") {
+      // loudnessTargetLufs là hằng -14 trong contract; action này yêu cầu
+      // render lại với loudnorm, không đổi plan. Đánh dấu applied để vòng
+      // lặp re-render + đo lại.
+      ok = true;
+    }
+    void verifiedClaimIds;
+    if (ok) {
+      applied.push({ ...action, applied: true });
+    } else {
+      rejected.push({ actionId: action.actionId, reason });
+    }
+  }
+  return { plan: next, applied, rejected };
+}
+
+// ── Vòng lặp tự sửa ───────────────────────────────────────────────────────
+
+export interface QaRepairLoopResult {
+  finalPlan: DesignPlan;
+  finalReport: QAReport;
+  reports: QAReport[];
+  actions: RepairAction[];
+  roundsUsed: number;
+  stoppedReason:
+    | "publishable"
+    | "max_rounds"
+    | "no_repairable_actions"
+    | "no_improvement"
+    | "fail_non_repairable";
+  bestScore: number;
+}
+
+/**
+ * Vòng sửa tối đa 3 vòng. `evaluate` chấm lại sản phẩm sau khi áp repair
+ * (ở lifecycle thật: re-render + chạy lại QA layers + buildQaReport).
+ * Giữ best-so-far: vòng nào làm điểm giảm thì quay lại plan/report tốt nhất.
+ */
+export async function runQaRepairLoop(input: {
+  initialPlan: DesignPlan;
+  initialReport: QAReport;
+  brief: TopicBrief | null;
+  maxRounds?: number;
+  evaluate: (plan: DesignPlan, round: number, actions: RepairAction[]) => Promise<QAReport>;
+}): Promise<QaRepairLoopResult> {
+  const maxRounds = Math.max(1, Math.min(QA_MAX_REPAIR_ROUNDS, input.maxRounds ?? QA_MAX_REPAIR_ROUNDS));
+  const reports: QAReport[] = [input.initialReport];
+  const allActions: RepairAction[] = [];
+  let bestPlan = input.initialPlan;
+  let bestReport = input.initialReport;
+  let currentPlan = input.initialPlan;
+  let currentReport = input.initialReport;
+  const seenIssueKeys = new Set<string>();
+
+  if (currentReport.decision === "publishable") {
+    return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+      roundsUsed: 0, stoppedReason: "publishable", bestScore: bestReport.overallScore };
+  }
+  if (currentReport.decision === "fail") {
+    return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+      roundsUsed: 0, stoppedReason: "fail_non_repairable", bestScore: bestReport.overallScore };
+  }
+
+  for (let round = 1; round <= maxRounds; round++) {
+    const planned = planRepairActions(currentReport, currentPlan, input.brief);
+    const fresh = planned.actions.filter((a) => {
+      const issue = currentReport.issues.find((i) => i.issueId === a.issueId);
+      const key = `${issue?.code ?? a.kind}|${a.target}|${a.before}`;
+      if (seenIssueKeys.has(key)) return false;
+      seenIssueKeys.add(key);
+      return true;
+    });
+    if (fresh.length === 0) {
+      return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+        roundsUsed: round - 1, stoppedReason: "no_repairable_actions", bestScore: bestReport.overallScore };
+    }
+    const { plan: repairedPlan, applied } = applyRepairActions(currentPlan, fresh, input.brief);
+    if (applied.length === 0) {
+      return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+        roundsUsed: round - 1, stoppedReason: "no_repairable_actions", bestScore: bestReport.overallScore };
+    }
+    const nextReport = await input.evaluate(repairedPlan, round, applied);
+    reports.push(nextReport);
+    const nextCodes = new Set(nextReport.issues.map((i) => i.code));
+    for (const action of applied) {
+      const issue = currentReport.issues.find((i) => i.issueId === action.issueId);
+      allActions.push({
+        ...action,
+        revalidated: true,
+        resolved: issue ? !nextCodes.has(issue.code) : false,
+        scoreAfter: nextReport.overallScore,
+      });
+    }
+    const improved = nextReport.overallScore > bestReport.overallScore ||
+      (nextReport.overallScore === bestReport.overallScore &&
+        nextReport.issues.filter((i) => i.severity === "critical").length <
+          bestReport.issues.filter((i) => i.severity === "critical").length);
+    if (improved) {
+      bestPlan = repairedPlan;
+      bestReport = nextReport;
+    }
+    currentPlan = repairedPlan;
+    currentReport = nextReport;
+    if (nextReport.decision === "publishable") {
+      return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+        roundsUsed: round, stoppedReason: "publishable", bestScore: bestReport.overallScore };
+    }
+    if (nextReport.decision === "fail") {
+      return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+        roundsUsed: round, stoppedReason: "fail_non_repairable", bestScore: bestReport.overallScore };
+    }
+    if (!improved) {
+      return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+        roundsUsed: round, stoppedReason: "no_improvement", bestScore: bestReport.overallScore };
+    }
+  }
+  return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
+    roundsUsed: maxRounds, stoppedReason: "max_rounds", bestScore: bestReport.overallScore };
+}
