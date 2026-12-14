@@ -34,10 +34,10 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
       const n = arr.length;
       const headerLabel =
         sceneIndex === 0
-          ? "MẢNG ĐÃ SẮP XẾP | TÌM TARGET = 31 (BƯỚC 1: CHIA ĐÔI)"
+          ? "MẢNG ĐÃ SẮP XẾP · TÌM 31"
           : sceneIndex === 1
-            ? "THU HẸP [low=4..high=7] | mid=5 -> KHỚP 31!"
-            : "SO SÁNH ĐỘ PHỨC TẠP | O(log2 n) vs O(n)";
+            ? "THU HẸP [4..7] · KHỚP 31!"
+            : "O(log2 n) so với O(n)";
       const lbl = drawText(fontMono, headerLabel, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
@@ -79,20 +79,33 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
                 ? "0xfde68a@0.98"
                 : `0x${theme.accent}@0.85`;
 
-          f.push(`drawbox=x=${cx}:y=${rowY}:w=${cellW}:h=${cellH}:color=${baseBg}:t=fill`);
-          f.push(`drawbox=x=${cx}:y=${rowY}:w=${cellW}:h=${cellH}:color=${borderCol}:t=2`);
-
-          // In scene 0, animate discarding left half [0..3] after comparing arr[3]=17 < 31
+          // Eliminated half physically drops away after the comparison so
+          // the halving is told by motion, not by a static dim toggle.
+          const dropExpr =
+            sceneIndex === 0 && i <= 3
+              ? `+floor(52*min(1,max(0,(t-${tHalf})/0.9)))`
+              : sceneIndex === 1 && i <= 3
+                ? "+52"
+                : "";
+          f.push(`drawbox=x=${cx}:y='${rowY}${dropExpr}':w=${cellW}:h=${cellH}:color=${baseBg}:t=fill`);
+          f.push(`drawbox=x=${cx}:y='${rowY}${dropExpr}':w=${cellW}:h=${cellH}:color=${borderCol}:t=2`);
+          if (isMid) {
+            // Pulsing halo on the probe cell.
+            f.push(
+              `drawbox=x='${cx}-floor(5+3*sin(t*6))':y='${rowY}-floor(5+3*sin(t*6))':w='` +
+                `${cellW}+floor(10+6*sin(t*6))':h='${cellH}+floor(10+6*sin(t*6))':color=${isFound ? "0x34d399" : "0xfbbf24"}@0.9:t=3`
+            );
+          }
           if (sceneIndex === 0 && i <= 3) {
             f.push(
-              `drawbox=x=${cx}:y=${rowY}:w=${cellW}:h=${cellH}:color=0x0f172a@0.72:t=fill:enable='gte(t,${tHalf})'`
+              `drawbox=x=${cx}:y='${rowY}${dropExpr}':w=${cellW}:h=${cellH}:color=0x0f172a@0.72:t=fill:enable='gte(t,${tHalf})'`
             );
           }
 
           // Array value centered inside cell
           const valDt = drawText(fontMono, String(arr[i]), {
             x: `${cx}+(${cellW}-text_w)/2`,
-            y: rowY + Math.round((cellH - 22) / 2),
+            y: dropExpr ? `'${rowY + Math.round((cellH - 22) / 2)}${dropExpr}'` : rowY + Math.round((cellH - 22) / 2),
             fontsize: Math.max(18, Math.min(26, Math.round(cellW * 0.34))),
             fontcolor: !inRange ? "0x64748b" : isMid ? "0x020617" : "0xf8fafc",
           });
@@ -101,7 +114,7 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
           // Index label underneath
           const idxDt = drawText(fontMono, `[${i}]`, {
             x: `${cx}+(${cellW}-text_w)/2`,
-            y: rowY + cellH + 8,
+            y: dropExpr ? `'${rowY + cellH + 8}${dropExpr}'` : rowY + cellH + 8,
             fontsize: Math.max(12, labelSize - 3),
             fontcolor: inRange ? "0x94a3b8" : "0x475569",
           });
@@ -119,6 +132,20 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
             if (pDt) f.push(pDt);
           }
         }
+
+        // Live [low..high] bracket that visibly shrinks to the kept half.
+        const bracketShift = sceneIndex === 0 ? 4 * (cellW + gap) : 4 * (cellW + gap);
+        const bracketX =
+          sceneIndex === 0
+            ? `'${rowX}+floor(${bracketShift}*min(1,max(0,(t-${tHalf})/0.9)))'`
+            : `${rowX + bracketShift}`;
+        const bracketW =
+          sceneIndex === 0
+            ? `'${rowW}-floor(${bracketShift}*min(1,max(0,(t-${tHalf})/0.9)))'`
+            : `${rowW - bracketShift}`;
+        f.push(
+          `drawbox=x=${bracketX}:y=${rowY - 14}:w=${bracketW}:h=${cellH + 28}:color=0x34d399@0.85:t=3`
+        );
 
         const statusMsg =
           sceneIndex === 0
@@ -279,6 +306,95 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
       return f;
     }
 
+    const isSortingTopic = /merge\s*sort|quick\s*sort|bubble\s*sort|heap\s*sort|sorting|sắp\s*xếp/i.test(
+      `${experience.topic} ${experience.title} ${scene.sceneId}`
+    );
+    if (isSortingTopic && !simulationSnapshot?.sortingData) {
+      // Sorting told by motion: bars split into halves, then each bar
+      // physically travels to its sorted slot (merge), then a sweep
+      // confirms the ordered row. No big center text, short labels only.
+      const isMerge = /merge/i.test(`${experience.topic} ${experience.title}`);
+      const headerLabel =
+        sceneIndex === 0
+          ? isMerge ? "CHIA MẢNG THÀNH HAI NỬA" : "MẢNG CHƯA SẮP XẾP"
+          : sceneIndex === 1
+            ? isMerge ? "TRỘN: MỖI PHẦN TỬ VỀ ĐÚNG CHỖ" : "ĐỔI CHỖ VỀ ĐÚNG THỨ TỰ"
+            : "ĐÃ SẮP XẾP TĂNG DẦN";
+      const lbl = drawText(fontMono, headerLabel, {
+        x: innerX,
+        y: stage.y + Math.round(stage.h * 0.045),
+        fontsize: Math.max(12, labelSize - 1),
+        fontcolor: sceneIndex >= 2 ? "0x34d399" : `0x${theme.accent}`,
+      });
+      if (lbl) f.push(lbl);
+
+      const vals = [38, 27, 43, 3, 9, 82, 10, 19];
+      const sortedIdx = vals.map((v, i) => [v, i] as const).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+      const slotOf = new Map(sortedIdx.map((orig, slot) => [orig, slot]));
+      const bars = vals.length;
+      const maxVal = Math.max(...vals);
+      const gap = Math.max(10, Math.round(innerW * 0.028));
+      const barW = Math.max(22, Math.floor((innerW - gap * (bars - 1)) / bars));
+      const chartH = innerH - 56;
+      const baseLineY = innerY + chartH + 14;
+      const slotX = (slot: number) => innerX + slot * (barW + gap);
+
+      // Split divider grows in scene 0, fades as merge completes.
+      const midX = slotX(4) - Math.floor(gap / 2);
+      if (sceneIndex === 0) {
+        f.push(
+          `drawbox=x=${midX}:y=${innerY + 6}:w=4:h='floor(${chartH}*min(1,t/(${dStr}*0.7)))':color=0xf59e0b@0.95:t=fill`
+        );
+      }
+
+      for (let b = 0; b < bars; b++) {
+        const val = vals[b]!;
+        const bh = Math.max(26, Math.round(((chartH - 24) * val) / maxVal));
+        const startX = slotX(b);
+        const endX = slotX(slotOf.get(b)!);
+        const by = baseLineY - bh;
+        // Scene 0: halves drift apart. Scene 1: staggered travel to the
+        // sorted slot with a lift arc. Scene 2: settled, sweep highlight.
+        let xExpr: string;
+        let yExpr: string = `${by}`;
+        if (sceneIndex === 0) {
+          const drift = b < 4 ? -Math.round(gap * 0.9) : Math.round(gap * 0.9);
+          xExpr = `'${startX}+floor(${drift}*min(1,t/(${dStr}*0.8)))'`;
+        } else if (sceneIndex === 1) {
+          const t0 = (dur * 0.08 + b * dur * 0.07).toFixed(2);
+          const span = (dur * 0.55).toFixed(2);
+          const prog = `min(1,max(0,(t-${t0})/${span}))`;
+          xExpr = `'${startX}+floor(${endX - startX}*${prog})'`;
+          yExpr = `'${by}-floor(46*sin(3.14159*${prog}))'`;
+        } else {
+          xExpr = `${endX}`;
+        }
+        const col =
+          sceneIndex >= 2
+            ? "0x10b981@0.92"
+            : b < 4
+              ? `0x${theme.accent}@0.88`
+              : `0x${theme.accentAlt}@0.88`;
+        f.push(`drawbox=x=${xExpr}:y=${yExpr}:w=${barW}:h=${bh}:color=${col}:t=fill`);
+        if (sceneIndex >= 2) {
+          const t0 = (slotOf.get(b)! * dur / bars).toFixed(2);
+          const t1 = ((slotOf.get(b)! + 1) * dur / bars).toFixed(2);
+          f.push(
+            `drawbox=x=${endX}:y=${by}:w=${barW}:h=${bh}:color=0xf59e0b@0.95:t=fill:enable='between(t,${t0},${t1})'`
+          );
+        }
+        const valDt = drawText(fontMono, String(val), {
+          x: sceneIndex === 1 ? `'${xExpr.slice(1, -1)}+(${barW}-text_w)/2'` : `${sceneIndex >= 2 ? endX : startX}+(${barW}-text_w)/2`,
+          y: sceneIndex === 1 ? `'${yExpr.slice(1, -1)}-20'` : Math.max(innerY - 2, by - 20),
+          fontsize: Math.max(13, Math.min(18, Math.round(barW * 0.4))),
+          fontcolor: "0xf8fafc",
+        });
+        if (valDt) f.push(valDt);
+      }
+      f.push(`drawbox=x=${innerX}:y=${baseLineY + 4}:w=${innerW}:h=3:color=0x475569@0.9:t=fill`);
+      return f;
+    }
+
     if (simulationSnapshot?.sortingData) {
       const sd = simulationSnapshot.sortingData;
       const lbl = drawText(fontMono, cp.sortingHeader, {
@@ -313,7 +429,10 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
           : isInActive
             ? `0x${theme.accent}@0.75`
             : "0x334155@0.92";
-        f.push(`drawbox=x=${bx}:y=${by}:w=${barW}:h=${bh}:color=${baseCol}:t=fill`);
+        // Bars grow into place staggered left-to-right so the sorting
+        // state is told by motion even with a per-scene snapshot.
+        const grow = `min(1,max(0.12,(t-${(b * stepDur * 0.6).toFixed(2)})/${(dur * 0.55).toFixed(2)}))`;
+        f.push(`drawbox=x=${bx}:y='${baseLineY}-floor(${bh}*${grow})':w=${barW}:h='floor(${bh}*${grow})':color=${baseCol}:t=fill`);
         f.push(
           `drawbox=x=${bx}:y=${by}:w=${barW}:h=${bh}:color=0xf59e0b@0.95:t=fill:enable='between(t,${t0},${t1})'`
         );
@@ -329,6 +448,13 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
         if (valDt) f.push(valDt);
       }
 
+      if (!sd.isFinalSorted && actHi > actLo) {
+        const actX = innerX + actLo * (barW + gap) - 6;
+        const actW = (actHi - actLo + 1) * (barW + gap) - gap + 12;
+        f.push(
+          `drawbox=x='${actX}+floor(10*sin(t*2.4))':y=${innerY}:w=${actW}:h=${chartH + 12}:color=0xf59e0b@0.8:t=3`
+        );
+      }
       if (typeof sd.splitMid === "number" && sd.splitMid > 0 && sd.splitMid < bars) {
         const midX = innerX + sd.splitMid * (barW + gap) - Math.floor(gap / 2);
         f.push(`drawbox=x=${midX}:y=${innerY + 2}:w=3:h=${chartH + 10}:color=0xf59e0b@0.92:t=fill`);

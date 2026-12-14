@@ -81,9 +81,9 @@ export interface CenterpieceStrings {
 
 const CENTERPIECE_STRINGS: Record<M89VideoLocale, CenterpieceStrings> = {
   vi: {
-    algorithmsHeader: "MÔ PHỎNG THỰC THI | O(n log n)",
-    sortingHeader: "SẮP XẾP CHIA ĐỂ TRỊ | MERGE SORT O(n log n)",
-    astarHeader: "LƯỚI TÌM ĐƯỜNG A* | f(n) = g(n) + h(n)",
+    algorithmsHeader: "MÔ PHỎNG THỰC THI · O(n log n)",
+    sortingHeader: "SẮP XẾP CHIA ĐỂ TRỊ · O(n log n)",
+    astarHeader: "LƯỚI TÌM ĐƯỜNG A* · f(n) = g(n) + h(n)",
     mathematicsHeader: "ĐỒ THỊ HÀM SỐ | f(x) & TIẾP TUYẾN",
     calculusHeader: "GIẢI TÍCH THỰC | f(x)=x^2, f'(x)=2x & TÍCH PHÂN",
     physicsHeader: "QUỸ ĐẠO ĐỘNG LỰC | VẬN TỐC & LỰC",
@@ -98,9 +98,9 @@ const CENTERPIECE_STRINGS: Record<M89VideoLocale, CenterpieceStrings> = {
     chemistryHeader: "PHẢN ỨNG HÓA HỌC | CẤU TRÚC PHÂN TỬ",
   },
   en: {
-    algorithmsHeader: "LIVE EXECUTION TRACE | O(n log n)",
-    sortingHeader: "DIVIDE & CONQUER SORT | MERGE SORT O(n log n)",
-    astarHeader: "A* GRID SEARCH | f(n) = g(n) + h(n)",
+    algorithmsHeader: "LIVE EXECUTION TRACE · O(n log n)",
+    sortingHeader: "DIVIDE & CONQUER SORT · O(n log n)",
+    astarHeader: "A* GRID SEARCH · f(n) = g(n) + h(n)",
     mathematicsHeader: "FUNCTION CURVE | f(x) & TANGENT",
     calculusHeader: "REAL CALCULUS | f(x)=x^2, f'(x)=2x & INTEGRAL",
     physicsHeader: "DYNAMICAL TRAJECTORY | ORBIT & VELOCITY",
