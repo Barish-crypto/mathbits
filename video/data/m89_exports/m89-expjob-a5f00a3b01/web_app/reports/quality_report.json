@@ -1,0 +1,587 @@
+{
+  "schemaVersion": "m8.8.v1",
+  "reportId": "m88-rep-38e450ea23",
+  "experienceId": "m87-exp-c3275b3105",
+  "topic": "Merge Sort Algorithm",
+  "domain": "algorithms",
+  "overallStatus": "PASS",
+  "weightedScore": 97.3,
+  "overallEvidenceCoverage": 0.921,
+  "weightsUsed": {
+    "semantic_correctness": 0.2,
+    "scientific_and_algorithm_correctness": 0.2,
+    "visual_semantic_consistency": 0.15,
+    "simulation_and_interaction": 0.15,
+    "audio_and_narration": 0.1,
+    "subtitle_and_timeline": 0.1,
+    "accessibility_and_usability": 0.05,
+    "performance_and_stability": 0.05
+  },
+  "categoryScores": [
+    {
+      "category": "semantic_correctness",
+      "weight": 0.2,
+      "score": 100,
+      "evidenceCoverage": 1,
+      "status": "PASS",
+      "validatorIds": [
+        "val_semantic_quality",
+        "val_concept_coverage",
+        "val_experience_completeness"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 3 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "scientific_and_algorithm_correctness",
+      "weight": 0.2,
+      "score": 95,
+      "evidenceCoverage": 0.875,
+      "status": "PASS",
+      "validatorIds": [
+        "val_scientific_correctness",
+        "val_algorithm_correctness"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "visual_semantic_consistency",
+      "weight": 0.15,
+      "score": 95,
+      "evidenceCoverage": 0.925,
+      "status": "PASS",
+      "validatorIds": [
+        "val_visual_semantic_consistency",
+        "val_2d_3d_rendering"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "simulation_and_interaction",
+      "weight": 0.15,
+      "score": 100,
+      "evidenceCoverage": 1,
+      "status": "PASS",
+      "validatorIds": [
+        "val_simulation_integrity",
+        "val_interaction_functionality"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "audio_and_narration",
+      "weight": 0.1,
+      "score": 95,
+      "evidenceCoverage": 0.8,
+      "status": "PASS",
+      "validatorIds": [
+        "val_audio_quality",
+        "val_narration_relevance"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "subtitle_and_timeline",
+      "weight": 0.1,
+      "score": 100,
+      "evidenceCoverage": 1,
+      "status": "PASS",
+      "validatorIds": [
+        "val_subtitle_sync",
+        "val_timeline_consistency"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "accessibility_and_usability",
+      "weight": 0.05,
+      "score": 95,
+      "evidenceCoverage": 0.7,
+      "status": "PASS",
+      "validatorIds": [
+        "val_accessibility"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "performance_and_stability",
+      "weight": 0.05,
+      "score": 95,
+      "evidenceCoverage": 0.85,
+      "status": "PASS",
+      "validatorIds": [
+        "val_performance"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    }
+  ],
+  "validatorResults": [
+    {
+      "validatorId": "val_semantic_quality",
+      "name": "Semantic Quality Validator",
+      "version": "1.0.0",
+      "category": "semantic_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 1.078,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Canonical M7.9/M7.10 semantic context resolved cleanly"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "canonical_semantic_context",
+          "summary": "Canonical domain=\"computer_science\", concept=\"merge_sort_algorithm\", confidence=0.78",
+          "data": {
+            "primaryDomain": "computer_science",
+            "normalizedConceptId": "merge_sort_algorithm",
+            "experienceDomain": "algorithms"
+          }
+        }
+      ]
+    },
+    {
+      "validatorId": "val_concept_coverage",
+      "name": "Concept Coverage Validator",
+      "version": "1.0.0",
+      "category": "semantic_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.463,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All 5 essential learning-objective concepts covered across 3 scenes",
+        "Every scene maps to a declared learning objective"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "concept_coverage",
+          "summary": "5/5 concepts covered",
+          "data": {
+            "required": [
+              "divide and conquer",
+              "subarray split",
+              "linear merge",
+              "o(n log n) scaling",
+              "sorted invariant"
+            ],
+            "missing": []
+          }
+        }
+      ]
+    },
+    {
+      "validatorId": "val_scientific_correctness",
+      "name": "Scientific Correctness Validator",
+      "version": "1.0.0",
+      "category": "scientific_and_algorithm_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.413,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.75,
+      "passedChecks": [
+        "Model \"sim_data_structure_ops\" exposes 1 documented assumption(s)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "No M8.5 physical/biological analytical equation session active; algorithm validator covers CS models"
+      ],
+      "issues": [],
+      "evidence": []
+    },
+    {
+      "validatorId": "val_algorithm_correctness",
+      "name": "Algorithm Correctness Validator",
+      "version": "1.0.0",
+      "category": "scientific_and_algorithm_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 5.44,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "M8.4 reference algorithm engine (merge sort) independently verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": []
+    },
+    {
+      "validatorId": "val_visual_semantic_consistency",
+      "name": "Visual-Semantic Consistency Validator",
+      "version": "1.0.0",
+      "category": "visual_semantic_consistency",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.323,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Scene \"m87-exp-c3275b3105-sc-1-ms_divide_halves\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-c3275b3105-sc-2-ms_sort_subarrays\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-c3275b3105-sc-3-ms_merge_verify\" visual consistent with domain & model binding"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "scenes_inspected",
+          "summary": "Inspected 3 scene visual bindings"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_simulation_integrity",
+      "name": "Simulation Integrity Validator",
+      "version": "1.0.0",
+      "category": "simulation_and_interaction",
+      "executionStatus": "EXECUTED",
+      "durationMs": 3.26,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Session \"m86-ctl-0eb44c7375\" (sim_data_structure_ops) synchronized at rev 1",
+        "Session \"m86-ctl-0eb44c7375\" (sim_data_structure_ops) synchronized at rev 1",
+        "Session \"m86-ctl-0eb44c7375\" (sim_data_structure_ops) synchronized at rev 1",
+        "Active stale-revision commit gate verified (rejected outdated rev 1)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "bindings_checked",
+          "summary": "Verified 3 bindings + active stale-gate probe"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_interaction_functionality",
+      "name": "Interaction Functionality Validator",
+      "version": "1.0.0",
+      "category": "simulation_and_interaction",
+      "executionStatus": "EXECUTED",
+      "durationMs": 1.346,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All parameter bindings validated against \"sim_data_structure_ops\" schema"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "active_interaction_probe",
+          "summary": "Verified real model mutation & reset on sim_data_structure_ops"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_2d_3d_rendering",
+      "name": "2D/3D Rendering Validator",
+      "version": "1.0.0",
+      "category": "visual_semantic_consistency",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.207,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.85,
+      "passedChecks": [
+        "All scenes declare explicit WebGL-to-2D graceful fallback",
+        "Active controller session provides live synchronized visualization payload"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Live GPU WebGL frame rasterization not executed in headless Node test"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "render_modes",
+          "summary": "Modes: 2d"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_audio_quality",
+      "name": "Audio Quality Validator",
+      "version": "1.0.0",
+      "category": "audio_and_narration",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.221,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.6,
+      "passedChecks": [
+        "Narration track configured (status=ready, volume=0.95)",
+        "All audio track volumes within valid [0, 1] bounds"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Acoustic waveform / LUFS / clipping analysis NOT_TESTED (interactive experience uses on-demand TTS/caption mode without materialized MP3 files)"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "audio_tracks",
+          "summary": "3 tracks; materializedAudio=false"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_narration_relevance",
+      "name": "Narration Relevance Validator",
+      "version": "1.0.0",
+      "category": "audio_and_narration",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.161,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All 3 scenes contain aligned narration segments"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "narration_segments",
+          "summary": "Checked 3 segments"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_subtitle_sync",
+      "name": "Subtitle Synchronization Validator",
+      "version": "1.0.0",
+      "category": "subtitle_and_timeline",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.197,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All 13 subtitle cues strictly within scene duration bounds",
+        "Zero overlapping subtitle cues detected"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "subtitle_metrics",
+          "summary": "13 cues, 0 overlaps, 0 overflows"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_timeline_consistency",
+      "name": "Timeline Consistency Validator",
+      "version": "1.0.0",
+      "category": "subtitle_and_timeline",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.167,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Timeline ranges aligned 1:1 with 3 scenes",
+        "Timeline total duration verified (18s)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "timeline_duration",
+          "summary": "18s across 3 scenes"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_accessibility",
+      "name": "Accessibility Validator",
+      "version": "1.0.0",
+      "category": "accessibility_and_usability",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.17,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.7,
+      "passedChecks": [
+        "Accessible synchronized captions present for every narrated scene",
+        "All subtitle cues meet readability length threshold (<= 96 chars)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Interactive DOM keyboard focus ring & live contrast ratio require browser DOM session"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "caption_accessibility",
+          "summary": "Verified captions & length across 3 scenes"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_performance",
+      "name": "Performance Validator",
+      "version": "1.0.0",
+      "category": "performance_and_stability",
+      "executionStatus": "EXECUTED",
+      "durationMs": 1.356,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.85,
+      "passedChecks": [
+        "All 1 controller session(s) computed within 500ms budget",
+        "Bounded timeline (<=200) and snapshot (<=40) caps verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Browser 60fps compositor frame pacing not measured in headless Node"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "runtime_metrics",
+          "summary": "RSS=105.5 MB, CPUs=28",
+          "data": {
+            "memMb": 105.5,
+            "cpus": 28
+          }
+        }
+      ]
+    },
+    {
+      "validatorId": "val_experience_completeness",
+      "name": "Experience Completeness Validator",
+      "version": "1.0.0",
+      "category": "semantic_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.223,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Experience contains 3 structured scenes",
+        "All scene IDs are globally unique within experience",
+        "Pedagogical mastery honesty policy verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "completeness",
+          "summary": "3 scenes, 2 objectives, 9 canonical skills"
+        }
+      ]
+    }
+  ],
+  "criticalIssues": [],
+  "warnings": [],
+  "passedChecks": [
+    "Canonical M7.9/M7.10 semantic context resolved cleanly",
+    "All 5 essential learning-objective concepts covered across 3 scenes",
+    "Every scene maps to a declared learning objective",
+    "Model \"sim_data_structure_ops\" exposes 1 documented assumption(s)",
+    "M8.4 reference algorithm engine (merge sort) independently verified",
+    "Scene \"m87-exp-c3275b3105-sc-1-ms_divide_halves\" visual consistent with domain & model binding",
+    "Scene \"m87-exp-c3275b3105-sc-2-ms_sort_subarrays\" visual consistent with domain & model binding",
+    "Scene \"m87-exp-c3275b3105-sc-3-ms_merge_verify\" visual consistent with domain & model binding",
+    "Session \"m86-ctl-0eb44c7375\" (sim_data_structure_ops) synchronized at rev 1",
+    "Session \"m86-ctl-0eb44c7375\" (sim_data_structure_ops) synchronized at rev 1",
+    "Session \"m86-ctl-0eb44c7375\" (sim_data_structure_ops) synchronized at rev 1",
+    "Active stale-revision commit gate verified (rejected outdated rev 1)",
+    "All parameter bindings validated against \"sim_data_structure_ops\" schema",
+    "All scenes declare explicit WebGL-to-2D graceful fallback",
+    "Active controller session provides live synchronized visualization payload",
+    "Narration track configured (status=ready, volume=0.95)",
+    "All audio track volumes within valid [0, 1] bounds",
+    "All 3 scenes contain aligned narration segments",
+    "All 13 subtitle cues strictly within scene duration bounds",
+    "Zero overlapping subtitle cues detected",
+    "Timeline ranges aligned 1:1 with 3 scenes",
+    "Timeline total duration verified (18s)",
+    "Accessible synchronized captions present for every narrated scene",
+    "All subtitle cues meet readability length threshold (<= 96 chars)",
+    "All 1 controller session(s) computed within 500ms budget",
+    "Bounded timeline (<=200) and snapshot (<=40) caps verified",
+    "Experience contains 3 structured scenes",
+    "All scene IDs are globally unique within experience",
+    "Pedagogical mastery honesty policy verified"
+  ],
+  "failedChecks": [],
+  "blockedChecks": [],
+  "repairHistory": [],
+  "releaseGate": {
+    "decision": "APPROVED",
+    "criticalBlockers": [],
+    "reason": "All 15 quality validators passed (score=97.3, evidence coverage=92%).",
+    "overridePermitted": false
+  },
+  "executionEnvironment": {
+    "nodeVersion": "v24.22.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpuCount": 28,
+    "memoryRssMb": 105.6
+  },
+  "totalDurationMs": 16.78,
+  "timestamp": "2026-12-14T01:40:32.966Z"
+}

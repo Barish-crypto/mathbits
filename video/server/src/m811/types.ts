@@ -2,12 +2,14 @@
  * M8.11 — Zero-Configuration One-Click Autonomous Creator Types & Job State Machine
  */
 import type { M810RoutingStep, M810SemanticTruth } from "../m810/types.js";
+import type { P1CreativeDirection, P1SemanticUnderstanding } from "../p1/types.js";
 import type { M31TikTokProductionIntegration } from "./tiktokIntegration.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
 import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { UnifiedVerificationReport } from "./unifiedContentVerifier.js";
 import type { M811TikTokAutoPublishResult } from "./tiktokAutoPublisher.js";
 import type { M811AgentExecutionSummary } from "./agentIntegration.js";
+import type { M811AudioMode, M811Language } from "./createOptions.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -165,13 +167,16 @@ export interface M811ArtifactRecord {
     videoCodec?: string;
     audioCodec?: string;
     frameDecoded?: boolean;
-    audioMode?: "music_only" | "voice_and_music";
-    voiceUsed?: boolean;
-    musicTrackTitle?: string;
-    musicProvider?: string;
-    loudnormApplied?: boolean;
-    loudnormTargetLufs?: number;
-    tiktokSafeZoneCompliant?: boolean;
+    audioMode?: M811AudioMode;
+        voiceUsed?: boolean;
+        voiceAvailable?: boolean;
+        musicAvailable?: boolean;
+        fallbackReason?: string | null;
+        musicTrackTitle?: string;
+        musicProvider?: string;
+        loudnormApplied?: boolean;
+        loudnormTargetLufs?: number;
+        tiktokSafeZoneCompliant?: boolean;
   };
   createdAt: string;
 }
@@ -213,7 +218,15 @@ export interface M811AutonomousJob {
   experienceId: string | null;
   versionId: string | null;
   semanticTruth: M810SemanticTruth | null;
-  skillRouting: M810RoutingStep[];
+    /** P1 structured semantic understanding produced before M8.10 composition. */
+    p1SemanticUnderstanding?: P1SemanticUnderstanding | null;
+    /** P1 creative direction produced from the semantic understanding. */
+    p1CreativeDirection?: P1CreativeDirection | null;
+    p1SemanticValid?: boolean;
+      p1CreativeValid?: boolean;
+      /** "curated" for P1-validated topics; "legacy_m810" when M8.11 uses the existing semantic pipeline outside P1 coverage. */
+      p1CoverageMode?: "curated" | "legacy_m810";
+      skillRouting: M810RoutingStep[];
   modelsExecuted: Array<{
     engine: string;
     modelId: string;
@@ -221,16 +234,41 @@ export interface M811AutonomousJob {
   }>;
   sceneCount: number;
   audioSubtitleStatus: {
-    audioMode?: "music_only" | "voice_and_music";
-    /** Requested mode before render (Create honesty when voice falls back). */
-    requestedAudioMode?: "music_only" | "voice_and_music";
-    voiceUsed?: boolean;
-    musicTrackTitle?: string | null;
-    musicProvider?: string | null;
-    narrationTracks: number;
-    subtitleCues: number;
-    status: "MUSIC_ONLY" | "READY" | "DEGRADED_OPTIONAL_AUDIO" | "NOT_GENERATED";
-  };
+        /** Requested mode before render (Create honesty when voice falls back). */
+        requestedAudioMode?: M811AudioMode;
+        /** Requested mode retained for backward-compatible callers. */
+        audioMode?: M811AudioMode;
+        /** Actual mode produced by the renderer; null when no audio render completed. */
+        actualAudioMode?: M811AudioMode | null;
+        voiceUsed?: boolean;
+      voiceAvailable?: boolean;
+      musicAvailable?: boolean;
+      /** Set when the requested mode cannot be fully satisfied; never silent. */
+      fallbackReason?: string | null;
+      musicTrackTitle?: string | null;
+      musicProvider?: string | null;
+      narrationTracks: number;
+      subtitleCues: number;
+      audioValidation?: {
+              requestedMode?: M811AudioMode;
+              actualMode?: M811AudioMode | null;
+        voiceUsed?: boolean;
+        voiceAvailable?: boolean;
+        musicAvailable?: boolean;
+        narrationTracks?: number;
+        musicTracks?: number;
+        satisfied?: boolean;
+        degraded?: boolean;
+        fallbackReason?: string | null;
+        checkedAt?: string;
+      };
+      status:
+        | "MUSIC_ONLY"
+        | "READY"
+        | "DEGRADED_OPTIONAL_AUDIO"
+        | "NOT_GENERATED"
+        | "AUDIO_MODE_UNSATISFIABLE";
+    };
   quality: M811QualitySummary | null;
   tiktokIntegration?: M31TikTokProductionIntegration | null;
   visualFrameQa?: M811VisualFrameQaResult | null;
@@ -250,12 +288,14 @@ export interface M811AutonomousJob {
     estimatedPaidCostUsd: number;
   } | null;
   error: {
-    code: string;
-    message: string;
-    stage: M811JobState;
-    recoverable: boolean;
-  } | null;
-  createdAt: string;
+      code: string;
+      message: string;
+      stage: M811JobState;
+      recoverable: boolean;
+    } | null;
+    /** Original trigger options, persisted so retries/restart recovery do not drop production options. */
+    requestOptions?: M811TriggerOptions;
+    createdAt: string;
   updatedAt: string;
   completedAt: string | null;
 }
@@ -266,10 +306,16 @@ export interface M811TriggerOptions {
   idempotencyKey?: string;
   /** Optional explicit user topic; when omitted/blank, Valid 9:16 CREATE zero-config autonomous mode picks the topic */
   topic?: string;
-  /** Audio policy for Valid 9:16 CREATE MP4 (defaults voice_and_music for curated CREATE topics; music_only when explicit/env forces it) */
-  audioMode?: "music_only" | "voice_and_music";
-  /** When true (or M811_PREFER_VIRAL=1), prioritize Valid 9:16 CREATE myth/quiz/number topics in autonomous selection */
-  preferViralFormats?: boolean;
+  /** Audio policy for Valid 9:16 CREATE MP4 (defaults voice_and_music for curated CREATE topics; music_only when explicit/env forces it). */
+    audioMode?: string | null;
+    /** Requested total MP4 duration in seconds. Defaults to 18 and is validated against sceneCount. */
+    durationTargetSec?: number | string | null;
+    /** Output language: "vi" (Vietnamese) or "en" (English). Defaults to "vi". */
+    language?: string | null;
+    /** Requested scene count. Defaults to 3; validated against durationTargetSec (min 1.5s/scene). */
+    sceneCount?: number | string | null;
+    /** When true (or M811_PREFER_VIRAL=1), prioritize Valid 9:16 CREATE myth/quiz/number topics in autonomous selection */
+    preferViralFormats?: boolean | string | null;
   /** Default true for /create UI responsiveness; false or waitForCompletion for synchronous CREATE runs/tests */
   async?: boolean;
   /** Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4 + standalone offline package */
@@ -281,8 +327,10 @@ export interface M811TriggerOptions {
   /** Simulates Grok Vision QA BLOCKED after render (no xAI call; fails before EXPORTING) */
   _testGrokVisionBlocked?: boolean;
   /** Simulates Grok Vision QA WARN with 1 High finding (no xAI call; reaches SAVING to verify TikTok auto-publish skip) */
-  _testGrokVisionHighWarn?: boolean;
-}
+    _testGrokVisionHighWarn?: boolean;
+    /** Test-only: simulate unavailable Edge TTS without touching the environment. Never exposed in the UI. */
+    _testTtsUnavailable?: boolean;
+  }
 
 export interface M811TriggerResult {
   job: M811AutonomousJob;

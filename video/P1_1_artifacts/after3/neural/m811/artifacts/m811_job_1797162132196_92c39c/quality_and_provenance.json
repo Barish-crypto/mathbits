@@ -1,0 +1,1351 @@
+{
+  "schemaVersion": "m8.11.v1",
+  "jobId": "m811_job_1797162132196_92c39c",
+  "tenantId": "tenant-p11-after3-neural",
+  "topicSelection": {
+    "selectedTopic": "Neural Network Forward Propagation",
+    "normalizedTopic": "Neural Network Forward Propagation",
+    "domain": "ai",
+    "language": "vi",
+    "sourcePriorityUsed": "USER_TOPIC_QUEUE",
+    "configuredBrandId": "xam-nhung-co-tam",
+    "configuredNicheId": "sorting",
+    "rationale": "Selected from explicit user topic request \"Neural Network Forward Propagation\" (ai).",
+    "rotationUsed": false,
+    "trendingClaimed": false,
+    "candidatesEvaluated": [
+      {
+        "topic": "Neural Network Forward Propagation",
+        "normalizedTopic": "Neural Network Forward Propagation",
+        "domain": "ai",
+        "source": "USER_TOPIC_QUEUE",
+        "educationalValue": 0.95,
+        "nicheRelevance": 0.95,
+        "feasibility": 0.95,
+        "maxSimilarityToProduced": 0,
+        "compositeScore": 0.95,
+        "rejectedReason": null
+      }
+    ],
+    "selectedAt": "2026-12-13T11:42:12.205Z"
+  },
+  "research": {
+    "topic": "Neural Network Forward Propagation",
+    "domain": "ai",
+    "establishedFacts": [
+      "Feedforward neural networks compute layer activations a^(l) = sigma(W^(l) a^(l-1) + b^(l)) sequentially from input to output layer.",
+      "Non-linear activation functions (ReLU, sigmoid, tanh) allow multi-layer networks to approximate non-linear functions.",
+      "Neural Network Forward Propagation: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút."
+    ],
+    "modelAssumptions": [
+      "Forward-propagation demo uses deterministic bounded weights and explicit layer dimensions for visual inspectability."
+    ],
+    "uncertainties": [
+      "Production deep learning generalization depends on dataset distribution and regularization not modeled in a small forward-pass demo."
+    ],
+    "sourceProvenance": [
+      {
+        "sourceId": "src_m810_canonical_semantics",
+        "kind": "canonical_semantic_model",
+        "label": "M7.9/M7.10/M8.10 Canonical Semantic Truth & Domain Ontology",
+        "consulted": true
+      },
+      {
+        "sourceId": "src_local_niche_facts",
+        "kind": "local_fact_bank",
+        "label": "Verified Local Scientific & Algorithmic Fact Bank (nicheFacts.ts)",
+        "consulted": true
+      },
+      {
+        "sourceId": "src_m8_executable_models",
+        "kind": "verified_simulation_engine",
+        "label": "Executable Computational Models (sim_neural_network_ff)",
+        "consulted": true
+      }
+    ],
+    "domainVerificationChecks": [
+      {
+        "checkId": "ai_forward_pass_equation",
+        "domain": "ai",
+        "statement": "Layer affine transform z = Wx + b followed by activation sigma(z) executes numerically.",
+        "passed": true,
+        "basis": "Bound to M8.2 deterministic feedforward simulation."
+      }
+    ],
+    "fabricatedCitations": false,
+    "completedAt": "2026-12-13T11:42:13.040Z"
+  },
+  "semanticTruth": {
+    "originalTopic": "Neural Network Forward Propagation",
+    "normalizedTopic": "Neural Network Forward Propagation",
+    "language": "vi",
+    "domain": "ai",
+    "subdomain": "feedforward_neural_networks",
+    "coreConcepts": [
+      "Input Layer",
+      "Weights & Biases",
+      "Weighted Sum",
+      "Activation Function",
+      "Forward Propagation",
+      "Loss Function"
+    ],
+    "relatedConcepts": [
+      "Sigmoid / ReLU",
+      "Mean Squared Error",
+      "Gradient Update"
+    ],
+    "conceptDependencies": [
+      {
+        "from": "Input Layer",
+        "to": "Weighted Sum"
+      },
+      {
+        "from": "Weights & Biases",
+        "to": "Weighted Sum"
+      },
+      {
+        "from": "Weighted Sum",
+        "to": "Activation Function"
+      },
+      {
+        "from": "Activation Function",
+        "to": "Loss Function"
+      }
+    ],
+    "learningObjectives": [
+      "Compute weighted sums z = w·x + b across connected neural layers.",
+      "Observe how non-linear activation functions transform pre-activations into output predictions and MSE loss."
+    ],
+    "relevantAlgorithms": [
+      "sim_neural_network_ff"
+    ],
+    "relevantScientificModels": [],
+    "expectedVisualRepresentations": [
+      "Layered Neural Computational Graph",
+      "Weight/Activation Heatmap"
+    ],
+    "excludedConcepts": [
+      "bitcoin",
+      "sha-256",
+      "blockchain mining",
+      "dna helix"
+    ],
+    "recommendedMode": "3D",
+    "confidence": 0.97,
+    "evidenceSource": "M7.9/M7.10 + M8.1 canonical semantic context"
+  },
+  "skillRouting": [
+    {
+      "stepId": "route_orchestrate",
+      "concept": "Neural Network Forward Propagation",
+      "requiredCapability": "Unified pipeline orchestration & dependency scheduling",
+      "selectedSkillId": "supreme-ai-orchestrator",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.10 Orchestrator + M7.9/M7.10 Semantic Layer",
+      "dependencies": [],
+      "parallelGroup": 0,
+      "rationale": "Coordinates semantic truth, skill selection, quality gating, and export without duplicating engines."
+    },
+    {
+      "stepId": "route_research",
+      "concept": "Input Layer",
+      "requiredCapability": "Domain concept decomposition & canonical verification",
+      "selectedSkillId": "algorithm-researcher",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M7.9/M7.10 Semantic Context",
+      "dependencies": [
+        "route_orchestrate"
+      ],
+      "parallelGroup": 1,
+      "rationale": "Extracts verified domain concepts for ai/feedforward_neural_networks."
+    },
+    {
+      "stepId": "route_domain_engine",
+      "concept": "Neural Network Forward Propagation",
+      "requiredCapability": "AI computational graph & forward-pass simulation",
+      "selectedSkillId": "ai-visualization-engineer",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.1 + M8.2 sim_neural_network_ff + M8.6 Controller",
+      "dependencies": [
+        "route_research"
+      ],
+      "parallelGroup": 2,
+      "rationale": "Selected AI Visualization Engineer because topic domain is 'ai' requiring layered neuron/weight propagation."
+    },
+    {
+      "stepId": "route_spatial",
+      "concept": "Layered Neural Computational Graph",
+      "requiredCapability": "3D spatial geometry & camera presets with 2D fallback",
+      "selectedSkillId": "3d-motion-designer",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.3 Universal 2D/3D Experience Engine",
+      "dependencies": [
+        "route_research"
+      ],
+      "parallelGroup": 2,
+      "rationale": "Included 3D Motion Designer because M8.3 planned mode '3D' adds pedagogical spatial clarity."
+    },
+    {
+      "stepId": "route_script_storyboard",
+      "concept": "Pedagogical Narrative & Scene Plan",
+      "requiredCapability": "Scene planning, explanations & synchronized narration script",
+      "selectedSkillId": "educational-scriptwriter",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.7 Experience Composer + Storyboard",
+      "dependencies": [
+        "route_research"
+      ],
+      "parallelGroup": 2,
+      "rationale": "Structures concept-ordered scenes directly mapped to learning objectives."
+    },
+    {
+      "stepId": "route_storyboard",
+      "concept": "Visual Composition & Transitions",
+      "requiredCapability": "Scene layouts & visual-semantic bindings",
+      "selectedSkillId": "storyboard-architect",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.7 Multi-Modal Scene Planner",
+      "dependencies": [
+        "route_research"
+      ],
+      "parallelGroup": 2,
+      "rationale": "Ensures every scene serves an explicit learning objective with clean visual layout."
+    },
+    {
+      "stepId": "route_interactive_design",
+      "concept": "Parameter Controls & Guided Exploration",
+      "requiredCapability": "Interactive controls, presets & parameter sensitivity",
+      "selectedSkillId": "interactive-learning-experience-designer",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.6 Real-Time Parameter & Experiment Controller",
+      "dependencies": [
+        "route_domain_engine"
+      ],
+      "parallelGroup": 3,
+      "rationale": "Binds real model parameters to interactive sliders, step/reset controls, and presets."
+    },
+    {
+      "stepId": "route_audio_subtitles",
+      "concept": "Narration & Synchronized Captions",
+      "requiredCapability": "Audio track configuration & duration-bounded SRT captions",
+      "selectedSkillId": "audio-narration-engineer",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.7 Audio/Subtitle Engine + M14 Subtitle Timing",
+      "dependencies": [
+        "route_script_storyboard"
+      ],
+      "parallelGroup": 3,
+      "rationale": "Synchronizes spoken narration scripts and non-overlapping subtitle cues with scene timeline."
+    },
+    {
+      "stepId": "route_fact_check",
+      "concept": "Scientific & Algorithmic Accuracy",
+      "requiredCapability": "Independent mathematical, physical & semantic verification",
+      "selectedSkillId": "scientific-accuracy-fact-checker",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.8 Quality Engine (Semantic + Scientific + Algorithm Validators)",
+      "dependencies": [
+        "route_interactive_design",
+        "route_audio_subtitles"
+      ],
+      "parallelGroup": 4,
+      "rationale": "Verifies equations, SI units, NIST SHA-256 outputs, and semantic domain isolation."
+    },
+    {
+      "stepId": "route_qa_gate",
+      "concept": "End-to-End Release Gate",
+      "requiredCapability": "15-validator modular quality scoring & release gating",
+      "selectedSkillId": "universal-qa-engineer",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.8 Interactive Experience Quality Engine",
+      "dependencies": [
+        "route_fact_check"
+      ],
+      "parallelGroup": 5,
+      "rationale": "Enforces evidence-separated scoring and non-overridable critical release gates."
+    },
+    {
+      "stepId": "route_safe_repair",
+      "concept": "Bounded Defect Repair",
+      "requiredCapability": "Controlled low-risk automatic repair & revalidation",
+      "selectedSkillId": "universal-debugger",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.8 Controlled Repair Loop",
+      "dependencies": [
+        "route_qa_gate"
+      ],
+      "parallelGroup": 6,
+      "rationale": "Applies safe deterministic fixes only when permitted and independently revalidates."
+    },
+    {
+      "stepId": "route_platform_packaging",
+      "concept": "Versioning & Multi-Format Delivery",
+      "requiredCapability": "Immutable experience versioning & portable packaging",
+      "selectedSkillId": "educational-platform-architect",
+      "skillFileExists": true,
+      "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+      "selectedEngine": "M8.9 Universal Exporter + M8.10 Version Store",
+      "dependencies": [
+        "route_safe_repair"
+      ],
+      "parallelGroup": 7,
+      "rationale": "Preserves version provenance, reproducibility seeds, and prepares multi-format exports."
+    }
+  ],
+  "modelsExecuted": [
+    {
+      "engine": "m82_simulation",
+      "modelId": "sim_neural_network_ff",
+      "outputsPreview": {
+        "epoch": 0,
+        "z1_0": 0.4,
+        "a1_0": 0.4,
+        "zOut": 0.33,
+        "yHat": 0.581759
+      }
+    }
+  ],
+  "qualityReport": {
+    "schemaVersion": "m8.8.v1",
+    "reportId": "m88-rep-3e5f87f892",
+    "experienceId": "m87-exp-72375398e9",
+    "topic": "Neural Network Forward Propagation",
+    "domain": "ai",
+    "overallStatus": "PASS",
+    "weightedScore": 97.3,
+    "overallEvidenceCoverage": 0.921,
+    "weightsUsed": {
+      "semantic_correctness": 0.2,
+      "scientific_and_algorithm_correctness": 0.2,
+      "visual_semantic_consistency": 0.15,
+      "simulation_and_interaction": 0.15,
+      "audio_and_narration": 0.1,
+      "subtitle_and_timeline": 0.1,
+      "accessibility_and_usability": 0.05,
+      "performance_and_stability": 0.05
+    },
+    "categoryScores": [
+      {
+        "category": "semantic_correctness",
+        "weight": 0.2,
+        "score": 100,
+        "evidenceCoverage": 1,
+        "status": "PASS",
+        "validatorIds": [
+          "val_semantic_quality",
+          "val_concept_coverage",
+          "val_experience_completeness"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 3 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "scientific_and_algorithm_correctness",
+        "weight": 0.2,
+        "score": 95,
+        "evidenceCoverage": 0.875,
+        "status": "PASS",
+        "validatorIds": [
+          "val_scientific_correctness",
+          "val_algorithm_correctness"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "visual_semantic_consistency",
+        "weight": 0.15,
+        "score": 95,
+        "evidenceCoverage": 0.925,
+        "status": "PASS",
+        "validatorIds": [
+          "val_visual_semantic_consistency",
+          "val_2d_3d_rendering"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "simulation_and_interaction",
+        "weight": 0.15,
+        "score": 100,
+        "evidenceCoverage": 1,
+        "status": "PASS",
+        "validatorIds": [
+          "val_simulation_integrity",
+          "val_interaction_functionality"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "audio_and_narration",
+        "weight": 0.1,
+        "score": 95,
+        "evidenceCoverage": 0.8,
+        "status": "PASS",
+        "validatorIds": [
+          "val_audio_quality",
+          "val_narration_relevance"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "subtitle_and_timeline",
+        "weight": 0.1,
+        "score": 100,
+        "evidenceCoverage": 1,
+        "status": "PASS",
+        "validatorIds": [
+          "val_subtitle_sync",
+          "val_timeline_consistency"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "accessibility_and_usability",
+        "weight": 0.05,
+        "score": 95,
+        "evidenceCoverage": 0.7,
+        "status": "PASS",
+        "validatorIds": [
+          "val_accessibility"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      },
+      {
+        "category": "performance_and_stability",
+        "weight": 0.05,
+        "score": 95,
+        "evidenceCoverage": 0.85,
+        "status": "PASS",
+        "validatorIds": [
+          "val_performance"
+        ],
+        "criticalCount": 0,
+        "errorCount": 0,
+        "warningCount": 0,
+        "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+      }
+    ],
+    "validatorResults": [
+      {
+        "validatorId": "val_semantic_quality",
+        "name": "Semantic Quality Validator",
+        "version": "1.0.0",
+        "category": "semantic_correctness",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.614,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "Canonical M7.9/M7.10 semantic context resolved cleanly",
+          "Neural network experience verified for layers, weights, biases, activation & forward propagation"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "canonical_semantic_context",
+            "summary": "Canonical domain=\"artificial_intelligence\", concept=\"artificial_neural_network\", confidence=0.96",
+            "data": {
+              "primaryDomain": "artificial_intelligence",
+              "normalizedConceptId": "artificial_neural_network",
+              "experienceDomain": "ai"
+            }
+          }
+        ]
+      },
+      {
+        "validatorId": "val_concept_coverage",
+        "name": "Concept Coverage Validator",
+        "version": "1.0.0",
+        "category": "semantic_correctness",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.25,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "All 7 essential learning-objective concepts covered across 4 scenes",
+          "Every scene maps to a declared learning objective"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "concept_coverage",
+            "summary": "7/7 concepts covered",
+            "data": {
+              "required": [
+                "input layer",
+                "weights & biases",
+                "weighted sum",
+                "activation function",
+                "forward propagation",
+                "loss calculation",
+                "weight update"
+              ],
+              "missing": []
+            }
+          }
+        ]
+      },
+      {
+        "validatorId": "val_scientific_correctness",
+        "name": "Scientific Correctness Validator",
+        "version": "1.0.0",
+        "category": "scientific_and_algorithm_correctness",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.368,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 0.75,
+        "passedChecks": [
+          "Model \"sim_neural_network_ff\" exposes 1 documented assumption(s)"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [
+          "No M8.5 physical/biological analytical equation session active; algorithm validator covers CS models"
+        ],
+        "issues": [],
+        "evidence": []
+      },
+      {
+        "validatorId": "val_algorithm_correctness",
+        "name": "Algorithm Correctness Validator",
+        "version": "1.0.0",
+        "category": "scientific_and_algorithm_correctness",
+        "executionStatus": "EXECUTED",
+        "durationMs": 3.822,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "Neural network forward pass verified finite (yHat=0.581759, mseLoss=0.087463)",
+          "M8.4 reference algorithm engine (merge sort) independently verified"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": []
+      },
+      {
+        "validatorId": "val_visual_semantic_consistency",
+        "name": "Visual-Semantic Consistency Validator",
+        "version": "1.0.0",
+        "category": "visual_semantic_consistency",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.449,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "Scene \"m87-exp-72375398e9-sc-1-nn_inputs_weights\" visual consistent with domain & model binding",
+          "Scene \"m87-exp-72375398e9-sc-2-nn_weighted_sum_activation\" visual consistent with domain & model binding",
+          "Scene \"m87-exp-72375398e9-sc-3-nn_forward_loss\" visual consistent with domain & model binding",
+          "Scene \"m87-exp-72375398e9-sc-4-nn_training_update\" visual consistent with domain & model binding"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "scenes_inspected",
+            "summary": "Inspected 4 scene visual bindings"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_simulation_integrity",
+        "name": "Simulation Integrity Validator",
+        "version": "1.0.0",
+        "category": "simulation_and_interaction",
+        "executionStatus": "EXECUTED",
+        "durationMs": 3.245,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+          "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+          "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+          "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+          "Active stale-revision commit gate verified (rejected outdated rev 1)"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "bindings_checked",
+            "summary": "Verified 4 bindings + active stale-gate probe"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_interaction_functionality",
+        "name": "Interaction Functionality Validator",
+        "version": "1.0.0",
+        "category": "simulation_and_interaction",
+        "executionStatus": "EXECUTED",
+        "durationMs": 5.576,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "All parameter bindings validated against \"sim_neural_network_ff\" schema",
+          "Active parameter mutation on \"sim_neural_network_ff\" verified real output recomputation",
+          "Reset control verified clean transition back to IDLE"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "active_interaction_probe",
+            "summary": "Verified real model mutation & reset on sim_neural_network_ff"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_2d_3d_rendering",
+        "name": "2D/3D Rendering Validator",
+        "version": "1.0.0",
+        "category": "visual_semantic_consistency",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.226,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 0.85,
+        "passedChecks": [
+          "All scenes declare explicit WebGL-to-2D graceful fallback",
+          "Active controller session provides live synchronized visualization payload"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [
+          "Live GPU WebGL frame rasterization not executed in headless Node test"
+        ],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "render_modes",
+            "summary": "Modes: hybrid_2d_3d"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_audio_quality",
+        "name": "Audio Quality Validator",
+        "version": "1.0.0",
+        "category": "audio_and_narration",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.237,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 0.6,
+        "passedChecks": [
+          "Narration track configured (status=ready, volume=0.95)",
+          "All audio track volumes within valid [0, 1] bounds"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [
+          "Acoustic waveform / LUFS / clipping analysis NOT_TESTED (interactive experience uses on-demand TTS/caption mode without materialized MP3 files)"
+        ],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "audio_tracks",
+            "summary": "3 tracks; materializedAudio=false"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_narration_relevance",
+        "name": "Narration Relevance Validator",
+        "version": "1.0.0",
+        "category": "audio_and_narration",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.142,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "All 4 scenes contain aligned narration segments"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "narration_segments",
+            "summary": "Checked 4 segments"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_subtitle_sync",
+        "name": "Subtitle Synchronization Validator",
+        "version": "1.0.0",
+        "category": "subtitle_and_timeline",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.027,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "All 20 subtitle cues strictly within scene duration bounds",
+          "Zero overlapping subtitle cues detected"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "subtitle_metrics",
+            "summary": "20 cues, 0 overlaps, 0 overflows"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_timeline_consistency",
+        "name": "Timeline Consistency Validator",
+        "version": "1.0.0",
+        "category": "subtitle_and_timeline",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.189,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "Timeline ranges aligned 1:1 with 4 scenes",
+          "Timeline total duration verified (31s)"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "timeline_duration",
+            "summary": "31s across 4 scenes"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_accessibility",
+        "name": "Accessibility Validator",
+        "version": "1.0.0",
+        "category": "accessibility_and_usability",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.16,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 0.7,
+        "passedChecks": [
+          "Accessible synchronized captions present for every narrated scene",
+          "All subtitle cues meet readability length threshold (<= 96 chars)"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [
+          "Interactive DOM keyboard focus ring & live contrast ratio require browser DOM session"
+        ],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "caption_accessibility",
+            "summary": "Verified captions & length across 4 scenes"
+          }
+        ]
+      },
+      {
+        "validatorId": "val_performance",
+        "name": "Performance Validator",
+        "version": "1.0.0",
+        "category": "performance_and_stability",
+        "executionStatus": "EXECUTED",
+        "durationMs": 1.454,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 0.85,
+        "passedChecks": [
+          "All 1 controller session(s) computed within 500ms budget",
+          "Bounded timeline (<=200) and snapshot (<=40) caps verified"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [
+          "Browser 60fps compositor frame pacing not measured in headless Node"
+        ],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "runtime_metrics",
+            "summary": "RSS=129.2 MB, CPUs=28",
+            "data": {
+              "memMb": 129.2,
+              "cpus": 28
+            }
+          }
+        ]
+      },
+      {
+        "validatorId": "val_experience_completeness",
+        "name": "Experience Completeness Validator",
+        "version": "1.0.0",
+        "category": "semantic_correctness",
+        "executionStatus": "EXECUTED",
+        "durationMs": 0.217,
+        "status": "PASS",
+        "score": 100,
+        "evidenceCoverage": 1,
+        "passedChecks": [
+          "Experience contains 4 structured scenes",
+          "All scene IDs are globally unique within experience",
+          "Pedagogical mastery honesty policy verified"
+        ],
+        "failedChecks": [],
+        "blockedChecks": [],
+        "untestedChecks": [],
+        "issues": [],
+        "evidence": [
+          {
+            "key": "completeness",
+            "summary": "4 scenes, 3 objectives, 9 canonical skills"
+          }
+        ]
+      }
+    ],
+    "criticalIssues": [],
+    "warnings": [],
+    "passedChecks": [
+      "Canonical M7.9/M7.10 semantic context resolved cleanly",
+      "Neural network experience verified for layers, weights, biases, activation & forward propagation",
+      "All 7 essential learning-objective concepts covered across 4 scenes",
+      "Every scene maps to a declared learning objective",
+      "Model \"sim_neural_network_ff\" exposes 1 documented assumption(s)",
+      "Neural network forward pass verified finite (yHat=0.581759, mseLoss=0.087463)",
+      "M8.4 reference algorithm engine (merge sort) independently verified",
+      "Scene \"m87-exp-72375398e9-sc-1-nn_inputs_weights\" visual consistent with domain & model binding",
+      "Scene \"m87-exp-72375398e9-sc-2-nn_weighted_sum_activation\" visual consistent with domain & model binding",
+      "Scene \"m87-exp-72375398e9-sc-3-nn_forward_loss\" visual consistent with domain & model binding",
+      "Scene \"m87-exp-72375398e9-sc-4-nn_training_update\" visual consistent with domain & model binding",
+      "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+      "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+      "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+      "Session \"m86-ctl-49401a49f0\" (sim_neural_network_ff) synchronized at rev 1",
+      "Active stale-revision commit gate verified (rejected outdated rev 1)",
+      "All parameter bindings validated against \"sim_neural_network_ff\" schema",
+      "Active parameter mutation on \"sim_neural_network_ff\" verified real output recomputation",
+      "Reset control verified clean transition back to IDLE",
+      "All scenes declare explicit WebGL-to-2D graceful fallback",
+      "Active controller session provides live synchronized visualization payload",
+      "Narration track configured (status=ready, volume=0.95)",
+      "All audio track volumes within valid [0, 1] bounds",
+      "All 4 scenes contain aligned narration segments",
+      "All 20 subtitle cues strictly within scene duration bounds",
+      "Zero overlapping subtitle cues detected",
+      "Timeline ranges aligned 1:1 with 4 scenes",
+      "Timeline total duration verified (31s)",
+      "Accessible synchronized captions present for every narrated scene",
+      "All subtitle cues meet readability length threshold (<= 96 chars)",
+      "All 1 controller session(s) computed within 500ms budget",
+      "Bounded timeline (<=200) and snapshot (<=40) caps verified",
+      "Experience contains 4 structured scenes",
+      "All scene IDs are globally unique within experience",
+      "Pedagogical mastery honesty policy verified"
+    ],
+    "failedChecks": [],
+    "blockedChecks": [],
+    "repairHistory": [],
+    "releaseGate": {
+      "decision": "APPROVED",
+      "criticalBlockers": [],
+      "reason": "All 15 quality validators passed (score=97.3, evidence coverage=92%).",
+      "overridePermitted": false
+    },
+    "executionEnvironment": {
+      "nodeVersion": "v24.22.1",
+      "platform": "win32",
+      "arch": "x64",
+      "cpuCount": 28,
+      "memoryRssMb": 129.2
+    },
+    "totalDurationMs": 18.39,
+    "timestamp": "2026-12-13T11:42:14.324Z"
+  },
+  "visualFrameQa": {
+    "status": "PASSED",
+    "openingLuma": null,
+    "openingNotBlack": null,
+    "avgSceneDelta": 15.59,
+    "scenesVisuallyDistinct": true,
+    "motionDelta": 11.13,
+    "motionDetected": true,
+    "sampledTimestampsSec": [
+      0.5,
+      1,
+      2.2,
+      2.63,
+      7.88,
+      13.13,
+      18.38
+    ],
+    "layoutQa": null,
+    "warnings": [],
+    "checkedAt": "2026-12-13T11:43:30.332Z"
+  },
+  "grokVisionQa": null,
+  "unifiedVerification": {
+    "status": "WARN",
+    "shouldAutoPublishToTikTok": true,
+    "highCount": 0,
+    "mediumCount": 1,
+    "lowCount": 0,
+    "layersRun": [
+      "scientific_fact_check",
+      "subtitle_localization",
+      "visual_frame_qa",
+      "media_release_gate"
+    ],
+    "issues": [
+      {
+        "layer": "visual_frame_qa",
+        "severity": "Medium",
+        "message": "MP4 deep inspect detected freezeEvents=3, duplicatePairs=3 (below blocking threshold; repair/recommended)",
+        "autoRepairable": false
+      }
+    ],
+    "summary": "Unified verification WARN (4 layers run: 0 High, 1 Medium, 0 Low). Auto-publish allowed with warnings.",
+    "checkedAt": "2026-12-13T11:43:32.369Z"
+  },
+  "tiktokAutoPublish": {
+    "enabled": true,
+    "attempted": true,
+    "published": false,
+    "privacyLevel": "SELF_ONLY",
+    "error": "TikTok publish init failed: 403 {\"error\":{\"code\":\"spam_risk_too_many_posts\",\"message\":\"This TikTok creator has made too many posts via OpenAPI in the last 24 hours, so this publishing attempt is blocked to minimize spam. The user can try again later or publish it in the mobile app instead.\",\"log_id\":\"202612131943457DD34C90CF178AD2EE41\"}}",
+    "coverApplied": true,
+    "uploadVideoPath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\tiktok_upload.mp4",
+    "tokenRefreshed": false,
+    "checkedAt": "2026-12-13T11:43:39.117Z"
+  },
+  "musicAttribution": {
+    "title": "Dramatic Action",
+    "provider": "pixabay",
+    "license": "Pixabay Content License",
+    "creditLine": null,
+    "author": "AtlasAudio",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "sourceUrl": "https://pixabay.com/music/action-dramatic-action-645581/"
+  },
+  "knowledgeAndLearning": {
+    "knowledgeNodesCount": 5,
+    "knowledgeEdgesCount": 4,
+    "learningEntriesCount": 1,
+    "staleTempExportsPruned": 0
+  },
+  "tiktokIntegration": {
+    "schemaVersion": "m31.integration.v1",
+    "evaluatedAt": "2026-12-13T11:43:38.849Z",
+    "contentIntelligence": {
+      "reusedModule": "M15:content/{hookEngine,retentionEngine,contentScore}",
+      "selectedHook": "Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!",
+      "hookStrengthScore": 72,
+      "hookMisleadingRisk": 0,
+      "hookCandidatesEvaluated": 6,
+      "retentionIssueCount": 3,
+      "retentionVisualCues": [
+        "hook: change camera/motion or graphic on this beat",
+        "insight: change camera/motion or graphic on this beat"
+      ],
+      "storyBeatRoles": [
+        "hook",
+        "context",
+        "insight",
+        "cta"
+      ],
+      "contentPassed": true,
+      "overallHeuristicScore": 75,
+      "subScores": {
+        "hookStrength": 70,
+        "clarity": 55,
+        "storyStructure": 85,
+        "informationValue": 76,
+        "accuracy": 85,
+        "originality": 65,
+        "retentionPotential": 63,
+        "ctaQuality": 95
+      },
+      "disclaimer": "Scores are explainable editorial heuristics for local QA — they do not predict TikTok views, watch time, or virality."
+    },
+    "mediaVerification": {
+      "reusedModules": [
+        "M15.3:analysis/mp4DeepInspect",
+        "M14:audio/audioScore",
+        "M15.3:analysis/subtitleCalibrated"
+      ],
+      "mp4DeepInspect": {
+        "durationSec": 19.95,
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "hasVideo": true,
+        "hasAudio": true,
+        "sampledFrames": 11,
+        "freezeEvents": 3,
+        "duplicatePairs": 3,
+        "blackRatio": 0.09090909090909091,
+        "gateFailed": false,
+        "failReasons": [],
+        "sampleFramePaths": [
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_0_15s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_2_22s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_4_43s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_6_65s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_8_87s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_9_98s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_11_08s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_13_3s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_15_52s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_17_73s.jpg",
+          "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_19_6s.jpg"
+        ]
+      },
+      "audioGates": {
+        "reusedModule": "M14:audio/audioScore",
+        "silenceRatio": 0,
+        "silenceSec": 0,
+        "clipped": false,
+        "peakDb": -1.5,
+        "loudnormApplied": true,
+        "loudnormTargetLufs": -14,
+        "passed": true
+      },
+      "subtitleSync": {
+        "reusedModule": "M15.3:analysis/subtitleCalibrated",
+        "cues": 11,
+        "hasVietnamese": true,
+        "mediaDurationSec": 19.95,
+        "lastCueEndSec": 19.95,
+        "cuePastMediaDuration": false,
+        "calibratedScore": 55,
+        "issuesCount": 9
+      },
+      "tiktokSafeZoneCompliant": true
+    },
+    "distribution": {
+      "reusedModule": "M28:distribution/{platformCapabilityRegistry,platformMetadataEngine}",
+      "platform": "tiktok",
+      "publishingDisabled": true,
+      "publishedLive": false,
+      "accountAuthStatus": "NOT_CONNECTED",
+      "draftUploadStatus": "NOT_CONNECTED",
+      "formatChecksPassed": [
+        "9:16 vertical aspect ratio verified (1080x1920)",
+        "Duration 19.95s within TikTok cap (600s, platform=tiktok)",
+        "Codecs verified H.264 video + AAC audio",
+        "TikTok 9:16 portrait caption & HUD safe-zone compliance verified"
+      ],
+      "formatChecksFailed": [],
+      "tiktokMetadata": {
+        "title": "Lan truyền thuận của mạng nơ-ron & Huấn luyện — MathBits",
+        "description": "Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!\nLưu lại để ôn tập và theo dõi MathBits cho bài trực quan tiếp theo.",
+        "hashtags": [
+          "MathBits",
+          "TriTueNhanTao",
+          "HocCungTikTok",
+          "KienThucThuVi",
+          "STEM"
+        ],
+        "truncated": false,
+        "status": "DERIVED"
+      },
+      "honestyNote": "M28 publishing disabled by default — autopilot loop will not attempt live publish. TikTok OAuth account authorization is NOT_CONNECTED; local metadata/format package only."
+    },
+    "analyticsAndAutopilot": {
+      "m29BusinessIntelligence": {
+        "reusedModule": "M29:businessIntelligence/businessIntelligenceDataLayer",
+        "localTelemetryProvenance": "MEASURED",
+        "tiktokPerformanceStatus": "NOT_CONNECTED",
+        "views": null,
+        "avgWatchTimeSec": null,
+        "completionRate": null,
+        "likes": null,
+        "comments": null,
+        "shares": null,
+        "saves": null,
+        "honestyNote": "No live TikTok account or analytics API is connected. Views, watch time, retention curves, and engagement counters are intentionally null (NOT_CONNECTED) and never fabricated."
+      },
+      "m30Autopilot": {
+        "reusedModule": "M30:autopilot/m28DistributionGovernance",
+        "controllerRole": "SINGLE_AUTONOMOUS_CONTROLLER",
+        "publishingDisabled": true,
+        "publishedLive": false,
+        "feedbackLoopStatus": "NOT_CONNECTED_NO_TIKTOK_ANALYTICS",
+        "honestyNote": "M30 remains the single autonomous controller; real post-publication optimization loop awaits connected TikTok analytics (M29)."
+      }
+    }
+  },
+  "agentExecution": {
+    "totalCatalogAgents": 9,
+    "executedCount": 9,
+    "succeededCount": 9,
+    "allCatalogAgentsExecuted": true,
+    "workflowId": "wf-m811-m811_job_1797162132196_92c39c",
+    "records": [
+      {
+        "agentId": "manager",
+        "className": "ManagerAgent",
+        "stage": "manager",
+        "m811Stage": "SELECTING_TOPIC",
+        "role": "orchestrate",
+        "success": true,
+        "durationMs": 412,
+        "retries": 0,
+        "outputSummary": "workflowId=wf-m811-m811_job_1797162132196_92c39c, stages=9, sceneBudget=4"
+      },
+      {
+        "agentId": "trend_hunter",
+        "className": "TrendHunterAgent",
+        "stage": "trend_hunt",
+        "m811Stage": "SELECTING_TOPIC",
+        "role": "discover",
+        "success": true,
+        "durationMs": 414,
+        "retries": 0,
+        "outputSummary": "trends=5, top=\"Lầm tưởng về Lan truyền thuận của mạng nơ-ron & Huấn luyện? \""
+      },
+      {
+        "agentId": "research",
+        "className": "ResearchAgent",
+        "stage": "research",
+        "m811Stage": "RESEARCHING",
+        "role": "research",
+        "success": true,
+        "durationMs": 418,
+        "retries": 0,
+        "outputSummary": "claims=3 (verified=3), summaryChars=173"
+      },
+      {
+        "agentId": "scriptwriter",
+        "className": "ScriptwriterAgent",
+        "stage": "script",
+        "m811Stage": "PLANNING",
+        "role": "write",
+        "success": true,
+        "durationMs": 409,
+        "retries": 0,
+        "outputSummary": "hookChars=83, bodyChars=280"
+      },
+      {
+        "agentId": "storyboard",
+        "className": "StoryboardAgent",
+        "stage": "storyboard",
+        "m811Stage": "PLANNING",
+        "role": "plan_visual",
+        "success": true,
+        "durationMs": 412,
+        "retries": 0,
+        "outputSummary": "scenes=3, totalDurationSec=21"
+      },
+      {
+        "agentId": "visual_generator",
+        "className": "VisualGeneratorAgent",
+        "stage": "visual_generation",
+        "m811Stage": "GENERATING",
+        "role": "visual",
+        "success": true,
+        "durationMs": 2,
+        "retries": 0,
+        "outputSummary": "assets=3"
+      },
+      {
+        "agentId": "qa_inspector",
+        "className": "QAInspectorAgent",
+        "stage": "qa",
+        "m811Stage": "VALIDATING",
+        "role": "qa",
+        "success": true,
+        "durationMs": 1,
+        "retries": 0,
+        "outputSummary": "passed=true, checks=11, logicAudit=7/7, sciIssues=0 (High=0)"
+      },
+      {
+        "agentId": "video_generator",
+        "className": "VideoGeneratorAgent",
+        "stage": "video_generation",
+        "m811Stage": "RENDERING",
+        "role": "compose",
+        "success": true,
+        "durationMs": 0,
+        "retries": 0,
+        "outputSummary": "clips=1, provider=m89_ffmpeg"
+      },
+      {
+        "agentId": "growth_optimizer",
+        "className": "GrowthOptimizerAgent",
+        "stage": "metadata",
+        "m811Stage": "SAVING",
+        "role": "growth",
+        "success": true,
+        "durationMs": 413,
+        "retries": 0,
+        "outputSummary": "title=\"Lan truyền thuận của mạng nơ-ron & Huấn luyện — đi\", hashtags=6"
+      }
+    ],
+    "scriptPreview": {
+      "hook": "Dừng lại vài giây nếu bạn đang vướng Lan truyền thuận của mạng nơ-ron & Huấn luyện.",
+      "body": "Lan truyền thuận của mạng nơ-ron & Huấn luyện: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút. Ghi lại kết quả sau vài lần thử ngắn thay vì nhồi hết lý thuyết một lúc. Lan truyền thuận của mạng nơ-ron & Huấn luyện: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút. Ghi l",
+      "cta": "Save clip này và follow để nhận mẹo tiếp theo!",
+      "language": "vi"
+    },
+    "storyboardSceneCount": 3,
+    "growthMetadata": {
+      "title": "Lan truyền thuận của mạng nơ-ron & Huấn luyện — điểm cốt lõi cần biết",
+      "description": "Lan truyền thuận của mạng nơ-ron & Huấn luyện. Dừng lại vài giây nếu bạn đang vướng Lan truyền thuận của mạng nơ-ron & Huấn luyện. Lan truyền thuận của mạng nơ-ron & Huấn luyện: bắt đầu Muốn học sâu hơn? Link trong bio 👇",
+      "hashtags": [
+        "#Lantruyềnthuậncủamạngnơ",
+        "#kienthuc",
+        "#shorts",
+        "#tiktokvietnam",
+        "#hocnhanh",
+        "#MathBits"
+      ],
+      "thumbnailConcept": "Thumbnail trực quan, nổi bật chủ thể chính của Lan truyền thuận của mạng nơ-ron & Huấn luyện"
+    },
+    "logicAudit": {
+      "passed": true,
+      "passedCount": 8,
+      "totalChecks": 8,
+      "checks": [
+        {
+          "checkId": "workflow_plan_valid",
+          "passed": true,
+          "details": "Topological plan valid (9 stages)"
+        },
+        {
+          "checkId": "trend_angles_ranked",
+          "passed": true,
+          "details": "5 ranked angles (top confidence=0.95)"
+        },
+        {
+          "checkId": "research_claims_grounded",
+          "passed": true,
+          "details": "3/3 verified unique claims"
+        },
+        {
+          "checkId": "script_storyboard_coherent",
+          "passed": true,
+          "details": "Script complete; storyboard 3 scenes totaling 21s (target 21s)"
+        },
+        {
+          "checkId": "create_baseline_full_content",
+          "passed": true,
+          "details": "Script spine complete (hook+body+cta)"
+        },
+        {
+          "checkId": "create_baseline_scientific_accuracy",
+          "passed": true,
+          "details": "No High scientific fails recorded"
+        },
+        {
+          "checkId": "create_baseline_anti_bot",
+          "passed": true,
+          "details": "Anti-bot content check passed (no placeholder/generic lecture openers)"
+        },
+        {
+          "checkId": "growth_metadata_valid",
+          "passed": true,
+          "details": "titleLen=69, validUniqueHashtags=6"
+        }
+      ]
+    }
+  },
+  "revenue": {
+    "mode": "funnel+saas",
+    "honestLabel": "Valid 9:16 CREATE local revenue ledger + caption funnel. No invented ad/Creator Fund revenue. Stripe live charges disabled.",
+    "funnel": {
+      "enabled": true,
+      "productConfigured": false,
+      "productName": "MathBits STEM Pack",
+      "productUrl": "",
+      "ctaVi": "Muốn học sâu hơn? Link trong bio 👇"
+    },
+    "saas": {
+      "enabled": true,
+      "enforceCredits": false,
+      "stripeConnected": false,
+      "liveChargesEnabled": false,
+      "planId": "free",
+      "planName": "Free",
+      "priceUsd": 0,
+      "creditsRemaining": 29,
+      "creditsUsedThisPeriod": 1,
+      "creditsPerMonth": 30
+    },
+    "ledger": {
+      "funnelImpressions": 0,
+      "funnelClicks": 0,
+      "funnelSales": 0,
+      "funnelRevenueUsdRecorded": 0,
+      "saasCreditsConsumed": 1
+    },
+    "nextActions": [
+      "Set M811_FUNNEL_PRODUCT_URL (Gumroad/Ko-fi/course link) to activate funnel monetization.",
+      "Stripe NOT connected — SaaS plan changes are local ledger only (no live charges)."
+    ]
+  },
+  "warnings": [
+    "SCENE_COUNT_MISMATCH: requested 3, M8.10 composed 4; the composed experience was exported at its actual scene count",
+    "Unified Verification WARN: 1 media warning(s); release is not fully clean",
+    "TikTok Auto-Publish: TikTok publish init failed: 403 {\"error\":{\"code\":\"spam_risk_too_many_posts\",\"message\":\"This TikTok creator has made too many posts via OpenAPI in the last 24 hours, so this publishing attempt is blocked to minimize spam. The user can try again later or publish it in the mobile app instead.\",\"log_id\":\"202612131943457DD34C90CF178AD2EE41\"}}"
+  ],
+  "versionId": "m810-ver-b3ddfc2a32",
+  "savedAt": "2026-12-13T11:43:45.228Z"
+}

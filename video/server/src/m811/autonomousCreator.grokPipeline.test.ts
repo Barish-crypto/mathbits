@@ -100,12 +100,17 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
 
       assert.equal(res.job.state, "COMPLETED");
       assert.equal(tiktokFetchCalls, 0, "TikTok API must not be called when Grok QA has High findings");
-      assert.ok(
-        res.job.warnings.some((w) =>
-          w.includes("TikTok Auto-Publish skipped: Grok Vision QA still has 1 High finding(s)")
-        ),
-        `Expected skip warning in job.warnings, got: ${JSON.stringify(res.job.warnings)}`
-      );
+      // _testGrokVisionHighWarn injects exactly one High finding; the unified verifier must
+            // report that same single High, not a hardcoded count. Keep the assertion tied to the fixture.
+            assert.ok(
+                    res.job.warnings.some(
+                      (w) =>
+                        w.includes(
+                          "TikTok Auto-Publish skipped: Unified Verification BLOCKED (1 High issue(s))"
+                        )
+                    ),
+                    `Expected skip warning in job.warnings, got: ${JSON.stringify(res.job.warnings)}`
+                  );
 
       const provenancePath = path.join(
         tmpDir,
@@ -129,7 +134,7 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
       assert.equal(provenance.tiktokAutoPublish?.privacyLevel, "SELF_ONLY");
       assert.equal(
         provenance.tiktokAutoPublish?.error,
-        "Skipped due to High Grok Vision QA findings"
+        "Skipped by Unified Content Verification (BLOCKED: 1 High issue(s))"
       );
     } finally {
       globalThis.fetch = origFetch;

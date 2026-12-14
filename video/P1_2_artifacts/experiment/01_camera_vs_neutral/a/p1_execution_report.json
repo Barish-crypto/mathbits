@@ -1,0 +1,455 @@
+{
+  "schemaVersion": "p1.execution.report.v1",
+  "experienceId": "m87-exp-5ba4abcc6b",
+  "generatedAt": "2026-12-13T15:22:16.777Z",
+  "sceneCount": 3,
+  "scenes": [
+    {
+      "schemaVersion": "p1.execution.v1",
+      "experienceId": "m87-exp-5ba4abcc6b",
+      "sceneIndex": 1,
+      "sceneId": "m87-exp-5ba4abcc6b-sc-1-ms_divide_halves",
+      "hasCreativeDirection": true,
+      "filters": [
+        "drawbox=x=0:y=0:w=540:h=4:color=0xf6b73c@0.95:t=fill"
+      ],
+      "fields": [
+        {
+          "field": "sceneDirections",
+          "source": "scene.creativeDirection.sceneIndex=0",
+          "targetModule": "M8.7 applyP1CreativeDirection",
+          "executionHandler": "applyP1CreativeDirection / buildP1CreativeFiltersDetailed",
+          "supportedOperation": "Attach all P1 scene fields to the scene; M8.9 projects camera/lightingColor/visualMedium.",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Scene creativeDirection present; sceneIndex and field projection verified in contract."
+        },
+        {
+          "field": "cameraMovement",
+          "source": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeCamera / zoompan",
+          "supportedOperation": "none (static locked-off camera)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Supported no-op; no filter emitted (static camera)."
+        },
+        {
+          "field": "lighting",
+          "source": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeLighting / colorbalance+eq",
+          "supportedOperation": "none (neutral lighting)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Supported no-op; no filter emitted (neutral lighting)."
+        },
+        {
+          "field": "medium",
+          "source": "2D data animation with recursive split/merge storyboard",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / accent",
+          "supportedOperation": "Metadata only; no medium-specific composition or renderer selection.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Global medium is retained for traceability; it does not select a renderer."
+        },
+        {
+          "field": "medium.accent",
+          "source": "algorithm_animation",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / drawbox",
+          "supportedOperation": "4px medium-specific accent line (stylistic indicator only)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Accent filter present; frame-level measurement not performed in this export."
+        },
+        {
+          "field": "medium.composition",
+          "source": "algorithm_animation",
+          "targetModule": "none (no medium-specific composition handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; medium accent is stylistic only.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No medium-specific composition path; not falsely reported as executed."
+        },
+        {
+          "field": "medium.rendererSelection",
+          "source": "algorithm_animation",
+          "targetModule": "none (domain renderer selected by M8.9 domain/model)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; no medium-based renderer selection.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Domain renderer remains domain/model based; not medium-based."
+        },
+        {
+          "field": "visualMetaphors",
+          "source": "A controlled test metaphor that is not a scientific claim.",
+          "targetModule": "M8.7 attach",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Attached by M8.7 but not consumed by M8.9; no visual element generated from the metaphor."
+        },
+        {
+          "field": "creativeApproach",
+          "source": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Does not control M8.9 rendering."
+        },
+        {
+          "field": "visualIdentity",
+          "source": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Palette/typography/motif do not control M8.9 rendering."
+        },
+        {
+          "field": "colorGrade",
+          "source": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "targetModule": "none (no M8.9 handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; only lightingColor keyword is consumed.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No colorGrade handler; not falsely reported as executed."
+        },
+        {
+          "field": "transitions",
+          "source": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "targetModule": "M8.9 exporter",
+          "executionHandler": "none (fixed 0.35s xfade)",
+          "supportedOperation": "UNSUPPORTED by this renderer; scene transition field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "M8.9 uses fixed xfade; scene transition is not applied."
+        },
+        {
+          "field": "pacing",
+          "source": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "targetModule": "M8.10/M8.7 timing",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by M8.9; pacing field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Scene durations come from M8.10/M8.7, not pacing."
+        }
+      ],
+      "overallStatus": "PARTIAL",
+      "notes": [
+        "Camera is a 2D zoompan crop/scale, not genuine 3D camera movement.",
+        "Medium execution is limited to a 4px accent line; no medium-specific composition or renderer selection.",
+        "Transitions and pacing are not consumed by M8.9; fixed xfade and M8.10/M8.7 durations apply.",
+        "VERIFIED requires explicit output evidence; filter presence alone is EXECUTED."
+      ]
+    },
+    {
+      "schemaVersion": "p1.execution.v1",
+      "experienceId": "m87-exp-5ba4abcc6b",
+      "sceneIndex": 2,
+      "sceneId": "m87-exp-5ba4abcc6b-sc-2-ms_sort_subarrays",
+      "hasCreativeDirection": true,
+      "filters": [
+        "drawbox=x=0:y=0:w=540:h=4:color=0xf6b73c@0.95:t=fill"
+      ],
+      "fields": [
+        {
+          "field": "sceneDirections",
+          "source": "scene.creativeDirection.sceneIndex=1",
+          "targetModule": "M8.7 applyP1CreativeDirection",
+          "executionHandler": "applyP1CreativeDirection / buildP1CreativeFiltersDetailed",
+          "supportedOperation": "Attach all P1 scene fields to the scene; M8.9 projects camera/lightingColor/visualMedium.",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Scene creativeDirection present; sceneIndex and field projection verified in contract."
+        },
+        {
+          "field": "cameraMovement",
+          "source": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeCamera / zoompan",
+          "supportedOperation": "none (static locked-off camera)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Supported no-op; no filter emitted (static camera)."
+        },
+        {
+          "field": "lighting",
+          "source": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeLighting / colorbalance+eq",
+          "supportedOperation": "none (neutral lighting)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Supported no-op; no filter emitted (neutral lighting)."
+        },
+        {
+          "field": "medium",
+          "source": "2D data animation with recursive split/merge storyboard",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / accent",
+          "supportedOperation": "Metadata only; no medium-specific composition or renderer selection.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Global medium is retained for traceability; it does not select a renderer."
+        },
+        {
+          "field": "medium.accent",
+          "source": "algorithm_animation",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / drawbox",
+          "supportedOperation": "4px medium-specific accent line (stylistic indicator only)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Accent filter present; frame-level measurement not performed in this export."
+        },
+        {
+          "field": "medium.composition",
+          "source": "algorithm_animation",
+          "targetModule": "none (no medium-specific composition handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; medium accent is stylistic only.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No medium-specific composition path; not falsely reported as executed."
+        },
+        {
+          "field": "medium.rendererSelection",
+          "source": "algorithm_animation",
+          "targetModule": "none (domain renderer selected by M8.9 domain/model)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; no medium-based renderer selection.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Domain renderer remains domain/model based; not medium-based."
+        },
+        {
+          "field": "visualMetaphors",
+          "source": "A controlled test metaphor that is not a scientific claim.",
+          "targetModule": "M8.7 attach",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Attached by M8.7 but not consumed by M8.9; no visual element generated from the metaphor."
+        },
+        {
+          "field": "creativeApproach",
+          "source": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Does not control M8.9 rendering."
+        },
+        {
+          "field": "visualIdentity",
+          "source": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Palette/typography/motif do not control M8.9 rendering."
+        },
+        {
+          "field": "colorGrade",
+          "source": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "targetModule": "none (no M8.9 handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; only lightingColor keyword is consumed.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No colorGrade handler; not falsely reported as executed."
+        },
+        {
+          "field": "transitions",
+          "source": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "targetModule": "M8.9 exporter",
+          "executionHandler": "none (fixed 0.35s xfade)",
+          "supportedOperation": "UNSUPPORTED by this renderer; scene transition field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "M8.9 uses fixed xfade; scene transition is not applied."
+        },
+        {
+          "field": "pacing",
+          "source": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "targetModule": "M8.10/M8.7 timing",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by M8.9; pacing field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Scene durations come from M8.10/M8.7, not pacing."
+        }
+      ],
+      "overallStatus": "PARTIAL",
+      "notes": [
+        "Camera is a 2D zoompan crop/scale, not genuine 3D camera movement.",
+        "Medium execution is limited to a 4px accent line; no medium-specific composition or renderer selection.",
+        "Transitions and pacing are not consumed by M8.9; fixed xfade and M8.10/M8.7 durations apply.",
+        "VERIFIED requires explicit output evidence; filter presence alone is EXECUTED."
+      ]
+    },
+    {
+      "schemaVersion": "p1.execution.v1",
+      "experienceId": "m87-exp-5ba4abcc6b",
+      "sceneIndex": 3,
+      "sceneId": "m87-exp-5ba4abcc6b-sc-3-ms_merge_verify",
+      "hasCreativeDirection": true,
+      "filters": [
+        "drawbox=x=0:y=0:w=540:h=4:color=0xf6b73c@0.95:t=fill"
+      ],
+      "fields": [
+        {
+          "field": "sceneDirections",
+          "source": "scene.creativeDirection.sceneIndex=2",
+          "targetModule": "M8.7 applyP1CreativeDirection",
+          "executionHandler": "applyP1CreativeDirection / buildP1CreativeFiltersDetailed",
+          "supportedOperation": "Attach all P1 scene fields to the scene; M8.9 projects camera/lightingColor/visualMedium.",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Scene creativeDirection present; sceneIndex and field projection verified in contract."
+        },
+        {
+          "field": "cameraMovement",
+          "source": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeCamera / zoompan",
+          "supportedOperation": "none (static locked-off camera)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Supported no-op; no filter emitted (static camera)."
+        },
+        {
+          "field": "lighting",
+          "source": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeLighting / colorbalance+eq",
+          "supportedOperation": "none (neutral lighting)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Supported no-op; no filter emitted (neutral lighting)."
+        },
+        {
+          "field": "medium",
+          "source": "2D data animation with recursive split/merge storyboard",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / accent",
+          "supportedOperation": "Metadata only; no medium-specific composition or renderer selection.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Global medium is retained for traceability; it does not select a renderer."
+        },
+        {
+          "field": "medium.accent",
+          "source": "algorithm_animation",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / drawbox",
+          "supportedOperation": "4px medium-specific accent line (stylistic indicator only)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Accent filter present; frame-level measurement not performed in this export."
+        },
+        {
+          "field": "medium.composition",
+          "source": "algorithm_animation",
+          "targetModule": "none (no medium-specific composition handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; medium accent is stylistic only.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No medium-specific composition path; not falsely reported as executed."
+        },
+        {
+          "field": "medium.rendererSelection",
+          "source": "algorithm_animation",
+          "targetModule": "none (domain renderer selected by M8.9 domain/model)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; no medium-based renderer selection.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Domain renderer remains domain/model based; not medium-based."
+        },
+        {
+          "field": "visualMetaphors",
+          "source": "A controlled test metaphor that is not a scientific claim.",
+          "targetModule": "M8.7 attach",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Attached by M8.7 but not consumed by M8.9; no visual element generated from the metaphor."
+        },
+        {
+          "field": "creativeApproach",
+          "source": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Does not control M8.9 rendering."
+        },
+        {
+          "field": "visualIdentity",
+          "source": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Palette/typography/motif do not control M8.9 rendering."
+        },
+        {
+          "field": "colorGrade",
+          "source": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "targetModule": "none (no M8.9 handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; only lightingColor keyword is consumed.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No colorGrade handler; not falsely reported as executed."
+        },
+        {
+          "field": "transitions",
+          "source": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "targetModule": "M8.9 exporter",
+          "executionHandler": "none (fixed 0.35s xfade)",
+          "supportedOperation": "UNSUPPORTED by this renderer; scene transition field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "M8.9 uses fixed xfade; scene transition is not applied."
+        },
+        {
+          "field": "pacing",
+          "source": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "targetModule": "M8.10/M8.7 timing",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by M8.9; pacing field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Scene durations come from M8.10/M8.7, not pacing."
+        }
+      ],
+      "overallStatus": "PARTIAL",
+      "notes": [
+        "Camera is a 2D zoompan crop/scale, not genuine 3D camera movement.",
+        "Medium execution is limited to a 4px accent line; no medium-specific composition or renderer selection.",
+        "Transitions and pacing are not consumed by M8.9; fixed xfade and M8.10/M8.7 durations apply.",
+        "VERIFIED requires explicit output evidence; filter presence alone is EXECUTED."
+      ]
+    }
+  ]
+}

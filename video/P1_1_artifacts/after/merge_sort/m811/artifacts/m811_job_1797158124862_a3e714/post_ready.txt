@@ -1,0 +1,22 @@
+=== MATHBITS TIKTOK POST READY ===
+Chủ đề: Sắp xếp trộn (Merge Sort) — Chia để trị O(n log n) — MathBits (algorithms)
+
+--- CAPTION (COPY ĐĂNG TIKTOK) ---
+Xem mảng 8 phần tử tự chia để trị rồi trộn lại chuẩn xác trong từng bước sắp xếp trộn!
+Lưu lại để ôn tập và theo dõi MathBits cho bài trực quan tiếp theo.
+Muốn học sâu hơn? Link trong bio 👇
+(Chưa gắn link sản phẩm — set M811_FUNNEL_PRODUCT_URL)
+#MathBits #ThuatToan #HocCungTikTok #KienThucThuVi #STEM #MathBitsPack #HocSTEM #LinkInBio
+
+Music: Crusade by Kevin MacLeod (incompetech.com) — CC BY 4.0
+
+--- REVENUE FUNNEL (1) ---
+Product URL chưa gắn — set M811_FUNNEL_PRODUCT_URL
+Bio hint: Dán link sản phẩm vào TikTok / YouTube bio trước khi đăng.
+
+--- SAAS CREDITS (3) ---
+Plan: Free · Credits left: 29/30 · Stripe live: false
+
+--- FILES ---
+Video: C:\c\Project\video\P1_1_artifacts\after\merge_sort\m811\artifacts\m811_job_1797158124862_a3e714\experience.mp4
+Cover: C:\c\Project\video\P1_1_artifacts\after\merge_sort\m811\artifacts\m811_job_1797158124862_a3e714\cover.png

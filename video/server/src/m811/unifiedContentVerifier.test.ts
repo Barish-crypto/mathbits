@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import { describe, it } from "node:test";
 import {
   runScientificFactCheck,
@@ -297,53 +298,81 @@ describe("M8.11 Unified Content Verifier", () => {
     assert.equal(balanced.length, 0, `Expected 0 issues when neutral water balance is explained, got: ${JSON.stringify(balanced)}`);
   });
 
-  it("flags mp4DeepInspect freezeEvents >= 3 or duplicatePairs >= 4 as Medium visual_frame_qa issue", () => {
-    const freezeReport = runUnifiedContentVerification({
-      topic: "Điện phân nước",
-      domain: "chemistry",
-      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
-      mp4DeepInspect: { freezeEvents: 3, duplicatePairs: 2 },
-    });
-    assert.equal(freezeReport.status, "WARN");
-    assert.equal(freezeReport.shouldAutoPublishToTikTok, true);
-    assert.equal(freezeReport.mediumCount, 1);
-    assert.ok(freezeReport.layersRun.includes("visual_frame_qa"));
-    assert.ok(
-      freezeReport.issues.some(
-        (i) =>
-          i.layer === "visual_frame_qa" &&
-          i.severity === "Medium" &&
-          /freezeEvents=3/.test(i.message)
-      ),
-      `Expected Medium visual_frame_qa freeze issue, got: ${JSON.stringify(freezeReport.issues)}`
-    );
+  it("flags mp4DeepInspect freezeEvents >= 6 or duplicatePairs >= 7 as High blocking visual_frame_qa issues", () => {
+      const freezeReport = runUnifiedContentVerification({
+        topic: "Điện phân nước",
+        domain: "chemistry",
+        claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+        mp4DeepInspect: { freezeEvents: 6, duplicatePairs: 2 },
+            });
+            assert.equal(freezeReport.status, "BLOCKED");
+            assert.equal(freezeReport.shouldAutoPublishToTikTok, false);
+            assert.equal(freezeReport.highCount, 1);
+            assert.ok(freezeReport.layersRun.includes("visual_frame_qa"));
+            assert.ok(
+              freezeReport.issues.some(
+                (i) =>
+                  i.layer === "visual_frame_qa" &&
+                  i.severity === "High" &&
+                  /freezeEvents=6/.test(i.message)
+              ),
+              `Expected High visual_frame_qa freeze issue, got: ${JSON.stringify(freezeReport.issues)}`
+            );
 
-    const dupReport = runUnifiedContentVerification({
-      topic: "Điện phân nước",
-      domain: "chemistry",
-      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
-      mp4DeepInspect: { freezeEvents: 1, duplicatePairs: 4 },
-    });
-    assert.equal(dupReport.status, "WARN");
-    assert.equal(dupReport.mediumCount, 1);
-    assert.ok(
-      dupReport.issues.some(
-        (i) =>
-          i.layer === "visual_frame_qa" &&
-          i.severity === "Medium" &&
-          /duplicatePairs=4/.test(i.message)
-      )
-    );
+            const dupReport = runUnifiedContentVerification({
+              topic: "Điện phân nước",
+              domain: "chemistry",
+              claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+              mp4DeepInspect: { freezeEvents: 1, duplicatePairs: 7 },
+            });
+      assert.equal(dupReport.status, "BLOCKED");
+      assert.equal(dupReport.highCount, 1);
+      assert.ok(
+        dupReport.issues.some(
+          (i) =>
+            i.layer === "visual_frame_qa" &&
+            i.severity === "High" &&
+            /duplicatePairs=7/.test(i.message)
+        )
+      );
 
-    const cleanReport = runUnifiedContentVerification({
-      topic: "Điện phân nước",
-      domain: "chemistry",
-      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
-      mp4DeepInspect: { freezeEvents: 2, duplicatePairs: 3 },
-    });
-    assert.equal(cleanReport.status, "PASS");
-    assert.equal(cleanReport.issues.length, 0);
-  });
+      const cleanReport = runUnifiedContentVerification({
+            topic: "Điện phân nước",
+            domain: "chemistry",
+            claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+            mp4DeepInspect: { freezeEvents: 0, duplicatePairs: 0 },
+          });
+          assert.equal(cleanReport.status, "PASS");
+          assert.equal(cleanReport.issues.length, 0);
+
+          const borderlineReport = runUnifiedContentVerification({
+            topic: "Điện phân nước",
+            domain: "chemistry",
+            claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+            mp4DeepInspect: { freezeEvents: 2, duplicatePairs: 3 },
+          });
+          assert.equal(borderlineReport.status, "WARN");
+          assert.equal(borderlineReport.shouldAutoPublishToTikTok, true);
+          assert.equal(borderlineReport.mediumCount, 1);
+          assert.ok(
+                      borderlineReport.issues.some(
+                        (i) =>
+                          i.layer === "visual_frame_qa" &&
+                          i.severity === "Medium" &&
+                          /freezeEvents=2, duplicatePairs=3/.test(i.message)
+                      )
+                    );
+
+                    const legacy5_6Report = runUnifiedContentVerification({
+                      topic: "Điện phân nước",
+                      domain: "chemistry",
+                      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+                      mp4DeepInspect: { freezeEvents: 5, duplicatePairs: 6 },
+                    });
+                    assert.equal(legacy5_6Report.status, "WARN");
+                    assert.equal(legacy5_6Report.shouldAutoPublishToTikTok, true);
+                    assert.equal(legacy5_6Report.mediumCount, 1);
+              });
 
   it("flags visualFrameQa.layoutQa.truncatedCount > 0 as Medium visual_frame_qa issue listing samples", () => {
     const vqa: M811VisualFrameQaResult = {
@@ -374,14 +403,142 @@ describe("M8.11 Unified Content Verifier", () => {
     assert.equal(report.shouldAutoPublishToTikTok, true);
     assert.equal(report.mediumCount, 1);
     assert.ok(
-      report.issues.some(
-        (i) =>
-          i.layer === "visual_frame_qa" &&
-          i.severity === "Medium" &&
-          i.message.includes("Phản ứng phân hạch dây chuyền trong lò") &&
-          i.message.includes("Năng lượng liên kết riêng cực đại")
-      ),
-      `Expected Medium visual_frame_qa truncation issue with samples, got: ${JSON.stringify(report.issues)}`
-    );
-  });
-});
+          report.issues.some(
+            (i) =>
+              i.layer === "visual_frame_qa" &&
+              i.severity === "Medium" &&
+              i.message.includes("Phản ứng phân hạch dây chuyền trong lò") &&
+              i.message.includes("Năng lượng liên kết riêng cực đại")
+          ),
+          `Expected Medium visual_frame_qa truncation issue with samples, got: ${JSON.stringify(report.issues)}`
+        );
+      });
+
+      it("blocks VOICE_ONLY when audio fell back to music_only and records voice_and_music degradation as a warning", () => {
+        const voiceOnly = runUnifiedContentVerification({
+          topic: "Điện phân nước",
+          domain: "chemistry",
+          claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+          audio: {
+            requestedAudioMode: "voice_only",
+            actualAudioMode: "music_only",
+            voiceUsed: false,
+            voiceAvailable: false,
+            musicAvailable: true,
+            narrationTracks: 0,
+            musicTracks: 1,
+            fallbackReason: "VOICE_UNAVAILABLE",
+          },
+        });
+        assert.equal(voiceOnly.status, "BLOCKED");
+        assert.equal(voiceOnly.shouldAutoPublishToTikTok, false);
+        assert.ok(
+          voiceOnly.issues.some(
+            (i) =>
+              i.layer === "audio_truthfulness" &&
+              i.severity === "High" &&
+              /VOICE_ONLY/.test(i.message)
+          ),
+          `Expected blocking audio_truthfulness issue, got: ${JSON.stringify(voiceOnly.issues)}`
+        );
+
+        const degraded = runUnifiedContentVerification({
+          topic: "Điện phân nước",
+          domain: "chemistry",
+          claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+          audio: {
+            requestedAudioMode: "voice_and_music",
+            actualAudioMode: "music_only",
+            voiceUsed: false,
+            voiceAvailable: false,
+            musicAvailable: true,
+            narrationTracks: 0,
+            musicTracks: 1,
+            fallbackReason: "VOICE_UNAVAILABLE",
+          },
+        });
+        assert.equal(degraded.status, "WARN");
+        assert.equal(degraded.shouldAutoPublishToTikTok, true);
+        assert.ok(
+          degraded.issues.some(
+            (i) =>
+              i.layer === "audio_truthfulness" &&
+              i.severity === "Medium" &&
+              /voice_and_music/.test(i.message) &&
+              /music_only/.test(i.message)
+          ),
+          `Expected non-blocking audio degradation issue, got: ${JSON.stringify(degraded.issues)}`
+        );
+      });
+
+      it("blocks invalid subtitle timing, duration mismatch, missing artifacts, and M8.8 critical failures", () => {
+        const base = {
+          topic: "Điện phân nước",
+          domain: "chemistry",
+          claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+        };
+
+        const badSubtitle = runUnifiedContentVerification({
+          ...base,
+          subtitleTiming: {
+            cueCount: 1,
+            malformedCues: 0,
+            emptyCues: 0,
+            lastCueEndSec: 41,
+            expectedDurationSec: 40,
+            actualDurationSec: 40,
+            cuesPastDuration: true,
+          },
+        });
+        assert.equal(badSubtitle.status, "BLOCKED");
+        assert.ok(
+          badSubtitle.issues.some(
+            (i) => i.layer === "subtitle_timing" && i.severity === "High" && /Invalid subtitle timing/.test(i.message)
+          ),
+          `Expected blocking subtitle_timing issue, got: ${JSON.stringify(badSubtitle.issues)}`
+        );
+
+        const badDuration = runUnifiedContentVerification({
+          ...base,
+          durationSec: 38,
+          expectedDurationSec: 40,
+        });
+        assert.equal(badDuration.status, "BLOCKED");
+        assert.ok(
+          badDuration.issues.some(
+            (i) => i.layer === "duration_match" && i.severity === "High" && /Duration mismatch/.test(i.message)
+          ),
+          `Expected blocking duration_match issue, got: ${JSON.stringify(badDuration.issues)}`
+        );
+
+        const missingArtifact = runUnifiedContentVerification({
+          ...base,
+          expectedArtifacts: [
+            { path: path.join(process.cwd(), "package.json"), required: true },
+            { path: "/tmp/m811-definitely-missing-artifact.mp4", required: true },
+          ],
+        });
+        assert.equal(missingArtifact.status, "BLOCKED");
+        assert.ok(
+          missingArtifact.issues.some(
+            (i) => i.layer === "artifact_presence" && i.severity === "High" && /Missing expected artifact/.test(i.message)
+          ),
+          `Expected blocking artifact_presence issue, got: ${JSON.stringify(missingArtifact.issues)}`
+        );
+
+        const blockedM88 = runUnifiedContentVerification({
+          ...base,
+          m88QualityReport: {
+            criticalIssues: [{ code: "M88_FAKE_CRITICAL" }],
+            releaseGate: { decision: "BLOCKED" },
+          },
+        });
+        assert.equal(blockedM88.status, "BLOCKED");
+        assert.ok(
+          blockedM88.issues.some(
+            (i) => i.layer === "m88_quality_gate" && i.severity === "High"
+          ),
+          `Expected blocking m88_quality_gate issue, got: ${JSON.stringify(blockedM88.issues)}`
+        );
+      });
+    });

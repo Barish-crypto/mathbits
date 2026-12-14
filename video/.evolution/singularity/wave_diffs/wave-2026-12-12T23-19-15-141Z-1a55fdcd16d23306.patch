@@ -1,0 +1,248 @@
+diff --git a/video/server/src/agents/selfImproveRails.ts b/video/server/src/agents/selfImproveRails.ts
+index 629c40b..98bcd35 100644
+--- a/video/server/src/agents/selfImproveRails.ts
++++ b/video/server/src/agents/selfImproveRails.ts
+@@ -20,14 +20,13 @@ export const CREATE_SUITE_AGENT_ORDER = [
+ export type CreateSuiteAgentName = (typeof CREATE_SUITE_AGENT_ORDER)[number];
+ 
+ /** Monotonic generation — bumped each successful recursive improve wave. */
+-export const RECURSIVE_INTELLIGENCE_GENERATION = 143;
++export const RECURSIVE_INTELLIGENCE_GENERATION = 144;
+ 
+ /** Per-agent sticky rails (fix hints promoted from lessons / synthesis). */
+ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+   ManagerAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Plan complete CREATE→MP4: 3-beat (~18s), hook ≤2s, vivid Scene-1 atoms; refuse unpaid Grok",
+-    "[rail:gen127] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:model] ManagerAgent: keep tests green",
+     "[rail:gen130] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen131] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -39,11 +38,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen140] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen141] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:orchestration] Prefer topological CREATE plan; refuse unpaid Grok side-paths",
++    "[rail:orchestration] Rank agent_suite reliability above revenue when recursion is armed",
+   ],
+   TrendHunterAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Rank myth/quiz/number with ≤2s conflict hook; reject tip-list / bot-generic angles",
+-    "[rail:gen129] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen130] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen131] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:trend] Prefer STEM viral formats myth/quiz/number with hook ≤2s",
+@@ -55,11 +54,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:model] TrendHunterAgent: increase spoken word budget (×3.4 wps) and keep durationTargetSec end-to-end",
+     "[rail:model] TrendHunterAgent: keep tests green",
+     "[rail:gen143] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen144] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   ResearchAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Ground every on-screen claim with SI/units — accuracy → hoàn hảo; never invent numbers",
+-    "[rail:gen129] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen130] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen131] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen133] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -71,11 +70,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:model] ScriptwriterAgent: increase spoken word budget (×3.4 wps) and keep durationTargetSec end-to-end",
+     "[rail:model] ResearchAgent: keep tests green",
+     "[rail:research] Prefer primary STEM sources; flag speculation explicitly",
++    "[rail:gen144] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   ScriptwriterAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Hook ≤2s + full story spine (mechanism→payoff); no generic tips; ≈ not ASCII '~'",
+-    "[rail:gen129] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen130] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen131] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen133] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -87,10 +86,10 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:model] ScriptwriterAgent: tighten hook/body via Content Intelligence + Research claims",
+     "[rail:duration] Increase spoken word budget (×3.4 wps) and keep durationTargetSec end-to-end",
+     "[rail:content] Hook ≤2s; no generic tip lists for curated viral STEM",
++    "[rail:vi] Never use ASCII '~' before numbers — use ≈ or 'khoảng'",
+   ],
+   StoryboardAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+-    "[rail:storyboard] Budget scene durations so spoken track is not truncated",
+     "[rail:gen107] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:model] StoryboardAgent: keep tests green",
+     "[rail:gen110] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -102,10 +101,10 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen132] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen139] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:storyboard] Align scene beats to hook/body/CTA; keep on-screen labels Vietnamese",
++    "[rail:gen144] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   VisualGeneratorAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+-    "[rail:gen103] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen106] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:visual] Prefer liveAssets/Pixabay; enrich English stock queries",
+     "[rail:visual] Avoid black/placeholder frames when stock fails — retry query",
+@@ -117,11 +116,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen132] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen135] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen139] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen144] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   QAInspectorAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Fail incomplete MP4, weak hooks, dry slides, missing atoms/3-beat, scientific High issues",
+-    "[rail:gen106] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:model] QAInspectorAgent: keep tests green",
+     "[rail:gen111] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen113] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -133,11 +132,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen132] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:other] Review pipeline gates and agent inputs",
+     "[rail:qa] Fail closed on duration mismatch and Vietnamese compound splits",
++    "[rail:qa] Prefer free local layout_qa over paid vision unless explicitly armed",
+   ],
+   VideoGeneratorAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Deliver complete 9:16 MP4: viral_motion + atoms + readable chips; duck BGM; no placeholder frames",
+-    "[rail:subtitle] Never split Vietnamese compound words across subtitle cues",
+     "[rail:audio] Re-TTS when spoken duration undershoots target beyond tolerance",
+     "[rail:gen111] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen113] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -149,11 +148,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen132] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen135] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen139] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen144] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   GrowthOptimizerAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Title = curated ≤2s hook reflecting real content; never invent views/$",
+-    "[rail:gen88] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen91] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen93] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:model] GrowthOptimizerAgent: keep tests green",
+@@ -165,6 +164,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen113] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen115] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen135] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen144] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+ };
+ 
+diff --git a/video/server/src/m89/viralVisualAtoms.py b/video/server/src/m89/viralVisualAtoms.py
+index 0e1682a..29cac4d 100644
+--- a/video/server/src/m89/viralVisualAtoms.py
++++ b/video/server/src/m89/viralVisualAtoms.py
+@@ -23,6 +23,9 @@ from PIL import Image, ImageDraw
+ 
+ Accent = Tuple[int, int, int]
+ 
++# Bumped by Singularity visual_atoms_motion model waves (not rails-only churn).
++SINGULARITY_VISUAL_ATOMS_WAVE = 144
++
+ 
+ def _clamp01(x: float) -> float:
+     return 0.0 if x < 0.0 else 1.0 if x > 1.0 else x
+@@ -59,13 +62,14 @@ def generate_seed_image(
+     ph = (seed % 97) * 0.17
+ 
+     if motif_l in ("brain", "fmri", "neuron", "nao"):
+-        # Dual-hemisphere silhouette + hot activity blobs (reads as brain/fMRI, not noise)
++        # Dual-hemisphere silhouette + midline sulcus + hot activity blobs (STEM-readable)
+         cx_l, cx_r, cy = 0.36, 0.64, 0.48
+         rx, ry = 0.22, 0.32
+         lobe_l = (((xs - cx_l) / rx) ** 2 + ((ys - cy) / ry) ** 2) <= 1.0
+         lobe_r = (((xs - cx_r) / rx) ** 2 + ((ys - cy) / ry) ** 2) <= 1.0
+         cortex = (lobe_l | lobe_r).astype(np.float32)
+-        # Activity blobs (sparse coding metaphor — regions light up, not 10%)
++        sulcus = (np.abs(xs - 0.5) < 0.018) & (ys > 0.28) & (ys < 0.72)
++        cortex = np.where(sulcus, cortex * 0.35, cortex)
+         blobs = np.zeros((h, w), dtype=np.float32)
+         for i, (bx, by, br) in enumerate(
+             ((0.32, 0.40, 0.10), (0.68, 0.38, 0.09), (0.50, 0.55, 0.08), (0.40, 0.58, 0.07), (0.60, 0.52, 0.07))
+@@ -79,6 +83,36 @@ def generate_seed_image(
+         ring = np.exp(-((rr - 0.28) ** 2) / 0.004)
+         core = np.clip(1.0 - rr * 3.2, 0.0, 1.0) ** 2
+         field = 0.55 * core + 0.45 * ring + 0.12 * np.sin((xs * 20 + ph) * math.pi)
++    elif motif_l in ("dna", "gene", "helix", "genom", "crispr"):
++        # Double-helix ribbons + base-pair rungs (biology hook, not plasma)
++        t = ys * 10.0 * math.pi + ph
++        x1 = 0.5 + 0.18 * np.sin(t)
++        x2 = 0.5 + 0.18 * np.sin(t + math.pi)
++        ribbon1 = np.exp(-((xs - x1) ** 2) / 0.00115)
++        ribbon2 = np.exp(-((xs - x2) ** 2) / 0.00115)
++        rung_mask = (np.sin(ys * 28.0 * math.pi + ph) > 0.55).astype(np.float32)
++        rungs = rung_mask * np.exp(-((xs - 0.5) ** 2) / 0.018)
++        field = 0.52 * ribbon1 + 0.52 * ribbon2 + 0.38 * rungs
++    elif motif_l in ("wave", "sound", "freq", "am", "audio", "song"):
++        # Standing / traveling wave bands (physics / signal hook)
++        env = np.exp(-((ys - 0.48) ** 2) / 0.07)
++        field = (
++            0.55
++            + 0.32 * np.sin((xs * 9.0 + ys * 1.8 + ph) * math.pi) * env
++            + 0.18 * np.sin((xs * 18.0 - ph * 1.2) * math.pi) * np.exp(-((ys - 0.42) ** 2) / 0.045)
++        )
++    elif motif_l in ("circuit", "chip", "cpu", "silicon", "transistor", "gate"):
++        # Trace grid + node pads (CS / electronics hook)
++        traces = (
++            (np.abs(np.sin(xs * 14.0 * math.pi + ph * 0.2)) < 0.10).astype(np.float32) * 0.55
++            + (np.abs(np.sin(ys * 18.0 * math.pi - ph * 0.15)) < 0.10).astype(np.float32) * 0.55
++        )
++        pads = np.zeros((h, w), dtype=np.float32)
++        for i, (px, py) in enumerate(
++            ((0.25, 0.30), (0.50, 0.28), (0.75, 0.32), (0.35, 0.58), (0.65, 0.62), (0.50, 0.72))
++        ):
++            pads += np.exp(-(((xs - px) ** 2 + (ys - py) ** 2) / 0.0018)) * (0.7 + 0.3 * ((seed + i) % 3) / 2.0)
++        field = np.clip(traces + 0.85 * pads, 0.0, 1.5)
+     else:
+         # Seed variety families (chip_contrast / plasma / lattice)
+         if family == 0:
+@@ -101,7 +135,19 @@ def generate_seed_image(
+             )
+ 
+     field = (field - field.min()) / max(1e-6, float(field.max() - field.min()))
+-    noise = rng.random((h, w), dtype=np.float32) * (0.06 if motif_l in ("brain", "fmri", "neuron", "nao") else 0.12)
++    low_noise = motif_l in (
++        "brain",
++        "fmri",
++        "neuron",
++        "nao",
++        "dna",
++        "gene",
++        "helix",
++        "circuit",
++        "chip",
++        "cpu",
++    )
++    noise = rng.random((h, w), dtype=np.float32) * (0.05 if low_noise else 0.12)
+     u = np.clip(field * 0.88 + noise, 0.0, 1.0)
+ 
+     a = np.array(accent, dtype=np.float32)
+@@ -211,10 +257,11 @@ def compose_atoms_frame(
+ 
+         if alpha_gate <= 0.02:
+             continue
+-        # High-contrast chip border (chip_contrast)
++        # High-contrast chip border + pulse_glow (ENGAGE_HARDENED_V4) for ≤2s hook punch
+         draw = ImageDraw.Draw(canvas)
+         pad = 2
+-        glow = tuple(min(255, int(c) + 40) for c in accent)
++        pulse = 0.55 + 0.45 * math.sin(t_raw * math.pi * 2.4 + i * 0.35)
++        glow = tuple(min(255, int(int(c) * (0.82 + 0.38 * pulse) + 36)) for c in accent)
+         draw.rounded_rectangle(
+             [tx - pad - 1, ty - pad - 1, tx + tile.size[0] + pad + 1, ty + tile.size[1] + pad + 1],
+             radius=7,
+@@ -225,7 +272,7 @@ def compose_atoms_frame(
+             [tx - pad, ty - pad, tx + tile.size[0] + pad, ty + tile.size[1] + pad],
+             radius=6,
+             outline=glow,
+-            width=2,
++            width=2 if pulse < 0.85 else 3,
+         )
+         canvas.paste(tile, (tx, ty))
+ 
+@@ -271,4 +318,4 @@ def render_visual_atoms_into(
+     }
+ 
+ # SINGULARITY_VIRAL_ATOMS_ENGAGE — generate→slice→animate harden target
+-# ENGAGE_HARDENED_V3 — topic motif (brain/orbit) + ease_out_back + chip_contrast (free/local)
++# ENGAGE_HARDENED_V4 — topic motif (brain/orbit/dna/wave/circuit) + ease_out_back + chip_contrast + pulse_glow (free/local)

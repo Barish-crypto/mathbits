@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "17-skill-swarm-summary.v1",
+  "campaignId": "swarm_17_skill_overhaul_2026_12_11",
+  "completedAt": "2026-12-11T11:36:00.000Z",
+  "verdict": "ACCEPTED_WITH_WARNINGS",
+  "skillsVerified": 17,
+  "skillsInvoked": 17,
+  "realAgentsLaunched": 21,
+  "maxActualConcurrency": 6,
+  "filesModified": 28,
+  "fileConflicts": 0,
+  "debugTelemetryRemaining": 0,
+  "typecheckExitCode": 0,
+  "integratedTestsPassed": 153,
+  "integratedTestsFailed": 0,
+  "benchmarkTopicsEvaluated": 15,
+  "e2eMp4TopicsCompleted": 5,
+  "e2eMp4Artifacts": [
+    { "topic": "Bitcoin Proof of Work", "domain": "cryptography", "bytes": 7591027, "visualQa": "PASSED" },
+    { "topic": "Backpropagation", "domain": "ai", "bytes": 9004403, "visualQa": "PASSED" },
+    { "topic": "Fourier Transform", "domain": "mathematics", "bytes": 7418832, "visualQa": "PASSED" },
+    { "topic": "Photosynthesis", "domain": "biology", "bytes": 4389747, "visualQa": "PASSED" },
+    { "topic": "Projectile Motion", "domain": "physics", "bytes": 3017275, "visualQa": "PASSED" }
+  ],
+  "warnings": [
+    "Pre-existing server/src/api/routesListCoerce.smoke.test.ts failure left untouched",
+    "Molecular Orbitals classifies under astronomy due to 'orbital' substring",
+    "Dashboard M8.1 parseFetchJson unwrap and M8.7 timeline tick loop queued for UI follow-up"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+    "intervalSeconds":  90,
+    "head":  "c5e01ff3e1db3370b5a11ebaeef24164a1e2be7b",
+    "softBrakes":  false,
+    "dirtyCount":  535,
+    "model":  "qwen3.8:27b",
+    "snapshot":  "2bbc6f18a83c4cb82108663cdd0f426401ee62a7",
+    "ts":  "2026-12-13T01:37:04.9987293Z",
+    "improvementsPerWave":  5
+}

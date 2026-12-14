@@ -1,0 +1,1237 @@
+[
+  {
+    "schemaVersion": "m8.11.v1",
+    "jobId": "m811_job_1797158196694_b8f5ee",
+    "tenantId": "tenant-p11-after-recursive",
+    "ownerId": "tenant-p11-after-recursive",
+    "idempotencyKey": null,
+    "state": "COMPLETED",
+    "stateHistory": [
+      {
+        "from": "IDLE",
+        "to": "QUEUED",
+        "at": "2026-12-13T10:36:36.694Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE lock acquired; job queued"
+      },
+      {
+        "from": "QUEUED",
+        "to": "SELECTING_TOPIC",
+        "at": "2026-12-13T10:36:36.698Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE evaluating topic sources & deduplicating"
+      },
+      {
+        "from": "SELECTING_TOPIC",
+        "to": "RESEARCHING",
+        "at": "2026-12-13T10:36:37.526Z",
+        "durationMs": 0.02,
+        "detail": "Valid 9:16 CREATE researching & fact-checking \"Recursive Algorithms\""
+      },
+      {
+        "from": "RESEARCHING",
+        "to": "PLANNING",
+        "at": "2026-12-13T10:36:37.940Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE planning concepts, learning objectives, skills & scenes"
+      },
+      {
+        "from": "PLANNING",
+        "to": "GENERATING",
+        "at": "2026-12-13T10:36:38.762Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE executing domain models, visualizations & narration"
+      },
+      {
+        "from": "GENERATING",
+        "to": "COMPOSING",
+        "at": "2026-12-13T10:36:38.801Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE composing 9:16 scenes & synchronized timeline"
+      },
+      {
+        "from": "COMPOSING",
+        "to": "VALIDATING",
+        "at": "2026-12-13T10:36:38.802Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE evaluating mandatory M8.8 quality gate"
+      },
+      {
+        "from": "VALIDATING",
+        "to": "RENDERING",
+        "at": "2026-12-13T10:36:38.812Z",
+        "durationMs": 0.05,
+        "detail": "Valid 9:16 CREATE rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
+      },
+      {
+        "from": "RENDERING",
+        "to": "EXPORTING",
+        "at": "2026-12-13T10:37:42.901Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE packaging validated experience"
+      },
+      {
+        "from": "EXPORTING",
+        "to": "SAVING",
+        "at": "2026-12-13T10:37:43.021Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE persisting artifacts, provenance & knowledge"
+      },
+      {
+        "from": "SAVING",
+        "to": "COMPLETED",
+        "at": "2026-12-13T10:37:56.379Z",
+        "durationMs": 79684.06,
+        "detail": "Valid 9:16 CREATE completed \"Recursive Algorithms\" with 6 verified artifacts"
+      }
+    ],
+    "warnings": [
+      "Unified Verification WARN: 1 media warning(s); release is not fully clean"
+    ],
+    "topicSelection": {
+      "selectedTopic": "Recursive Algorithms",
+      "normalizedTopic": "Recursive Algorithms",
+      "domain": "general_science",
+      "language": "vi",
+      "sourcePriorityUsed": "USER_TOPIC_QUEUE",
+      "configuredBrandId": "xam-nhung-co-tam",
+      "configuredNicheId": "sorting",
+      "rationale": "Selected from explicit user topic request \"Recursive Algorithms\" (general_science).",
+      "rotationUsed": false,
+      "trendingClaimed": false,
+      "candidatesEvaluated": [
+        {
+          "topic": "Recursive Algorithms",
+          "normalizedTopic": "Recursive Algorithms",
+          "domain": "general_science",
+          "source": "USER_TOPIC_QUEUE",
+          "educationalValue": 0.95,
+          "nicheRelevance": 0.95,
+          "feasibility": 0.95,
+          "maxSimilarityToProduced": 0,
+          "compositeScore": 0.95,
+          "rejectedReason": null
+        }
+      ],
+      "selectedAt": "2026-12-13T10:36:36.704Z"
+    },
+    "research": {
+      "topic": "Recursive Algorithms",
+      "domain": "general_science",
+      "establishedFacts": [
+        "DNA mở xoắn kép; mỗi mạch làm khuôn để ghép nucleotide bổ sung.",
+        "A cặp với T, G cặp với C — hai mạch con giữ thông tin di truyền.",
+        "Tách hai mạch → tổng hợp mạch mới → hai phân tử DNA con."
+      ],
+      "modelAssumptions": [
+        "Standard continuous domain assumptions applied for instructional visualization."
+      ],
+      "uncertainties": [
+        "Advanced generalizations are scoped outside introductory lesson depth."
+      ],
+      "sourceProvenance": [
+        {
+          "sourceId": "src_m810_canonical_semantics",
+          "kind": "canonical_semantic_model",
+          "label": "M7.9/M7.10/M8.10 Canonical Semantic Truth & Domain Ontology",
+          "consulted": true
+        },
+        {
+          "sourceId": "src_local_niche_facts",
+          "kind": "local_fact_bank",
+          "label": "Verified Local Scientific & Algorithmic Fact Bank (nicheFacts.ts)",
+          "consulted": true
+        },
+        {
+          "sourceId": "src_m8_executable_models",
+          "kind": "verified_simulation_engine",
+          "label": "Executable Computational Models (m8-core)",
+          "consulted": true
+        }
+      ],
+      "domainVerificationChecks": [
+        {
+          "checkId": "domain_general_consistency",
+          "domain": "general_science",
+          "statement": "Core concepts aligned with M8.10 canonical semantic truth.",
+          "passed": true,
+          "basis": "Verified against canonical semantic graph."
+        }
+      ],
+      "fabricatedCitations": false,
+      "completedAt": "2026-12-13T10:36:37.530Z"
+    },
+    "m810JobId": "m810-job-ff782ac5f2",
+    "experienceId": "m87-exp-a5eec17523",
+    "versionId": "m810-ver-ebae14bbd4",
+    "semanticTruth": {
+      "originalTopic": "Recursive Algorithms",
+      "normalizedTopic": "Recursive Algorithms",
+      "language": "vi",
+      "domain": "general_science",
+      "subdomain": "general_interactive_topic",
+      "coreConcepts": [
+        "Recursive Algorithms",
+        "Mechanism",
+        "Relationships"
+      ],
+      "relatedConcepts": [
+        "Interactive Exploration",
+        "Verification"
+      ],
+      "conceptDependencies": [],
+      "learningObjectives": [
+        "Understand the core principles and parameter behavior of Recursive Algorithms."
+      ],
+      "relevantAlgorithms": [],
+      "relevantScientificModels": [],
+      "expectedVisualRepresentations": [
+        "Interactive 2D Visualization for Recursive Algorithms"
+      ],
+      "excludedConcepts": [],
+      "recommendedMode": "2D",
+      "confidence": 0.85,
+      "evidenceSource": "M7.9/M7.10 + M8.1/M8.5 dynamic semantic resolution"
+    },
+    "p1SemanticUnderstanding": {
+      "schemaVersion": "p1.semantic.v1",
+      "originalTopic": "Recursive Algorithms",
+      "normalizedTopic": "recursive algorithms",
+      "language": "en",
+      "primarySubject": "Recursion, base cases, call stacks, and recursive algorithms",
+      "domain": "computer_science",
+      "subdomain": "algorithms_recursion",
+      "coreConcepts": [
+        {
+          "id": "recursion",
+          "name": "Recursion",
+          "definition": "A solution technique in which a function calls itself on a smaller or simpler input.",
+          "role": "core"
+        },
+        {
+          "id": "base_case",
+          "name": "Base Case",
+          "definition": "The terminating condition that stops the recursion.",
+          "role": "core"
+        },
+        {
+          "id": "recursive_case",
+          "name": "Recursive Case",
+          "definition": "The part that reduces the problem and calls the function again.",
+          "role": "core"
+        },
+        {
+          "id": "call_stack",
+          "name": "Call Stack",
+          "definition": "The runtime structure storing active function frames and return locations.",
+          "role": "core"
+        },
+        {
+          "id": "factorial",
+          "name": "Factorial",
+          "definition": "A canonical recursive function: n! = n × (n−1)! with 0! = 1.",
+          "role": "core"
+        },
+        {
+          "id": "fibonacci",
+          "name": "Fibonacci",
+          "definition": "A recursive sequence F(n) = F(n−1) + F(n−2) with base cases F(0), F(1).",
+          "role": "core"
+        },
+        {
+          "id": "towers_of_hanoi",
+          "name": "Towers of Hanoi",
+          "definition": "A recursive puzzle that moves disks between pegs under legal constraints.",
+          "role": "core"
+        },
+        {
+          "id": "stack_overflow",
+          "name": "Stack Overflow",
+          "definition": "Failure when recursive call depth exceeds the available stack.",
+          "role": "core"
+        },
+        {
+          "id": "memoization",
+          "name": "Memoization",
+          "definition": "Caching previous results to avoid redundant recursive work.",
+          "role": "core"
+        }
+      ],
+      "relatedConcepts": [
+        "Divide and conquer",
+        "Dynamic programming",
+        "Tail recursion",
+        "Call frames"
+      ],
+      "conceptDependencies": [
+        {
+          "from": "base_case",
+          "to": "recursion",
+          "relation": "terminates"
+        },
+        {
+          "from": "recursive_case",
+          "to": "recursion",
+          "relation": "reduces_problem"
+        },
+        {
+          "from": "recursive_case",
+          "to": "call_stack",
+          "relation": "adds_frame"
+        },
+        {
+          "from": "call_stack",
+          "to": "stack_overflow",
+          "relation": "can_exhaust"
+        },
+        {
+          "from": "memoization",
+          "to": "fibonacci",
+          "relation": "caches_results"
+        }
+      ],
+      "mechanisms": [
+        {
+          "id": "base_case_stop",
+          "title": "Base case stops the descent",
+          "description": "A recursive function must reach a base case; otherwise the calls do not terminate.",
+          "conceptIds": [
+            "recursion",
+            "base_case",
+            "recursive_case"
+          ],
+          "causalChain": [
+            "Call with input",
+            "Check base case",
+            "Return if base",
+            "Recurse otherwise"
+          ]
+        },
+        {
+          "id": "call_stack_frames",
+          "title": "Call frames build and unwind",
+          "description": "Each recursive call stores a frame; returns unwind the stack and combine results.",
+          "conceptIds": [
+            "recursive_case",
+            "call_stack",
+            "factorial"
+          ],
+          "causalChain": [
+            "Call n",
+            "Call n−1",
+            "Reach base",
+            "Unwind and multiply"
+          ]
+        },
+        {
+          "id": "stack_overflow",
+          "title": "Unbounded recursion can overflow",
+          "description": "Deep or non-terminating recursion can exhaust the call stack.",
+          "conceptIds": [
+            "call_stack",
+            "stack_overflow",
+            "base_case"
+          ],
+          "causalChain": [
+            "Many nested calls",
+            "Stack grows",
+            "Limit exceeded",
+            "Stack overflow/error"
+          ]
+        }
+      ],
+      "equationsOrAlgorithms": [
+        {
+          "id": "factorial_recurrence",
+          "expression": "n! = n × (n−1)!; 0! = 1",
+          "meaning": "Factorial recurrence with a base case.",
+          "variables": [
+            "n"
+          ]
+        },
+        {
+          "id": "fibonacci_recurrence",
+          "expression": "F(n) = F(n−1) + F(n−2); F(0)=0, F(1)=1",
+          "meaning": "Fibonacci recurrence with two base cases.",
+          "variables": [
+            "F",
+            "n"
+          ]
+        }
+      ],
+      "learningObjective": "Explain how recursive algorithms use base cases, recursive cases, and call stacks, and why termination and depth limits matter.",
+      "commonMisconceptions": [
+        "Recursion is always faster than iteration.",
+        "Every recursive function needs a base case.",
+        "A stack overflow is the same as an infinite loop that always prints.",
+        "Memoization changes the algorithm's logic but never its result for pure functions."
+      ],
+      "visualizableProcesses": [
+        "Nested recursive calls / Russian-doll boxes",
+        "Call-stack frames and return addresses",
+        "Recursion tree for Fibonacci",
+        "Base case at the bottom and unwinding on the way back"
+      ],
+      "accuracyConstraints": [
+        "Show an explicit base case and recursive reduction.",
+        "Distinguish recursion from iteration and note stack-depth limits.",
+        "Do not claim recursion is always more efficient; complexity depends on the algorithm.",
+        "Keep the topic in algorithms/recursion; do not substitute neural networks or quantum physics."
+      ],
+      "excludedConcepts": [
+        "bitcoin",
+        "sha256",
+        "neural networks",
+        "quantum entanglement"
+      ],
+      "unresolvedAmbiguities": [
+        "Specific language stack limits and tail-call behavior are outside this video's scope."
+      ],
+      "confidence": 0.97,
+      "needsClarification": false,
+      "source": "curated"
+    },
+    "p1CreativeDirection": {
+      "schemaVersion": "p1.creative.v1",
+      "originalTopic": "Recursive Algorithms",
+      "creativeApproach": "Fractal recursion / call-stack theater: nested geometric frames, a stack of function cards, and a base-case floor with a clean unwind.",
+      "visualIdentity": {
+        "palette": [
+          "#fff7e8",
+          "#17324d",
+          "#e76f51",
+          "#f4a261"
+        ],
+        "typography": "Warm humanist sans for narrative + mono for code-like frames",
+        "motif": "Nested frames and stack cards"
+      },
+      "medium": "2D geometric animation with stack-card layers",
+      "cameraMovement": "Recursive zoom-in into a nested frame, top-down view of the call stack, then a pull-back as frames unwind.",
+      "lighting": "Soft studio light on warm paper; coral accent on the base case; cool accent on stack frames.",
+      "colorGrade": "Paper/cream + ink blue + coral/amber accents; crisp and readable.",
+      "transitions": "Zoom transition into recursion; cut on base case; crossfade on unwind.",
+      "pacing": "Nested rhythm while descending, a clear pause at the base case, then a tidy unwind.",
+      "sceneDirections": [
+        {
+          "objective": "Show recursion, base case, and recursive case.",
+          "visualMedium": "abstract_conceptual",
+          "visualMetaphor": "Nested boxes: each box contains a smaller box until a base-case floor stops the descent.",
+          "camera": "Recursive zoom-in; stop at the base-case floor.",
+          "lightingColor": "Warm paper light with coral base-case highlight.",
+          "transition": "Zoom",
+          "pacing": "Clear descent, explicit pause at the base case.",
+          "rationale": "Makes the termination condition visible before showing recursive calls.",
+          "sceneIndex": 0
+        },
+        {
+          "objective": "Show Call Stack frames and Stack Overflow risk.",
+          "visualMedium": "algorithm_animation",
+          "visualMetaphor": "A vertical stack of function cards; each recursive call adds a card, and excessive depth hits a limit marker.",
+          "camera": "Top-down stack view; lateral push-down as frames grow.",
+          "lightingColor": "Cool stack cards with amber limit warning.",
+          "transition": "Cut",
+          "pacing": "Build the stack, then slow at the limit; explain overflow as resource exhaustion.",
+          "rationale": "Makes call frames and stack-depth limits concrete without conflating overflow with an infinite loop.",
+          "sceneIndex": 1
+        },
+        {
+          "objective": "Show factorial/fibonacci recursion and unwinding, with memoization as an optional optimization.",
+          "visualMedium": "algorithm_animation",
+          "visualMetaphor": "A recursion tree / multiplication chain returning to the top; cached nodes glow when memoization is used.",
+          "camera": "Pull-back along the unwinding chain; split view of naive vs memoized Fibonacci.",
+          "lightingColor": "Warm unwind path with green cached-node accents.",
+          "transition": "Crossfade",
+          "pacing": "Clear unwind, then a compact optimization comparison.",
+          "rationale": "Shows return/unwinding and the effect of caching without claiming memoization changes pure-function results.",
+          "sceneIndex": 2
+        }
+      ],
+      "visualMetaphors": [
+        "nested frames",
+        "stack cards",
+        "recursion tree",
+        "base-case floor"
+      ],
+      "accuracyNotes": [
+        "Show an explicit base case and recursive reduction; recursion requires termination.",
+        "Distinguish recursion from iteration and note stack-depth limits; do not claim recursion is always faster.",
+        "Memoization is an optimization for suitable pure subproblems; do not claim it always changes the result.",
+        "Keep the topic in algorithms/recursion; exclude Bitcoin, neural networks, and quantum entanglement."
+      ],
+      "confidence": 0.96,
+      "rationaleSummary": "The direction makes base cases, stack frames, and unwinding physically legible while correcting common efficiency and termination misconceptions."
+    },
+    "p1SemanticValid": true,
+    "p1CreativeValid": true,
+    "p1CoverageMode": "curated",
+    "skillRouting": [
+      {
+        "stepId": "route_orchestrate",
+        "concept": "Recursive Algorithms",
+        "requiredCapability": "Unified pipeline orchestration & dependency scheduling",
+        "selectedSkillId": "supreme-ai-orchestrator",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.10 Orchestrator + M7.9/M7.10 Semantic Layer",
+        "dependencies": [],
+        "parallelGroup": 0,
+        "rationale": "Coordinates semantic truth, skill selection, quality gating, and export without duplicating engines."
+      },
+      {
+        "stepId": "route_research",
+        "concept": "Recursive Algorithms",
+        "requiredCapability": "Domain concept decomposition & canonical verification",
+        "selectedSkillId": "algorithm-researcher",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M7.9/M7.10 Semantic Context",
+        "dependencies": [
+          "route_orchestrate"
+        ],
+        "parallelGroup": 1,
+        "rationale": "Extracts verified domain concepts for general_science/general_interactive_topic."
+      },
+      {
+        "stepId": "route_domain_engine",
+        "concept": "Recursive Algorithms",
+        "requiredCapability": "Deterministic step-by-step algorithm execution & animation",
+        "selectedSkillId": "algorithm-animator",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.2/M8.4 (algorithm) + M8.6 Controller",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Selected Algorithm Animator for real algorithmic state execution in domain 'general_science'."
+      },
+      {
+        "stepId": "route_script_storyboard",
+        "concept": "Pedagogical Narrative & Scene Plan",
+        "requiredCapability": "Scene planning, explanations & synchronized narration script",
+        "selectedSkillId": "educational-scriptwriter",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Experience Composer + Storyboard",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Structures concept-ordered scenes directly mapped to learning objectives."
+      },
+      {
+        "stepId": "route_storyboard",
+        "concept": "Visual Composition & Transitions",
+        "requiredCapability": "Scene layouts & visual-semantic bindings",
+        "selectedSkillId": "storyboard-architect",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Multi-Modal Scene Planner",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Ensures every scene serves an explicit learning objective with clean visual layout."
+      },
+      {
+        "stepId": "route_interactive_design",
+        "concept": "Parameter Controls & Guided Exploration",
+        "requiredCapability": "Interactive controls, presets & parameter sensitivity",
+        "selectedSkillId": "interactive-learning-experience-designer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.6 Real-Time Parameter & Experiment Controller",
+        "dependencies": [
+          "route_domain_engine"
+        ],
+        "parallelGroup": 3,
+        "rationale": "Binds real model parameters to interactive sliders, step/reset controls, and presets."
+      },
+      {
+        "stepId": "route_audio_subtitles",
+        "concept": "Narration & Synchronized Captions",
+        "requiredCapability": "Audio track configuration & duration-bounded SRT captions",
+        "selectedSkillId": "audio-narration-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Audio/Subtitle Engine + M14 Subtitle Timing",
+        "dependencies": [
+          "route_script_storyboard"
+        ],
+        "parallelGroup": 3,
+        "rationale": "Synchronizes spoken narration scripts and non-overlapping subtitle cues with scene timeline."
+      },
+      {
+        "stepId": "route_fact_check",
+        "concept": "Scientific & Algorithmic Accuracy",
+        "requiredCapability": "Independent mathematical, physical & semantic verification",
+        "selectedSkillId": "scientific-accuracy-fact-checker",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Quality Engine (Semantic + Scientific + Algorithm Validators)",
+        "dependencies": [
+          "route_interactive_design",
+          "route_audio_subtitles"
+        ],
+        "parallelGroup": 4,
+        "rationale": "Verifies equations, SI units, NIST SHA-256 outputs, and semantic domain isolation."
+      },
+      {
+        "stepId": "route_qa_gate",
+        "concept": "End-to-End Release Gate",
+        "requiredCapability": "15-validator modular quality scoring & release gating",
+        "selectedSkillId": "universal-qa-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Interactive Experience Quality Engine",
+        "dependencies": [
+          "route_fact_check"
+        ],
+        "parallelGroup": 5,
+        "rationale": "Enforces evidence-separated scoring and non-overridable critical release gates."
+      },
+      {
+        "stepId": "route_safe_repair",
+        "concept": "Bounded Defect Repair",
+        "requiredCapability": "Controlled low-risk automatic repair & revalidation",
+        "selectedSkillId": "universal-debugger",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Controlled Repair Loop",
+        "dependencies": [
+          "route_qa_gate"
+        ],
+        "parallelGroup": 6,
+        "rationale": "Applies safe deterministic fixes only when permitted and independently revalidates."
+      },
+      {
+        "stepId": "route_platform_packaging",
+        "concept": "Versioning & Multi-Format Delivery",
+        "requiredCapability": "Immutable experience versioning & portable packaging",
+        "selectedSkillId": "educational-platform-architect",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.9 Universal Exporter + M8.10 Version Store",
+        "dependencies": [
+          "route_safe_repair"
+        ],
+        "parallelGroup": 7,
+        "rationale": "Preserves version provenance, reproducibility seeds, and prepares multi-format exports."
+      }
+    ],
+    "modelsExecuted": [
+      {
+        "engine": "m82_simulation",
+        "modelId": "sim_system_dynamics",
+        "outputsPreview": {
+          "time": 0,
+          "position": 0,
+          "velocity": 0,
+          "acceleration": 3,
+          "kineticEnergy": 0
+        }
+      }
+    ],
+    "sceneCount": 3,
+    "audioSubtitleStatus": {
+      "audioMode": "music_only",
+      "requestedAudioMode": "music_only",
+      "voiceUsed": false,
+      "musicTrackTitle": "Neon Laser Horizon",
+      "musicProvider": "incompetech",
+      "narrationTracks": 0,
+      "subtitleCues": 14,
+      "status": "MUSIC_ONLY",
+      "voiceAvailable": false,
+      "musicAvailable": true,
+      "fallbackReason": null,
+      "audioValidation": {
+        "requestedMode": "music_only",
+        "actualMode": "music_only",
+        "voiceUsed": false,
+        "voiceAvailable": false,
+        "musicAvailable": true,
+        "narrationTracks": 0,
+        "musicTracks": 1,
+        "satisfied": true,
+        "degraded": false,
+        "fallbackReason": null,
+        "checkedAt": "2026-12-13T10:37:36.706Z"
+      },
+      "actualAudioMode": "music_only"
+    },
+    "quality": {
+      "reportId": "m88-rep-bbbb57d75e",
+      "overallScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "releaseDecision": "APPROVED_WITH_WARNINGS",
+      "criticalFailureCount": 0,
+      "warningCount": 1,
+      "repairsApplied": 0,
+      "repairIterations": 0,
+      "revalidated": true
+    },
+    "tiktokIntegration": {
+      "schemaVersion": "m31.integration.v1",
+      "evaluatedAt": "2026-12-13T10:37:49.440Z",
+      "contentIntelligence": {
+        "reusedModule": "M15:content/{hookEngine,retentionEngine,contentScore}",
+        "selectedHook": "Bản chất trực quan của Recursive Algorithms: xem mô phỏng chạy thật ngay trong 18 giây!",
+        "hookStrengthScore": 65,
+        "hookMisleadingRisk": 0,
+        "hookCandidatesEvaluated": 5,
+        "retentionIssueCount": 5,
+        "retentionVisualCues": [
+          "hook: change camera/motion or graphic on this beat",
+          "insight: change camera/motion or graphic on this beat"
+        ],
+        "storyBeatRoles": [
+          "hook",
+          "context",
+          "insight",
+          "cta"
+        ],
+        "contentPassed": true,
+        "overallHeuristicScore": 77,
+        "subScores": {
+          "hookStrength": 66,
+          "clarity": 90,
+          "storyStructure": 85,
+          "informationValue": 76,
+          "accuracy": 85,
+          "originality": 65,
+          "retentionPotential": 51,
+          "ctaQuality": 95
+        },
+        "disclaimer": "Scores are explainable editorial heuristics for local QA — they do not predict TikTok views, watch time, or virality."
+      },
+      "mediaVerification": {
+        "reusedModules": [
+          "M15.3:analysis/mp4DeepInspect",
+          "M14:audio/audioScore",
+          "M15.3:analysis/subtitleCalibrated"
+        ],
+        "mp4DeepInspect": {
+          "durationSec": 19.983333,
+          "width": 1080,
+          "height": 1920,
+          "fps": 60,
+          "videoCodec": "h264",
+          "audioCodec": "aac",
+          "hasVideo": true,
+          "hasAudio": true,
+          "sampledFrames": 11,
+          "freezeEvents": 2,
+          "duplicatePairs": 4,
+          "blackRatio": 0,
+          "gateFailed": false,
+          "failReasons": [],
+          "sampleFramePaths": [
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_0_15s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_2_22s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_4_44s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_6_66s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_8_88s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_9_99s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_11_1s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_13_32s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_15_54s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_17_76s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\qa_frames\\t_19_63s.jpg"
+          ]
+        },
+        "audioGates": {
+          "reusedModule": "M14:audio/audioScore",
+          "silenceRatio": 0,
+          "silenceSec": 0,
+          "clipped": false,
+          "peakDb": -1.2,
+          "loudnormApplied": true,
+          "loudnormTargetLufs": -14,
+          "passed": true
+        },
+        "subtitleSync": {
+          "reusedModule": "M15.3:analysis/subtitleCalibrated",
+          "cues": 9,
+          "hasVietnamese": true,
+          "mediaDurationSec": 19.983333,
+          "lastCueEndSec": 19.99,
+          "cuePastMediaDuration": false,
+          "calibratedScore": 96,
+          "issuesCount": 2
+        },
+        "tiktokSafeZoneCompliant": true
+      },
+      "distribution": {
+        "reusedModule": "M28:distribution/{platformCapabilityRegistry,platformMetadataEngine}",
+        "platform": "tiktok",
+        "publishingDisabled": true,
+        "publishedLive": false,
+        "accountAuthStatus": "NOT_CONNECTED",
+        "draftUploadStatus": "NOT_CONNECTED",
+        "formatChecksPassed": [
+          "9:16 vertical aspect ratio verified (1080x1920)",
+          "Duration 19.98s within TikTok cap (600s, platform=tiktok)",
+          "Codecs verified H.264 video + AAC audio",
+          "TikTok 9:16 portrait caption & HUD safe-zone compliance verified"
+        ],
+        "formatChecksFailed": [],
+        "tiktokMetadata": {
+          "title": "Recursive Algorithms — MathBits",
+          "description": "Bản chất trực quan của Recursive Algorithms: xem mô phỏng chạy thật ngay trong 18 giây!\nLưu lại để ôn tập và theo dõi MathBits cho bài trực quan tiếp theo.",
+          "hashtags": [
+            "MathBits",
+            "KhoaHoc",
+            "HocCungTikTok",
+            "KienThucThuVi",
+            "STEM"
+          ],
+          "truncated": false,
+          "status": "DERIVED"
+        },
+        "honestyNote": "M28 publishing disabled by default — autopilot loop will not attempt live publish. TikTok OAuth account authorization is NOT_CONNECTED; local metadata/format package only."
+      },
+      "analyticsAndAutopilot": {
+        "m29BusinessIntelligence": {
+          "reusedModule": "M29:businessIntelligence/businessIntelligenceDataLayer",
+          "localTelemetryProvenance": "MEASURED",
+          "tiktokPerformanceStatus": "NOT_CONNECTED",
+          "views": null,
+          "avgWatchTimeSec": null,
+          "completionRate": null,
+          "likes": null,
+          "comments": null,
+          "shares": null,
+          "saves": null,
+          "honestyNote": "No live TikTok account or analytics API is connected. Views, watch time, retention curves, and engagement counters are intentionally null (NOT_CONNECTED) and never fabricated."
+        },
+        "m30Autopilot": {
+          "reusedModule": "M30:autopilot/m28DistributionGovernance",
+          "controllerRole": "SINGLE_AUTONOMOUS_CONTROLLER",
+          "publishingDisabled": true,
+          "publishedLive": false,
+          "feedbackLoopStatus": "NOT_CONNECTED_NO_TIKTOK_ANALYTICS",
+          "honestyNote": "M30 remains the single autonomous controller; real post-publication optimization loop awaits connected TikTok analytics (M29)."
+        }
+      }
+    },
+    "grokVisionQa": null,
+    "unifiedVerification": {
+      "status": "WARN",
+      "shouldAutoPublishToTikTok": true,
+      "highCount": 0,
+      "mediumCount": 1,
+      "lowCount": 0,
+      "layersRun": [
+        "scientific_fact_check",
+        "subtitle_localization",
+        "visual_frame_qa",
+        "media_release_gate"
+      ],
+      "issues": [
+        {
+          "layer": "visual_frame_qa",
+          "severity": "Medium",
+          "message": "MP4 deep inspect detected freezeEvents=2, duplicatePairs=4 (below blocking threshold; repair/recommended)",
+          "autoRepairable": false
+        }
+      ],
+      "summary": "Unified verification WARN (4 layers run: 0 High, 1 Medium, 0 Low). Auto-publish allowed with warnings.",
+      "checkedAt": "2026-12-13T10:37:42.898Z"
+    },
+    "tiktokAutoPublish": {
+      "enabled": true,
+      "attempted": true,
+      "published": true,
+      "privacyLevel": "SELF_ONLY",
+      "publishId": "v_pub_file~v2-1.7718735638397028353",
+      "url": "https://www.tiktok.com/",
+      "coverApplied": true,
+      "uploadVideoPath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\tiktok_upload.mp4",
+      "tokenRefreshed": false,
+      "checkedAt": "2026-12-13T10:37:49.691Z"
+    },
+    "musicAttribution": {
+      "title": "Neon Laser Horizon",
+      "provider": "incompetech",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "creditLine": "Music: Neon Laser Horizon by Kevin MacLeod (incompetech.com) — CC BY 4.0",
+      "author": "Kevin MacLeod (incompetech.com)",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500043"
+    },
+    "artifacts": [
+      {
+        "artifactId": "m811_job_1797158196694_b8f5ee_video_mp4",
+        "jobId": "m811_job_1797158196694_b8f5ee",
+        "kind": "video_mp4",
+        "fileName": "experience.mp4",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\experience.mp4",
+        "mimeType": "video/mp4",
+        "bytes": 4567118,
+        "sha256": "9e60770d11915466236109bd45f928d319c93747f06639250c825549d1500c82",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+          "FFprobe verified video codec h264",
+          "FFprobe verified pixel format yuv420p",
+          "FFprobe verified duration 19.98s matches expected 19.99s",
+          "FFprobe verified audio stream aac (2ch · music-only \"Neon Laser Horizon\" (incompetech))",
+          "Decoded representative PNG video frame verified non-empty",
+          "Companion SRT subtitle track verified with valid timecodes"
+        ],
+        "mediaDetails": {
+          "width": 1080,
+          "height": 1920,
+          "durationSec": 19.983333,
+          "fps": 60,
+          "videoCodec": "h264",
+          "audioCodec": "aac",
+          "frameDecoded": true,
+          "audioMode": "music_only",
+          "voiceUsed": false,
+          "voiceAvailable": false,
+          "musicAvailable": true,
+          "fallbackReason": null,
+          "musicTrackTitle": "Neon Laser Horizon",
+          "musicProvider": "incompetech",
+          "loudnormApplied": true,
+          "loudnormTargetLufs": -14,
+          "tiktokSafeZoneCompliant": true
+        },
+        "createdAt": "2026-12-13T10:37:36.724Z"
+      },
+      {
+        "artifactId": "m811_job_1797158196694_b8f5ee_subtitle_srt",
+        "jobId": "m811_job_1797158196694_b8f5ee",
+        "kind": "subtitle_srt",
+        "fileName": "subtitles.srt",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "bytes": 858,
+        "sha256": "308f89f1e2ad6e29c4cfe0edd0a1e4ad4bd979b14e349adb7f69d5219102ebeb",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+          "FFprobe verified video codec h264",
+          "FFprobe verified pixel format yuv420p",
+          "FFprobe verified duration 19.98s matches expected 19.99s",
+          "FFprobe verified audio stream aac (2ch · music-only \"Neon Laser Horizon\" (incompetech))",
+          "Decoded representative PNG video frame verified non-empty",
+          "Companion SRT subtitle track verified with valid timecodes"
+        ],
+        "createdAt": "2026-12-13T10:37:36.725Z"
+      },
+      {
+        "artifactId": "m811_job_1797158196694_b8f5ee_frame_preview_png",
+        "jobId": "m811_job_1797158196694_b8f5ee",
+        "kind": "frame_preview_png",
+        "fileName": "frame_preview.png",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\frame_preview.png",
+        "mimeType": "image/png",
+        "bytes": 388692,
+        "sha256": "ba3738b0f87aea20b5d5559d9038932dd69bc7b149b5d5fa8ea117a1c56c9ec1",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+          "FFprobe verified video codec h264",
+          "FFprobe verified pixel format yuv420p",
+          "FFprobe verified duration 19.98s matches expected 19.99s",
+          "FFprobe verified audio stream aac (2ch · music-only \"Neon Laser Horizon\" (incompetech))",
+          "Decoded representative PNG video frame verified non-empty",
+          "Companion SRT subtitle track verified with valid timecodes"
+        ],
+        "createdAt": "2026-12-13T10:37:36.728Z"
+      },
+      {
+        "artifactId": "m811_job_1797158196694_b8f5ee_standalone_offline",
+        "jobId": "m811_job_1797158196694_b8f5ee",
+        "kind": "standalone_offline",
+        "fileName": "standalone_offline_m87-exp-a5eec17523.zip",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\standalone_offline_m87-exp-a5eec17523.zip",
+        "mimeType": "application/zip",
+        "bytes": 24891,
+        "sha256": "d99845ccfcab9a057a9172722696816857e11da96db417ae0a974ee774fd7f62",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "Required web asset present: index.html",
+          "Required web asset present: styles.css",
+          "Required web asset present: app.js",
+          "Required web asset present: experience-data.js",
+          "Required web asset present: manifest.json",
+          "Required web asset present: README.md",
+          "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+          "Referenced local relative asset verified: ./assets/scene_1.svg",
+          "Referenced local relative asset verified: ./experience-data.js",
+          "Referenced local relative asset verified: ./app.js",
+          "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+          "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+          "Zero secret, token, or internal host path leakage across all archive files"
+        ],
+        "createdAt": "2026-12-13T10:37:43.021Z"
+      },
+      {
+        "artifactId": "m811_job_1797158196694_b8f5ee_cover_png",
+        "jobId": "m811_job_1797158196694_b8f5ee",
+        "kind": "cover_image",
+        "fileName": "cover.png",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\cover.png",
+        "mimeType": "image/png",
+        "bytes": 34337,
+        "sha256": "3f06e3227d091ca03479e51fd659545910201a29899523919287e31fbe2c6a03",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "PNG_EXISTS",
+          "NON_EMPTY_COVER",
+          "SHA256_COMPUTED"
+        ],
+        "createdAt": "2026-12-13T10:37:49.688Z"
+      },
+      {
+        "artifactId": "m811_job_1797158196694_b8f5ee_quality_report",
+        "jobId": "m811_job_1797158196694_b8f5ee",
+        "kind": "quality_report",
+        "fileName": "quality_and_provenance.json",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after\\recursive\\m811\\artifacts\\m811_job_1797158196694_b8f5ee\\quality_and_provenance.json",
+        "mimeType": "application/json",
+        "bytes": 45887,
+        "sha256": "5c5bae4e3bc9977d56cd16cce0a9653de5e708f542e99c85f572998691621eb6",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "JSON_PARSED",
+          "JOB_ID_LINKED",
+          "SHA256_COMPUTED"
+        ],
+        "createdAt": "2026-12-13T10:37:56.379Z"
+      }
+    ],
+    "performance": {
+      "totalDurationMs": 79684.04,
+      "stageDurationsMs": {
+        "SELECTING_TOPIC": 827.98,
+        "RESEARCHING": 413.66,
+        "PLANNING": 822.94,
+        "GENERATING": 36.2,
+        "COMPOSING": 1.51,
+        "VALIDATING": 1.03,
+        "RENDERING": 57916.31,
+        "EXPORTING": 120.21,
+        "SAVING": 13357.75
+      },
+      "memoryRssMb": 127.64,
+      "heapUsedMb": 35.76,
+      "providerPolicy": "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH",
+      "externalPaidApiCalls": 0,
+      "estimatedPaidCostUsd": 0
+    },
+    "error": null,
+    "requestOptions": {
+      "tenantId": "tenant-p11-after-recursive",
+      "ownerId": "tenant-p11-after-recursive",
+      "topic": "Recursive Algorithms",
+      "async": false,
+      "produceVideo": true,
+      "durationTargetSec": 20,
+      "sceneCount": 3,
+      "audioMode": "music_only"
+    },
+    "createdAt": "2026-12-13T10:36:36.694Z",
+    "updatedAt": "2026-12-13T10:37:56.379Z",
+    "completedAt": "2026-12-13T10:37:56.379Z",
+    "agentExecution": {
+      "totalCatalogAgents": 9,
+      "executedCount": 9,
+      "succeededCount": 9,
+      "allCatalogAgentsExecuted": true,
+      "workflowId": "wf-m811-m811_job_1797158196694_b8f5ee",
+      "records": [
+        {
+          "agentId": "manager",
+          "className": "ManagerAgent",
+          "stage": "manager",
+          "m811Stage": "SELECTING_TOPIC",
+          "role": "orchestrate",
+          "success": true,
+          "durationMs": 408,
+          "retries": 0,
+          "outputSummary": "workflowId=wf-m811-m811_job_1797158196694_b8f5ee, stages=9, sceneBudget=3"
+        },
+        {
+          "agentId": "trend_hunter",
+          "className": "TrendHunterAgent",
+          "stage": "trend_hunt",
+          "m811Stage": "SELECTING_TOPIC",
+          "role": "discover",
+          "success": true,
+          "durationMs": 411,
+          "retries": 0,
+          "outputSummary": "trends=5, top=\"Lầm tưởng về Recursive Algorithms? SAI!\""
+        },
+        {
+          "agentId": "research",
+          "className": "ResearchAgent",
+          "stage": "research",
+          "m811Stage": "RESEARCHING",
+          "role": "research",
+          "success": true,
+          "durationMs": 408,
+          "retries": 0,
+          "outputSummary": "claims=3 (verified=3), summaryChars=167"
+        },
+        {
+          "agentId": "scriptwriter",
+          "className": "ScriptwriterAgent",
+          "stage": "script",
+          "m811Stage": "PLANNING",
+          "role": "write",
+          "success": true,
+          "durationMs": 408,
+          "retries": 0,
+          "outputSummary": "hookChars=58, bodyChars=280"
+        },
+        {
+          "agentId": "storyboard",
+          "className": "StoryboardAgent",
+          "stage": "storyboard",
+          "m811Stage": "PLANNING",
+          "role": "plan_visual",
+          "success": true,
+          "durationMs": 412,
+          "retries": 0,
+          "outputSummary": "scenes=3, totalDurationSec=20"
+        },
+        {
+          "agentId": "visual_generator",
+          "className": "VisualGeneratorAgent",
+          "stage": "visual_generation",
+          "m811Stage": "GENERATING",
+          "role": "visual",
+          "success": true,
+          "durationMs": 2,
+          "retries": 0,
+          "outputSummary": "assets=3"
+        },
+        {
+          "agentId": "qa_inspector",
+          "className": "QAInspectorAgent",
+          "stage": "qa",
+          "m811Stage": "VALIDATING",
+          "role": "qa",
+          "success": true,
+          "durationMs": 0,
+          "retries": 0,
+          "outputSummary": "passed=true, checks=11, logicAudit=7/7, sciIssues=0 (High=0)"
+        },
+        {
+          "agentId": "video_generator",
+          "className": "VideoGeneratorAgent",
+          "stage": "video_generation",
+          "m811Stage": "RENDERING",
+          "role": "compose",
+          "success": true,
+          "durationMs": 1,
+          "retries": 0,
+          "outputSummary": "clips=1, provider=m89_ffmpeg"
+        },
+        {
+          "agentId": "growth_optimizer",
+          "className": "GrowthOptimizerAgent",
+          "stage": "metadata",
+          "m811Stage": "SAVING",
+          "role": "growth",
+          "success": true,
+          "durationMs": 409,
+          "retries": 0,
+          "outputSummary": "title=\"Recursive Algorithms — điểm cốt lõi cần biết\", hashtags=6"
+        }
+      ],
+      "scriptPreview": {
+        "hook": "Dừng lại vài giây nếu bạn đang vướng Recursive Algorithms.",
+        "body": "Merge Sort trung bình và tệ nhất khoảng O(n log n); Bubble Sort thường O(n²) nên chậm hơn rõ khi n lớn. Binary Search cần mảng đã sort; mỗi bước bỏ một nửa khoảng tìm. Merge Sort trung bình và tệ nhất khoảng O(n log n); Bubble Sort thường O(n²) nên chậm hơn rõ khi n lớn. Binary S",
+        "cta": "Save clip này và follow để nhận mẹo tiếp theo!",
+        "language": "vi"
+      },
+      "storyboardSceneCount": 3,
+      "growthMetadata": {
+        "title": "Recursive Algorithms — điểm cốt lõi cần biết",
+        "description": "Recursive Algorithms. Dừng lại vài giây nếu bạn đang vướng Recursive Algorithms. Merge Sort trung bình và tệ nhất khoảng O(n log n); Bubble Sort thường O(n²) nên Muốn học sâu hơn? Link trong bio 👇",
+        "hashtags": [
+          "#RecursiveAlgorithms",
+          "#kienthuc",
+          "#shorts",
+          "#tiktokvietnam",
+          "#hocnhanh",
+          "#MathBits"
+        ],
+        "thumbnailConcept": "Thumbnail trực quan, nổi bật chủ thể chính của Recursive Algorithms"
+      },
+      "logicAudit": {
+        "passed": true,
+        "passedCount": 8,
+        "totalChecks": 8,
+        "checks": [
+          {
+            "checkId": "workflow_plan_valid",
+            "passed": true,
+            "details": "Topological plan valid (9 stages)"
+          },
+          {
+            "checkId": "trend_angles_ranked",
+            "passed": true,
+            "details": "5 ranked angles (top confidence=0.95)"
+          },
+          {
+            "checkId": "research_claims_grounded",
+            "passed": true,
+            "details": "3/3 verified unique claims"
+          },
+          {
+            "checkId": "script_storyboard_coherent",
+            "passed": true,
+            "details": "Script complete; storyboard 3 scenes totaling 20s (target 20s)"
+          },
+          {
+            "checkId": "create_baseline_full_content",
+            "passed": true,
+            "details": "Script spine complete (hook+body+cta)"
+          },
+          {
+            "checkId": "create_baseline_scientific_accuracy",
+            "passed": true,
+            "details": "No High scientific fails recorded"
+          },
+          {
+            "checkId": "create_baseline_anti_bot",
+            "passed": true,
+            "details": "Anti-bot content check passed (no placeholder/generic lecture openers)"
+          },
+          {
+            "checkId": "growth_metadata_valid",
+            "passed": true,
+            "details": "titleLen=44, validUniqueHashtags=6"
+          }
+        ]
+      }
+    },
+    "visualFrameQa": {
+      "status": "PASSED",
+      "openingLuma": null,
+      "openingNotBlack": null,
+      "avgSceneDelta": 12.52,
+      "scenesVisuallyDistinct": true,
+      "motionDelta": 2.06,
+      "motionDetected": true,
+      "sampledTimestampsSec": [
+        0.5,
+        1,
+        2.2,
+        3.33,
+        10,
+        16.67
+      ],
+      "layoutQa": null,
+      "warnings": [],
+      "checkedAt": "2026-12-13T10:37:41.123Z"
+    }
+  }
+]

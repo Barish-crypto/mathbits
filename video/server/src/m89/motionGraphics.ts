@@ -20,6 +20,7 @@ import {
   resolveDomainCenterpieceRenderer,
   type StageRect,
 } from "./renderers/index.js";
+import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   formatHeaderPillText,
@@ -488,10 +489,15 @@ export interface SceneFilterGraphInput {
   /** Video UI/caption locale (defaults to "vi" — Vietnamese). */
   locale?: M89VideoLocale;
   /** Optional directory for UTF-8 drawtext `textfile=` files (recommended for FFmpeg execution). */
-  textfileDir?: string;
-  /** Optional real per-scene M8.2 simulation state snapshot (advances nonce/epoch/A* across scenes). */
-  simulationSnapshot?: SceneSimulationSnapshot;
-}
+    textfileDir?: string;
+    /** Optional real per-scene M8.2 simulation state snapshot (advances nonce/epoch/A* across scenes). */
+    simulationSnapshot?: SceneSimulationSnapshot;
+    /**
+     * Optional P1 channel selection for reference/leave-one-out filter graphs.
+     * Defaults to all three channels enabled (production behavior unchanged).
+     */
+    p1Channels?: Partial<Record<"camera" | "lighting" | "medium", boolean>>;
+  }
 
 export interface SceneFilterGraphResult {
   lavfiSource: string;
@@ -837,6 +843,15 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     });
     if (footerDt) filters.push(footerDt);
   }
+
+  // P1 creative execution: camera, lighting/color look, and a medium-specific accent line.
+    // p1Channels lets the exporter build P1-free / leave-one-out reference graphs without
+    // changing the production filter order or output when all channels are enabled.
+    const p1Channels = input.p1Channels ?? { camera: true, lighting: true, medium: true };
+    const p1 = buildP1CreativeFiltersDetailed(scene, width, height, sceneDurationSec, fps);
+    if (p1Channels.camera !== false && p1.camera.filter) filters.push(p1.camera.filter);
+    if (p1Channels.lighting !== false && p1.lighting.filter) filters.push(p1.lighting.filter);
+    if (p1Channels.medium !== false && p1.medium.filter) filters.push(p1.medium.filter);
 
   const fadeDur = Math.min(0.32, sceneDurationSec / 5);
   const fadeOutStart = Math.max(0.1, sceneDurationSec - fadeDur);

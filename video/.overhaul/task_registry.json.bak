@@ -1,0 +1,416 @@
+[
+  {
+    "taskId": "OVH_01_AUDIT_BASELINE",
+    "phaseId": "PHASE_A",
+    "description": "Complete M1-M8.11 architecture audit, baseline 115-test run, and 16-topic live failure reproduction",
+    "dependencies": [],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/server/src/overhaul/overhaulStateManager.ts"
+    ],
+    "actualFilesChanged": [
+      "video/server/src/overhaul/overhaulStateManager.ts",
+      "video/server/src/overhaul/overhaulStateManager.test.ts",
+      "video/server/src/overhaul/checkpointCli.ts"
+    ],
+    "startState": "NOT_STARTED",
+    "state": "VERIFIED",
+    "testRequirements": [
+      "baseline 115 tests + 6 recovery tests"
+    ],
+    "verificationEvidence": [
+      {
+        "verificationId": "v_baseline_m71_m811",
+        "command": "npx tsx --test src/m71..m811 + overhaulStateManager.test.ts",
+        "exitCode": 0,
+        "passed": 121,
+        "failed": 0,
+        "skipped": 0,
+        "timestamp": "2026-12-11T05:49:15.636Z"
+      }
+    ],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Re-run baseline probe if needed",
+    "updatedAt": "2026-12-11T05:49:15.651Z"
+  },
+  {
+    "taskId": "OVH_02_TOPIC_DOMAIN_RESEARCH_EDU",
+    "phaseId": "PHASE_B_C_D_E",
+    "description": "Universal Topic Understanding (reusing M7.1), capability-aware domain routing, claim-level research verification & educational 3-scene planning",
+    "dependencies": [
+      "OVH_01_AUDIT_BASELINE"
+    ],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/server/src/m85/unitsAndValidation.ts",
+      "video/server/src/m810/universalTopicIntelligence.ts",
+      "video/server/src/m810/skillRouter.ts",
+      "video/server/src/m810/types.ts",
+      "video/server/src/m811/topicAndResearch.ts",
+      "video/server/src/m811/types.ts"
+    ],
+    "actualFilesChanged": [
+      "video/server/src/m85/unitsAndValidation.ts"
+    ],
+    "startState": "NOT_STARTED",
+    "state": "RUNNING",
+    "testRequirements": [
+      "topic benchmark + m810/m811 tests"
+    ],
+    "verificationEvidence": [],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Inspect m85/unitsAndValidation.ts & universalTopicIntelligence.ts before continuing",
+    "updatedAt": "2026-12-11T05:49:15.636Z"
+  },
+  {
+    "taskId": "OVH_03_VISUAL_NARRATIVE_ALIGNMENT",
+    "phaseId": "PHASE_F_G",
+    "description": "Replace generic M8.7 boilerplate scenes with concept-grounded 3-scene plans and align M8.9 visuals, diagrams, audio & subtitles for unseen topics",
+    "dependencies": [
+      "OVH_02_TOPIC_DOMAIN_RESEARCH_EDU"
+    ],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/server/src/m87/templatesAndPlanner.ts",
+      "video/server/src/m89/viralMotionBridge.ts",
+      "video/server/src/m89/videoLocalization.ts"
+    ],
+    "actualFilesChanged": [],
+    "startState": "NOT_STARTED",
+    "state": "NOT_STARTED",
+    "testRequirements": [
+      "m87 + m89 viralConceptRouting tests"
+    ],
+    "verificationEvidence": [],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Verify M8.7/M8.9 unseen topic planning",
+    "updatedAt": "2026-12-11T05:49:15.636Z"
+  },
+  {
+    "taskId": "OVH_04_QUALITY_CALIBRATION_SELF_REPAIR",
+    "phaseId": "PHASE_H_I",
+    "description": "Calibrate M8.8 multi-dimensional quality scoring (eliminate 97.3 score inflation) and integrate 17-layer root-cause classification + QA->Debugger->QA autonomous repair loop",
+    "dependencies": [
+      "OVH_03_VISUAL_NARRATIVE_ALIGNMENT"
+    ],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/server/src/m88/types.ts",
+      "video/server/src/m88/validators.ts",
+      "video/server/src/m88/scoringAndGates.ts",
+      "video/server/src/m88/repairLoop.ts",
+      "video/server/src/m88/qualityEngine.ts"
+    ],
+    "actualFilesChanged": [],
+    "startState": "NOT_STARTED",
+    "state": "NOT_STARTED",
+    "testRequirements": [
+      "m88 tests + 10 failure-injection tests"
+    ],
+    "verificationEvidence": [],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Check M8.8 calibration and repairLoop",
+    "updatedAt": "2026-12-11T05:49:15.636Z"
+  },
+  {
+    "taskId": "OVH_05_ONE_CLICK_CREATE_SECURITY",
+    "phaseId": "PHASE_K_L_M",
+    "description": "Integrate optional user topic input + full honest reporting + post-render media gate into M8.11 Create API/service/UI and verify security & resource bounds",
+    "dependencies": [
+      "OVH_04_QUALITY_CALIBRATION_SELF_REPAIR"
+    ],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/server/src/m811/autonomousCreator.ts",
+      "video/server/src/m811/types.ts",
+      "video/server/src/m69/routes/experienceCreatorRoutes.ts",
+      "video/dashboard/src/components/M811AutonomousCreator.tsx"
+    ],
+    "actualFilesChanged": [],
+    "startState": "NOT_STARTED",
+    "state": "NOT_STARTED",
+    "testRequirements": [
+      "m811 + m69 + m610 security tests + tsc"
+    ],
+    "verificationEvidence": [],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Verify M8.11 API & UI integration",
+    "updatedAt": "2026-12-11T05:49:15.636Z"
+  },
+  {
+    "taskId": "OVH_06_BENCHMARK_FAILURE_INJECTION_MP4",
+    "phaseId": "PHASE_J_N",
+    "description": "Run 25-topic universal benchmark, 10 failure-injection tests, and >=5 full Create-to-MP4 end-to-end renders verified via FFprobe + frame inspection",
+    "dependencies": [
+      "OVH_05_ONE_CLICK_CREATE_SECURITY"
+    ],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/server/src/m811/overhaulBenchmark.test.ts"
+    ],
+    "actualFilesChanged": [],
+    "startState": "NOT_STARTED",
+    "state": "NOT_STARTED",
+    "testRequirements": [
+      "overhaulBenchmark.test.ts + 5 real MP4s"
+    ],
+    "verificationEvidence": [],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Run benchmark and inspect real MP4s",
+    "updatedAt": "2026-12-11T05:49:15.636Z"
+  },
+  {
+    "taskId": "OVH_07_REPORTS_FINAL_QA",
+    "phaseId": "DELIVERABLES",
+    "description": "Write all 14 evidence-backed reports + system_quality_overhaul_summary.json under docs/system-quality-overhaul/ and run final full regression verification",
+    "dependencies": [
+      "OVH_06_BENCHMARK_FAILURE_INJECTION_MP4"
+    ],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "video/docs/system-quality-overhaul/system_quality_overhaul_summary.json"
+    ],
+    "actualFilesChanged": [],
+    "startState": "NOT_STARTED",
+    "state": "NOT_STARTED",
+    "testRequirements": [
+      "all 14 reports + full suite + tsc"
+    ],
+    "verificationEvidence": [],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Verify all 14 reports match measured data",
+    "updatedAt": "2026-12-11T05:49:15.636Z"
+  },
+  {
+    "taskId": "camp_20261211_routine_ma_11ac73_EXEC",
+    "phaseId": "ROUTINE_MAINTENANCE",
+    "description": "Routine maintenance: verify M8.5 word-boundary regex guard fix and capture Evolution Manager baseline",
+    "dependencies": [],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "server/src/m85/unitsAndValidation.ts"
+    ],
+    "actualFilesChanged": [
+      "video/server/src/evolution/evolutionManager.ts",
+      "video/server/src/evolution/evolutionCli.ts",
+      "video/server/src/evolution/evolutionManager.test.ts"
+    ],
+    "startState": "READY",
+    "state": "VERIFIED",
+    "testRequirements": [
+      "server/src/evolution/evolutionManager.test.ts",
+      "server/src/m85/m85.test.ts",
+      "server/src/m87/nonPhysicsFallback.test.ts"
+    ],
+    "verificationEvidence": [
+      {
+        "verificationId": "ev_04ff03",
+        "command": "npx tsx --test src/evolution/evolutionManager.test.ts src/overhaul/overhaulStateManager.test.ts",
+        "exitCode": 0,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "timestamp": "2026-12-11T06:22:15.176Z"
+      }
+    ],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Resume campaign camp_20261211_routine_ma_11ac73 using .evolution/campaigns/camp_20261211_routine_ma_11ac73/campaign.json and .overhaul/current_state.json.",
+    "updatedAt": "2026-12-11T06:22:15.183Z"
+  },
+  {
+    "taskId": "camp_20261211_routine_ma_2a01ff_EXEC",
+    "phaseId": "ROUTINE_MAINTENANCE",
+    "description": "Routine maintenance: verify M8.5 word-boundary regex guard fix and capture Evolution Manager baseline",
+    "dependencies": [],
+    "assignedWorker": null,
+    "filesExpectedToChange": [
+      "server/src/m85/unitsAndValidation.ts"
+    ],
+    "actualFilesChanged": [
+      "video/server/src/evolution/evolutionManager.ts",
+      "video/server/src/evolution/evolutionCli.ts",
+      "video/server/src/evolution/evolutionManager.test.ts"
+    ],
+    "startState": "READY",
+    "state": "VERIFIED",
+    "testRequirements": [
+      "server/src/evolution/evolutionManager.test.ts",
+      "server/src/m85/m85.test.ts",
+      "server/src/m87/nonPhysicsFallback.test.ts"
+    ],
+    "verificationEvidence": [
+      {
+        "verificationId": "ev_a6cb5a",
+        "command": "npx tsx --test src/evolution/evolutionManager.test.ts src/overhaul/overhaulStateManager.test.ts",
+        "exitCode": 0,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "timestamp": "2026-12-11T06:23:12.814Z"
+      }
+    ],
+    "lastCheckpointId": null,
+    "recoveryInstructions": "Resume campaign camp_20261211_routine_ma_2a01ff using .evolution/campaigns/camp_20261211_routine_ma_2a01ff/campaign.json and .overhaul/current_state.json.",
+    "updatedAt": "2026-12-11T06:23:12.821Z"
+  },
+  {
+    "taskId": "def-aud-01-repair",
+    "phaseId": "P0-DEF-AUD-01",
+    "description": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "dependencies": [],
+    "assignedWorker": "Skill16:3f195225-b46a-4845-aecd-dbfaed29eab7 -> Skill17:01ce46af-46f7-4a55-81b9-4b09af6a7b06",
+    "filesExpectedToChange": [
+      "server/src/m85/unitsAndValidation.ts",
+      "server/src/m810/skillRouter.ts",
+      "server/src/m87/templatesAndPlanner.ts",
+      "server/src/m89/motionGraphics.ts",
+      "server/src/m89/videoLocalization.ts",
+      "server/src/m89/viralMotionBridge.ts",
+      "server/src/m89/viralMotionRenderer.py",
+      "server/src/m811/topicAndResearch.ts",
+      "server/src/m811/tiktokIntegration.ts",
+      "server/src/m811/masterCampaignBenchmark.test.ts",
+      "docs/17-skill-parallel-overhaul/16_DEF_AUD_01_REPAIR_REPORT.md"
+    ],
+    "actualFilesChanged": [
+      "server/src/m85/unitsAndValidation.ts",
+      "server/src/m810/skillRouter.ts",
+      "server/src/m87/templatesAndPlanner.ts",
+      "server/src/m89/motionGraphics.ts",
+      "server/src/m89/videoLocalization.ts",
+      "server/src/m89/viralMotionBridge.ts",
+      "server/src/m89/viralMotionRenderer.py",
+      "server/src/m811/topicAndResearch.ts",
+      "server/src/m811/tiktokIntegration.ts",
+      "server/src/m811/masterCampaignBenchmark.test.ts",
+      "docs/17-skill-parallel-overhaul/16_DEF_AUD_01_REPAIR_REPORT.md"
+    ],
+    "startState": "READY",
+    "state": "VERIFIED",
+    "testRequirements": [
+      "npx tsc --noEmit",
+      "python -m py_compile src/m89/viralMotionRenderer.py",
+      "npx tsx --test src/m811/masterCampaignBenchmark.test.ts src/m89/m89.test.ts src/m89/viralConceptRouting.test.ts src/m87/m87.test.ts src/m810/m810.test.ts src/m85/m85.test.ts",
+      "Real E2E MP4 generation & visual frame inspection: Molecular Orbitals (m811_job_1796994994699_dd4d20) + Solar System Orbits (m811_job_1796994822417_393320)"
+    ],
+    "verificationEvidence": [
+      {
+        "verificationId": "ver_def_aud_01_qa_2026_12_11",
+        "command": "Skill 17 Independent QA (01ce46af-46f7-4a55-81b9-4b09af6a7b06): tsc + py_compile + 83/83 tests + E2E MP4 visual frame inspection",
+        "exitCode": 0,
+        "passed": 83,
+        "failed": 0,
+        "skipped": 0,
+        "artifactPath": "docs/17-skill-parallel-overhaul/16_DEF_AUD_01_REPAIR_REPORT.md",
+        "timestamp": "2026-12-11T13:22:10.986Z"
+      }
+    ],
+    "lastCheckpointId": "ckpt_0005_41349a",
+    "recoveryInstructions": "Review docs/17-skill-parallel-overhaul/16_DEF_AUD_01_REPAIR_REPORT.md for full root cause, diff, E2E artifacts, and QA receipt.",
+    "updatedAt": "2026-12-11T13:22:11.146Z"
+  },
+  {
+    "taskId": "def-aud-03-full-regression",
+    "phaseId": "P2-DEF-AUD-03",
+    "description": "P2 DEF-AUD-03: Full Server (182 files) & Dashboard (26 files) + M1-M4 Core (14 files) Regression Audit",
+    "dependencies": [
+      "def-aud-01-repair"
+    ],
+    "assignedWorker": "full-regression-audit",
+    "filesExpectedToChange": [
+      "video/docs/17-skill-parallel-overhaul/18_DEF_AUD_03_FULL_REGRESSION_REPORT.md"
+    ],
+    "actualFilesChanged": [
+      "video/docs/17-skill-parallel-overhaul/18_DEF_AUD_03_FULL_REGRESSION_REPORT.md"
+    ],
+    "startState": "READY",
+    "state": "VERIFIED",
+    "testRequirements": [
+      "server: npm run typecheck (exit 0)",
+      "server: npm test — 182 files, 436 suites, 1691 passed, 0 failed, 1 skipped (exit 0)",
+      "dashboard: npx tsc --noEmit (exit 0)",
+      "dashboard: npm test — 26 files, 29 suites, 185 passed, 0 failed, 0 skipped (exit 0)",
+      "dashboard: npm run build — next build 143/143 routes (exit 0)",
+      "universal-education-ai: npm test — 14 files, 27 suites, 150 passed, 0 failed (exit 0)"
+    ],
+    "verificationEvidence": [
+      {
+        "verificationId": "ver_def_aud_03_full_regression_2026_12_11",
+        "command": "Full Server (182 files, 1691 pass / 0 fail / 1 offline skip) + Dashboard (26 files, 185 pass / 0 fail + next build) + M1-M4 Core (14 files, 150 pass / 0 fail)",
+        "exitCode": 0,
+        "passed": 2026,
+        "failed": 0,
+        "skipped": 1,
+        "artifactPath": "docs/17-skill-parallel-overhaul/18_DEF_AUD_03_FULL_REGRESSION_REPORT.md",
+        "timestamp": "2026-12-11T13:30:07.686Z"
+      }
+    ],
+    "lastCheckpointId": "ckpt_0006_9b5783",
+    "recoveryInstructions": "Review docs/17-skill-parallel-overhaul/18_DEF_AUD_03_FULL_REGRESSION_REPORT.md for full command outputs and inventory.",
+    "updatedAt": "2026-12-11T13:30:07.829Z"
+  },
+  {
+    "taskId": "def-aud-04-doc-normalization",
+    "phaseId": "P3-DEF-AUD-04",
+    "description": "P3 Repair DEF-AUD-04: Report Governance & Documentation Normalization (docs/17-skill-parallel-overhaul/)",
+    "dependencies": [],
+    "assignedWorker": "doc-governance-normalization",
+    "filesExpectedToChange": [
+      "video/docs/17-skill-parallel-overhaul/INDEX.md",
+      "video/docs/17-skill-parallel-overhaul/19_DEF_AUD_04_DOCUMENTATION_REPORT.md"
+    ],
+    "actualFilesChanged": [
+      "video/docs/17-skill-parallel-overhaul/INDEX.md",
+      "video/docs/17-skill-parallel-overhaul/19_DEF_AUD_04_DOCUMENTATION_REPORT.md"
+    ],
+    "startState": "READY",
+    "state": "VERIFIED",
+    "testRequirements": [
+      "All 48 pre-existing historical files preserved untouched",
+      "50/50 files indexed and linked in INDEX.md (0 missing)",
+      "71/71 markdown links resolved across all 32 .md files (0 broken)",
+      "Zero production source code or test edits"
+    ],
+    "verificationEvidence": [
+      {
+        "verificationId": "ver_def_aud_04_doc_validation_2026_12_11",
+        "command": "Automated docs/17-skill-parallel-overhaul/ link & inventory validation (50/50 indexed, 71/71 links resolved, 0 broken)",
+        "exitCode": 0,
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0,
+        "artifactPath": "docs/17-skill-parallel-overhaul/19_DEF_AUD_04_DOCUMENTATION_REPORT.md",
+        "timestamp": "2026-12-11T13:32:35.726Z"
+      }
+    ],
+    "lastCheckpointId": "ckpt_0007_9ddd7f",
+    "recoveryInstructions": "Review docs/17-skill-parallel-overhaul/INDEX.md and 19_DEF_AUD_04_DOCUMENTATION_REPORT.md.",
+    "updatedAt": "2026-12-11T13:32:35.877Z"
+  },
+  {
+    "taskId": "FINAL_INDEPENDENT_ACCEPTANCE_AUDIT",
+    "description": "Final Independent Acceptance Audit (M1-M8.11) by Skill 17 — Read-only audit verdict: PARTIAL PASS",
+    "ownerSkill": "universal-qa-engineer",
+    "priority": "P0",
+    "state": "VERIFIED",
+    "ownedFiles": [
+      "docs/17-skill-parallel-overhaul/20_FINAL_INDEPENDENT_ACCEPTANCE_AUDIT.md"
+    ],
+    "actualFilesChanged": [
+      "docs/17-skill-parallel-overhaul/20_FINAL_INDEPENDENT_ACCEPTANCE_AUDIT.md"
+    ],
+    "verificationEvidence": [
+      {
+        "command": "Read-only independent audit: server 182 files (1691/0/1) + dashboard 26 files (185/0/0) + M1-M4 14 files (150/0/0) + 22/22 recovery/failure-injection + 8 MP4 ffprobe+visual + 16-topic live trace",
+        "exitCode": 0,
+        "passed": 2026,
+        "failed": 0,
+        "executedAt": "2026-12-11T13:38:52.227Z"
+      }
+    ],
+    "lastCheckpointId": "ckpt_0008_9681d2",
+    "recoveryInstructions": "Review docs/17-skill-parallel-overhaul/20_FINAL_INDEPENDENT_ACCEPTANCE_AUDIT.md for PARTIAL PASS verdict and remaining defects DEF-FIN-01, DEF-AUD-02, DEF-FIN-02, DEF-FIN-03.",
+    "createdAt": "2026-12-11T13:38:52.227Z",
+    "updatedAt": "2026-12-11T13:38:52.402Z"
+  }
+]

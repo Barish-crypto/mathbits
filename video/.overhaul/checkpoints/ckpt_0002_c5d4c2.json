@@ -1,0 +1,46 @@
+{
+  "checkpointId": "ckpt_0002_c5d4c2",
+  "sequence": 2,
+  "createdAt": "2026-12-11T06:22:15.163Z",
+  "currentPhase": "ROUTINE_MAINTENANCE:TESTING",
+  "currentTaskId": "camp_20261211_routine_ma_11ac73_EXEC",
+  "completedTasks": [
+    "OVH_01_AUDIT_BASELINE"
+  ],
+  "remainingTasks": [
+    "OVH_02_TOPIC_DOMAIN_RESEARCH_EDU",
+    "OVH_03_VISUAL_NARRATIVE_ALIGNMENT",
+    "OVH_04_QUALITY_CALIBRATION_SELF_REPAIR",
+    "OVH_05_ONE_CLICK_CREATE_SECURITY",
+    "OVH_06_BENCHMARK_FAILURE_INJECTION_MP4",
+    "OVH_07_REPORTS_FINAL_QA",
+    "camp_20261211_routine_ma_11ac73_EXEC"
+  ],
+  "modifiedFiles": [
+    "video/server/src/evolution/evolutionManager.ts",
+    "video/server/src/evolution/evolutionCli.ts",
+    "video/server/src/evolution/evolutionManager.test.ts"
+  ],
+  "fileHashes": {
+    "video/server/src/evolution/evolutionManager.ts": "b76606df250fbd8a274fd6c4cd651bca81c38e9a68e6df154b5b60f16fb5c6c6",
+    "video/server/src/evolution/evolutionCli.ts": "d4bf349b4ca3a4a1a7a9a7aedd318e573a3a2a70ef5e99b7b6422fad5fc80e92",
+    "video/server/src/evolution/evolutionManager.test.ts": "75b323d74f750890fb967b64d0009e7ed196d0ee2f1a21e3f52817867e6e0704"
+  },
+  "gitBranch": "main",
+  "gitHeadCommit": "3015153f96838d2bdda9ffcb416e910662076842",
+  "gitDiffSummary": "3 file(s) tracked for camp_20261211_routine_ma_11ac73",
+  "testsExecuted": [
+    "v_baseline_m71_m811:COMPLETED(exit=0)",
+    "v_recovery_6scenarios:COMPLETED(exit=0)"
+  ],
+  "testSummary": {
+    "passed": 121,
+    "failed": 0,
+    "skipped": 0,
+    "interrupted": 0
+  },
+  "knownDefects": [],
+  "unresolvedQuestions": [],
+  "currentBlockers": [],
+  "exactNextAction": "Complete verification and persist immutable example campaign report"
+}

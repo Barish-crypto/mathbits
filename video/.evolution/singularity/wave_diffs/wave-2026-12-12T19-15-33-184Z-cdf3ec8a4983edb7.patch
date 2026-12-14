@@ -1,0 +1,1 @@
+diff-error: Command failed: git diff -- video/server/src/agents/selfImproveRails.ts video/server/src/m811/agentIntegration.ts

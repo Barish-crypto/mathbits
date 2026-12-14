@@ -1,0 +1,88 @@
+{
+  "packageSchemaVersion": "m8.9.package.v1",
+  "exporterVersion": "m8.9.v1",
+  "exportedAt": "2026-12-14T01:40:33.012Z",
+  "experienceId": "m87-exp-c3275b3105",
+  "experienceVersion": "m8.7.v1",
+  "topic": "Merge Sort Algorithm",
+  "domain": "algorithms",
+  "formatId": "standalone_offline",
+  "qualityReportId": "m88-rep-38e450ea23",
+  "qualityGateDecision": "APPROVED",
+  "offlineCapabilities": {
+    "fullyOfflineCore": true,
+    "supportedOffline": [
+      "Interactive parameter controls & real pure-JS computation",
+      "Scene navigation, play/pause/step timeline & SVG diagrams",
+      "Synchronized subtitles & ARIA accessibility"
+    ],
+    "requiresExternalOrOS": [
+      "OS speechSynthesis voices for spoken narration (optional)",
+      "Cloud neural TTS unavailable offline"
+    ]
+  },
+  "modelDependencies": [
+    {
+      "modelId": "sim_data_structure_ops",
+      "modelVersion": "1.0.0",
+      "engineSource": "M8.2/M8.4/M8.5/M8.6 + portable JS kernel"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/scene_1.svg",
+      "sizeBytes": 2064,
+      "sha256": "8994034b1f8c6b8938dd78c8743ee01fffdf8a19cef8bc51c1095b3b86d6889d"
+    },
+    {
+      "path": "assets/scene_2.svg",
+      "sizeBytes": 2043,
+      "sha256": "e179a683df5c26781f84f3cf15a3dd459d720ef982f0f63c2b7ca87f840f91a1"
+    },
+    {
+      "path": "assets/scene_3.svg",
+      "sizeBytes": 2080,
+      "sha256": "1069e98d5184dd78e42171a97fad1d2cb6f7b1518407df642d72ac7e19e4eacf"
+    },
+    {
+      "path": "index.html",
+      "sizeBytes": 1258,
+      "sha256": "fa14b5dce0344fc6a8713b0e1df7f9e05a3bf5c4635ab1af656681086355ca09"
+    },
+    {
+      "path": "styles.css",
+      "sizeBytes": 1366,
+      "sha256": "c347495ebac031a68c09e45dd6c5c9b53923df4e87dd98f7c4335c67a85f3c9c"
+    },
+    {
+      "path": "app.js",
+      "sizeBytes": 8878,
+      "sha256": "db4a45861f3b8668700cffb8ac72931e337bf42430609101d036835c9c70bf7e"
+    },
+    {
+      "path": "experience-data.js",
+      "sizeBytes": 36420,
+      "sha256": "37e180d6a173131a8a4a48fbf54a13b61f9fc6f172f49d00fe2b4cb769857c2c"
+    },
+    {
+      "path": "experience-data.json",
+      "sizeBytes": 36385,
+      "sha256": "efa0d147621a88aaa2daa6f9491d840ecdb7a76c3b32faf8cb9f52a8e366313c"
+    },
+    {
+      "path": "subtitles/experience.srt",
+      "sizeBytes": 756,
+      "sha256": "e0bddf9a0e55ee9a017045a1554a9a88dfd55e29f553a6abd8c5d2d4fdb10c61"
+    },
+    {
+      "path": "reports/quality_report.json",
+      "sizeBytes": 18574,
+      "sha256": "3aba9a26b81386a410c406ba407fd4acef6c1fbe43761fc327b34c36f0b8f2d4"
+    },
+    {
+      "path": "README.md",
+      "sizeBytes": 580,
+      "sha256": "7358bfd59651f4457bf7cd8993eb5fd76e12125b131abf0c7afbd3298a7cb1aa"
+    }
+  ]
+}

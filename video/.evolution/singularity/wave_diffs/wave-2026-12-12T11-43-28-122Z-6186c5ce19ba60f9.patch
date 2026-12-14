@@ -1,0 +1,103 @@
+diff --git a/video/server/src/agents/selfImproveRails.ts b/video/server/src/agents/selfImproveRails.ts
+index 6cbf3e7..2891f7d 100644
+--- a/video/server/src/agents/selfImproveRails.ts
++++ b/video/server/src/agents/selfImproveRails.ts
+@@ -20,7 +20,7 @@ export const CREATE_SUITE_AGENT_ORDER = [
+ export type CreateSuiteAgentName = (typeof CREATE_SUITE_AGENT_ORDER)[number];
+ 
+ /** Monotonic generation — bumped each successful recursive improve wave. */
+-export const RECURSIVE_INTELLIGENCE_GENERATION = 19;
++export const RECURSIVE_INTELLIGENCE_GENERATION = 23;
+ 
+ /** Per-agent sticky rails (fix hints promoted from lessons / synthesis). */
+ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+@@ -31,6 +31,8 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen14] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen16] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen18] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen20] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen22] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   TrendHunterAgent: [
+     "[rail:trend] Prefer STEM viral formats myth/quiz/number with hook ≤2s",
+@@ -39,6 +41,8 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen14] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen16] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen18] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen20] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen23] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   ResearchAgent: [
+     "[rail:research] Every claim needs a quantitative or SI-backed mechanism",
+@@ -47,10 +51,10 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen14] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen16] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen18] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen21] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen23] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   ScriptwriterAgent: [
+-    "[rail:duration] Keep spoken word budget ≥ durationTargetSec × SPOKEN_WORDS_PER_SEC end-to-end",
+-    "[rail:duration] Increase spoken word budget (~2.45 wps, durationIntegrity.SPOKEN_WORDS_PER_SEC; min 40 words) and keep durationTargetSec end-to-end",
+     "[rail:duration] Increase spoken word budget (~3.0 wps) and keep durationTargetSec end-to-end",
+     "[rail:content] Tighten hook/body via Content Intelligence + Research claims",
+     "[rail:duration] Increase spoken word budget (×3.4 wps) and keep durationTargetSec end-to-end",
+@@ -61,6 +65,8 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen16] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen18] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen19] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen21] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:duration] Keep spoken word budget ≥ durationTargetSec × SPOKEN_WORDS_PER_SEC end-to-end",
+   ],
+   StoryboardAgent: [
+     "[rail:storyboard] Align scene beats to hook/body/CTA; keep on-screen labels Vietnamese",
+@@ -69,6 +75,8 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen15] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen17] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen19] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen21] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen23] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   VisualGeneratorAgent: [
+     "[rail:visual] Prefer liveAssets/Pixabay; enrich English stock queries",
+@@ -77,6 +85,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen15] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen17] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen19] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen21] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   QAInspectorAgent: [
+     "[rail:other] Review pipeline gates and agent inputs",
+@@ -86,6 +95,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen15] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen17] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen19] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen22] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   VideoGeneratorAgent: [
+     "[rail:subtitle] Never split Vietnamese compound words across subtitle cues",
+@@ -93,9 +103,13 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen] VideoGeneratorAgent recursive harden — keep tests green, no paid Grok, kill switch intact",
+     "[rail:gen15] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen17] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen20] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen22] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   GrowthOptimizerAgent: [
+     "[rail:growth] Title/hashtags must match contentFormat; keep STEM honesty",
++    "[rail:growth] Funnel CTA only when product URL configured — never invent revenue",
++    "[rail:gen22] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+ };
+ 
+diff --git a/video/server/src/m811/agentIntegration.ts b/video/server/src/m811/agentIntegration.ts
+index 6b3c77c..9cccda8 100644
+--- a/video/server/src/m811/agentIntegration.ts
++++ b/video/server/src/m811/agentIntegration.ts
+@@ -968,5 +968,5 @@ export class M811AgentSession {
+ 
+ /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
+ export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
+-export const CREATE_SUITE_RECURSIVE_GENERATION = 19; // singularity recursive baseline
++export const CREATE_SUITE_RECURSIVE_GENERATION = 23; // singularity recursive baseline
+ 

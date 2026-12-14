@@ -725,45 +725,55 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const topic =
       typeof b.topic === "string" && b.topic.trim() ? b.topic.trim().slice(0, 200) : undefined;
     const rawAudioMode = b.audioMode;
-    if (
-      rawAudioMode !== undefined &&
-      rawAudioMode !== "music_only" &&
-      rawAudioMode !== "voice_and_music"
-    ) {
-      sendErr("VALIDATION_ERROR", 'audioMode must be "music_only" or "voice_and_music"', {});
-      return true;
-    }
-    const audioMode = rawAudioMode as "music_only" | "voice_and_music" | undefined;
-    const preferViralFormats = typeof b.preferViralFormats === "boolean" ? b.preferViralFormats : undefined;
-    try {
-      const svc = getSharedM811AutonomousCreator();
-      const result = await svc.triggerAutonomousCreate({
-        tenantId: user.id,
-        ownerId: user.id,
-        idempotencyKey: idempKey,
-        topic,
-        async: b.sync === true ? false : true,
-        produceVideo: b.produceVideo === false ? false : true,
-        audioMode,
-        preferViralFormats,
-      });
-      // Echo Create pool defaults so /create can refresh Valid 9:16 CREATE pills without waiting on status poll.
-      const createDefaults = svc.getStatus(user.id).createDefaults;
-      sendOk({ ...result, createDefaults }, { status: result.deduplicated ? 200 : 202 });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Valid 9:16 CREATE failed";
-      const code = /TOPIC_POOL_EXHAUSTED/i.test(msg) ? "TOPIC_POOL_EXHAUSTED" : "INTERNAL_ERROR";
-      let createDefaults: unknown;
-      try {
-        createDefaults = getSharedM811AutonomousCreator().getStatus(user.id).createDefaults;
-      } catch {
-        createDefaults = undefined;
+        const preferViralFormats = typeof b.preferViralFormats === "boolean" ? b.preferViralFormats : undefined;
+        try {
+          const { normalizeM811CreateOptions } = await import("../../m811/createOptions.js");
+          const options = normalizeM811CreateOptions({
+            ...(b.durationTargetSec !== undefined
+              ? { durationTargetSec: b.durationTargetSec as number | string | null | undefined }
+              : {}),
+            ...(b.language !== undefined ? { language: b.language as string | null | undefined } : {}),
+            ...(b.sceneCount !== undefined
+              ? { sceneCount: b.sceneCount as number | string | null | undefined }
+              : {}),
+            ...(rawAudioMode !== undefined ? { audioMode: rawAudioMode as string | null | undefined } : {}),
+            ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
+          });
+          const svc = getSharedM811AutonomousCreator();
+          const result = await svc.triggerAutonomousCreate({
+            tenantId: user.id,
+            ownerId: user.id,
+            idempotencyKey: idempKey,
+            topic,
+            async: b.sync === true ? false : true,
+            produceVideo: b.produceVideo === false ? false : true,
+            audioMode: options.audioMode,
+            preferViralFormats: options.preferViralFormats,
+            durationTargetSec: options.durationTargetSec,
+            language: options.language,
+            sceneCount: options.sceneCount,
+          });
+          // Echo Create pool defaults so /create can refresh Valid 9:16 CREATE pills without waiting on status poll.
+          const createDefaults = svc.getStatus(user.id).createDefaults;
+          sendOk({ ...result, createDefaults }, { status: result.deduplicated ? 200 : 202 });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Valid 9:16 CREATE failed";
+          const code = /TOPIC_POOL_EXHAUSTED/i.test(msg)
+        ? "TOPIC_POOL_EXHAUSTED"
+        : /M811_(?:INVALID|SCENE_DURATION)/.test(msg)
+          ? "VALIDATION_ERROR"
+          : "INTERNAL_ERROR";
+          let createDefaults: unknown;
+          try {
+            createDefaults = getSharedM811AutonomousCreator().getStatus(user.id).createDefaults;
+          } catch {
+            createDefaults = undefined;
+          }
+          // Still echo createDefaults on failure so /create pool pills stay honest.
+          sendErr(code, msg, createDefaults ? { createDefaults } : {});
+        }
+        return true;
       }
-      // Still echo createDefaults on failure so /create pool pills stay honest.
-      sendErr(code, msg, createDefaults ? { createDefaults } : {});
-    }
-    return true;
-  }
 
   if (path === "/api/v1/autonomous-creator/jobs" && method === "GET") {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");

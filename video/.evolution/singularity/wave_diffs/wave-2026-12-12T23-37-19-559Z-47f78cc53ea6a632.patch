@@ -1,0 +1,73 @@
+diff --git a/video/server/src/agents/selfImproveRails.ts b/video/server/src/agents/selfImproveRails.ts
+index 782a68c..98bbe56 100644
+--- a/video/server/src/agents/selfImproveRails.ts
++++ b/video/server/src/agents/selfImproveRails.ts
+@@ -20,14 +20,13 @@ export const CREATE_SUITE_AGENT_ORDER = [
+ export type CreateSuiteAgentName = (typeof CREATE_SUITE_AGENT_ORDER)[number];
+ 
+ /** Monotonic generation — bumped each successful recursive improve wave. */
+-export const RECURSIVE_INTELLIGENCE_GENERATION = 148;
++export const RECURSIVE_INTELLIGENCE_GENERATION = 149;
+ 
+ /** Per-agent sticky rails (fix hints promoted from lessons / synthesis). */
+ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+   ManagerAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Plan complete CREATE→MP4: 3-beat (~18s), hook ≤2s, vivid Scene-1 atoms; refuse unpaid Grok",
+-    "[rail:gen131] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen133] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen134] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen136] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -39,6 +38,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:orchestration] Rank agent_suite reliability above revenue when recursion is armed",
+     "[rail:gen145] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen146] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:model] ManagerAgent: keep tests green",
+   ],
+   TrendHunterAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+@@ -75,7 +75,6 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+   ScriptwriterAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Hook ≤2s + full story spine (mechanism→payoff); no generic tips; ≈ not ASCII '~'",
+-    "[rail:duration] Increase spoken word budget (~2.45 wps, durationIntegrity.SPOKEN_WORDS_PER_SEC; min 40 words) and keep durationTargetSec end-to-end",
+     "[rail:duration] Increase spoken word budget (~3.0 wps) and keep durationTargetSec end-to-end",
+     "[rail:model] ScriptwriterAgent: keep tests green",
+     "[rail:content] Tighten hook/body via Content Intelligence + Research claims",
+@@ -87,6 +86,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen146] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen147] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen148] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:duration] Keep spoken word budget ≥ durationTargetSec × SPOKEN_WORDS_PER_SEC end-to-end",
+   ],
+   StoryboardAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+@@ -102,6 +102,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:storyboard] Budget scene durations so spoken track is not truncated",
+     "[rail:gen146] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen148] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen149] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   VisualGeneratorAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+@@ -117,11 +118,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen145] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen146] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:model] VisualGeneratorAgent: keep tests green",
++    "[rail:visual] Prefer liveAssets/Pixabay; enrich English stock queries",
+   ],
+   QAInspectorAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",
+     "[rail:CONTENT_VISUAL_FORCE] Fail incomplete MP4, weak hooks, dry slides, missing atoms/3-beat, scientific High issues",
+-    "[rail:gen115] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen117] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen122] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen126] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+@@ -133,6 +134,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen145] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen146] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen148] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen149] QAInspectorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   VideoGeneratorAgent: [
+     "[rail:CREATE_BASELINE] Mỗi CREATE = 1 video đầy đủ nội dung + chính xác khoa học + minh họa/visualize/animation sinh động, không giống bot",

@@ -34,23 +34,25 @@ import type {
   M811TopicSourcePriority,
 } from "./types.js";
 
+import type { M811AudioMode } from "./createOptions.js";
+import { parseAudioMode } from "./createOptions.js";
+
 /**
  * Default audio path for M8.11 renders:
  * explicit opt > env > Valid 9:16 CREATE topic (myth/quiz/number) → voice_and_music > music_only.
+ * VOICE_ONLY is explicit-only; it never falls back to music.
  */
 export function resolveM811AudioMode(params: {
-  explicit?: "music_only" | "voice_and_music" | string | null;
+  explicit?: string | null;
   topic?: string;
   envAudioMode?: string | null;
   /** When topic is not chosen yet, viral-first Create seeds voice+music so UI does not flash Music Only. */
   preferViralFormats?: boolean | null;
-}): "music_only" | "voice_and_music" {
-  if (params.explicit === "voice_and_music" || params.explicit === "music_only") {
-    return params.explicit;
-  }
-  const envMode = (params.envAudioMode ?? process.env.M811_AUDIO_MODE ?? "").trim();
-  if (envMode === "voice_and_music") return "voice_and_music";
-  if (envMode === "music_only") return "music_only";
+}): M811AudioMode {
+  const explicit = parseAudioMode(params.explicit);
+  if (explicit) return explicit;
+  const envMode = parseAudioMode(params.envAudioMode ?? process.env.M811_AUDIO_MODE ?? "");
+  if (envMode) return envMode;
   if (params.topic) {
     const format = findCuratedStemSpec(params.topic)?.contentFormat;
     if (isViralContentFormat(format)) return "voice_and_music";

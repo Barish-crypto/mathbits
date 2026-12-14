@@ -1,0 +1,54 @@
+{
+  "checkpointId": "ckpt_0001_a16220",
+  "sequence": 1,
+  "createdAt": "2026-12-11T05:49:15.656Z",
+  "currentPhase": "PHASE_B_C_D_E",
+  "currentTaskId": "OVH_02_TOPIC_DOMAIN_RESEARCH_EDU",
+  "completedTasks": [
+    "OVH_01_AUDIT_BASELINE"
+  ],
+  "remainingTasks": [
+    "OVH_02_TOPIC_DOMAIN_RESEARCH_EDU",
+    "OVH_03_VISUAL_NARRATIVE_ALIGNMENT",
+    "OVH_04_QUALITY_CALIBRATION_SELF_REPAIR",
+    "OVH_05_ONE_CLICK_CREATE_SECURITY",
+    "OVH_06_BENCHMARK_FAILURE_INJECTION_MP4",
+    "OVH_07_REPORTS_FINAL_QA"
+  ],
+  "modifiedFiles": [
+    "video/server/src/overhaul/overhaulStateManager.ts",
+    "video/server/src/overhaul/overhaulStateManager.test.ts",
+    "video/server/src/overhaul/checkpointCli.ts",
+    "video/server/src/m85/unitsAndValidation.ts"
+  ],
+  "fileHashes": {
+    "video/server/src/overhaul/overhaulStateManager.ts": "458a28ca5bc80ce61313f606bc4b9d55af39428ae70e173e89389fd2caaf1afc",
+    "video/server/src/overhaul/overhaulStateManager.test.ts": "3009b414339fd2f048a5d1ea26c7f08390a4992e77d0bf08d1355ddcd47b6a3b",
+    "video/server/src/overhaul/checkpointCli.ts": "da04175652d77761d412653a8f39f87c0427b50055b019b2823627d6107ff4d1",
+    "video/server/src/m85/unitsAndValidation.ts": "bd73e6cc99cc075dce24a8eb558ca6b3fceb19f61461f01ed6be768803389b80"
+  },
+  "gitBranch": "main",
+  "gitHeadCommit": "3015153f96838d2bdda9ffcb416e910662076842",
+  "gitDiffSummary": "Added durable overhaul state manager (6/6 tests) + fixed M8.5 substring regex collisions",
+  "testsExecuted": [
+    "v_baseline_m71_m811:COMPLETED(exit=0)",
+    "v_recovery_6scenarios:COMPLETED(exit=0)"
+  ],
+  "testSummary": {
+    "passed": 121,
+    "failed": 0,
+    "skipped": 0,
+    "interrupted": 0
+  },
+  "knownDefects": [
+    "RC-2: M8.10 fallback hardcodes alg_gradient_descent & 0.85 confidence",
+    "RC-3: M8.11 research leaks DNA/Carbon/Projectile onto unseen topics",
+    "RC-4: M8.7 emits 2-scene boilerplate for unseen topics",
+    "RC-5: M8.8 gives 97.3 APPROVED to broken unseen topics",
+    "RC-6: M8.8 repairLoop lacks 17-layer RCA and semantic repair",
+    "RC-7: M8.11 API/UI does not accept user topic input"
+  ],
+  "unresolvedQuestions": [],
+  "currentBlockers": [],
+  "exactNextAction": "Build universalTopicIntelligence.ts and wire into M8.10 skillRouter.ts & M8.11 topicAndResearch.ts"
+}

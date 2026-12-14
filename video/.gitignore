@@ -112,3 +112,6 @@ server/data/_tmp_*/
 
 # Python bytecode caches.
 __pycache__/
+
+# P1.3 — export render output (1.3GB local cache, not source)
+server/data/m89_exports/

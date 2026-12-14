@@ -1,0 +1,12 @@
+P1.3 initial inspection 2026-12-13T16:29:17Z
+HEAD: 2bbc6f18a83c4cb82108663cdd0f426401ee62a7
+BRANCH: main
+STATUS_ENTRIES: 1067
+
+== P1.2-relevant status ==
+ M server/src/m89/videoExporter.ts
+?? P1_2_artifacts/
+?? server/src/m89/p1CreativeFilters.test.ts
+?? server/src/m89/p1CreativeFilters.ts
+?? server/src/m89/p1ExecutionContract.test.ts
+?? server/src/m89/p1ExecutionContract.ts

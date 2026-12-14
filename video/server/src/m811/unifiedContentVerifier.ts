@@ -10,6 +10,7 @@
  * Any High severity issue across any layer produces status="BLOCKED" and sets
  * shouldAutoPublishToTikTok=false.
  */
+import fs from "node:fs";
 import { auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
 import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
@@ -18,7 +19,12 @@ export type UnifiedVerificationLayer =
   | "scientific_fact_check"
   | "subtitle_localization"
   | "visual_frame_qa"
-  | "grok_vision_qa";
+  | "grok_vision_qa"
+  | "audio_truthfulness"
+  | "subtitle_timing"
+  | "duration_match"
+  | "artifact_presence"
+  | "m88_quality_gate";
 
 export type UnifiedVerificationSeverity = "High" | "Medium" | "Low";
 
@@ -59,8 +65,41 @@ export interface UnifiedContentVerificationInput {
   statPills?: ReadonlyArray<StatPillInput>;
   claims?: ReadonlyArray<string>;
   visualFrameQa?: M811VisualFrameQaResult | null;
-  mp4DeepInspect?: { freezeEvents?: number; duplicatePairs?: number } | null;
+  mp4DeepInspect?: { freezeEvents?: number; duplicatePairs?: number; durationSec?: number } | null;
   grokVisionQa?: M811GrokVisionQaResult | null;
+  /** Truthful audio-mode reporting from M8.9/M8.11. */
+  audio?: {
+    requestedAudioMode?: string;
+    actualAudioMode?: string;
+    voiceUsed?: boolean;
+    voiceAvailable?: boolean;
+    musicAvailable?: boolean;
+    narrationTracks?: number;
+    musicTracks?: number;
+    fallbackReason?: string | null;
+    audioStatus?: string;
+  };
+  /** Real SRT timing audit against the rendered MP4 duration. */
+  subtitleTiming?: {
+    cueCount: number;
+    malformedCues: number;
+    emptyCues: number;
+    lastCueEndSec: number;
+    expectedDurationSec: number;
+    actualDurationSec: number;
+    cuesPastDuration: boolean;
+  };
+  /** Duration of the rendered MP4, when known independently of expected duration. */
+  durationSec?: number;
+  expectedDurationSec?: number;
+  /** Expected artifact paths; missing/empty files become blocking issues. */
+  expectedArtifacts?: ReadonlyArray<{ path: string; required?: boolean }>;
+  /** M8.8 report when available; its critical issues must also block M8.11 release. */
+  m88QualityReport?: {
+    criticalIssues?: ReadonlyArray<unknown>;
+    warnings?: ReadonlyArray<unknown>;
+    releaseGate?: { decision?: string };
+  } | null;
 }
 
 function normalizeStatPillText(pill: StatPillInput): string {
@@ -408,17 +447,28 @@ export function runUnifiedContentVerification(
       }
     }
     if (input.mp4DeepInspect) {
-      const freezeEvents = input.mp4DeepInspect.freezeEvents ?? 0;
-      const duplicatePairs = input.mp4DeepInspect.duplicatePairs ?? 0;
-      if (freezeEvents >= 3 || duplicatePairs >= 4) {
-        issues.push({
-          layer: "visual_frame_qa",
-          severity: "Medium",
-          message: `MP4 deep inspect detected static/frozen frames (freezeEvents=${freezeEvents}, duplicatePairs=${duplicatePairs})`,
-          autoRepairable: false,
-        });
-      }
-    }
+          const freezeEvents = input.mp4DeepInspect.freezeEvents ?? 0;
+          const duplicatePairs = input.mp4DeepInspect.duplicatePairs ?? 0;
+          const mediaDurationSec = input.mp4DeepInspect.durationSec ?? 0;
+          // Longer edits can legitimately contain more static beats; scale the visual freeze budget
+          // with duration while keeping a hard floor so short videos still block on clear freezes.
+          const freezeHighBudget = Math.max(6, Math.ceil(mediaDurationSec / 7));
+                    const duplicateHighBudget = Math.max(7, Math.ceil(mediaDurationSec / 7));
+          const freezeBlocking = freezeEvents >= freezeHighBudget;
+          const duplicateBlocking = duplicatePairs >= duplicateHighBudget;
+          if (freezeEvents > 0 || duplicatePairs > 0) {
+            issues.push({
+              layer: "visual_frame_qa",
+              severity: freezeBlocking || duplicateBlocking ? "High" : "Medium",
+              message:
+                `MP4 deep inspect detected freezeEvents=${freezeEvents}, duplicatePairs=${duplicatePairs}` +
+                (freezeBlocking || duplicateBlocking
+                  ? " (blocking release gate)"
+                  : " (below blocking threshold; repair/recommended)"),
+              autoRepairable: false,
+            });
+          }
+        }
   }
 
   // Layer 4: Grok Vision QA
@@ -439,6 +489,120 @@ export function runUnifiedContentVerification(
         layer: "grok_vision_qa",
         severity: "High",
         message: gqa.reviewerSummary || "Grok Vision QA returned BLOCKED status",
+        autoRepairable: false,
+      });
+    }
+  }
+
+  // Layer 5: Audio truthfulness, subtitle timing, duration/artifact presence, M8.8 critical gate
+  if (input.audio || input.subtitleTiming || input.expectedArtifacts || input.m88QualityReport) {
+    layersRun.push("media_release_gate");
+  }
+
+  if (input.audio) {
+    const requested = input.audio.requestedAudioMode;
+        const actual = input.audio.actualAudioMode;
+    if (requested === "voice_only" && actual !== "voice_only") {
+      issues.push({
+        layer: "audio_truthfulness",
+        severity: "High",
+        message: `Audio mode mismatch: requested VOICE_ONLY but actual mode was ${actual ?? "unknown"} with voiceUsed=${Boolean(input.audio.voiceUsed)}`,
+        autoRepairable: false,
+      });
+    }
+    if (requested === "voice_and_music" && actual === "music_only" && input.audio.voiceUsed !== true) {
+      issues.push({
+        layer: "audio_truthfulness",
+        severity: "Medium",
+        message: `Voice-and-music requested but render fell back to music_only (${input.audio.fallbackReason ?? "no narration track"}); actual mode is music_only`,
+        autoRepairable: false,
+      });
+    }
+    if ((requested === "voice_only" || requested === "voice_and_music") && input.audio.narrationTracks === 0) {
+          issues.push({
+            layer: "audio_truthfulness",
+            severity: requested === "voice_only" ? "High" : "Medium",
+            message: `Missing narration: voice mode requested but narrationTracks=0 (${requested})${requested === "voice_and_music" && actual === "music_only" ? "; degraded to music_only" : ""}`,
+            autoRepairable: false,
+          });
+        }
+    if (requested === "music_only" && input.audio.musicAvailable === false) {
+      issues.push({
+        layer: "audio_truthfulness",
+        severity: "High",
+        message: "Missing music bed: music_only requested but musicAvailable=false",
+        autoRepairable: false,
+      });
+    }
+    if (input.audio.fallbackReason && requested === "voice_only") {
+      issues.push({
+        layer: "audio_truthfulness",
+        severity: "High",
+        message: `Audio mode degradation: VOICE_ONLY could not be satisfied (${input.audio.fallbackReason})`,
+        autoRepairable: false,
+      });
+    }
+  }
+
+  if (input.subtitleTiming) {
+    const st = input.subtitleTiming;
+    if (st.malformedCues > 0 || st.emptyCues > 0 || st.cueCount === 0 || st.cuesPastDuration) {
+      issues.push({
+        layer: "subtitle_timing",
+        severity: "High",
+        message: `Invalid subtitle timing: cues=${st.cueCount}, malformed=${st.malformedCues}, empty=${st.emptyCues}, lastEnd=${st.lastCueEndSec}s, media=${st.actualDurationSec}s, pastDuration=${st.cuesPastDuration}`,
+        autoRepairable: false,
+      });
+    }
+  }
+
+  const actualDuration = input.durationSec ?? input.subtitleTiming?.actualDurationSec;
+  const expectedDuration = input.expectedDurationSec ?? input.subtitleTiming?.expectedDurationSec;
+  if (
+    expectedDuration !== undefined &&
+    actualDuration !== undefined &&
+    Number.isFinite(actualDuration) &&
+    Math.abs(actualDuration - expectedDuration) > 1.5
+  ) {
+    issues.push({
+      layer: "duration_match",
+      severity: "High",
+      message: `Duration mismatch: expected ${expectedDuration}s, rendered ${actualDuration}s`,
+      autoRepairable: false,
+    });
+  }
+
+  if (input.expectedArtifacts && input.expectedArtifacts.length > 0) {
+    for (const artifact of input.expectedArtifacts) {
+      if (artifact.required === false) continue;
+      try {
+        const stat = fs.existsSync(artifact.path) ? fs.statSync(artifact.path) : null;
+        if (!stat || stat.size <= 0) {
+          issues.push({
+            layer: "artifact_presence",
+            severity: "High",
+            message: `Missing expected artifact: ${artifact.path}`,
+            autoRepairable: false,
+          });
+        }
+      } catch {
+        issues.push({
+          layer: "artifact_presence",
+          severity: "High",
+          message: `Unreadable expected artifact: ${artifact.path}`,
+          autoRepairable: false,
+        });
+      }
+    }
+  }
+
+  if (input.m88QualityReport) {
+    const report = input.m88QualityReport;
+    if (report.releaseGate?.decision === "BLOCKED" || (report.criticalIssues?.length ?? 0) > 0) {
+      issues.push({
+        layer: "m88_quality_gate",
+        severity: "High",
+        message: `M8.8 critical gate is not APPROVED (decision=${report.releaseGate?.decision ?? "unknown"}, criticalIssues=${report.criticalIssues?.length ?? 0})`,
         autoRepairable: false,
       });
     }

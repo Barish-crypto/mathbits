@@ -23,6 +23,7 @@ import {
 } from "./motionGraphics.js";
 import { buildExperienceSrt } from "./videoExporter.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
+import { resolvePythonInterpreter } from "./pythonRuntime.js";
 import { handleM69V1Request, type M69ApiResponse } from "../m69/router.js";
 
 async function invokeM69(
@@ -855,7 +856,7 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "            v.draw_concept_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "print('OK_ALL_30_MODES_916_169')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
     assert.match(out, /OK_ALL_30_MODES_916_169/);
 
     // 2b. Verify fourier, pendulum, idealgas, blackhole, bayes, pagerank & dijkstra resolve accurately and exhibit strong 30fps motion delta (> 1.5)
@@ -1112,7 +1113,7 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "        assert max(d1, d2) > 1.5, f'{fn_name} stage {s_idx} motion delta too low: {d1:.2f}, {d2:.2f}'",
       "print('OK_FOURIER_PENDULUM_MOTION_DELTA')",
     ].join("\n");
-    const motionOut = execFileSync("python", ["-c", motionCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    const motionOut = execFileSync(resolvePythonInterpreter(), ["-c", motionCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
     assert.match(motionOut, /OK_FOURIER_PENDULUM_MOTION_DELTA/);
 
     // 3. Every autonomous CREATE topic must resolve to a 2-line punchy Vietnamese TikTok hook + valid visual mode

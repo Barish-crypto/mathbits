@@ -517,11 +517,13 @@ export async function runVisualFrameQa(params: {
   const scenes = Math.max(1, params.sceneCount || 3);
   const sceneDur = dur / scenes;
 
-  const timestamps: number[] = [
-    0.0,
-    Number(Math.min(dur - 0.5, 1.0).toFixed(2)),
-    Number(Math.min(dur - 0.2, 2.2).toFixed(2)),
-  ];
+  // Sample the opening after a short fade-in window so intentional 0.32s fade-ins are not
+      // mistaken for a permanent black lead-in; mid-video black is still caught below.
+      const timestamps: number[] = [
+        Number(Math.min(0.5, Math.max(0.25, dur / 2)).toFixed(2)),
+        Number(Math.min(dur - 0.5, 1.0).toFixed(2)),
+        Number(Math.min(dur - 0.2, 2.2).toFixed(2)),
+      ];
   for (let i = 0; i < scenes; i++) {
     timestamps.push(Number(Math.min(dur - 0.2, i * sceneDur + sceneDur * 0.5).toFixed(2)));
   }

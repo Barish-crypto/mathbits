@@ -1,0 +1,43 @@
+1
+00:00:00,000 --> 00:00:00,985
+AI thực sự suy nghĩ thế nào?
+
+2
+00:00:00,985 --> 00:00:03,168
+Bí mật nằm ở hàng triệu phép nhân trọng số nối giữa các nơ-ron
+
+3
+00:00:03,168 --> 00:00:04,400
+biến dữ liệu thô thành tín hiệu số!
+
+4
+00:00:04,400 --> 00:00:06,080
+Mỗi nơ-ron gom tổng trọng số cộng độ lệch b
+
+5
+00:00:06,080 --> 00:00:07,721
+rồi đi qua hàm kích hoạt ReLU hoặc Sigmoid
+
+6
+00:00:07,721 --> 00:00:09,480
+để học những quy luật phi tuyến cực phức tạp.
+
+7
+00:00:09,480 --> 00:00:11,679
+Từ tầng ẩn, mạng xuất ra dự đoán y^ và so trực tiếp với đáp án thật.
+
+8
+00:00:11,679 --> 00:00:13,880
+Sai số bình phương trung bình MSE cho biết AI đang đoán lệch bao xa!
+
+9
+00:00:13,880 --> 00:00:16,731
+Hạ gradient dò theo độ dốc đạo hàm để tinh chỉnh từng trọng số.
+
+10
+00:00:16,731 --> 00:00:17,772
+Sau hàng nghìn vòng lặp
+
+11
+00:00:17,772 --> 00:00:19,990
+sai số MSE tụt xuống đáy và AI dự đoán cực chuẩn!

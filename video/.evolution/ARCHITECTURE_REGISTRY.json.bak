@@ -1,0 +1,283 @@
+{
+  "schemaVersion": "evolution.architecture.v1",
+  "generatedAt": "2026-12-11T06:23:11.973Z",
+  "workspaceRoot": "C:\\Project\\video",
+  "note": "Verified by scanning actual directories on disk. Actual repository code always overrides stale entries.",
+  "modules": [
+    {
+      "moduleId": "m1_skill_core",
+      "milestone": "M1/M2/M3",
+      "path": "../.cursor/universal-education-ai",
+      "responsibility": "Deterministic Skill registry, router, M2 orchestration bridge & M3 knowledge ontology",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 687,
+      "testFileCount": 14,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m4_domains",
+      "milestone": "M4.2",
+      "path": "server/src/domains",
+      "responsibility": "Multi-domain educational plugins (math, physics, chemistry, biology, astronomy, CS)",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 17,
+      "testFileCount": 2,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m4_render",
+      "milestone": "M4.3-M4.5",
+      "path": "server/src/m43",
+      "responsibility": "Timeline engine, M4.4 renderer & M4.5 skill bridge",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 9,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m5_intel",
+      "milestone": "M5",
+      "path": "server/src/m5",
+      "responsibility": "Educational video intelligence helpers",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 14,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m6_os",
+      "milestone": "M6",
+      "path": "server/src/m6",
+      "responsibility": "OS & workflow core, M6.2 DAG, M6.4 artifacts, M6.5 traceability, M6.8 telemetry, M6.9 API router, M6.10 security",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 14,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m71_topic",
+      "milestone": "M7.1",
+      "path": "server/src/m71",
+      "responsibility": "Universal Topic Understanding engine, 17-domain classifier, concept decomposition & prerequisite DAG",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 7,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m72_research",
+      "milestone": "M7.2",
+      "path": "server/src/m72",
+      "responsibility": "Deep research intelligence, multi-provider retrieval & contradiction detection",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 8,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m73_reasoning",
+      "milestone": "M7.3",
+      "path": "server/src/m73",
+      "responsibility": "Scientific & mathematical reasoning verification",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 10,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m74_explanation",
+      "milestone": "M7.4",
+      "path": "server/src/m74",
+      "responsibility": "Adaptive pedagogical explanation engine",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 9,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m75_visual",
+      "milestone": "M7.5",
+      "path": "server/src/m75",
+      "responsibility": "Visual director & composition planning",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 9,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m76_numeric",
+      "milestone": "M7.6",
+      "path": "server/src/m76",
+      "responsibility": "Numerical methods library",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 2,
+      "testFileCount": 0,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m77_narrative",
+      "milestone": "M7.7",
+      "path": "server/src/m77",
+      "responsibility": "Educational narrative & script timing",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 7,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m78_audio",
+      "milestone": "M7.8",
+      "path": "server/src/m78",
+      "responsibility": "Audio mixing, voice selection & pronunciation",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 7,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m79_quality",
+      "milestone": "M7.9",
+      "path": "server/src/m79",
+      "responsibility": "Multi-dimensional educational quality engine & diagnosis",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 6,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m710_prod",
+      "milestone": "M7.10",
+      "path": "server/src/m710",
+      "responsibility": "Production intelligence strategy & capability gating",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 5,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m711_create",
+      "milestone": "M7.11",
+      "path": "server/src/m711",
+      "responsibility": "Unified One-Click Create bridge",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 2,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m81_m86_labs",
+      "milestone": "M8.1-M8.6",
+      "path": "server/src/m81",
+      "responsibility": "Semantic context adapter, M8.2 simulations, M8.3 2D/3D engine, M8.4 algo/math lab, M8.5 science lab, M8.6 controller",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 8,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m87_composer",
+      "milestone": "M8.7",
+      "path": "server/src/m87",
+      "responsibility": "Multi-modal experience composer, 66 curated STEM specs & audio/subtitle planner",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 9,
+      "testFileCount": 2,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m88_qa_gate",
+      "milestone": "M8.8",
+      "path": "server/src/m88",
+      "responsibility": "15-validator modular quality engine, release gates & bounded repair loop",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 7,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m89_exporter",
+      "milestone": "M8.9",
+      "path": "server/src/m89",
+      "responsibility": "Viral motion renderer (Python Pillow + FFmpeg 9:16/16:9), offline HTML packager & localization",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 27,
+      "testFileCount": 3,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m810_orchestrator",
+      "milestone": "M8.10",
+      "path": "server/src/m810",
+      "responsibility": "One-Click Universal Experience Creator, semantic truth router & 17-Skill mapping",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 5,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "m811_autonomous",
+      "milestone": "M8.11",
+      "path": "server/src/m811",
+      "responsibility": "Zero-Configuration Autonomous Creator service, topic selection, visualFrameQa & TikTok bundle",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 8,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "overhaul_recovery",
+      "milestone": "INFRA",
+      "path": "server/src/overhaul",
+      "responsibility": "Durable atomic checkpoint & interruption recovery manager (.overhaul/)",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 3,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "evolution_manager",
+      "milestone": "INFRA",
+      "path": "server/src/evolution",
+      "responsibility": "Permanent Universal Evolution Manager, project memory (.evolution/) & cross-campaign governance",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 3,
+      "testFileCount": 1,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "moduleId": "dashboard_ui",
+      "milestone": "FE",
+      "path": "dashboard/src",
+      "responsibility": "Next.js 14 dashboard including M8.11 Create page (/create)",
+      "classification": "CURRENT_IMPLEMENTATION",
+      "existsOnDisk": true,
+      "fileCount": 285,
+      "testFileCount": 26,
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    }
+  ]
+}

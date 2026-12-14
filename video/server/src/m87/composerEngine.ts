@@ -29,6 +29,7 @@ import {
   type M87TimelineState,
 } from "./types.js";
 import { validateM87Experience } from "./validator.js";
+import type { P1CreativeDirection, P1SceneDirection } from "../p1/types.js";
 
 const MAX_EXPERIENCES = 64;
 
@@ -64,6 +65,35 @@ function computeTimelineRanges(scenes: M87ComposedScene[]): {
     cursor = endSec;
   }
   return { ranges, totalDuration: Number(cursor.toFixed(3)) };
+}
+
+export function applyP1CreativeDirection(
+  experience: M87ComposedExperience,
+  direction: P1CreativeDirection
+): M87ComposedExperience {
+  const cloned = structuredClone(experience);
+  cloned.creativeDirection = direction;
+  cloned.scenes = cloned.scenes.map((scene, index) => {
+    const base = direction.sceneDirections[index] ?? direction.sceneDirections[index % direction.sceneDirections.length];
+    if (index < direction.sceneDirections.length) {
+      return { ...scene, creativeDirection: base };
+    }
+    const extension: P1SceneDirection = {
+      sceneIndex: index,
+      objective: `Show ${scene.title} for ${scene.conceptsCovered.join(", ")}.`,
+      visualMedium: base.visualMedium,
+      visualMetaphor: `${base.visualMetaphor} (extended to ${scene.title}).`,
+      camera: base.camera,
+      lightingColor: base.lightingColor,
+      transition: base.transition,
+      pacing: base.pacing,
+      rationale: `Extends the P1 creative identity to M8.7 scene ${index + 1} (${scene.title}) while keeping the same visual language and accuracy constraints.`,
+    };
+    return { ...scene, creativeDirection: extension };
+  });
+  cloned.updatedAt = new Date().toISOString();
+  cloned.validation = validateM87Experience(cloned);
+  return cloned;
 }
 
 export class M87ExperienceComposerEngine {
@@ -115,11 +145,13 @@ export class M87ExperienceComposerEngine {
    * Topic -> M7.9/M7.10 Semantic -> Planner -> M8.6 Real Models -> M8.3 Spatial -> M7.8 Audio + Subtitles -> Validation
    */
   public async composeFromTopic(params: {
-    topic: string;
-    audienceLevel?: "beginner" | "intermediate" | "advanced";
-    simulateAudioFailure?: boolean;
-    simulateModelFailure?: boolean;
-  }): Promise<M87ComposedExperience> {
+      topic: string;
+      audienceLevel?: "beginner" | "intermediate" | "advanced";
+      simulateAudioFailure?: boolean;
+      simulateModelFailure?: boolean;
+      /** P1 creative direction; when supplied, scene-level instructions are attached and revalidated. */
+      creativeDirection?: P1CreativeDirection;
+    }): Promise<M87ComposedExperience> {
     const rawTopic = String(params.topic || "").trim();
     if (rawTopic.length < 2) {
       throw new Error("Topic must be at least 2 characters.");
@@ -336,11 +368,15 @@ export class M87ExperienceComposerEngine {
     };
 
     this.experiences.set(experienceId, exp);
-    return structuredClone(exp);
-  }
+        const withCreative = params.creativeDirection
+          ? applyP1CreativeDirection(exp, params.creativeDirection)
+          : exp;
+        this.experiences.set(experienceId, withCreative);
+        return structuredClone(withCreative);
+      }
 
-  /**
-   * Unified Timeline Engine Controls:
+      /**
+       * Unified Timeline Engine Controls:
    * play, pause, resume, stop, seek, tick, next_scene, prev_scene, goto_scene, restart_scene, set_speed
    */
   public controlTimeline(

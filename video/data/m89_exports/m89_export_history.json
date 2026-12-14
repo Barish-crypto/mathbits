@@ -1,0 +1,1122 @@
+[
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-55bd99bc67",
+    "ownerId": "tenant-p12-experiment",
+    "experienceId": "m87-exp-35c5472ef5",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 9,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T15:18:53.226Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T15:18:53.227Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-8ec3194134"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T15:18:53.227Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T15:18:53.240Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T15:18:53.254Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T15:18:53.262Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-35c5472ef5.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T15:18:53.226Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-8ec3194134",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-cc3e6d8e",
+        "fileName": "standalone_offline_m87-exp-35c5472ef5.zip",
+        "relativePath": "m89-expjob-55bd99bc67/standalone_offline_m87-exp-35c5472ef5.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-55bd99bc67\\standalone_offline_m87-exp-35c5472ef5.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26447,
+        "sha256": "16adc7a6b60589754f046a740b8f17fb3db22407ae85d8f46ffd2e9097ab0c92",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T15:18:53.227Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T15:18:53.261Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T15:18:53.261Z",
+    "durationMs": 36.35
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-810cf9a58e",
+    "ownerId": "tenant-p12-experiment",
+    "experienceId": "m87-exp-5ba4abcc6b",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 9,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T15:22:12.434Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T15:22:12.435Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-2871a3c8dd"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T15:22:12.435Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T15:22:12.446Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T15:22:12.462Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T15:22:12.469Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-5ba4abcc6b.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T15:22:12.434Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-2871a3c8dd",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-f763b795",
+        "fileName": "standalone_offline_m87-exp-5ba4abcc6b.zip",
+        "relativePath": "m89-expjob-810cf9a58e/standalone_offline_m87-exp-5ba4abcc6b.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-810cf9a58e\\standalone_offline_m87-exp-5ba4abcc6b.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26454,
+        "sha256": "f9001a39a7b4a45d1f37f2f9febfeabdcd11e4c705f79d4e86c6a01cf7f0567c",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T15:22:12.435Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T15:22:12.469Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T15:22:12.469Z",
+    "durationMs": 35.85
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-0bae846f39",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-23c726921b",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T21:16:52.802Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T21:16:52.803Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-c7703544de"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T21:16:52.803Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T21:16:52.813Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T21:16:52.827Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T21:16:52.834Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-23c726921b.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T21:16:52.802Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-c7703544de",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-56b35a55",
+        "fileName": "standalone_offline_m87-exp-23c726921b.zip",
+        "relativePath": "m89-expjob-0bae846f39/standalone_offline_m87-exp-23c726921b.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-0bae846f39\\standalone_offline_m87-exp-23c726921b.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26436,
+        "sha256": "404d145d83a8f43af268bfff2bed94b4f07658ff73200fd9fa6b3920e6f98810",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T21:16:52.803Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T21:16:52.834Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T21:16:52.834Z",
+    "durationMs": 32.9
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-420353876f",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-fb72042f8e",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T21:23:22.044Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T21:23:22.045Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-0172614568"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T21:23:22.045Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T21:23:22.055Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T21:23:22.070Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T21:23:22.077Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-fb72042f8e.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T21:23:22.044Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-0172614568",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-9e12856a",
+        "fileName": "standalone_offline_m87-exp-fb72042f8e.zip",
+        "relativePath": "m89-expjob-420353876f/standalone_offline_m87-exp-fb72042f8e.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-420353876f\\standalone_offline_m87-exp-fb72042f8e.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26444,
+        "sha256": "167e12a9d965a8f637ed1541661eadc7e7ef6e4d73996e27b08f3b69dba62bc2",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T21:23:22.045Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T21:23:22.077Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T21:23:22.077Z",
+    "durationMs": 33.72
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-2df3b78761",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-7877259b9b",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-13T21:33:34.959Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-13T21:33:34.960Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-3ae5c74c83"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-13T21:33:34.961Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-13T21:33:34.971Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-13T21:33:34.985Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-13T21:33:34.992Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-7877259b9b.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-13T21:33:34.959Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-3ae5c74c83",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-ce05a4d1",
+        "fileName": "standalone_offline_m87-exp-7877259b9b.zip",
+        "relativePath": "m89-expjob-2df3b78761/standalone_offline_m87-exp-7877259b9b.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-2df3b78761\\standalone_offline_m87-exp-7877259b9b.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26439,
+        "sha256": "e1b61ddd2c50d089ca0d895d1eb8c00d325e2a02babb10fc7dc861c409dd0984",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-13T21:33:34.960Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-13T21:33:34.992Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-13T21:33:34.992Z",
+    "durationMs": 33.45
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-6ad7f9f328",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-d2b37942e8",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-14T01:35:28.220Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-14T01:35:28.221Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-973249d0c7"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-14T01:35:28.221Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-14T01:35:28.231Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-14T01:35:28.246Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-14T01:35:28.253Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-d2b37942e8.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-14T01:35:28.220Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-973249d0c7",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-d74e6e95",
+        "fileName": "standalone_offline_m87-exp-d2b37942e8.zip",
+        "relativePath": "m89-expjob-6ad7f9f328/standalone_offline_m87-exp-d2b37942e8.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-6ad7f9f328\\standalone_offline_m87-exp-d2b37942e8.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26441,
+        "sha256": "0c2230b8fc78ea4721cb3ada1930e93ea104484439a620aa9ac0cbf9013463a4",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-14T01:35:28.221Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-14T01:35:28.253Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-14T01:35:28.253Z",
+    "durationMs": 33.77
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-a5f00a3b01",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-c3275b3105",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-14T01:40:33.001Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-14T01:40:33.002Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-38e450ea23"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-14T01:40:33.003Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-14T01:40:33.013Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-14T01:40:33.028Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-14T01:40:33.035Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-c3275b3105.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-14T01:40:33.001Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-38e450ea23",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-76e1d6e4",
+        "fileName": "standalone_offline_m87-exp-c3275b3105.zip",
+        "relativePath": "m89-expjob-a5f00a3b01/standalone_offline_m87-exp-c3275b3105.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-a5f00a3b01\\standalone_offline_m87-exp-c3275b3105.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26454,
+        "sha256": "0732daa453fcdcd9e0da9535e5f2b308ab62a817acdfc376cfb9b5fa830e6b93",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-14T01:40:33.002Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-14T01:40:33.035Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-14T01:40:33.035Z",
+    "durationMs": 34.81
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-570a2e16df",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-328e2e5639",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-14T01:46:32.923Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-14T01:46:32.924Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-fe420b71d2"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-14T01:46:32.924Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-14T01:46:32.934Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-14T01:46:32.949Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-14T01:46:32.956Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-328e2e5639.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-14T01:46:32.923Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-fe420b71d2",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-e0dc2086",
+        "fileName": "standalone_offline_m87-exp-328e2e5639.zip",
+        "relativePath": "m89-expjob-570a2e16df/standalone_offline_m87-exp-328e2e5639.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-570a2e16df\\standalone_offline_m87-exp-328e2e5639.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26439,
+        "sha256": "f50e6916ca6d3bf93938c4ba54905dec3222b2aac973a01a1f72c00ab813f8f1",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-14T01:46:32.924Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-14T01:46:32.956Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-14T01:46:32.956Z",
+    "durationMs": 33.89
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-a09ecaaad3",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-74a859c6c6",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-14T01:50:53.968Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-14T01:50:53.969Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-61048b80f7"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-14T01:50:53.970Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-14T01:50:53.980Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-14T01:50:53.995Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-14T01:50:54.003Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-74a859c6c6.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-14T01:50:53.968Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-61048b80f7",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-661f079f",
+        "fileName": "standalone_offline_m87-exp-74a859c6c6.zip",
+        "relativePath": "m89-expjob-a09ecaaad3/standalone_offline_m87-exp-74a859c6c6.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-a09ecaaad3\\standalone_offline_m87-exp-74a859c6c6.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26446,
+        "sha256": "bd2f51b202e817ab63105d9a8e9147c4ce5730facdae03cbea42c7dfe0feb938",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-14T01:50:53.969Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-14T01:50:54.003Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-14T01:50:54.003Z",
+    "durationMs": 35.58
+  },
+  {
+    "schemaVersion": "m8.9.v1",
+    "jobId": "m89-expjob-97fd51028b",
+    "ownerId": "tenant-p13-experiment",
+    "experienceId": "m87-exp-80dd68eee7",
+    "experienceVersion": "m8.7.v1",
+    "topic": "Merge Sort Algorithm",
+    "domain": "algorithms",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeSubtitles": true,
+      "includeAudio": true,
+      "includeQualityReport": true,
+      "targetDurationSec": 8,
+      "acknowledgeWarnings": true
+    },
+    "status": "COMPLETED",
+    "stageHistory": [
+      {
+        "status": "QUEUED",
+        "progressPct": 0,
+        "timestamp": "2026-12-14T02:01:42.536Z",
+        "message": "Export job queued"
+      },
+      {
+        "status": "PREPARING",
+        "progressPct": 20,
+        "timestamp": "2026-12-14T02:01:42.537Z",
+        "message": "Preparing Standalone Offline Experience (.zip, zero network calls) with M8.8 report m88-rep-f1652e2ec2"
+      },
+      {
+        "status": "RENDERING",
+        "progressPct": 50,
+        "timestamp": "2026-12-14T02:01:42.537Z",
+        "message": "Generating standalone_offline output artifacts"
+      },
+      {
+        "status": "PACKAGING",
+        "progressPct": 75,
+        "timestamp": "2026-12-14T02:01:42.548Z",
+        "message": "Packaging portable web bundle ZIP & extracted directory"
+      },
+      {
+        "status": "VALIDATING",
+        "progressPct": 90,
+        "timestamp": "2026-12-14T02:01:42.564Z",
+        "message": "Running independent ZIP, offline URL, and VM runtime validation"
+      },
+      {
+        "status": "COMPLETED",
+        "progressPct": 100,
+        "timestamp": "2026-12-14T02:01:42.571Z",
+        "message": "Export validated and ready (standalone_offline_m87-exp-80dd68eee7.zip)"
+      }
+    ],
+    "progressPct": 100,
+    "createdAt": "2026-12-14T02:01:42.536Z",
+    "qualityGate": {
+      "qualityReportId": "m88-rep-f1652e2ec2",
+      "qualitySchemaVersion": "m8.8.v1",
+      "overallStatus": "PASS",
+      "releaseGateDecision": "APPROVED",
+      "weightedScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "criticalIssuesCount": 0,
+      "warningsCount": 0,
+      "notTestedCount": 5,
+      "warningsVisible": []
+    },
+    "artifacts": [
+      {
+        "artifactId": "art-244c04b0",
+        "fileName": "standalone_offline_m87-exp-80dd68eee7.zip",
+        "relativePath": "m89-expjob-97fd51028b/standalone_offline_m87-exp-80dd68eee7.zip",
+        "internalPath": "C:\\Project\\video\\data\\m89_exports\\m89-expjob-97fd51028b\\standalone_offline_m87-exp-80dd68eee7.zip",
+        "mimeType": "application/zip",
+        "sizeBytes": 26440,
+        "sha256": "af06a7246ff5d84be0d1f34dc53b2704aaaf5eabbf2de7ac4d7dcc02df8dcc3d",
+        "entryPoint": "web_app/index.html"
+      }
+    ],
+    "startedAt": "2026-12-14T02:01:42.537Z",
+    "validation": {
+      "valid": true,
+      "formatId": "standalone_offline",
+      "validatedAt": "2026-12-14T02:01:42.571Z",
+      "checksPassed": [
+        "Required web asset present: index.html",
+        "Required web asset present: styles.css",
+        "Required web asset present: app.js",
+        "Required web asset present: experience-data.js",
+        "Required web asset present: manifest.json",
+        "Required web asset present: README.md",
+        "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+        "Referenced local relative asset verified: ./assets/scene_1.svg",
+        "Referenced local relative asset verified: ./experience-data.js",
+        "Referenced local relative asset verified: ./app.js",
+        "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+        "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+        "Zero secret, token, or internal host path leakage across all archive files"
+      ],
+      "checksFailed": [],
+      "warnings": [
+        "Cloud neural TTS is unavailable offline; local OS speechSynthesis and visual subtitles are used instead."
+      ],
+      "metadata": {
+        "entryCount": 12
+      }
+    },
+    "completedAt": "2026-12-14T02:01:42.571Z",
+    "durationMs": 36.21
+  }
+]

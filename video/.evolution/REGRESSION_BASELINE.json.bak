@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "evolution.baseline.v1",
+  "capturedAt": "2026-12-11T06:23:13.121Z",
+  "gitBranch": "main",
+  "gitHeadCommit": "3015153f96838d2bdda9ffcb416e910662076842",
+  "workingTreeDirty": true,
+  "classification": "VERIFIED_FACT",
+  "testSuites": [
+    {
+      "suiteName": "M7.1-M8.11 Core Regression Slice",
+      "command": "npx tsx --test src/m71/m71.test.ts ... src/m811/m811.test.ts",
+      "passed": 115,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "capturedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "suiteName": "M8.9 Viral Concept Routing & 3-Scene Guardrail",
+      "command": "npx tsx --test src/m89/viralConceptRouting.test.ts src/m89/m89.test.ts",
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "capturedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "suiteName": "Durable Overhaul Recovery 6-Scenario Suite",
+      "command": "npx tsx --test src/overhaul/overhaulStateManager.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "capturedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "suiteName": "camp_20261211_routine_ma_2a01ff:ev_a6cb5a",
+      "command": "npx tsx --test src/evolution/evolutionManager.test.ts src/overhaul/overhaulStateManager.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "capturedAt": "2026-12-11T06:23:12.814Z"
+    }
+  ],
+  "knownDefects": [
+    "RC-1 (FIXED in working tree src/m85/unitsAndValidation.ts): substring regex collisions ('Database'->acid/base, 'solar cells'->bio_cell_structure, 'Molecular Orbitals'->planetary orbit).",
+    "RC-2 (OPEN): M8.10 buildM810SemanticTruth bypasses M7.1 and defaults unseen topics to alg_gradient_descent + hardcoded 0.85 confidence.",
+    "RC-3 (OPEN): M8.11 conductAutonomousResearch leaks DNA/Carbon/Projectile/Bitcoin facts onto unmatched topics.",
+    "RC-4 (OPEN): M8.7 templatesAndPlanner generates 2-scene generic boilerplate for unseen topics.",
+    "RC-5 (OPEN): M8.8 qualityEngine awards 97.3 APPROVED to broken/drifted unseen topics (only checks 5 hardcoded topics in val_semantic_quality).",
+    "RC-6 (OPEN): M8.8 repairLoop lacks 17-layer root-cause classification & semantic/visual repair.",
+    "RC-7 (OPEN): M8.11 POST /api/v1/autonomous-creator/create does not yet accept optional user topic input."
+  ]
+}

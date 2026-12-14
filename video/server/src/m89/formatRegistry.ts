@@ -258,11 +258,11 @@ export function validateFormatOptions(formatId: M89ExportFormatId, options: M89E
       throw new Error(`VALIDATION_ERROR: Video bitrateKbps must be between 300 and 20000 (got ${bitrate}).`);
     }
     const audioMode = merged.audioMode ?? "music_only";
-    if (audioMode !== "music_only" && audioMode !== "voice_and_music") {
-      throw new Error(
-        `VALIDATION_ERROR: Unsupported audioMode "${audioMode}". Expected music_only or voice_and_music.`
-      );
-    }
+    if (audioMode !== "music_only" && audioMode !== "voice_and_music" && audioMode !== "voice_only") {
+          throw new Error(
+            `VALIDATION_ERROR: Unsupported audioMode "${audioMode}". Expected music_only, voice_and_music or voice_only.`
+          );
+        }
     merged.audioMode = audioMode;
     const locale = merged.locale ?? "vi";
     if (locale !== "vi" && locale !== "en") {

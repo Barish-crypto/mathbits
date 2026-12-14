@@ -1,0 +1,890 @@
+{
+  "schemaVersion": "p1.execution.report.v1",
+  "experienceId": "m87-exp-80dd68eee7",
+  "generatedAt": "2026-12-14T02:04:03.263Z",
+  "sceneCount": 2,
+  "scenes": [
+    {
+      "schemaVersion": "p1.execution.v1",
+      "experienceId": "m87-exp-80dd68eee7",
+      "sceneIndex": 1,
+      "sceneId": "m87-exp-80dd68eee7-sc-1-ms_divide_halves",
+      "hasCreativeDirection": true,
+      "filters": [
+        "zoompan=z='1+0.06*min(1,on/60)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=540x960:fps=30",
+        "drawbox=x=0:y=0:w=540:h=4:color=0xf6b73c@0.95:t=fill"
+      ],
+      "fields": [
+        {
+          "field": "sceneDirections",
+          "source": "scene.creativeDirection.sceneIndex=0",
+          "targetModule": "M8.7 applyP1CreativeDirection",
+          "executionHandler": "applyP1CreativeDirection / buildP1CreativeFiltersDetailed",
+          "supportedOperation": "Attach all P1 scene fields to the scene; M8.9 projects camera/lightingColor/visualMedium.",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Scene creativeDirection present; sceneIndex and field projection verified in contract.",
+          "sourceValue": "scene.creativeDirection.sceneIndex=0",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "cameraMovement",
+          "source": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeCamera / zoompan",
+          "supportedOperation": "push-in / zoom-in (2D crop, not 3D dolly)",
+          "executionResult": "EXECUTED",
+          "status": "VERIFIED",
+          "verification": "VERIFIED (light_multitimestamp_mp4_motion): Measured frame-to-frame motion at multiple timestamps.",
+          "sourceValue": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "light_multitimestamp_mp4_motion",
+          "verificationResult": "PASS",
+          "outputEvidence": "{\"timestampsSec\":[0.5,1,1.5],\"meanAbsDiffs\":[14.6792,15.648],\"maxMeanAbsDiff\":15.648,\"frameHashes\":[\"9966c6a2a8382fe91d1839ac4f969e8d657d51cb6634e034ce4b445bcd3613d3\",\"2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd\",\"17550d61196e9e1ac46da6552906dfa9b4d0bc813b3110c68d72c43742480d23\"]}"
+        },
+        {
+          "field": "lighting",
+          "source": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeLighting / colorbalance+eq",
+          "supportedOperation": "none (neutral lighting)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "NOT_APPLICABLE: Supported neutral no-op; no color adjustment expected.",
+          "sourceValue": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "status_rule",
+          "verificationResult": "NOT_APPLICABLE",
+          "outputEvidence": "{}"
+        },
+        {
+          "field": "medium",
+          "source": "2D data animation with recursive split/merge storyboard",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / accent",
+          "supportedOperation": "Metadata only; no medium-specific composition or renderer selection.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Global medium is retained for traceability; it does not select a renderer.",
+          "sourceValue": "2D data animation with recursive split/merge storyboard",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "medium.accent",
+          "source": "algorithm_animation",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / drawbox",
+          "supportedOperation": "4px medium-specific accent line (stylistic indicator only)",
+          "executionResult": "EXECUTED",
+          "status": "VERIFIED",
+          "verification": "VERIFIED (light_accent_region_and_row_profile): Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+          "sourceValue": "algorithm_animation",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "light_accent_region_and_row_profile",
+          "verificationResult": "PASS",
+          "outputEvidence": "{\"accentHex\":\"0xf6b73c\",\"expectedTopRgb\":{\"r\":234,\"g\":174.5,\"b\":58.3},\"finalTopRgb\":{\"r\":233.3,\"g\":171.6,\"b\":55.7},\"colorError\":2.88,\"topStripMeanDiff\":138.306,\"restMeanDiff\":17.235,\"row0MeanDiff\":137.622,\"row3MeanDiff\":139.478,\"row4MeanDiff\":7.899,\"row03MeanDiff\":138.306,\"finalSha256\":\"2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd\",\"referenceSha256\":\"92cc6f184df0359e827f68ac51dcde3990f535214cb562fc8359cd657443b335\",\"mode\":\"light\"}"
+        },
+        {
+          "field": "medium.composition",
+          "source": "algorithm_animation",
+          "targetModule": "none (no medium-specific composition handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; medium accent is stylistic only.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No medium-specific composition path; not falsely reported as executed.",
+          "sourceValue": "algorithm_animation",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "medium.rendererSelection",
+          "source": "algorithm_animation",
+          "targetModule": "none (domain renderer selected by M8.9 domain/model)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; no medium-based renderer selection.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Domain renderer remains domain/model based; not medium-based.",
+          "sourceValue": "algorithm_animation",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "visualMetaphors",
+          "source": "A controlled experiment metaphor that is not a scientific claim.",
+          "targetModule": "M8.7 attach",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Attached by M8.7 but not consumed by M8.9; no visual element generated from the metaphor.",
+          "sourceValue": "A controlled experiment metaphor that is not a scientific claim.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "creativeApproach",
+          "source": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Does not control M8.9 rendering.",
+          "sourceValue": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "visualIdentity",
+          "source": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Palette/typography/motif do not control M8.9 rendering.",
+          "sourceValue": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "colorGrade",
+          "source": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "targetModule": "none (no M8.9 handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; only lightingColor keyword is consumed.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No colorGrade handler; not falsely reported as executed.",
+          "sourceValue": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "transitions",
+          "source": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "targetModule": "M8.9 exporter",
+          "executionHandler": "none (fixed 0.35s xfade)",
+          "supportedOperation": "UNSUPPORTED by this renderer; scene transition field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "M8.9 uses fixed xfade; scene transition is not applied.",
+          "sourceValue": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "pacing",
+          "source": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "targetModule": "M8.10/M8.7 timing",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by M8.9; pacing field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Scene durations come from M8.10/M8.7, not pacing.",
+          "sourceValue": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        }
+      ],
+      "overallStatus": "PARTIAL",
+      "notes": [
+        "Camera is a 2D zoompan crop/scale, not genuine 3D camera movement.",
+        "Medium execution is limited to a 4px accent line; no medium-specific composition or renderer selection.",
+        "Transitions and pacing are not consumed by M8.9; fixed xfade and M8.10/M8.7 durations apply.",
+        "VERIFIED requires explicit output evidence; filter presence alone is EXECUTED.",
+        "P1.3 frame verification: PASS (light mode)."
+      ],
+      "renderPath": "primary",
+      "verification": {
+        "method": "light_mp4_plus_reference_frame",
+        "result": "PASS",
+        "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+        "mode": "light",
+        "scenes": [
+          {
+            "sceneIndex": 0,
+            "sceneId": "scene-0",
+            "status": "PASS",
+            "method": "light_mp4_plus_reference_frame",
+            "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+            "fields": [
+              {
+                "field": "cameraMovement",
+                "status": "PASS",
+                "method": "light_multitimestamp_mp4_motion",
+                "result": "Measured frame-to-frame motion at multiple timestamps.",
+                "evidence": {
+                  "timestampsSec": [
+                    0.5,
+                    1,
+                    1.5
+                  ],
+                  "meanAbsDiffs": [
+                    14.6792,
+                    15.648
+                  ],
+                  "maxMeanAbsDiff": 15.648,
+                  "frameHashes": [
+                    "9966c6a2a8382fe91d1839ac4f969e8d657d51cb6634e034ce4b445bcd3613d3",
+                    "2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd",
+                    "17550d61196e9e1ac46da6552906dfa9b4d0bc813b3110c68d72c43742480d23"
+                  ]
+                }
+              },
+              {
+                "field": "lighting",
+                "status": "NOT_APPLICABLE",
+                "method": "status_rule",
+                "result": "Supported neutral no-op; no color adjustment expected.",
+                "evidence": {}
+              },
+              {
+                "field": "medium.accent",
+                "status": "PASS",
+                "method": "light_accent_region_and_row_profile",
+                "result": "Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+                "evidence": {
+                  "accentHex": "0xf6b73c",
+                  "expectedTopRgb": {
+                    "r": 234,
+                    "g": 174.5,
+                    "b": 58.3
+                  },
+                  "finalTopRgb": {
+                    "r": 233.3,
+                    "g": 171.6,
+                    "b": 55.7
+                  },
+                  "colorError": 2.88,
+                  "topStripMeanDiff": 138.306,
+                  "restMeanDiff": 17.235,
+                  "row0MeanDiff": 137.622,
+                  "row3MeanDiff": 139.478,
+                  "row4MeanDiff": 7.899,
+                  "row03MeanDiff": 138.306,
+                  "finalSha256": "2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd",
+                  "referenceSha256": "92cc6f184df0359e827f68ac51dcde3990f535214cb562fc8359cd657443b335",
+                  "mode": "light"
+                }
+              }
+            ],
+            "renderPath": "primary"
+          },
+          {
+            "sceneIndex": 1,
+            "sceneId": "scene-1",
+            "status": "PASS",
+            "method": "light_mp4_plus_reference_frame",
+            "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+            "fields": [
+              {
+                "field": "cameraMovement",
+                "status": "PASS",
+                "method": "light_multitimestamp_mp4_motion",
+                "result": "Measured frame-to-frame motion at multiple timestamps.",
+                "evidence": {
+                  "timestampsSec": [
+                    2.15,
+                    2.65,
+                    3.15
+                  ],
+                  "meanAbsDiffs": [
+                    13.2322,
+                    15.3097
+                  ],
+                  "maxMeanAbsDiff": 15.3097,
+                  "frameHashes": [
+                    "37f25174275eb87d17fe590933b283ec77628fdb565371143cfdf404754a40d9",
+                    "dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585",
+                    "d5f4f10d47f19e3d8c12b421d173e60f714be4f4b2e198673640de99060a0bda"
+                  ]
+                }
+              },
+              {
+                "field": "lighting",
+                "status": "NOT_APPLICABLE",
+                "method": "status_rule",
+                "result": "Supported neutral no-op; no color adjustment expected.",
+                "evidence": {}
+              },
+              {
+                "field": "medium.accent",
+                "status": "PASS",
+                "method": "light_accent_region_and_row_profile",
+                "result": "Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+                "evidence": {
+                  "accentHex": "0xf6b73c",
+                  "expectedTopRgb": {
+                    "r": 234,
+                    "g": 174.5,
+                    "b": 58.2
+                  },
+                  "finalTopRgb": {
+                    "r": 229,
+                    "g": 172.3,
+                    "b": 61
+                  },
+                  "colorError": 5.07,
+                  "topStripMeanDiff": 140.224,
+                  "restMeanDiff": 16.801,
+                  "row0MeanDiff": 138.459,
+                  "row3MeanDiff": 142.393,
+                  "row4MeanDiff": 11.804,
+                  "row03MeanDiff": 140.224,
+                  "finalSha256": "dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585",
+                  "referenceSha256": "5ad8e51140291802e1ae18277adbcdcf54b052e4c3c1c7eadd1e71bd53ff3c5e",
+                  "mode": "light"
+                }
+              }
+            ],
+            "renderPath": "primary"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "p1.execution.v1",
+      "experienceId": "m87-exp-80dd68eee7",
+      "sceneIndex": 2,
+      "sceneId": "m87-exp-80dd68eee7-sc-2-ms_sort_subarrays",
+      "hasCreativeDirection": true,
+      "filters": [
+        "zoompan=z='1+0.06*min(1,on/60)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=540x960:fps=30",
+        "drawbox=x=0:y=0:w=540:h=4:color=0xf6b73c@0.95:t=fill"
+      ],
+      "fields": [
+        {
+          "field": "sceneDirections",
+          "source": "scene.creativeDirection.sceneIndex=0",
+          "targetModule": "M8.7 applyP1CreativeDirection",
+          "executionHandler": "applyP1CreativeDirection / buildP1CreativeFiltersDetailed",
+          "supportedOperation": "Attach all P1 scene fields to the scene; M8.9 projects camera/lightingColor/visualMedium.",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "Scene creativeDirection present; sceneIndex and field projection verified in contract.",
+          "sourceValue": "scene.creativeDirection.sceneIndex=0",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "cameraMovement",
+          "source": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeCamera / zoompan",
+          "supportedOperation": "push-in / zoom-in (2D crop, not 3D dolly)",
+          "executionResult": "EXECUTED",
+          "status": "VERIFIED",
+          "verification": "VERIFIED (light_multitimestamp_mp4_motion): Measured frame-to-frame motion at multiple timestamps.",
+          "sourceValue": "Top-down array tracking, rhythmic split cuts, then a lateral merge walk; slow push-in on the stability rule.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "light_multitimestamp_mp4_motion",
+          "verificationResult": "PASS",
+          "outputEvidence": "{\"timestampsSec\":[2.15,2.65,3.15],\"meanAbsDiffs\":[13.2322,15.3097],\"maxMeanAbsDiff\":15.3097,\"frameHashes\":[\"37f25174275eb87d17fe590933b283ec77628fdb565371143cfdf404754a40d9\",\"dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585\",\"d5f4f10d47f19e3d8c12b421d173e60f714be4f4b2e198673640de99060a0bda\"]}"
+        },
+        {
+          "field": "lighting",
+          "source": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeLighting / colorbalance+eq",
+          "supportedOperation": "none (neutral lighting)",
+          "executionResult": "EXECUTED",
+          "status": "EXECUTED",
+          "verification": "NOT_APPLICABLE: Supported neutral no-op; no color adjustment expected.",
+          "sourceValue": "Crisp studio light; cyan split pointers, violet merge runs, green stability accent, neutral complexity label.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "status_rule",
+          "verificationResult": "NOT_APPLICABLE",
+          "outputEvidence": "{}"
+        },
+        {
+          "field": "medium",
+          "source": "2D data animation with recursive split/merge storyboard",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / accent",
+          "supportedOperation": "Metadata only; no medium-specific composition or renderer selection.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Global medium is retained for traceability; it does not select a renderer.",
+          "sourceValue": "2D data animation with recursive split/merge storyboard",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "medium.accent",
+          "source": "algorithm_animation",
+          "targetModule": "M8.9 p1CreativeFilters",
+          "executionHandler": "analyzeMedium / drawbox",
+          "supportedOperation": "4px medium-specific accent line (stylistic indicator only)",
+          "executionResult": "EXECUTED",
+          "status": "VERIFIED",
+          "verification": "VERIFIED (light_accent_region_and_row_profile): Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+          "sourceValue": "algorithm_animation",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "light_accent_region_and_row_profile",
+          "verificationResult": "PASS",
+          "outputEvidence": "{\"accentHex\":\"0xf6b73c\",\"expectedTopRgb\":{\"r\":234,\"g\":174.5,\"b\":58.2},\"finalTopRgb\":{\"r\":229,\"g\":172.3,\"b\":61},\"colorError\":5.07,\"topStripMeanDiff\":140.224,\"restMeanDiff\":16.801,\"row0MeanDiff\":138.459,\"row3MeanDiff\":142.393,\"row4MeanDiff\":11.804,\"row03MeanDiff\":140.224,\"finalSha256\":\"dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585\",\"referenceSha256\":\"5ad8e51140291802e1ae18277adbcdcf54b052e4c3c1c7eadd1e71bd53ff3c5e\",\"mode\":\"light\"}"
+        },
+        {
+          "field": "medium.composition",
+          "source": "algorithm_animation",
+          "targetModule": "none (no medium-specific composition handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; medium accent is stylistic only.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No medium-specific composition path; not falsely reported as executed.",
+          "sourceValue": "algorithm_animation",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "medium.rendererSelection",
+          "source": "algorithm_animation",
+          "targetModule": "none (domain renderer selected by M8.9 domain/model)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; no medium-based renderer selection.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Domain renderer remains domain/model based; not medium-based.",
+          "sourceValue": "algorithm_animation",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "visualMetaphors",
+          "source": "A controlled experiment metaphor that is not a scientific claim.",
+          "targetModule": "M8.7 attach",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Attached by M8.7 but not consumed by M8.9; no visual element generated from the metaphor.",
+          "sourceValue": "A controlled experiment metaphor that is not a scientific claim.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "creativeApproach",
+          "source": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Does not control M8.9 rendering.",
+          "sourceValue": "Merge-split orchestra: recursive array halving, a two-pointer merge walk, and a stability/complexity certificate. Clean 2D data animation with one recurring merge-run visual.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "visualIdentity",
+          "source": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "targetModule": "P1 Director / M8.7 metadata",
+          "executionHandler": "none",
+          "supportedOperation": "Metadata/traceability only.",
+          "executionResult": "NOT_APPLICABLE",
+          "status": "METADATA_ONLY",
+          "verification": "Palette/typography/motif do not control M8.9 rendering.",
+          "sourceValue": "{\"palette\":[\"#0b1220\",\"#38bdf8\",\"#a78bfa\",\"#34d399\",\"#f8fafc\"],\"typography\":\"Geometric sans for labels + mono for recurrence and complexity\",\"motif\":\"Split halves, two merge pointers, and a stability stamp\"}",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "colorGrade",
+          "source": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "targetModule": "none (no M8.9 handler)",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by this renderer; only lightingColor keyword is consumed.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "No colorGrade handler; not falsely reported as executed.",
+          "sourceValue": "Deep navy base with cyan/violet/green semantic roles; no generic stock market imagery.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "transitions",
+          "source": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "targetModule": "M8.9 exporter",
+          "executionHandler": "none (fixed 0.35s xfade)",
+          "supportedOperation": "UNSUPPORTED by this renderer; scene transition field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "M8.9 uses fixed xfade; scene transition is not applied.",
+          "sourceValue": "Cut on split; crossfade on merge; hold on final complexity/stability card. | scene: Cut",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        },
+        {
+          "field": "pacing",
+          "source": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "targetModule": "M8.10/M8.7 timing",
+          "executionHandler": "none",
+          "supportedOperation": "UNSUPPORTED by M8.9; pacing field is not read.",
+          "executionResult": "SKIPPED",
+          "status": "UNSUPPORTED",
+          "verification": "Scene durations come from M8.10/M8.7, not pacing.",
+          "sourceValue": "Recursive split rhythm, clear merge beat, then a deliberate complexity/stability conclusion. | scene: Even.",
+          "filterApplied": false,
+          "executionTimestamp": "2026-12-14T02:04:03.263Z",
+          "verificationMethod": "not_applicable",
+          "verificationResult": "NOT_APPLICABLE"
+        }
+      ],
+      "overallStatus": "PARTIAL",
+      "notes": [
+        "Camera is a 2D zoompan crop/scale, not genuine 3D camera movement.",
+        "Medium execution is limited to a 4px accent line; no medium-specific composition or renderer selection.",
+        "Transitions and pacing are not consumed by M8.9; fixed xfade and M8.10/M8.7 durations apply.",
+        "VERIFIED requires explicit output evidence; filter presence alone is EXECUTED.",
+        "P1.3 frame verification: PASS (light mode)."
+      ],
+      "renderPath": "primary",
+      "verification": {
+        "method": "light_mp4_plus_reference_frame",
+        "result": "PASS",
+        "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+        "mode": "light",
+        "scenes": [
+          {
+            "sceneIndex": 0,
+            "sceneId": "scene-0",
+            "status": "PASS",
+            "method": "light_mp4_plus_reference_frame",
+            "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+            "fields": [
+              {
+                "field": "cameraMovement",
+                "status": "PASS",
+                "method": "light_multitimestamp_mp4_motion",
+                "result": "Measured frame-to-frame motion at multiple timestamps.",
+                "evidence": {
+                  "timestampsSec": [
+                    0.5,
+                    1,
+                    1.5
+                  ],
+                  "meanAbsDiffs": [
+                    14.6792,
+                    15.648
+                  ],
+                  "maxMeanAbsDiff": 15.648,
+                  "frameHashes": [
+                    "9966c6a2a8382fe91d1839ac4f969e8d657d51cb6634e034ce4b445bcd3613d3",
+                    "2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd",
+                    "17550d61196e9e1ac46da6552906dfa9b4d0bc813b3110c68d72c43742480d23"
+                  ]
+                }
+              },
+              {
+                "field": "lighting",
+                "status": "NOT_APPLICABLE",
+                "method": "status_rule",
+                "result": "Supported neutral no-op; no color adjustment expected.",
+                "evidence": {}
+              },
+              {
+                "field": "medium.accent",
+                "status": "PASS",
+                "method": "light_accent_region_and_row_profile",
+                "result": "Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+                "evidence": {
+                  "accentHex": "0xf6b73c",
+                  "expectedTopRgb": {
+                    "r": 234,
+                    "g": 174.5,
+                    "b": 58.3
+                  },
+                  "finalTopRgb": {
+                    "r": 233.3,
+                    "g": 171.6,
+                    "b": 55.7
+                  },
+                  "colorError": 2.88,
+                  "topStripMeanDiff": 138.306,
+                  "restMeanDiff": 17.235,
+                  "row0MeanDiff": 137.622,
+                  "row3MeanDiff": 139.478,
+                  "row4MeanDiff": 7.899,
+                  "row03MeanDiff": 138.306,
+                  "finalSha256": "2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd",
+                  "referenceSha256": "92cc6f184df0359e827f68ac51dcde3990f535214cb562fc8359cd657443b335",
+                  "mode": "light"
+                }
+              }
+            ],
+            "renderPath": "primary"
+          },
+          {
+            "sceneIndex": 1,
+            "sceneId": "scene-1",
+            "status": "PASS",
+            "method": "light_mp4_plus_reference_frame",
+            "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+            "fields": [
+              {
+                "field": "cameraMovement",
+                "status": "PASS",
+                "method": "light_multitimestamp_mp4_motion",
+                "result": "Measured frame-to-frame motion at multiple timestamps.",
+                "evidence": {
+                  "timestampsSec": [
+                    2.15,
+                    2.65,
+                    3.15
+                  ],
+                  "meanAbsDiffs": [
+                    13.2322,
+                    15.3097
+                  ],
+                  "maxMeanAbsDiff": 15.3097,
+                  "frameHashes": [
+                    "37f25174275eb87d17fe590933b283ec77628fdb565371143cfdf404754a40d9",
+                    "dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585",
+                    "d5f4f10d47f19e3d8c12b421d173e60f714be4f4b2e198673640de99060a0bda"
+                  ]
+                }
+              },
+              {
+                "field": "lighting",
+                "status": "NOT_APPLICABLE",
+                "method": "status_rule",
+                "result": "Supported neutral no-op; no color adjustment expected.",
+                "evidence": {}
+              },
+              {
+                "field": "medium.accent",
+                "status": "PASS",
+                "method": "light_accent_region_and_row_profile",
+                "result": "Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+                "evidence": {
+                  "accentHex": "0xf6b73c",
+                  "expectedTopRgb": {
+                    "r": 234,
+                    "g": 174.5,
+                    "b": 58.2
+                  },
+                  "finalTopRgb": {
+                    "r": 229,
+                    "g": 172.3,
+                    "b": 61
+                  },
+                  "colorError": 5.07,
+                  "topStripMeanDiff": 140.224,
+                  "restMeanDiff": 16.801,
+                  "row0MeanDiff": 138.459,
+                  "row3MeanDiff": 142.393,
+                  "row4MeanDiff": 11.804,
+                  "row03MeanDiff": 140.224,
+                  "finalSha256": "dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585",
+                  "referenceSha256": "5ad8e51140291802e1ae18277adbcdcf54b052e4c3c1c7eadd1e71bd53ff3c5e",
+                  "mode": "light"
+                }
+              }
+            ],
+            "renderPath": "primary"
+          }
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "schemaVersion": "p1.verification.v1",
+    "mode": "light",
+    "overallStatus": "PASS",
+    "sceneCount": 2,
+    "passedFields": 4,
+    "failedFields": 0,
+    "unavailableFields": 0,
+    "notApplicableFields": 2,
+    "scenes": [
+      {
+        "sceneIndex": 0,
+        "sceneId": "scene-0",
+        "status": "PASS",
+        "method": "light_mp4_plus_reference_frame",
+        "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+        "fields": [
+          {
+            "field": "cameraMovement",
+            "status": "PASS",
+            "method": "light_multitimestamp_mp4_motion",
+            "result": "Measured frame-to-frame motion at multiple timestamps.",
+            "evidence": {
+              "timestampsSec": [
+                0.5,
+                1,
+                1.5
+              ],
+              "meanAbsDiffs": [
+                14.6792,
+                15.648
+              ],
+              "maxMeanAbsDiff": 15.648,
+              "frameHashes": [
+                "9966c6a2a8382fe91d1839ac4f969e8d657d51cb6634e034ce4b445bcd3613d3",
+                "2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd",
+                "17550d61196e9e1ac46da6552906dfa9b4d0bc813b3110c68d72c43742480d23"
+              ]
+            }
+          },
+          {
+            "field": "lighting",
+            "status": "NOT_APPLICABLE",
+            "method": "status_rule",
+            "result": "Supported neutral no-op; no color adjustment expected.",
+            "evidence": {}
+          },
+          {
+            "field": "medium.accent",
+            "status": "PASS",
+            "method": "light_accent_region_and_row_profile",
+            "result": "Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+            "evidence": {
+              "accentHex": "0xf6b73c",
+              "expectedTopRgb": {
+                "r": 234,
+                "g": 174.5,
+                "b": 58.3
+              },
+              "finalTopRgb": {
+                "r": 233.3,
+                "g": 171.6,
+                "b": 55.7
+              },
+              "colorError": 2.88,
+              "topStripMeanDiff": 138.306,
+              "restMeanDiff": 17.235,
+              "row0MeanDiff": 137.622,
+              "row3MeanDiff": 139.478,
+              "row4MeanDiff": 7.899,
+              "row03MeanDiff": 138.306,
+              "finalSha256": "2232b4c594894c01772a63257e7c962d4076c78d3771a55b90a9f45961246ccd",
+              "referenceSha256": "92cc6f184df0359e827f68ac51dcde3990f535214cb562fc8359cd657443b335",
+              "mode": "light"
+            }
+          }
+        ],
+        "renderPath": "primary"
+      },
+      {
+        "sceneIndex": 1,
+        "sceneId": "scene-1",
+        "status": "PASS",
+        "method": "light_mp4_plus_reference_frame",
+        "summary": "All applied P1 channels verified (cameraMovement, medium.accent).",
+        "fields": [
+          {
+            "field": "cameraMovement",
+            "status": "PASS",
+            "method": "light_multitimestamp_mp4_motion",
+            "result": "Measured frame-to-frame motion at multiple timestamps.",
+            "evidence": {
+              "timestampsSec": [
+                2.15,
+                2.65,
+                3.15
+              ],
+              "meanAbsDiffs": [
+                13.2322,
+                15.3097
+              ],
+              "maxMeanAbsDiff": 15.3097,
+              "frameHashes": [
+                "37f25174275eb87d17fe590933b283ec77628fdb565371143cfdf404754a40d9",
+                "dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585",
+                "d5f4f10d47f19e3d8c12b421d173e60f714be4f4b2e198673640de99060a0bda"
+              ]
+            }
+          },
+          {
+            "field": "lighting",
+            "status": "NOT_APPLICABLE",
+            "method": "status_rule",
+            "result": "Supported neutral no-op; no color adjustment expected.",
+            "evidence": {}
+          },
+          {
+            "field": "medium.accent",
+            "status": "PASS",
+            "method": "light_accent_region_and_row_profile",
+            "result": "Accent line present with expected color and a 4px row profile (unrelated-region isolation requires deep mode).",
+            "evidence": {
+              "accentHex": "0xf6b73c",
+              "expectedTopRgb": {
+                "r": 234,
+                "g": 174.5,
+                "b": 58.2
+              },
+              "finalTopRgb": {
+                "r": 229,
+                "g": 172.3,
+                "b": 61
+              },
+              "colorError": 5.07,
+              "topStripMeanDiff": 140.224,
+              "restMeanDiff": 16.801,
+              "row0MeanDiff": 138.459,
+              "row3MeanDiff": 142.393,
+              "row4MeanDiff": 11.804,
+              "row03MeanDiff": 140.224,
+              "finalSha256": "dc470b3270cff04e0ba59854b3951b056dfe26e3b34ccb1206fa2a23cdbff585",
+              "referenceSha256": "5ad8e51140291802e1ae18277adbcdcf54b052e4c3c1c7eadd1e71bd53ff3c5e",
+              "mode": "light"
+            }
+          }
+        ],
+        "renderPath": "primary"
+      }
+    ]
+  }
+}

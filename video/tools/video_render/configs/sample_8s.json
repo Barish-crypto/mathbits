@@ -1,0 +1,30 @@
+{
+  "id": "sample_8s",
+  "duration": 8,
+  "fps": 30,
+  "header_brand": "MATHBITS",
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3,
+      "type": "hook",
+      "label": "HOOK",
+      "title": "Ánh sáng đi",
+      "highlight": "7,5 vòng Trái Đất",
+      "sub": "mỗi giây",
+      "note": "299.792 km/s"
+    },
+    {
+      "start": 3,
+      "end": 8,
+      "type": "equation",
+      "label": "TÍNH NHANH",
+      "title": "1 giây ánh sáng",
+      "value": "= 299.792 km",
+      "visual": "globe",
+      "caption": "Trái Đất ≈ 40.075 km",
+      "result": "= 7,5 vòng",
+      "sub": "mỗi giây"
+    }
+  ]
+}

@@ -2,6 +2,7 @@
  * M8.7 — Multi-Modal Experience Composer Types & Unified Experience Composition Schema
  */
 import type { M81SemanticContext } from "../m81/types.js";
+import type { P1CreativeDirection, P1SceneDirection } from "../p1/types.js";
 import type { M86ControllerSession } from "../m86/types.js";
 
 export const M87_SCHEMA_VERSION = "m8.7.v1" as const;
@@ -135,6 +136,8 @@ export interface M87ComposedScene {
   purpose: string;
   learningObjectiveId: string;
   conceptsCovered: string[];
+  /** P1 creative-direction instruction, applied when a P1 direction is supplied. */
+  creativeDirection?: P1SceneDirection;
   executionPolicy: M87SceneExecutionPolicy;
   durationSec: number;
   layout: M87CompositionLayout;
@@ -230,8 +233,10 @@ export interface M87ComposedExperience {
   domain: string;
   audienceLevel: "beginner" | "intermediate" | "advanced";
   templateId: M87TemplateId;
-  semanticContext: M81SemanticContext;
-  learningObjectives: M87LearningObjective[];
+    semanticContext: M81SemanticContext;
+    /** P1 creative direction applied to this experience, when available. */
+    creativeDirection?: P1CreativeDirection;
+    learningObjectives: M87LearningObjective[];
   scenes: M87ComposedScene[];
   timeline: M87TimelineState;
   audioTracks: M87AudioTrackConfig[];

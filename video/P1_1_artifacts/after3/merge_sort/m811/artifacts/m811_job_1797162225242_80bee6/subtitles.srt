@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:02,912
+Tại sao Merge Sort KHÔNG BAO GIỜ bị tụt xuống O(n^2)?
+
+2
+00:00:02,912 --> 00:00:06,650
+Vì bất kể dữ liệu xấu cỡ nào, nó vẫn luôn chặt đôi mảng đều tăm tắp!
+
+3
+00:00:06,650 --> 00:00:07,869
+Khi ghép ngược lại
+
+4
+00:00:07,869 --> 00:00:11,194
+2 con trỏ lần lượt nhặt số nhỏ hơn ở đầu mỗi nửa đã sắp xếp
+
+5
+00:00:11,194 --> 00:00:13,300
+trộn cực mượt chỉ tốn đúng O(n) thao tác!
+
+6
+00:00:13,300 --> 00:00:15,198
+Với đúng log n tầng chia đều đặn
+
+7
+00:00:15,198 --> 00:00:18,163
+Merge Sort cam kết O(n log n) trong MỌI trường hợp
+
+8
+00:00:18,163 --> 00:00:20,300
+đồng thời giữ nguyên thứ tự ổn định!

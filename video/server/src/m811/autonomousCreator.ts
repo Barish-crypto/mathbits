@@ -24,6 +24,14 @@ import {
   M810UniversalExperienceCreator,
 } from "../m810/index.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
+import {
+  buildP1CreativeDirection,
+  buildP1SemanticUnderstanding,
+} from "../p1/index.js";
+import {
+  validateP1CreativeDirection,
+  validateP1SemanticUnderstanding,
+} from "../p1/validation.js";
 import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "../m89/index.js";
 import { assertTenantOwnership } from "../m89/security.js";
 import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBoundaries } from "../m89/videoLocalization.js";
@@ -67,6 +75,8 @@ import {
   type M811TikTokAutoPublishResult,
 } from "./tiktokAutoPublisher.js";
 import { M811AgentSession } from "./agentIntegration.js";
+import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
+import { analyzeSubtitleTiming } from "./subtitleTiming.js";
 import {
   applyFunnelToPostReady,
   getSharedRevenueMode,
@@ -512,16 +522,19 @@ export class M811AutonomousCreatorService {
 
     const now = new Date().toISOString();
     const jobId = `m811_job_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
-    // Seed Create audio before topic select so viral-first UI never flashes "Music Only".
-    const preferViralFormatsSeed = resolveM811PreferViral({
-      explicit: opts.preferViralFormats,
-      envPreferViral: process.env.M811_PREFER_VIRAL,
-    });
-    const seededAudioMode = resolveM811AudioMode({
-      explicit: opts.audioMode,
-      envAudioMode: process.env.M811_AUDIO_MODE,
-      preferViralFormats: preferViralFormatsSeed,
-    });
+    const normalizedCreateOptions = normalizeM811CreateOptions(opts);
+        // Seed Create audio before topic select so viral-first UI never flashes "Music Only".
+        const preferViralFormatsSeed =
+          normalizedCreateOptions.preferViralFormats ??
+          resolveM811PreferViral({
+            explicit: null,
+            envPreferViral: process.env.M811_PREFER_VIRAL,
+          });
+        const seededAudioMode = resolveM811AudioMode({
+          explicit: normalizedCreateOptions.audioMode,
+          envAudioMode: process.env.M811_AUDIO_MODE,
+          preferViralFormats: preferViralFormatsSeed,
+        });
     const job: M811AutonomousJob = {
       schemaVersion: M811_SCHEMA_VERSION,
       jobId,
@@ -536,8 +549,13 @@ export class M811AutonomousCreatorService {
       m810JobId: null,
       experienceId: null,
       versionId: null,
-      semanticTruth: null,
-      skillRouting: [],
+            semanticTruth: null,
+            p1SemanticUnderstanding: null,
+            p1CreativeDirection: null,
+            p1SemanticValid: false,
+            p1CreativeValid: false,
+            p1CoverageMode: "legacy_m810",
+            skillRouting: [],
       modelsExecuted: [],
       sceneCount: 0,
       audioSubtitleStatus: {
@@ -559,7 +577,8 @@ export class M811AutonomousCreatorService {
       artifacts: [],
       performance: null,
       error: null,
-      createdAt: now,
+            requestOptions: opts,
+            createdAt: now,
       updatedAt: now,
       completedAt: null,
     };
@@ -624,12 +643,12 @@ export class M811AutonomousCreatorService {
     );
 
     const retryOpts: M811TriggerOptions = {
-      tenantId,
-      ownerId: job.ownerId,
-      async: opts?.async ?? false,
-      produceVideo: opts?.produceVideo ?? true,
-      _testForceTopic: job.topicSelection?.selectedTopic,
-    };
+          tenantId,
+          ownerId: job.ownerId,
+          async: opts?.async ?? job.requestOptions?.async ?? false,
+          produceVideo: opts?.produceVideo ?? job.requestOptions?.produceVideo ?? true,
+          _testForceTopic: job.topicSelection?.selectedTopic,
+        };
 
     const runPromise = this.executeJobLifecycle(job, retryOpts).finally(() => {
       this.releaseTenantLock(tenantId, jobId);
@@ -639,11 +658,27 @@ export class M811AutonomousCreatorService {
     return opts?.async ? job : runPromise;
   }
 
-  private async executeJobLifecycle(job: M811AutonomousJob, opts: M811TriggerOptions): Promise<M811AutonomousJob> {
-    const overallStart = performance.now();
-    const stageDurations: Record<string, number> = {};
-    const produceVideo = opts.produceVideo !== false;
-    const agentSession = new M811AgentSession({
+  private async executeJobLifecycle(
+      job: M811AutonomousJob,
+      triggerOpts: M811TriggerOptions
+    ): Promise<M811AutonomousJob> {
+      const overallStart = performance.now();
+      const stageDurations: Record<string, number> = {};
+      const opts: M811TriggerOptions = job.requestOptions
+        ? { ...job.requestOptions, ...triggerOpts }
+        : triggerOpts;
+      const produceVideo = opts.produceVideo !== false;
+          const normalizedCreateOptions = normalizeM811CreateOptions(opts);
+        const agentLanguage: M811Language = normalizedCreateOptions.language;
+        const durationTargetSec = normalizedCreateOptions.durationTargetSec;
+        const requestedSceneCount = normalizedCreateOptions.sceneCount;
+        const preferViralFormats =
+          normalizedCreateOptions.preferViralFormats ??
+          resolveM811PreferViral({
+            explicit: null,
+            envPreferViral: process.env.M811_PREFER_VIRAL,
+          });
+        const agentSession = new M811AgentSession({
       jobId: job.jobId,
       userId: job.ownerId,
       warnings: job.warnings,
@@ -704,9 +739,9 @@ export class M811AutonomousCreatorService {
       const mergedProduced = [...previouslyProduced, ...kgProduced];
 
       const preferViralFormats = resolveM811PreferViral({
-        explicit: opts.preferViralFormats,
-        envPreferViral: process.env.M811_PREFER_VIRAL,
-      });
+              explicit: normalizeM811CreateOptions(opts).preferViralFormats,
+              envPreferViral: process.env.M811_PREFER_VIRAL,
+            });
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
         producedTopics: mergedProduced,
@@ -717,25 +752,24 @@ export class M811AutonomousCreatorService {
       });
       job.topicSelection = selection;
       const topicAudioMode = resolveM811AudioMode({
-        explicit: opts.audioMode,
-        topic: selection.selectedTopic,
-        envAudioMode: process.env.M811_AUDIO_MODE,
-        preferViralFormats,
-      });
-      job.audioSubtitleStatus.audioMode = topicAudioMode;
-      job.audioSubtitleStatus.requestedAudioMode = topicAudioMode;
-      const agentLanguage = "vi";
-      const agentDurationTargetSec = 18;
-      const localizedAgentTopic = localizeTopicTitle(
-        selection.selectedTopic,
-        selection.selectedTopic,
-        agentLanguage
-      );
-      await agentSession.runManager({
-        topic: localizedAgentTopic,
-        language: agentLanguage,
-        durationTargetSec: agentDurationTargetSec,
-      });
+              explicit: normalizedCreateOptions.audioMode,
+              topic: selection.selectedTopic,
+              envAudioMode: process.env.M811_AUDIO_MODE,
+              preferViralFormats,
+            });
+            job.audioSubtitleStatus.audioMode = topicAudioMode;
+            job.audioSubtitleStatus.requestedAudioMode = topicAudioMode;
+            selection.language = agentLanguage;
+            const localizedAgentTopic = localizeTopicTitle(
+              selection.selectedTopic,
+              selection.selectedTopic,
+              agentLanguage
+            );
+            await agentSession.runManager({
+              topic: localizedAgentTopic,
+              language: agentLanguage,
+              durationTargetSec,
+            });
       await agentSession.runTrendHunter({
         topic: localizedAgentTopic,
         language: agentLanguage,
@@ -756,8 +790,53 @@ export class M811AutonomousCreatorService {
 
       const canonicalSemantic = buildM810SemanticTruth(selection.selectedTopic, selection.language);
       job.semanticTruth = canonicalSemantic;
-      const research = conductAutonomousResearch(canonicalSemantic);
-      job.research = research;
+      const p1Semantic = buildP1SemanticUnderstanding(selection.selectedTopic);
+      const p1SemanticValidation = validateP1SemanticUnderstanding(p1Semantic);
+      job.p1SemanticUnderstanding = p1Semantic ?? null;
+      job.p1SemanticValid = p1SemanticValidation.valid;
+      job.p1CoverageMode = p1SemanticValidation.valid ? "curated" : "legacy_m810";
+      if (!p1Semantic || !p1SemanticValidation.valid) {
+        const legacySemantic = buildM810SemanticTruth(selection.selectedTopic, selection.language);
+        if (!legacySemantic?.domain || !legacySemantic?.normalizedTopic) {
+          job.warnings.push(...p1SemanticValidation.errors);
+          throw Object.assign(
+            new Error(
+              `P1_SEMANTIC_UNAVAILABLE: No validated semantic understanding for "${selection.selectedTopic}"; refusing generic fallback.`
+            ),
+            { code: "P1_SEMANTIC_UNAVAILABLE", stage: "RESEARCHING" as M811JobState, recoverable: true }
+          );
+        }
+        job.warnings.push(
+          `P1_COVERAGE_LEGACY: No P1 curated semantic for "${selection.selectedTopic}"; using the existing M8.10 semantic pipeline (not claimed as P1 curated).`
+        );
+        job.p1SemanticUnderstanding = null;
+        job.p1CreativeDirection = null;
+        job.p1SemanticValid = false;
+        job.p1CreativeValid = false;
+      } else {
+        job.p1SemanticUnderstanding = p1Semantic;
+      }
+      if (p1Semantic && p1SemanticValidation.valid) {
+        const p1Creative = buildP1CreativeDirection(p1Semantic);
+        const p1CreativeValidation = validateP1CreativeDirection(p1Creative, p1Semantic);
+        job.p1CreativeDirection = p1Creative ?? null;
+        job.p1CreativeValid = p1CreativeValidation.valid;
+        job.p1CoverageMode = p1CreativeValidation.valid ? "curated" : "legacy_m810";
+        if (!p1Creative || !p1CreativeValidation.valid) {
+          job.warnings.push(...p1CreativeValidation.errors);
+          throw Object.assign(
+            new Error(
+              `P1_CREATIVE_UNAVAILABLE: No validated creative direction for "${selection.selectedTopic}"; refusing generic fallback.`
+            ),
+            { code: "P1_CREATIVE_UNAVAILABLE", stage: "RESEARCHING" as M811JobState, recoverable: true }
+          );
+        }
+      } else {
+        job.p1CreativeDirection = null;
+        job.p1CreativeValid = false;
+      }
+            const research = conductAutonomousResearch(canonicalSemantic);
+            job.research = research;
       const agentResearch = await agentSession.runResearch({
         topic: localizedAgentTopic,
         language: agentLanguage,
@@ -777,16 +856,17 @@ export class M811AutonomousCreatorService {
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
       await agentSession.runScriptwriter({
-        topic: localizedAgentTopic,
-        researchSummary,
-        language: agentLanguage,
-        durationTargetSec: agentDurationTargetSec,
-      });
-      await agentSession.runStoryboard({
-        topic: localizedAgentTopic,
-        language: agentLanguage,
-        durationTargetSec: agentDurationTargetSec,
-      });
+              topic: localizedAgentTopic,
+              researchSummary,
+              language: agentLanguage,
+              durationTargetSec,
+            });
+            await agentSession.runStoryboard({
+              topic: localizedAgentTopic,
+              language: agentLanguage,
+              durationTargetSec,
+              sceneCount: requestedSceneCount,
+            });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("PLANNING", stageStart);
 
@@ -808,25 +888,29 @@ export class M811AutonomousCreatorService {
           : undefined;
 
       const m810Job = await this.m810.createOneClick({
-        ownerId: job.tenantId,
-        request: {
-          topic: selection.selectedTopic,
-          language: selection.language,
-          audienceLevel: "intermediate",
-          experienceType: "auto",
-          outputFormat: "none",
-          depth: "standard",
-          seed: 42 + (previouslyProduced.length % 100),
-          options: {
-            autoRepair: true,
-            preferLocalFreeProviders: true,
-            useCache: true,
-            simulateAudioFailure: opts._testDefect === "audio_failure",
-            simulateCoreModelFailure: opts._testDefect === "core_model_failure",
-            injectDefectForTest: injectDefect,
-          },
-        },
-      });
+              ownerId: job.tenantId,
+              request: {
+                topic: selection.selectedTopic,
+                language: agentLanguage,
+                audienceLevel: "intermediate",
+                experienceType: "auto",
+                outputFormat: "none",
+                depth: "standard",
+                seed: 42 + (previouslyProduced.length % 100),
+                p1SemanticUnderstanding: job.p1SemanticUnderstanding ?? undefined,
+                p1CreativeDirection: job.p1CreativeDirection ?? undefined,
+                options: {
+                  autoRepair: true,
+                  preferLocalFreeProviders: true,
+                  useCache: true,
+                  simulateAudioFailure: opts._testDefect === "audio_failure",
+                  simulateCoreModelFailure: opts._testDefect === "core_model_failure",
+                  injectDefectForTest: injectDefect,
+                  durationTargetSec,
+                  sceneCount: requestedSceneCount,
+                },
+              },
+            });
 
       job.m810JobId = m810Job.jobId;
       job.semanticTruth = m810Job.semanticTruth ?? canonicalSemantic;
@@ -875,11 +959,11 @@ export class M811AutonomousCreatorService {
         const totalCues = m810Job.experience.scenes.reduce((n, sc) => n + sc.subtitleCues.length, 0);
         const audioStage = m810Job.stages.find((s) => s.stageId === "audio_subtitle_generation");
         const plannedAudioMode = resolveM811AudioMode({
-          explicit: opts.audioMode,
-          topic: selection.selectedTopic,
-          envAudioMode: process.env.M811_AUDIO_MODE,
-          preferViralFormats,
-        });
+                  explicit: normalizedCreateOptions.audioMode,
+                  topic: selection.selectedTopic,
+                  envAudioMode: process.env.M811_AUDIO_MODE,
+                  preferViralFormats,
+                });
         job.audioSubtitleStatus = {
           ...job.audioSubtitleStatus,
           audioMode: plannedAudioMode,
@@ -1014,7 +1098,7 @@ export class M811AutonomousCreatorService {
         m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [];
       await agentSession.runQaInspector({
         language: agentLanguage,
-        expectedDurationSec: agentDurationTargetSec,
+        expectedDurationSec: durationTargetSec,
         productionSuccess: releaseDecision !== "BLOCKED",
         subtitleCues: allSubtitleCues,
         liveResults: [
@@ -1048,7 +1132,7 @@ export class M811AutonomousCreatorService {
       let musicAttribution: M811MusicAttribution | null = null;
       let visualFrameQa: M811VisualFrameQaResult | null = null;
       let grokVisionQa: M811GrokVisionQaResult | null = null;
-      let latestDeepInspect: { freezeEvents?: number; duplicatePairs?: number } | null = null;
+      let latestDeepInspect: { freezeEvents?: number; duplicatePairs?: number; durationSec?: number } | null = null;
       let recentMusicTracks: string[] = [];
 
       if (produceVideo) {
@@ -1066,74 +1150,119 @@ export class M811AutonomousCreatorService {
           .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
         const requestedAudioMode = resolveM811AudioMode({
-          explicit: opts.audioMode,
-          topic: job.topicSelection?.selectedTopic,
-          envAudioMode: process.env.M811_AUDIO_MODE,
-          preferViralFormats,
-        });
+                  explicit: normalizedCreateOptions.audioMode,
+                  topic: job.topicSelection?.selectedTopic,
+                  envAudioMode: process.env.M811_AUDIO_MODE,
+                  preferViralFormats,
+                });
 
-        this.transition(
-          job,
-          "RENDERING",
-          stageStart,
-          requestedAudioMode === "voice_and_music"
-            ? "Valid 9:16 CREATE rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
-            : "Valid 9:16 CREATE rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
-        );
+                this.transition(
+                  job,
+                  "RENDERING",
+                  stageStart,
+                  requestedAudioMode === "voice_and_music"
+                    ? "Valid 9:16 CREATE rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
+                    : requestedAudioMode === "voice_only"
+                      ? "Valid 9:16 CREATE rendering 9:16 MP4 (Voice Only, no music) via local FFmpeg & FFprobe"
+                      : "Valid 9:16 CREATE rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
+                );
 
-        const mp4Export = await this.m810.exportFromJob({
-          jobId: job.m810JobId!,
-          actor: { id: job.tenantId, role: "owner" },
-          formatId: "video_mp4",
-          options: {
-            aspectRatio: "9:16",
-            width: 1080,
-            height: 1920,
-            fps: 60,
-            bitrateKbps: 5500,
-            includeSubtitles: true,
-            includeAudio: true,
-            audioMode: requestedAudioMode,
-            locale: "vi",
-            excludeMusicTracks: recentMusicTracks,
-            acknowledgeWarnings: true,
-          },
-        });
+                const mp4Export = await this.m810.exportFromJob({
+                  jobId: job.m810JobId!,
+                  actor: { id: job.tenantId, role: "owner" },
+                  formatId: "video_mp4",
+                  options: {
+                    aspectRatio: "9:16",
+                    width: 1080,
+                    height: 1920,
+                    fps: 60,
+                    bitrateKbps: 5500,
+                    includeSubtitles: true,
+                    includeAudio: true,
+                                        audioMode: requestedAudioMode,
+                                        locale: agentLanguage === "en" ? "en" : "vi",
+                                        targetDurationSec: durationTargetSec,
+                                        excludeMusicTracks: recentMusicTracks,
+                                        acknowledgeWarnings: true,
+                                        _testTtsUnavailable: opts._testTtsUnavailable === true,
+                                      },
+                });
 
-        if (mp4Export.status !== "COMPLETED" || !mp4Export.validation?.valid) {
-          throw Object.assign(
-            new Error(
-              `MP4 render/validation failed: ${mp4Export.error?.message ?? mp4Export.validation?.checksFailed.join("; ") ?? "unknown"}`
-            ),
-            { code: "VIDEO_RENDER_FAILED", stage: "RENDERING" as M811JobState, recoverable: true }
-          );
-        }
+                if (mp4Export.status !== "COMPLETED" || !mp4Export.validation?.valid) {
+                  throw Object.assign(
+                    new Error(
+                      `MP4 render/validation failed: ${mp4Export.error?.message ?? mp4Export.validation?.checksFailed.join("; ") ?? "unknown"}`
+                    ),
+                    { code: "VIDEO_RENDER_FAILED", stage: "RENDERING" as M811JobState, recoverable: true }
+                  );
+                }
 
-        const valMeta = (mp4Export.validation?.metadata ?? {}) as Record<string, unknown>;
-        loudnormApplied = Boolean(valMeta.loudnormApplied ?? false);
-        loudnormTargetLufs = typeof valMeta.loudnormTargetLufs === "number" ? valMeta.loudnormTargetLufs : undefined;
-        tiktokSafeZoneCompliant = valMeta.tiktokSafeZoneCompliant !== false;
+                const valMeta = (mp4Export.validation?.metadata ?? {}) as Record<string, unknown>;
+                loudnormApplied = Boolean(valMeta.loudnormApplied ?? false);
+                loudnormTargetLufs = typeof valMeta.loudnormTargetLufs === "number" ? valMeta.loudnormTargetLufs : undefined;
+                tiktokSafeZoneCompliant = valMeta.tiktokSafeZoneCompliant !== false;
 
-        const actualVoiceUsed = Boolean(valMeta.voiceUsed ?? false);
-        const actualAudioMode: "music_only" | "voice_and_music" =
-          valMeta.audioMode === "voice_and_music" && actualVoiceUsed ? "voice_and_music" : "music_only";
-        job.audioSubtitleStatus.requestedAudioMode = requestedAudioMode;
-        job.audioSubtitleStatus.audioMode = actualAudioMode;
-        job.audioSubtitleStatus.voiceUsed = actualVoiceUsed;
-        job.audioSubtitleStatus.narrationTracks = actualVoiceUsed ? 1 : 0;
-        const voiceFellBack =
-          requestedAudioMode === "voice_and_music" && actualAudioMode === "music_only";
-        job.audioSubtitleStatus.status = actualVoiceUsed
-          ? "READY"
-          : voiceFellBack
-            ? "DEGRADED_OPTIONAL_AUDIO"
-            : "MUSIC_ONLY";
-        if (voiceFellBack) {
-          job.warnings.push(
-            "create_voice_fallback: requested voice_and_music but render completed music_only (no usable narration track)"
-          );
-        }
-        if (typeof valMeta.musicTrackTitle === "string" && valMeta.musicTrackTitle.length > 0) {
+                const actualVoiceUsed = Boolean(valMeta.voiceUsed ?? false);
+                const rawActualAudioMode =
+                  typeof valMeta.actualAudioMode === "string" ? valMeta.actualAudioMode : valMeta.audioMode;
+                const actualAudioMode: M811AudioMode =
+                  rawActualAudioMode === "voice_only" && actualVoiceUsed
+                    ? "voice_only"
+                    : rawActualAudioMode === "voice_and_music" && actualVoiceUsed
+                      ? "voice_and_music"
+                      : "music_only";
+                const voiceFellBack =
+                                  (requestedAudioMode === "voice_and_music" && actualAudioMode === "music_only") ||
+                                  (requestedAudioMode === "voice_only" && actualAudioMode !== "voice_only");
+                                const voiceAvailable = Boolean(valMeta.voiceAvailable ?? actualVoiceUsed);
+                const musicAvailable = Boolean(valMeta.musicAvailable ?? actualAudioMode !== "voice_only");
+                const fallbackReason =
+                  typeof valMeta.fallbackReason === "string" ? valMeta.fallbackReason : voiceFellBack ? "VOICE_UNAVAILABLE" : null;
+                job.audioSubtitleStatus.requestedAudioMode = requestedAudioMode;
+                job.audioSubtitleStatus.audioMode = actualAudioMode;
+                job.audioSubtitleStatus.voiceUsed = actualVoiceUsed;
+                job.audioSubtitleStatus.voiceAvailable = voiceAvailable;
+                job.audioSubtitleStatus.musicAvailable = musicAvailable;
+                job.audioSubtitleStatus.fallbackReason = fallbackReason;
+                job.audioSubtitleStatus.narrationTracks = actualVoiceUsed ? 1 : 0;
+                job.audioSubtitleStatus.status = actualVoiceUsed
+                  ? "READY"
+                  : voiceFellBack
+                    ? "DEGRADED_OPTIONAL_AUDIO"
+                    : "MUSIC_ONLY";
+                job.audioSubtitleStatus.audioValidation = {
+                                  requestedMode: requestedAudioMode,
+                                  actualMode: actualAudioMode,
+                                  voiceUsed: actualVoiceUsed,
+                                  voiceAvailable,
+                                  musicAvailable,
+                                  narrationTracks: actualVoiceUsed ? 1 : 0,
+                                  musicTracks: musicAvailable ? 1 : 0,
+                                  satisfied: actualAudioMode === requestedAudioMode,
+                                  degraded: actualAudioMode !== requestedAudioMode,
+                                  fallbackReason,
+                                  checkedAt: new Date().toISOString(),
+                                };
+                                job.audioSubtitleStatus.actualAudioMode = actualAudioMode;
+                if (voiceFellBack) {
+                                  job.warnings.push(
+                                    requestedAudioMode === "voice_only"
+                                      ? `create_voice_mode_failure: requested voice_only but render completed ${actualAudioMode}`
+                                      : "create_voice_fallback: requested voice_and_music but render completed music_only (no usable narration track)"
+                                  );
+                                }
+                                if (requestedAudioMode === "voice_only" && actualAudioMode !== "voice_only") {
+                                                  job.audioSubtitleStatus.status = "AUDIO_MODE_UNSATISFIABLE";
+                                                  throw Object.assign(
+                                                    new Error(
+                                                      `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but render produced ${actualAudioMode}${
+                                                        typeof valMeta.fallbackReason === "string" ? ` (${valMeta.fallbackReason})` : ""
+                                                      }`
+                                                    ),
+                                                    { code: "AUDIO_MODE_UNSATISFIABLE", stage: "RENDERING" as M811JobState, recoverable: false }
+                                                  );
+                                                }
+                        if (typeof valMeta.musicTrackTitle === "string" && valMeta.musicTrackTitle.length > 0) {
           job.audioSubtitleStatus.musicTrackTitle = valMeta.musicTrackTitle;
         }
         if (typeof valMeta.musicProvider === "string" && valMeta.musicProvider.length > 0) {
@@ -1194,8 +1323,11 @@ export class M811AutonomousCreatorService {
                     audioCodec: String(valMeta.audioCodec ?? "aac"),
                     frameDecoded: Boolean(valMeta.frameDecoded ?? true),
                     audioMode: actualAudioMode,
-                    voiceUsed: actualVoiceUsed,
-                    musicTrackTitle:
+                                        voiceUsed: actualVoiceUsed,
+                                        voiceAvailable,
+                                        musicAvailable,
+                                        fallbackReason,
+                                        musicTrackTitle:
                       typeof valMeta.musicTrackTitle === "string" ? valMeta.musicTrackTitle : undefined,
                     musicProvider:
                       typeof valMeta.musicProvider === "string" ? valMeta.musicProvider : undefined,
@@ -1217,11 +1349,11 @@ export class M811AutonomousCreatorService {
         recordStageDur("RENDERING", stageStart);
       } else {
         const composeAudioMode = resolveM811AudioMode({
-          explicit: opts.audioMode,
-          topic: job.topicSelection?.selectedTopic,
-          envAudioMode: process.env.M811_AUDIO_MODE,
-          preferViralFormats,
-        });
+                  explicit: normalizedCreateOptions.audioMode,
+                  topic: job.topicSelection?.selectedTopic,
+                  envAudioMode: process.env.M811_AUDIO_MODE,
+                  preferViralFormats,
+                });
         await agentSession.runVideoGenerator({
           m811Stage: "COMPOSING",
           sceneCount: job.sceneCount,
@@ -1245,9 +1377,10 @@ export class M811AutonomousCreatorService {
           try {
             const deepReport = await deepInspectMp4(renderedMp4Path, qaFramesDir);
             latestDeepInspect = {
-              freezeEvents: deepReport.freezeEvents,
-              duplicatePairs: deepReport.duplicatePairs,
-            };
+                          freezeEvents: deepReport.freezeEvents,
+                          duplicatePairs: deepReport.duplicatePairs,
+                          durationSec: deepReport.durationSec,
+                        };
           } catch (err) {
             job.warnings.push(
               `QA frame extraction before Grok Vision QA warning: ${err instanceof Error ? err.message : String(err)}`
@@ -1256,10 +1389,10 @@ export class M811AutonomousCreatorService {
         }
 
         visualFrameQa = await runVisualFrameQa({
-          mp4Path: renderedMp4Path,
-          sceneCount: m810Job.experience.scenes.length,
-          durationSec: m810Job.experience.scenes.reduce((a, s) => a + (s.durationSec || 6), 0),
-        });
+                  mp4Path: renderedMp4Path,
+                  sceneCount: m810Job.experience.scenes.length,
+                  durationSec: durationTargetSec,
+                });
         if (visualFrameQa.warnings.length > 0) {
           for (const w of visualFrameQa.warnings) job.warnings.push(w);
         }
@@ -1366,13 +1499,14 @@ export class M811AutonomousCreatorService {
                       includeSubtitles: true,
                       includeAudio: true,
                       audioMode: resolveM811AudioMode({
-                        explicit: opts.audioMode,
-                        topic: job.topicSelection?.selectedTopic,
-                        envAudioMode: process.env.M811_AUDIO_MODE,
-                        preferViralFormats,
-                      }),
-                      locale: "vi",
-                      excludeMusicTracks: recentMusicTracks,
+                                              explicit: normalizedCreateOptions.audioMode,
+                                              topic: job.topicSelection?.selectedTopic,
+                                              envAudioMode: process.env.M811_AUDIO_MODE,
+                                              preferViralFormats,
+                                            }),
+                                            locale: agentLanguage === "en" ? "en" : "vi",
+                                            targetDurationSec: durationTargetSec,
+                                            excludeMusicTracks: recentMusicTracks,
                       acknowledgeWarnings: true,
                     },
                   });
@@ -1431,9 +1565,10 @@ export class M811AutonomousCreatorService {
                     try {
                       const deepReport = await deepInspectMp4(renderedMp4Path, qaFramesDir);
                       latestDeepInspect = {
-                        freezeEvents: deepReport.freezeEvents,
-                        duplicatePairs: deepReport.duplicatePairs,
-                      };
+                                    freezeEvents: deepReport.freezeEvents,
+                                    duplicatePairs: deepReport.duplicatePairs,
+                                    durationSec: deepReport.durationSec,
+                                  };
                     } catch (inspectErr) {
                       job.warnings.push(
                         `QA frame re-extraction after Grok auto-repair warning: ${inspectErr instanceof Error ? inspectErr.message : String(inspectErr)}`
@@ -1494,6 +1629,20 @@ export class M811AutonomousCreatorService {
         job.grokVisionQa = grokVisionQa;
       }
 
+      const subtitleTimingForVerification = () => {
+        if (!renderedSrtPath || !fs.existsSync(renderedSrtPath)) return undefined;
+        try {
+          return analyzeSubtitleTiming(
+            fs.readFileSync(renderedSrtPath, "utf8"),
+            durationTargetSec,
+                        job.tiktokIntegration?.mediaVerification?.mp4DeepInspect?.durationSec ??
+                                      durationTargetSec
+          );
+        } catch {
+          return undefined;
+        }
+      };
+
       let unifiedVerification: UnifiedVerificationReport = runUnifiedContentVerification({
         topic: selection.selectedTopic,
         domain: selection.domain,
@@ -1504,12 +1653,47 @@ export class M811AutonomousCreatorService {
         statPills: [],
         claims: job.research?.establishedFacts ?? [],
         visualFrameQa,
-        mp4DeepInspect: latestDeepInspect ?? job.tiktokIntegration?.mediaVerification?.mp4DeepInspect ?? null,
-        grokVisionQa,
-      });
+                mp4DeepInspect: {
+                          ...(latestDeepInspect ?? job.tiktokIntegration?.mediaVerification?.mp4DeepInspect ?? {}),
+                          durationSec:
+                            latestDeepInspect?.durationSec ??
+                            job.tiktokIntegration?.mediaVerification?.mp4DeepInspect?.durationSec ??
+                            durationTargetSec,
+                        },
+                                                grokVisionQa,
+                                                expectedDurationSec: durationTargetSec,
+                                                subtitleTiming: subtitleTimingForVerification(),
+                                                audio: job.audioSubtitleStatus.audioValidation,
+                                                expectedArtifacts: collectedArtifacts.map((a) => ({ path: a.filePath, required: true })),
+                                                m88QualityReport: m810Job.qualityReport,
+                                              });
       job.unifiedVerification = unifiedVerification;
+            if (unifiedVerification.status === "BLOCKED") {
+              job.warnings.push(
+                `Unified Verification BLOCKED: ${unifiedVerification.highCount} High issue(s) prevent TikTok auto-publish; release gate is not APPROVED`
+              );
+              if (job.quality) {
+                job.quality = {
+                  ...job.quality,
+                  releaseDecision: "BLOCKED",
+                  criticalFailureCount: Math.max(job.quality.criticalFailureCount, unifiedVerification.highCount),
+                  warningCount: Math.max(job.quality.warningCount, unifiedVerification.mediumCount),
+                                  };
+                                }
+                              } else if (unifiedVerification.status === "WARN") {
+                                job.warnings.push(
+                                  `Unified Verification WARN: ${unifiedVerification.mediumCount} media warning(s); release is not fully clean`
+                                );
+                                if (job.quality && job.quality.releaseDecision === "APPROVED") {
+                                  job.quality = {
+                                    ...job.quality,
+                                    releaseDecision: "APPROVED_WITH_WARNINGS",
+                                    warningCount: Math.max(job.quality.warningCount, unifiedVerification.mediumCount),
+                                  };
+                                }
+                              }
 
-      // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
+                              // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
       this.transition(
@@ -1589,7 +1773,7 @@ export class M811AutonomousCreatorService {
           job.tiktokIntegration = await runM31TikTokIntegration({
             experience: m810Job.experience,
             research: job.research,
-            locale: "vi",
+                        locale: agentLanguage === "en" ? "en" : "vi",
             mp4Path: renderedMp4Path,
             srtPath: renderedSrtPath,
             jobArtifactDir,
@@ -1608,12 +1792,44 @@ export class M811AutonomousCreatorService {
               statPills: [],
               claims: job.research?.establishedFacts ?? [],
               visualFrameQa,
-              mp4DeepInspect: job.tiktokIntegration.mediaVerification.mp4DeepInspect,
-              grokVisionQa,
-            });
+              mp4DeepInspect: {
+                ...(job.tiktokIntegration.mediaVerification.mp4DeepInspect ?? {}),
+                durationSec: job.tiktokIntegration.mediaVerification.mp4DeepInspect?.durationSec ?? durationTargetSec,
+              },
+                                          grokVisionQa,
+                                          expectedDurationSec: durationTargetSec,
+                                          subtitleTiming: subtitleTimingForVerification(),
+                                          audio: job.audioSubtitleStatus.audioValidation,
+                                          expectedArtifacts: collectedArtifacts.map((a) => ({ path: a.filePath, required: true })),
+                                          m88QualityReport: m810Job.qualityReport,
+                                        });
             job.unifiedVerification = unifiedVerification;
-          }
-        } catch (err) {
+                        if (unifiedVerification.status === "BLOCKED") {
+                                                  job.warnings.push(
+                                                    `Unified Verification BLOCKED: ${unifiedVerification.highCount} High issue(s) prevent TikTok auto-publish; release gate is not APPROVED`
+                                                  );
+                                                  if (job.quality) {
+                                                    job.quality = {
+                                                      ...job.quality,
+                                                      releaseDecision: "BLOCKED",
+                                                      criticalFailureCount: Math.max(job.quality.criticalFailureCount, unifiedVerification.highCount),
+                                                      warningCount: Math.max(job.quality.warningCount, unifiedVerification.mediumCount),
+                                                    };
+                                                  }
+                                                } else if (unifiedVerification.status === "WARN") {
+                                                  job.warnings.push(
+                                                    `Unified Verification WARN: ${unifiedVerification.mediumCount} media warning(s); release is not fully clean`
+                                                  );
+                                                  if (job.quality && job.quality.releaseDecision === "APPROVED") {
+                                                    job.quality = {
+                                                      ...job.quality,
+                                                      releaseDecision: "APPROVED_WITH_WARNINGS",
+                                                      warningCount: Math.max(job.quality.warningCount, unifiedVerification.mediumCount),
+                                                    };
+                                                  }
+                                                }
+                                              }
+                                            } catch (err) {
           job.warnings.push(
             `M31 TikTok integration evaluation warning: ${err instanceof Error ? err.message : String(err)}`
           );
@@ -1626,7 +1842,7 @@ export class M811AutonomousCreatorService {
         const localizedCoverTitle = localizeTopicTitle(
           m810Job.experience.title,
           m810Job.experience.topic || selection.selectedTopic,
-          "vi"
+          agentLanguage === "en" ? "en" : "vi"
         );
         const coverTitle = resolveViralCoverTitle(
           selection.selectedTopic || m810Job.experience.topic,
@@ -1683,7 +1899,8 @@ export class M811AutonomousCreatorService {
           };
         } else {
           const ttMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
-          const growthCaption = ttMeta?.title || localizeTopicTitle(selection.selectedTopic, selection.selectedTopic, "vi");
+          const growthCaption =
+            ttMeta?.title || localizeTopicTitle(selection.selectedTopic, selection.selectedTopic, agentLanguage === "en" ? "en" : "vi");
           const growthHashtags = ttMeta?.hashtags ?? ["#MathBits", "#STEM"];
           tiktokAutoPublish = await autoPublishToTikTok({
             videoPath: renderedMp4Path,
@@ -1730,7 +1947,7 @@ export class M811AutonomousCreatorService {
       const localizedPostTitle = localizeTopicTitle(
         m810Job.experience?.title || selection.selectedTopic,
         m810Job.experience?.topic || selection.selectedTopic,
-        "vi"
+        agentLanguage === "en" ? "en" : "vi"
       );
       const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
       const postCopy = buildViralPostReadyCopy({
@@ -1739,7 +1956,7 @@ export class M811AutonomousCreatorService {
         tiktokTitle: tiktokMeta?.title,
         tiktokDescription: tiktokMeta?.description,
         tiktokHashtags: tiktokMeta?.hashtags,
-        language: "vi",
+        language: agentLanguage === "en" ? "en" : "vi",
         includeFunnelCta: true,
       });
       // Revenue Mode path (1): funnel impression when caption packaged
@@ -1811,13 +2028,48 @@ export class M811AutonomousCreatorService {
     } catch (err) {
       const e = err as Error & { code?: string; stage?: M811JobState; recoverable?: boolean };
       const failStage = e.stage ?? job.state;
-      job.error = {
-        code: e.code ?? "AUTONOMOUS_EXECUTION_FAILED",
-        message: e.message ?? String(err),
-        stage: failStage,
-        recoverable: Boolean(e.recoverable ?? false),
-      };
-      const mem = process.memoryUsage();
+            job.error = {
+              code: e.code ?? "AUTONOMOUS_EXECUTION_FAILED",
+              message: e.message ?? String(err),
+              stage: failStage,
+              recoverable: Boolean(e.recoverable ?? false),
+            };
+
+            // If a voice mode was requested and no narration track exists, the persisted job must not
+            // show the requested mode as if it were the actual audio mode. Record the failure explicitly.
+            const audioStatus = job.audioSubtitleStatus;
+            const requestedAudio = audioStatus?.requestedAudioMode ?? audioStatus?.audioMode;
+            const audioFailure =
+              job.error.code === "AUDIO_MODE_UNSATISFIABLE" ||
+              /AUDIO_MODE_UNSATISFIABLE|TTS|voice|narration/i.test(job.error.message ?? "");
+            if (audioStatus && requestedAudio && (requestedAudio === "voice_only" || (requestedAudio === "voice_and_music" && audioFailure)) && !audioStatus.voiceUsed) {
+              const unsatisfied = job.error.code === "AUDIO_MODE_UNSATISFIABLE" || /AUDIO_MODE_UNSATISFIABLE/.test(job.error.message ?? "");
+                            const fallbackReason = unsatisfied ? "AUDIO_MODE_UNSATISFIABLE" : "TTS_UNAVAILABLE";
+              audioStatus.actualAudioMode = null;
+              audioStatus.status = "AUDIO_MODE_UNSATISFIABLE";
+              audioStatus.fallbackReason = fallbackReason;
+              audioStatus.voiceAvailable = false;
+              audioStatus.musicAvailable = false;
+              audioStatus.narrationTracks = 0;
+              audioStatus.audioValidation = {
+                requestedMode: requestedAudio,
+                actualMode: null,
+                voiceUsed: false,
+                voiceAvailable: false,
+                musicAvailable: false,
+                narrationTracks: 0,
+                musicTracks: 0,
+                satisfied: false,
+                degraded: true,
+                fallbackReason,
+                checkedAt: new Date().toISOString(),
+              };
+              audioStatus.audioValidation && job.warnings.push(
+                `AUDIO_MODE_UNSATISFIABLE: requested ${requestedAudio} but no usable narration was produced (${job.error.message})`
+              );
+            }
+
+            const mem = process.memoryUsage();
       job.performance = {
         totalDurationMs: Number((performance.now() - overallStart).toFixed(2)),
         stageDurationsMs: stageDurations,

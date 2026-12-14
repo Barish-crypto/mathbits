@@ -1,0 +1,137 @@
+/**
+ * M8.11 production create options.
+ *
+ * Keeps the existing zero-config defaults while making duration, language, scene count,
+ * audio mode and viral preference explicit and validated. Unknown values fail loudly;
+ * they are never silently replaced by defaults.
+ */
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "../agents/manager.js";
+
+export type M811AudioMode = "voice_and_music" | "music_only" | "voice_only";
+export type M811Language = "vi" | "en";
+
+export const M811_DEFAULT_DURATION_TARGET_SEC = 18;
+export const M811_MIN_DURATION_TARGET_SEC = 8;
+export const M811_MAX_DURATION_TARGET_SEC = 120;
+export const M811_DEFAULT_SCENE_COUNT = 3;
+export const M811_MAX_SCENE_COUNT = 8;
+export const M811_MIN_SCENE_SEC = 1.5;
+
+export interface NormalizedM811CreateOptions {
+  durationTargetSec: number;
+  language: M811Language;
+  sceneCount: number;
+  audioMode?: M811AudioMode;
+  preferViralFormats?: boolean;
+}
+
+export interface M811CreateOptionInput {
+  durationTargetSec?: number | string | null;
+  language?: string | null;
+  sceneCount?: number | string | null;
+  audioMode?: string | null;
+  preferViralFormats?: boolean | string | null;
+}
+
+function parseInteger(
+  value: number | string | null | undefined,
+  name: string,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = typeof value === "number" ? value : Number(String(value).trim());
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) {
+    throw new Error(`M811_INVALID_${name}: expected an integer, got "${String(value)}"`);
+  }
+  if (parsed < min || parsed > max) {
+    throw new Error(`M811_INVALID_${name}: expected ${min}..${max}, got ${parsed}`);
+  }
+  return parsed;
+}
+
+function parseLanguage(value: string | null | undefined): M811Language {
+  if (value === undefined || value === null || value.trim() === "") return "vi";
+  const normalized = value.trim().toLowerCase();
+  if (["vi", "vie", "vietnamese", "tiếng việt", "tieng viet"].includes(normalized)) return "vi";
+  if (["en", "eng", "english"].includes(normalized)) return "en";
+  throw new Error(`M811_INVALID_LANGUAGE: expected "vi" or "en", got "${value}"`);
+}
+
+function parseBoolean(
+  value: boolean | string | null | undefined,
+  name: string,
+  fallback?: boolean
+): boolean | undefined {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  const normalized = String(value).trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(normalized)) return true;
+  if (["0", "false", "no", "off"].includes(normalized)) return false;
+  throw new Error(`M811_INVALID_${name}: expected boolean, got "${String(value)}"`);
+}
+
+export function parseAudioMode(value: string | null | undefined): M811AudioMode | undefined {
+  if (value === undefined || value === null || value.trim() === "") return undefined;
+  const normalized = value.trim().toLowerCase().replace(/[\s_]+/g, "-");
+  if (
+    normalized === "voice-and-music" ||
+    normalized === "voiceandmusic" ||
+    normalized === "voice+music"
+  ) {
+    return "voice_and_music";
+  }
+  if (normalized === "music-only" || normalized === "musiconly") return "music_only";
+  if (normalized === "voice-only" || normalized === "voiceonly") return "voice_only";
+  throw new Error(`M811_INVALID_AUDIO_MODE: expected voice_and_music, music_only or voice_only, got "${value}"`);
+}
+
+/**
+ * Validate and normalize production CREATE options.
+ *
+ * - durationTargetSec defaults to 18s, language to vi, sceneCount to 3.
+ * - sceneCount and duration must satisfy sceneDuration >= 1.5s.
+ * - invalid values throw; callers/API map the message to a validation error.
+ */
+export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): NormalizedM811CreateOptions {
+  const durationTargetSec = parseInteger(
+    input.durationTargetSec,
+    "DURATION_TARGET_SEC",
+    M811_DEFAULT_DURATION_TARGET_SEC,
+    M811_MIN_DURATION_TARGET_SEC,
+    M811_MAX_DURATION_TARGET_SEC
+  );
+  const language = parseLanguage(input.language);
+  const sceneCount = parseInteger(
+    input.sceneCount,
+    "SCENE_COUNT",
+    M811_DEFAULT_SCENE_COUNT,
+    1,
+    M811_MAX_SCENE_COUNT
+  );
+  if (durationTargetSec / sceneCount < M811_MIN_SCENE_SEC) {
+    throw new Error(
+      `M811_SCENE_DURATION_CONSTRAINT: ${durationTargetSec}s / ${sceneCount} scenes is below ${M811_MIN_SCENE_SEC}s per scene`
+    );
+  }
+  const audioMode = parseAudioMode(input.audioMode);
+  const preferViralFormats = parseBoolean(input.preferViralFormats, "PREFER_VIRAL_FORMATS");
+  return {
+    durationTargetSec,
+    language,
+    sceneCount,
+    ...(audioMode ? { audioMode } : {}),
+    ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
+  };
+}
+
+/**
+ * True when a curated topic is a myth/quiz/number viral format.
+ * Exposed here so option defaults and M811 audio selection share one rule.
+ */
+export function isViralCuratedTopic(topic: string | undefined): boolean {
+  if (!topic) return false;
+  return isViralContentFormat(findCuratedStemSpec(topic)?.contentFormat);
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "17-skill-swarm.v1",
+  "campaignId": "swarm_17_skill_overhaul_2026_12_11",
+  "generatedAt": "2026-12-11T11:32:00.000Z",
+  "hostExecutionMechanism": "cursor_host_native_task_subagents",
+  "maxActualConcurrency": 6,
+  "totalRealAgentsLaunched": 21,
+  "layerAAuditAgents": 17,
+  "layerBEngineeringAgents": 4,
+  "skills": [
+    { "num": 1, "id": "algorithm-video-creator", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "1317f76a-24cf-4ab5-a313-e13699a22c01", "layerBGroup": "GroupA" },
+    { "num": 2, "id": "algorithm-researcher", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "9554bfbc-c6a2-4497-968a-c2632eaa9ff5", "layerBGroup": "GroupA" },
+    { "num": 3, "id": "algorithm-animator", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "9b25a7a0-b707-4d55-85e9-578c50135e14", "layerBGroup": "GroupC" },
+    { "num": 4, "id": "mathematics-visualizer", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "069af5cd-4a2c-4e10-aa05-ede6dec09e3c", "layerBGroup": "GroupC" },
+    { "num": 5, "id": "physics-simulator", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "86b94270-fce1-4186-adbd-345048f9dd8c", "layerBGroup": "GroupC" },
+    { "num": 6, "id": "ai-visualization-engineer", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "64ca1ac9-8e1d-49ce-b87c-78ba6ecb0e63", "layerBGroup": "GroupC" },
+    { "num": 7, "id": "3d-motion-designer", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "2e416f85-dbe3-4aa2-845b-853cafb9671d", "layerBGroup": "GroupC" },
+    { "num": 8, "id": "educational-scriptwriter", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "65e803d4-c5ce-48df-a6ce-b43d09f6b0db", "layerBGroup": "GroupD" },
+    { "num": 9, "id": "storyboard-architect", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "d5258ba4-05fc-4dd5-b2ac-f35dac16cac0", "layerBGroup": "GroupD" },
+    { "num": 10, "id": "video-rendering-engineer", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "cf2f7528-58b1-40fd-8c1f-491161089a9e", "layerBGroup": "GroupD" },
+    { "num": 11, "id": "audio-narration-engineer", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "4580f354-f077-406a-aef6-f2913383e1b2", "layerBGroup": "GroupD" },
+    { "num": 12, "id": "scientific-accuracy-fact-checker", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "de12906b-611c-43e9-9110-1a7629a5ae94", "layerBGroup": "GroupB" },
+    { "num": 13, "id": "interactive-learning-experience-designer", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "636b2fb9-ec12-4bee-b4ee-82d8f3407700", "layerBGroup": "AuditOnly" },
+    { "num": 14, "id": "educational-platform-architect", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "e3611ff4-a738-4e7d-85f1-6435b24331f3", "layerBGroup": "GroupA" },
+    { "num": 15, "id": "supreme-ai-orchestrator", "skillFileExists": true, "frontmatterValid": true, "hasReference": true, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "abb0ee15-dcba-4485-993c-38a5639082a8", "layerBGroup": "CentralIntegration" },
+    { "num": 16, "id": "universal-debugger", "skillFileExists": true, "frontmatterValid": true, "hasReference": false, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "aaf39a18-a1f1-48d2-92dd-16f23d3fc317", "layerBGroup": "GroupB+GroupD" },
+    { "num": 17, "id": "universal-qa-engineer", "skillFileExists": true, "frontmatterValid": true, "hasReference": false, "executionState": "COMPLETED", "verificationState": "VERIFIED", "agentId": "1ff84a22-bebb-4279-9b4c-571372694491", "layerBGroup": "GroupB+LayerD" }
+  ]
+}

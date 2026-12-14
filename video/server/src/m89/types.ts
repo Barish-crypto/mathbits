@@ -28,7 +28,7 @@ export type M89ExportJobStatus =
   | "CANCELLED";
 
 export type M89VideoAspectRatio = "9:16" | "16:9" | "1:1";
-export type M89AudioMode = "music_only" | "voice_and_music";
+export type M89AudioMode = "music_only" | "voice_and_music" | "voice_only";
 export type M89VideoLocaleOption = "vi" | "en";
 
 export interface M89ExportOptions {
@@ -52,7 +52,11 @@ export interface M89ExportOptions {
   timeoutMs?: number;
   /** Only honored for non-critical warnings; critical M8.8 failures can NEVER be bypassed */
   acknowledgeWarnings?: boolean;
-}
+  /** Requested total render duration in seconds. When set, scene durations are scaled proportionally to their authored durations. */
+    targetDurationSec?: number;
+    /** Test-only: simulate unavailable Edge TTS without touching the environment. Never exposed in the UI. */
+    _testTtsUnavailable?: boolean;
+  }
 
 export interface M89FormatDescriptor {
   formatId: M89ExportFormatId;
@@ -109,6 +113,19 @@ export interface M89ExportValidationResult {
   checksFailed: string[];
   warnings: string[];
   metadata: Record<string, unknown>;
+  /** Truthful audio-mode audit populated by M8.9 when available. */
+  audio?: {
+    requestedMode?: M89AudioMode;
+    actualMode?: M89AudioMode;
+    voiceUsed?: boolean;
+    voiceAvailable?: boolean;
+    musicAvailable?: boolean;
+    narrationTracks?: number;
+    musicTracks?: number;
+    satisfied?: boolean;
+    degraded?: boolean;
+    fallbackReason?: string | null;
+  };
 }
 
 export interface M89ExportQualityGateSnapshot {

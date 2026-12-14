@@ -1,0 +1,52 @@
+diff --git a/video/server/src/agents/selfImproveRails.ts b/video/server/src/agents/selfImproveRails.ts
+index 6cbf3e7..b48dee8 100644
+--- a/video/server/src/agents/selfImproveRails.ts
++++ b/video/server/src/agents/selfImproveRails.ts
+@@ -20,7 +20,7 @@ export const CREATE_SUITE_AGENT_ORDER = [
+ export type CreateSuiteAgentName = (typeof CREATE_SUITE_AGENT_ORDER)[number];
+ 
+ /** Monotonic generation — bumped each successful recursive improve wave. */
+-export const RECURSIVE_INTELLIGENCE_GENERATION = 19;
++export const RECURSIVE_INTELLIGENCE_GENERATION = 20;
+ 
+ /** Per-agent sticky rails (fix hints promoted from lessons / synthesis). */
+ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+@@ -31,6 +31,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen14] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen16] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen18] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen20] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   TrendHunterAgent: [
+     "[rail:trend] Prefer STEM viral formats myth/quiz/number with hook ≤2s",
+@@ -39,6 +40,7 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen14] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen16] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen18] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen20] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   ResearchAgent: [
+     "[rail:research] Every claim needs a quantitative or SI-backed mechanism",
+@@ -93,9 +95,11 @@ export const AGENT_SELF_IMPROVE_RAILS: Record<string, string[]> = {
+     "[rail:gen] VideoGeneratorAgent recursive harden — keep tests green, no paid Grok, kill switch intact",
+     "[rail:gen15] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+     "[rail:gen17] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
++    "[rail:gen20] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact",
+   ],
+   GrowthOptimizerAgent: [
+     "[rail:growth] Title/hashtags must match contentFormat; keep STEM honesty",
++    "[rail:growth] Funnel CTA only when product URL configured — never invent revenue",
+   ],
+ };
+ 
+diff --git a/video/server/src/m811/agentIntegration.ts b/video/server/src/m811/agentIntegration.ts
+index 6b3c77c..a49bf82 100644
+--- a/video/server/src/m811/agentIntegration.ts
++++ b/video/server/src/m811/agentIntegration.ts
+@@ -968,5 +968,5 @@ export class M811AgentSession {
+ 
+ /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
+ export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
+-export const CREATE_SUITE_RECURSIVE_GENERATION = 19; // singularity recursive baseline
++export const CREATE_SUITE_RECURSIVE_GENERATION = 20; // singularity recursive baseline
+ 

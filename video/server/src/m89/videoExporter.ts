@@ -8,7 +8,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { M87ComposedExperience } from "../m87/types.js";
+import type { M87ComposedExperience, M87ComposedScene } from "../m87/types.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "../agents/manager.js";
 import type { M89AudioMode, M89ExportOptions, M89ExportValidationResult } from "./types.js";
@@ -19,6 +19,15 @@ import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
+import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
+import { buildP1ExecutionReports } from "./p1ExecutionContract.js";
+import {
+  renderReferenceRaw,
+  verifyP1Frames,
+  type P1ReferenceFrame,
+  type P1SceneRenderInfo,
+  type P1VerificationSummary,
+} from "./p1FrameVerification.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
 import { renderViralMotionVideoOnly } from "./viralMotionBridge.js";
 import {
@@ -274,16 +283,166 @@ export interface VideoExportOutput {
   height: number;
   fps: number;
   audioMode: M89AudioMode;
-  voiceUsed?: boolean;
-  musicTrackTitle?: string;
-  musicProvider?: string;
-  musicAuthor?: string;
-  musicLicense?: string;
-  musicLicenseUrl?: string;
-  musicSourceUrl?: string;
-  loudnormApplied?: boolean;
-  loudnormTargetLufs?: number;
-  tiktokSafeZoneCompliant?: boolean;
+    requestedAudioMode?: M89AudioMode;
+    voiceUsed?: boolean;
+    voiceAvailable?: boolean;
+    musicAvailable?: boolean;
+    fallbackReason?: string | null;
+    musicTrackTitle?: string;
+    musicProvider?: string;
+    musicAuthor?: string;
+    musicLicense?: string;
+    musicLicenseUrl?: string;
+    musicSourceUrl?: string;
+    loudnormApplied?: boolean;
+    loudnormTargetLufs?: number;
+    tiktokSafeZoneCompliant?: boolean;
+    audioValidation?: {
+          requestedMode: M89AudioMode;
+          actualMode: M89AudioMode;
+          voiceUsed: boolean;
+          voiceAvailable: boolean;
+          musicAvailable: boolean;
+          narrationTracks: number;
+          musicTracks: number;
+          satisfied: boolean;
+          degraded: boolean;
+          fallbackReason: string | null;
+        };
+        /** Internal P1.2 execution report sidecar path; present only for P1-directed renders. */
+                p1ExecutionReportPath?: string;
+                /** P1.3 frame verification summary (light or deep mode); present only for P1-directed renders. */
+                p1VerificationSummary?: P1VerificationSummary;
+                /** Verification mode used for this render ("light" default, "deep" for leave-one-out evidence). */
+                p1VerificationMode?: "light" | "deep";
+            }
+
+/**
+ * Resolve per-scene render durations.
+ * Default preserves the historical 6s cap per scene (fast deterministic demo/test renders).
+ * When `targetDurationSec` is supplied, every scene is scaled proportionally to its authored duration,
+ * so a 3-scene experience renders as one long video instead of 3 short 6s clips.
+ */
+export function resolveExportSceneDurations(
+  experience: M87ComposedExperience,
+  options: Pick<M89ExportOptions, "targetDurationSec">
+): number[] {
+  const authoredDurs = experience.scenes.map((s) => Math.max(0.5, Number(s.durationSec) || 3));
+  const authoredTotal = authoredDurs.reduce((a, b) => a + b, 0);
+  const requested = Number(options.targetDurationSec);
+  if (!Number.isFinite(requested) || requested <= 0 || experience.scenes.length === 0) {
+    return experience.scenes.map((s) => Math.max(1.5, Math.min(6, Number(s.durationSec) || 3)));
+  }
+  const minPerScene = 1.5;
+  if (requested / experience.scenes.length < minPerScene) {
+    return experience.scenes.map(() => minPerScene);
+  }
+  return experience.scenes.map((_, i) =>
+    Number((requested * (authoredDurs[i]! / authoredTotal)).toFixed(2))
+  );
+}
+
+/**
+ * Test-only injection points for P1.3 failure-integrity tests. Production calls
+ * leave both undefined, so the default path is byte-for-byte the prior behavior.
+ */
+export interface P1ExportTestHooks {
+  /** Test-only: rewrite scene segment FFmpeg args (or throw) to inject filter/process failures. */
+  sceneSegmentArgs?: (args: string[], context: { sceneIndex: number; scenePath: string }) => string[];
+  /** Test-only: rewrite the P1-free fallback args (or throw) to test hard-failure paths. */
+  sceneFallbackArgs?: (args: string[], context: { sceneIndex: number; scenePath: string }) => string[];
+  /** Test-only: replace sidecar writing to inject sidecar write failures. */
+  writeExecutionReport?: (reportPath: string, report: unknown) => void;
+}
+
+function localMidTime(durationSec: number): number {
+  return durationSec <= 1 ? durationSec / 2 : Math.min(2, Math.max(0.5, durationSec / 2));
+}
+
+/**
+ * Builds P1-free and (deep mode) leave-one-out reference frames by rendering a
+ * single raw RGB frame from the same lavfi source/filter graph. These are the
+ * baselines used by export-level verification; they are not full re-renders.
+ */
+async function buildP1ReferenceFrames(input: {
+  experience: M87ComposedExperience;
+  scene: M87ComposedScene;
+  sceneIndex: number;
+  totalScenes: number;
+  sceneDurationSec: number;
+  sceneStartOffsetSec: number;
+  totalDurationSec: number;
+  width: number;
+  height: number;
+  fps: number;
+  metrics: Array<[string, string]>;
+  locale: M89VideoLocale;
+  simulationSnapshot?: Parameters<typeof buildSceneMotionGraphics>[0]["simulationSnapshot"];
+  tempDir: string;
+  mode: "light" | "deep";
+}): Promise<P1ReferenceFrame[]> {
+  const localTime = localMidTime(input.sceneDurationSec);
+  const variants: Array<{
+    variant: P1ReferenceFrame["variant"];
+    channels: Partial<Record<"camera" | "lighting" | "medium", boolean>>;
+  }> = [{ variant: "base", channels: { camera: false, lighting: false, medium: false } }];
+  if (input.mode === "deep") {
+    variants.push(
+      { variant: "noCamera", channels: { camera: false } },
+      { variant: "noLighting", channels: { lighting: false } },
+      { variant: "noMedium", channels: { medium: false } }
+    );
+  }
+
+  const candidateTimes = [localTime - 0.4, localTime - 0.2, localTime, localTime + 0.2, localTime + 0.4]
+    .map((t) => Number(Math.max(0, Math.min(input.sceneDurationSec, t)).toFixed(3)));
+
+  const refs: P1ReferenceFrame[] = [];
+  for (const variant of variants) {
+    const graph = buildSceneMotionGraphics({
+      experience: input.experience,
+      scene: input.scene,
+      sceneIndex: input.sceneIndex,
+      totalScenes: input.totalScenes,
+      sceneDurationSec: input.sceneDurationSec,
+      sceneStartOffsetSec: input.sceneStartOffsetSec,
+      totalDurationSec: input.totalDurationSec,
+      width: input.width,
+      height: input.height,
+      fps: input.fps,
+      metrics: input.metrics,
+      locale: input.locale,
+      textfileDir: path.join(input.tempDir, `ref_dt_${input.sceneIndex}_${variant.variant}`),
+      simulationSnapshot: input.simulationSnapshot,
+      p1Channels: variant.channels,
+    });
+
+    const candidateFiles: string[] = [];
+    for (const candidateTime of candidateTimes) {
+      const buffer = renderReferenceRaw({
+        lavfiSource: graph.lavfiSource,
+        vf: graph.vf,
+        localTimeSec: candidateTime,
+        width: input.width,
+        height: input.height,
+      });
+      const filePath = path.join(input.tempDir, `ref_${input.sceneIndex}_${variant.variant}_${candidateFiles.length}.rgb`);
+      fs.writeFileSync(filePath, buffer);
+      candidateFiles.push(filePath);
+    }
+
+    refs.push({
+      sceneIndex: input.sceneIndex,
+      variant: variant.variant,
+      localTimeSec: localTime,
+      width: input.width,
+      height: input.height,
+      filePath: candidateFiles[1] ?? candidateFiles[0]!,
+      candidateFiles,
+      candidateTimes,
+    });
+  }
+  return refs;
 }
 
 /**
@@ -295,9 +454,13 @@ export async function renderExperienceToMp4(params: {
   outputDir: string;
   options: M89ExportOptions;
   recentMusicHistoryPath?: string;
-  isCancelled?: () => boolean;
-}): Promise<VideoExportOutput> {
-  const { experience, outputDir, options, recentMusicHistoryPath, isCancelled } = params;
+    isCancelled?: () => boolean;
+    /** Test-only failure injection hooks (undefined in production). */
+    testHooks?: P1ExportTestHooks;
+    /** P1.3 verification mode: "light" (default) or "deep" leave-one-out evidence. */
+    p1VerificationMode?: "light" | "deep";
+  }): Promise<VideoExportOutput> {
+    const { experience, outputDir, options, recentMusicHistoryPath, isCancelled, testHooks, p1VerificationMode } = params;
   fs.mkdirSync(outputDir, { recursive: true });
 
   const width = Number(options.width ?? 1920);
@@ -308,8 +471,8 @@ export async function renderExperienceToMp4(params: {
   const timeoutMs = Number(options.timeoutMs ?? DEFAULT_EXPORT_TIMEOUT_MS);
   const maxBytes = Number(options.maxArtifactBytes ?? DEFAULT_MAX_ARTIFACT_BYTES);
 
-  // Respect actual scene order and durations (capped per scene at 6s max for fast deterministic demo/test rendering while preserving proportionality)
-  const sceneDurs = experience.scenes.map((s) => Math.max(1.5, Math.min(6, Number(s.durationSec) || 3)));
+  // Scene durations follow authored proportions; optional targetDurationSec scales the full experience.
+  const sceneDurs = resolveExportSceneDurations(experience, options);
   const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
 
   const tempDir = path.join(outputDir, `_tmp_video_${crypto.randomBytes(3).toString("hex")}`);
@@ -336,25 +499,35 @@ export async function renderExperienceToMp4(params: {
     let effectiveSceneDurs = [...sceneDurs];
     let effectiveTotalDurationSec = totalDurationSec;
     const viralVideoPath = path.join(tempDir, "viral_video_only.mp4");
-    let usedViralEngine = false;
+        let usedViralEngine = false;
+        const sceneStartOffsets = sceneDurs.map((_, i) =>
+          i === 0 ? 0 : sceneDurs.slice(0, i).reduce((sum, d) => sum + d - 0.35, 0)
+        );
+        const sceneRenderInfo: P1SceneRenderInfo[] = [];
+        const allReferences: P1ReferenceFrame[] = [];
+        const verificationMode: "light" | "deep" = p1VerificationMode ?? "light";
 
     try {
-      if (!isCancelled?.()) {
-        usedViralEngine = await renderViralMotionVideoOnly({
-          experience,
-          sceneSnapshots,
-          sceneDurs,
-          width,
-          height,
-          fps,
-          bitrateKbps,
-          locale,
-          brandName: options.brandName,
-          tempDir,
-          destVideoPath: viralVideoPath,
-          timeoutMs,
-        });
-      }
+      // P1-directed experiences must run the M8.9 lavfi path so the scene-level creative
+          // filters are actually applied. The viral shortcut is a different renderer and
+          // ignores P1 creative direction, so bypass it only when a P1 direction exists.
+          const useP1CreativePath = Boolean(experience.creativeDirection);
+          if (!useP1CreativePath && !isCancelled?.()) {
+            usedViralEngine = await renderViralMotionVideoOnly({
+              experience,
+              sceneSnapshots,
+              sceneDurs,
+              width,
+              height,
+              fps,
+              bitrateKbps,
+              locale,
+              brandName: options.brandName,
+              tempDir,
+              destVideoPath: viralVideoPath,
+              timeoutMs,
+            });
+          }
     } catch (viralErr) {
       console.warn(
         "[m89] Viral motion engine failed; falling back to FFmpeg lavfi:",
@@ -381,60 +554,146 @@ export async function renderExperienceToMp4(params: {
           : baseMetrics;
 
         const textfileDir = path.join(tempDir, `dt_scene_${i}`);
-        const { lavfiSource, vf, safeZoneLayout } = buildSceneMotionGraphics({
-          experience,
-          scene,
-          sceneIndex: i,
-          totalScenes: experience.scenes.length,
-          sceneDurationSec: dur,
-          sceneStartOffsetSec: elapsedSec,
-          totalDurationSec,
-          width,
-          height,
-          fps,
-          metrics: sceneMetrics,
-          locale,
-          textfileDir,
-          simulationSnapshot: snap,
-        });
-        if (!safeZoneLayout.tiktokSafeZoneCompliant) {
-          allSafeZoneCompliant = false;
-        }
+                const { lavfiSource, vf, safeZoneLayout } = buildSceneMotionGraphics({
+                  experience,
+                  scene,
+                  sceneIndex: i,
+                  totalScenes: experience.scenes.length,
+                  sceneDurationSec: dur,
+                  sceneStartOffsetSec: elapsedSec,
+                  totalDurationSec,
+                  width,
+                  height,
+                  fps,
+                  metrics: sceneMetrics,
+                  locale,
+                  textfileDir,
+                  simulationSnapshot: snap,
+                });
+                if (!safeZoneLayout.tiktokSafeZoneCompliant) {
+                  allSafeZoneCompliant = false;
+                }
 
-        const args = [
-          "-y",
-          "-f",
-          "lavfi",
-          "-i",
-          lavfiSource,
-          "-vf",
-          vf,
-          "-c:v",
-          "libx264",
-          "-preset",
-          segmentPaths.length === 0 && experience.scenes.length === 1 ? "veryfast" : "ultrafast",
-          "-profile:v",
-          "high",
-          "-level",
-          fps > 30 ? "4.2" : "4.1",
-          "-pix_fmt",
-          "yuv420p",
-          "-b:v",
-          `${bitrateKbps}k`,
-          "-maxrate",
-          `${Math.round(bitrateKbps * 1.4)}k`,
-          "-bufsize",
-          `${bitrateKbps * 2}k`,
-          "-an",
-          "-movflags",
-          "+faststart",
-          segPath,
-        ];
+                if (experience.creativeDirection) {
+                          try {
+                            allReferences.push(
+                              ...(await buildP1ReferenceFrames({
+                                experience,
+                                scene,
+                                sceneIndex: i,
+                                totalScenes: experience.scenes.length,
+                                sceneDurationSec: dur,
+                                sceneStartOffsetSec: elapsedSec,
+                                totalDurationSec,
+                                width,
+                                height,
+                                fps,
+                                metrics: sceneMetrics,
+                                locale,
+                                simulationSnapshot: snap,
+                                tempDir,
+                                mode: verificationMode,
+                              }))
+                            );
+                          } catch (refErr) {
+                            // Verification must never fail a good export because a reference frame
+                            // could not be produced; verifyP1Frames will report UNAVAILABLE instead.
+                            console.warn("[m89] P1 reference frame unavailable; verification will report UNAVAILABLE:", refErr);
+                          }
+                        }
 
-        await trackedExecFile(FFMPEG, args, { timeout: timeoutMs });
-        segmentPaths.push(segPath);
-        elapsedSec += dur;
-      }
+                const baseArgs = [
+                  "-y",
+                  "-f",
+                  "lavfi",
+                  "-i",
+                  lavfiSource,
+                  "-vf",
+                  vf,
+                  "-c:v",
+                  "libx264",
+                  "-preset",
+                  segmentPaths.length === 0 && experience.scenes.length === 1 ? "veryfast" : "ultrafast",
+                  "-profile:v",
+                  "high",
+                  "-level",
+                  fps > 30 ? "4.2" : "4.1",
+                  "-pix_fmt",
+                  "yuv420p",
+                  "-b:v",
+                  `${bitrateKbps}k`,
+                  "-maxrate",
+                  `${Math.round(bitrateKbps * 1.4)}k`,
+                  "-bufsize",
+                  `${bitrateKbps * 2}k`,
+                  "-an",
+                  "-movflags",
+                  "+faststart",
+                  segPath,
+                ];
+                const args = testHooks?.sceneSegmentArgs
+                  ? testHooks.sceneSegmentArgs(baseArgs, { sceneIndex: i, scenePath: segPath })
+                  : baseArgs;
+
+                try {
+                  await trackedExecFile(FFMPEG, args, { timeout: timeoutMs });
+                } catch (primaryErr) {
+                  const primaryMessage = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+                  if (!experience.creativeDirection) throw primaryErr;
+                  // Fallback: retry the same scene without P1 creative filters. The final
+                  // export can still succeed, but the sidecar must report that P1 was not
+                  // applied for this scene (PRIMARY_RENDER_FAILED / FALLBACK_RENDER_SUCCEEDED).
+                  const fallbackGraph = buildSceneMotionGraphics({
+                    experience,
+                    scene,
+                    sceneIndex: i,
+                    totalScenes: experience.scenes.length,
+                    sceneDurationSec: dur,
+                    sceneStartOffsetSec: elapsedSec,
+                    totalDurationSec,
+                    width,
+                    height,
+                    fps,
+                    metrics: sceneMetrics,
+                    locale,
+                    textfileDir: path.join(tempDir, `fallback_dt_${i}`),
+                    simulationSnapshot: snap,
+                    p1Channels: { camera: false, lighting: false, medium: false },
+                  });
+                  // Rebuild the fallback args explicitly: keep the input, insert -vf,
+                  // and drop the original filter so the fallback cannot inherit it.
+                  const fallbackArgsBase = [
+                    ...baseArgs.slice(0, 5),
+                    "-vf",
+                    fallbackGraph.vf,
+                    ...baseArgs.slice(7),
+                  ];
+                  const fallbackArgs = testHooks?.sceneFallbackArgs
+                    ? testHooks.sceneFallbackArgs(fallbackArgsBase, { sceneIndex: i, scenePath: segPath })
+                    : fallbackArgsBase;
+                  try {
+                    await trackedExecFile(FFMPEG, fallbackArgs, { timeout: timeoutMs });
+                    sceneRenderInfo.push({
+                      sceneIndex: i,
+                      renderPath: "fallback",
+                      primaryRenderFailed: primaryMessage,
+                      fallbackRenderSucceeded: true,
+                    });
+                  } catch (fallbackErr) {
+                    const fallbackMessage = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
+                    throw new Error(
+                      `SCENE_RENDER_FAILED: scene ${i} primary render failed (${primaryMessage}); fallback render also failed (${fallbackMessage})`
+                    );
+                  }
+                  segmentPaths.push(segPath);
+                  elapsedSec += dur;
+                  continue;
+                }
+
+                sceneRenderInfo.push({ sceneIndex: i, renderPath: "primary" });
+                segmentPaths.push(segPath);
+                elapsedSec += dur;
+              }
 
       if (isCancelled?.()) {
         throw new Error("EXPORT_CANCELLED: Video export cancelled before concatenation.");
@@ -510,8 +769,12 @@ export async function renderExperienceToMp4(params: {
     };
 
     const audioMode: M89AudioMode = options.audioMode ?? "music_only";
-    let effectiveAudioMode: M89AudioMode = audioMode;
-    let voiceUsed = false;
+        const requestedAudioMode = audioMode;
+        let effectiveAudioMode: M89AudioMode = audioMode;
+        let voiceUsed = false;
+        let voiceAvailable = false;
+        let musicAvailable = false;
+        let fallbackReason: string | null = null;
     const mp4Path = path.join(outputDir, "experience.mp4");
     let musicTrackTitle: string | undefined;
     let musicProvider: string | undefined;
@@ -520,6 +783,7 @@ export async function renderExperienceToMp4(params: {
     let musicLicenseUrl: string | undefined;
     let musicSourceUrl: string | undefined;
     let loudnormApplied = false;
+    let audioValidation: VideoExportOutput["audioValidation"];
 
     if (options.includeAudio !== false) {
       const videoOnlyPath = path.join(tempDir, "video_only.mp4");
@@ -553,35 +817,65 @@ export async function renderExperienceToMp4(params: {
         recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
       }
 
-      // Optional free Edge Neural TTS voiceover when audioMode === "voice_and_music"
-      let voicePath: string | null = null;
-      const viralFormatForAudio = findCuratedStemSpec(experience.topic || experience.title)?.contentFormat;
-      if (audioMode === "voice_and_music") {
-        const voiceText = buildSceneVoiceoverText(experience, locale);
-        if (voiceText.length >= 4) {
-          const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
-          try {
-            const ttsRes = await edgeTtsSynthesize(voiceText, candidateVoicePath, locale, {
-              ratePercent: resolveViralTtsRatePercent(viralFormatForAudio),
-              writeSubtitles: false,
-            });
-            if (fs.existsSync(ttsRes.localPath) && fs.statSync(ttsRes.localPath).size > 512) {
-              voicePath = ttsRes.localPath;
-              voiceUsed = true;
-            }
-          } catch (ttsErr) {
-            console.warn(
-              "[m89] Edge TTS unavailable; falling back cleanly to music_only:",
-              ttsErr instanceof Error ? ttsErr.message : String(ttsErr)
-            );
-            voicePath = null;
-            voiceUsed = false;
-            effectiveAudioMode = "music_only";
-          }
-        } else {
-          effectiveAudioMode = "music_only";
-        }
-      }
+      // Optional free Edge Neural TTS voiceover when a voice mode was requested.
+                  let voicePath: string | null = null;
+                  const viralFormatForAudio = findCuratedStemSpec(experience.topic || experience.title)?.contentFormat;
+                  const simulateTtsUnavailable = Boolean((options as { _testTtsUnavailable?: boolean })._testTtsUnavailable);
+                  if (audioMode === "voice_and_music" || audioMode === "voice_only") {
+                    if (simulateTtsUnavailable) {
+                      // Test-only deterministic path: never call an external TTS service.
+                      if (audioMode === "voice_only") {
+                        throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but TTS was simulated as unavailable");
+                      }
+                      effectiveAudioMode = "music_only";
+                      fallbackReason = "EDGE_TTS_UNAVAILABLE";
+                      voicePath = null;
+                      voiceUsed = false;
+                      voiceAvailable = false;
+                    } else {
+                      const voiceText = buildSceneVoiceoverText(experience, locale);
+                      if (voiceText.length < 4) {
+                        if (audioMode === "voice_only") {
+                          throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but no narration text was available");
+                        }
+                        effectiveAudioMode = "music_only";
+                        fallbackReason = "NO_NARRATION_TEXT";
+                      } else {
+                        const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
+                        try {
+                          const ttsRes = await edgeTtsSynthesize(voiceText, candidateVoicePath, locale, {
+                            ratePercent: resolveViralTtsRatePercent(viralFormatForAudio),
+                            writeSubtitles: false,
+                          });
+                          if (fs.existsSync(ttsRes.localPath) && fs.statSync(ttsRes.localPath).size > 512) {
+                            voicePath = ttsRes.localPath;
+                            voiceUsed = true;
+                            voiceAvailable = true;
+                          } else if (audioMode === "voice_only") {
+                            throw new Error("Edge TTS produced an empty voiceover");
+                          } else {
+                            effectiveAudioMode = "music_only";
+                            fallbackReason = "EDGE_TTS_EMPTY_OUTPUT";
+                          }
+                        } catch (ttsErr) {
+                          if (audioMode === "voice_only") {
+                            throw new Error(
+                              `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: ${ttsErr instanceof Error ? ttsErr.message : String(ttsErr)}`
+                            );
+                          }
+                          console.warn(
+                            "[m89] Edge TTS unavailable; falling back cleanly to music_only:",
+                            ttsErr instanceof Error ? ttsErr.message : String(ttsErr)
+                          );
+                          voicePath = null;
+                          voiceUsed = false;
+                          voiceAvailable = false;
+                          effectiveAudioMode = "music_only";
+                          fallbackReason = "EDGE_TTS_UNAVAILABLE";
+                        }
+                      }
+                    }
+                  }
 
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out + apad so short beds never truncate video
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
@@ -589,7 +883,40 @@ export async function renderExperienceToMp4(params: {
       const viralFormat = viralFormatForAudio;
       const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
-      if (voicePath) {
+      if (voicePath && audioMode === "voice_only") {
+        const voiceOnlyFilter = `[1:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11[aout]`;
+        await trackedExecFile(
+          FFMPEG,
+          [
+            "-y",
+            "-i",
+            videoOnlyPath,
+            "-i",
+            voicePath,
+            "-filter_complex",
+            voiceOnlyFilter,
+            "-map",
+            "0:v:0",
+            "-map",
+            "[aout]",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            mp4Path,
+          ],
+          { timeout: timeoutMs }
+        );
+      } else if (voicePath) {
         const bgmDuck = resolveViralBgmDuckVolume(viralFormat);
         const filterParts: string[] = [
           `[1:a]volume=${bgmDuck.toFixed(2)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
@@ -672,6 +999,33 @@ export async function renderExperienceToMp4(params: {
           { timeout: timeoutMs }
         );
       }
+      if (audioMode === "voice_only") {
+        // VOICE_ONLY must not carry a music bed in the final file, even if a bed was generated.
+        musicTrackTitle = undefined;
+        musicProvider = undefined;
+        musicAuthor = undefined;
+        musicLicense = undefined;
+        musicLicenseUrl = undefined;
+        musicSourceUrl = undefined;
+        musicAvailable = false;
+      } else {
+        musicAvailable = Boolean(musicTrackTitle || musicProvider) || effectiveAudioMode === "voice_and_music";
+      }
+      voiceAvailable = voiceUsed;
+      audioValidation = {
+        requestedMode: requestedAudioMode,
+        actualMode: effectiveAudioMode,
+        voiceUsed,
+        voiceAvailable,
+        musicAvailable,
+        narrationTracks: voiceUsed ? 1 : 0,
+        musicTracks: audioMode === "voice_only" ? 0 : 1,
+        satisfied:
+                  effectiveAudioMode === requestedAudioMode ||
+                  (requestedAudioMode === "voice_and_music" && effectiveAudioMode === "music_only"),
+        degraded: effectiveAudioMode !== requestedAudioMode,
+        fallbackReason,
+      };
       loudnormApplied = true;
     } else {
       await buildVideoOnlyWithTransitions(mp4Path);
@@ -692,37 +1046,110 @@ export async function renderExperienceToMp4(params: {
     );
 
     const st = fs.statSync(mp4Path);
-    assertSizeWithinLimit(st.size, maxBytes);
+        assertSizeWithinLimit(st.size, maxBytes);
 
-    return {
-      mp4Path,
-      srtPath,
-      framePreviewPath,
-      expectedDurationSec: effectiveTotalDurationSec,
-      width,
-      height,
-      fps,
-      audioMode: effectiveAudioMode,
-      voiceUsed,
-      musicTrackTitle,
-      musicProvider,
-      musicAuthor,
-      musicLicense,
-      musicLicenseUrl,
-      musicSourceUrl,
-      loudnormApplied,
-      loudnormTargetLufs: loudnormApplied ? -14 : undefined,
-      tiktokSafeZoneCompliant: allSafeZoneCompliant,
-    };
-  } finally {
-    // Always clean up temporary scene segment files
-    try {
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    } catch {
-      /* best effort cleanup */
-    }
-  }
-}
+        let p1ExecutionReportPath: string | undefined;
+        let p1VerificationSummary: P1VerificationSummary | undefined;
+        if (experience.creativeDirection) {
+          const analyses = experience.scenes.map((scene, index) =>
+            buildP1CreativeFiltersDetailed(scene, width, height, sceneDurs[index] ?? scene.durationSec, fps)
+          );
+          const verification = verifyP1Frames({
+            mp4Path,
+            sceneDurations: sceneDurs,
+            sceneStartOffsets,
+            fps,
+            width,
+            height,
+            analyses,
+            sceneHasDirection: experience.scenes.map((scene) => Boolean(scene.creativeDirection)),
+            references: allReferences,
+            sceneRenderInfo,
+            mode: verificationMode,
+            generatedAt: new Date().toISOString(),
+          });
+          p1VerificationSummary = verification;
+          const executionReports = buildP1ExecutionReports(experience, sceneDurs, fps, width, height, {
+            verifications: verification.scenes,
+            summary: {
+              overallStatus: verification.overallStatus,
+              mode: verification.mode,
+              scenes: verification.scenes,
+            },
+            renderPaths: sceneRenderInfo.map((r) => r.renderPath),
+            primaryRenderFailed: sceneRenderInfo.map((r) => r.primaryRenderFailed),
+            fallbackRenderSucceeded: sceneRenderInfo.map((r) => r.fallbackRenderSucceeded),
+            timestamp: new Date().toISOString(),
+          });
+          p1ExecutionReportPath = path.join(outputDir, "p1_execution_report.json");
+          const report = {
+            schemaVersion: "p1.execution.report.v1",
+            experienceId: experience.experienceId,
+            generatedAt: new Date().toISOString(),
+            sceneCount: executionReports.length,
+            scenes: executionReports,
+            verification: {
+              schemaVersion: "p1.verification.v1",
+              mode: verification.mode,
+              overallStatus: verification.overallStatus,
+              sceneCount: verification.sceneCount,
+              passedFields: verification.passedFields,
+              failedFields: verification.failedFields,
+              unavailableFields: verification.unavailableFields,
+              notApplicableFields: verification.notApplicableFields,
+              scenes: verification.scenes,
+            },
+          };
+          try {
+            if (testHooks?.writeExecutionReport) testHooks.writeExecutionReport(p1ExecutionReportPath, report);
+            else fs.writeFileSync(p1ExecutionReportPath, JSON.stringify(report, null, 2));
+          } catch (err) {
+            p1ExecutionReportPath = undefined;
+            p1VerificationSummary = {
+              ...verification,
+              sidecarWriteFailed: true,
+              sidecarWriteError: err instanceof Error ? err.message : String(err),
+            };
+          }
+        }
+
+        return {
+          mp4Path,
+          srtPath,
+          framePreviewPath,
+          expectedDurationSec: effectiveTotalDurationSec,
+          width,
+          height,
+          fps,
+          audioMode: effectiveAudioMode,
+          requestedAudioMode,
+          voiceUsed,
+          voiceAvailable,
+          musicAvailable,
+          fallbackReason,
+          musicTrackTitle,
+          musicProvider,
+          musicAuthor,
+          musicLicense,
+          musicLicenseUrl,
+          musicSourceUrl,
+          loudnormApplied,
+          loudnormTargetLufs: loudnormApplied ? -14 : undefined,
+          tiktokSafeZoneCompliant: allSafeZoneCompliant,
+          audioValidation,
+                    p1ExecutionReportPath,
+                    p1VerificationSummary,
+                    p1VerificationMode: verificationMode,
+                  };
+            } finally {
+              // Always clean up temporary scene segment files
+              try {
+                fs.rmSync(tempDir, { recursive: true, force: true });
+              } catch {
+                /* best effort cleanup */
+              }
+            }
+          }
 
 /**
  * Independently probes and validates an exported MP4 via real FFprobe + frame inspection.
@@ -735,8 +1162,13 @@ export async function validateExportedMp4(params: {
   expectedHeight: number;
   expectedDurationSec: number;
   expectAudio: boolean;
-  audioMode?: M89AudioMode;
-  voiceUsed?: boolean;
+    audioMode?: M89AudioMode;
+    requestedAudioMode?: M89AudioMode;
+    voiceUsed?: boolean;
+    voiceAvailable?: boolean;
+    musicAvailable?: boolean;
+    fallbackReason?: string | null;
+    audioValidation?: M89ExportValidationResult["audio"];
   musicTrackTitle?: string;
   musicProvider?: string;
   musicAuthor?: string;
@@ -807,16 +1239,34 @@ export async function validateExportedMp4(params: {
   metadata.fps = parsedFps;
   metadata.audioCodec = aStream?.codec_name ?? null;
   metadata.audioMode = params.audioMode ?? "music_only";
-  metadata.voiceUsed = Boolean(params.voiceUsed);
-  if (params.musicTrackTitle) metadata.musicTrackTitle = params.musicTrackTitle;
-  if (params.musicProvider) metadata.musicProvider = params.musicProvider;
-  if (params.musicAuthor) metadata.musicAuthor = params.musicAuthor;
-  if (params.musicLicense) metadata.musicLicense = params.musicLicense;
-  if (params.musicLicenseUrl) metadata.musicLicenseUrl = params.musicLicenseUrl;
-  if (params.musicSourceUrl) metadata.musicSourceUrl = params.musicSourceUrl;
-  if (params.loudnormApplied !== undefined) metadata.loudnormApplied = params.loudnormApplied;
-  if (params.loudnormTargetLufs !== undefined) metadata.loudnormTargetLufs = params.loudnormTargetLufs;
-  if (params.tiktokSafeZoneCompliant !== undefined) metadata.tiktokSafeZoneCompliant = params.tiktokSafeZoneCompliant;
+    metadata.requestedAudioMode = params.requestedAudioMode ?? params.audioMode ?? "music_only";
+    metadata.voiceUsed = Boolean(params.voiceUsed);
+    metadata.voiceAvailable = params.voiceAvailable ?? Boolean(params.voiceUsed);
+    metadata.musicAvailable = params.musicAvailable;
+    metadata.fallbackReason = params.fallbackReason ?? null;
+    if (params.musicTrackTitle) metadata.musicTrackTitle = params.musicTrackTitle;
+    if (params.musicProvider) metadata.musicProvider = params.musicProvider;
+    if (params.musicAuthor) metadata.musicAuthor = params.musicAuthor;
+    if (params.musicLicense) metadata.musicLicense = params.musicLicense;
+    if (params.musicLicenseUrl) metadata.musicLicenseUrl = params.musicLicenseUrl;
+    if (params.musicSourceUrl) metadata.musicSourceUrl = params.musicSourceUrl;
+    if (params.loudnormApplied !== undefined) metadata.loudnormApplied = params.loudnormApplied;
+    if (params.loudnormTargetLufs !== undefined) metadata.loudnormTargetLufs = params.loudnormTargetLufs;
+    if (params.tiktokSafeZoneCompliant !== undefined) metadata.tiktokSafeZoneCompliant = params.tiktokSafeZoneCompliant;
+    metadata.audioValidation =
+      params.audioValidation ?? {
+        requestedMode: params.requestedAudioMode ?? params.audioMode ?? "music_only",
+        actualMode: params.audioMode ?? "music_only",
+        voiceUsed: Boolean(params.voiceUsed),
+        voiceAvailable: params.voiceAvailable ?? Boolean(params.voiceUsed),
+        musicAvailable: params.musicAvailable,
+        narrationTracks: params.voiceUsed ? 1 : 0,
+        musicTracks: params.musicAvailable ? 1 : 0,
+        satisfied:
+          (params.requestedAudioMode ?? params.audioMode ?? "music_only") === (params.audioMode ?? "music_only"),
+        degraded: (params.requestedAudioMode ?? params.audioMode ?? "music_only") !== (params.audioMode ?? "music_only"),
+        fallbackReason: params.fallbackReason ?? null,
+      };
 
   if (vStream && vStream.width === params.expectedWidth && vStream.height === params.expectedHeight) {
     checksPassed.push(`FFprobe verified video stream ${vStream.codec_name} at ${vStream.width}x${vStream.height} (${vStream.r_frame_rate})`);
@@ -873,7 +1323,8 @@ export async function validateExportedMp4(params: {
     validatedAt: new Date().toISOString(),
     checksPassed,
     checksFailed,
-    warnings,
-    metadata,
-  };
+        warnings,
+        metadata,
+        audio: metadata.audioValidation as M89ExportValidationResult["audio"],
+      };
 }

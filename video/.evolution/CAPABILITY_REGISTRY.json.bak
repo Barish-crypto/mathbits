@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "evolution.capabilities.v1",
+  "generatedAt": "2026-12-11T06:23:11.973Z",
+  "capabilities": [
+    {
+      "capabilityId": "cap_m811_curated_stem_66",
+      "domain": "algorithms|mathematics|physics|chemistry|biology|astronomy|ai|cryptography",
+      "status": "IMPLEMENTED",
+      "classification": "VERIFIED_FACT",
+      "evidencePaths": [
+        "server/src/m87/curatedStemRegistry.ts",
+        "server/src/m89/viralMotionRenderer.py",
+        "server/src/m89/viralConceptRouting.test.ts"
+      ],
+      "limitations": "Verified across 66 curated STEM topics (43/43 M8.9 tests passing, 36 bespoke archetypes); unseen topics outside the 66 require upgraded M8.10/M8.11 semantic routing.",
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "capabilityId": "cap_unseen_topic_generalization",
+      "domain": "universal_interdisciplinary",
+      "status": "PARTIAL",
+      "classification": "VERIFIED_FACT",
+      "evidencePaths": [
+        "server/src/m71/understandingEngine.ts",
+        "server/src/m810/skillRouter.ts",
+        "server/src/m811/topicAndResearch.ts"
+      ],
+      "limitations": "M7.1/M7.2/M7.3/M7.4 exist with strong domain/concept logic, but M8.10/M8.11 currently bypass M7.1 and leak fallback facts on unseen topics (see RC-2..RC-5).",
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "capabilityId": "cap_local_ffmpeg_pillow_render",
+      "domain": "media_rendering",
+      "status": "IMPLEMENTED",
+      "classification": "VERIFIED_FACT",
+      "evidencePaths": [
+        "server/src/m89/videoExporter.ts",
+        "server/src/m89/viralMotionRenderer.py",
+        "server/src/m811/visualFrameQa.ts"
+      ],
+      "limitations": "Free/local-first CPU FFmpeg H.264/AAC + Python Pillow 30fps; music_only default; human perceptual review remains manual.",
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "capabilityId": "cap_durable_overhaul_recovery",
+      "domain": "engineering_infrastructure",
+      "status": "IMPLEMENTED",
+      "classification": "VERIFIED_FACT",
+      "evidencePaths": [
+        "server/src/overhaul/overhaulStateManager.ts",
+        "server/src/overhaul/overhaulStateManager.test.ts",
+        ".overhaul/current_state.json"
+      ],
+      "limitations": "6/6 interruption & stale-checkpoint recovery tests verified in isolated temp fixtures.",
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    },
+    {
+      "capabilityId": "cap_external_live_publish_and_paid_llm",
+      "domain": "external_integrations",
+      "status": "UNSUPPORTED",
+      "classification": "KNOWN_LIMITATION",
+      "evidencePaths": [
+        "KNOWN_LIMITATIONS.md"
+      ],
+      "limitations": "Requires explicit user credentials & authorization; disabled by free/local-first governance.",
+      "verifiedAt": "2026-12-11T06:23:11.973Z"
+    }
+  ]
+}

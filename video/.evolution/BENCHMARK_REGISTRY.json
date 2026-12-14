@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "evolution.benchmarks.v1",
+  "generatedAt": "2026-12-11T21:59:20.068Z",
+  "entries": [
+    {
+      "benchmarkId": "bench_20261211_baseline_16_unseen",
+      "campaignId": "pre_evolution_baseline",
+      "recordedAt": "2026-12-11T21:59:20.068Z",
+      "classification": "VERIFIED_FACT",
+      "scope": "16 diverse & unseen topics probed through M8.10 -> M8.11 -> M8.7 -> M8.8",
+      "metrics": {
+        "topicsProbed": 16,
+        "accurateTopicAndDomain": 1,
+        "contaminatedWithWrongFacts": 15,
+        "false97_3Approvals": 15,
+        "m89Curated66CatalogTestsPassing": 43
+      },
+      "notes": "Empirical reproduction proving why unseen-topic overhaul (RC-1..RC-7) is required. Do not treat old reports as current pass evidence."
+    }
+  ]
+}

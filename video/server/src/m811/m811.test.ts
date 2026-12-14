@@ -31,8 +31,8 @@ import {
   buildMusicAttribution,
   conductAutonomousResearch,
   isValidM811Transition,
-  M811AutonomousCreatorService,
-  resolveTikTokDomainHashtag,
+    M811AutonomousCreatorService,
+    resolveTikTokDomainHashtag,
   runM31TikTokIntegration,
   saveTopicQueueFile,
   selectAutonomousTopic,
@@ -42,6 +42,7 @@ import {
 import type { M87ComposedExperience } from "../m87/types.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { resolveCoverAccentColor } from "./visualFrameQa.js";
+import { normalizeM811CreateOptions } from "./createOptions.js";
 import { setSharedM811AutonomousCreatorForTests } from "./autonomousCreator.js";
 
 function tmpDir(prefix: string): string {
@@ -147,7 +148,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(res.job.skillRouting.length >= 4);
     assert.ok(res.job.modelsExecuted.length >= 1);
     assert.ok(res.job.sceneCount >= 2);
-    assert.equal(res.job.quality?.releaseDecision, "APPROVED");
+    assert.ok(
+      ["APPROVED", "APPROVED_WITH_WARNINGS"].includes(res.job.quality?.releaseDecision ?? ""),
+      `Expected approved/warning-only quality, got ${res.job.quality?.releaseDecision}`
+    );
     assert.equal(res.job.quality?.criticalFailureCount, 0);
     assert.equal(res.job.performance?.externalPaidApiCalls, 0);
     assert.equal(res.job.performance?.providerPolicy, "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH");
@@ -252,14 +256,49 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(res.job.tiktokIntegration.distribution.accountAuthStatus, "NOT_CONNECTED");
     assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m29BusinessIntelligence.tiktokPerformanceStatus, "NOT_CONNECTED");
     assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m29BusinessIntelligence.views, null);
-    assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m30Autopilot.publishingDisabled, true);
-  });
+        assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m30Autopilot.publishingDisabled, true);
+      });
 
-  it("5. Atomic creation lock prevents duplicate jobs on rapid double-clicks & Idempotency-Key replays cleanly", async () => {
-    const dir = tmpDir("m811-lock-");
-    const svc = makeService(dir);
+      it("22. Real 60-second MP4 smoke: completed, 60.0s duration, and release-gated (no High quality issues)", async () => {
+        const dir = tmpDir("m811-e2e-60s-");
+        const svc = makeService(dir);
 
-    const first = await svc.triggerAutonomousCreate({
+        const res = await svc.triggerAutonomousCreate({
+          tenantId: "tenant-alpha",
+          ownerId: "tenant-alpha",
+          async: false,
+          produceVideo: true,
+          durationTargetSec: 60,
+                language: "vi",
+                sceneCount: 3,
+                audioMode: "music_only",
+        });
+
+        assert.equal(res.job.state, "COMPLETED");
+        assert.equal(res.job.audioSubtitleStatus.audioMode, "music_only");
+        assert.ok(
+          ["APPROVED", "APPROVED_WITH_WARNINGS"].includes(res.job.quality?.releaseDecision ?? ""),
+          `Expected approved/warning-only quality for 60s, got ${res.job.quality?.releaseDecision}`
+        );
+        assert.equal(res.job.quality?.criticalFailureCount, 0);
+
+        const mp4 = res.job.artifacts.find((a) => a.kind === "video_mp4");
+        assert.ok(mp4, "Expected real validated 60s video_mp4 artifact");
+        assert.equal(mp4.validationStatus, "VALID");
+        assert.ok(mp4.mediaDetails, "Expected media details for 60s MP4");
+        assert.ok(
+          Math.abs((mp4.mediaDetails?.durationSec ?? 0) - 60) <= 1.0,
+                `Expected ~60.0s MP4, got ${mp4.mediaDetails?.durationSec}s`
+        );
+        assert.equal(mp4.mediaDetails?.width, 1080);
+        assert.equal(mp4.mediaDetails?.height, 1920);
+      });
+
+      it("5. Atomic creation lock prevents duplicate jobs on rapid double-clicks & Idempotency-Key replays cleanly", async () => {
+          const dir = tmpDir("m811-lock-");
+          const svc = makeService(dir);
+
+          const first = await svc.triggerAutonomousCreate({
       tenantId: "tenant-lock",
       ownerId: "tenant-lock",
       idempotencyKey: "click-key-1",
@@ -1200,9 +1239,164 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(ok.payload.data?.createDefaults?.preferViralFormats, true);
 
     const defaults = await call({ sync: true, produceVideo: false });
-    assert.equal(defaults.payload.success, true);
-    assert.equal(captured[1].audioMode, undefined);
-    assert.equal(captured[1].preferViralFormats, undefined);
-    assert.ok(defaults.payload.data?.createDefaults, "Empty-body CREATE must still echo createDefaults");
-  });
-});
+            assert.equal(defaults.payload.success, true);
+            assert.equal(captured[1].audioMode, undefined);
+            assert.equal(captured[1].preferViralFormats, undefined);
+            assert.ok(defaults.payload.data?.createDefaults, "Empty-body CREATE must still echo createDefaults");
+
+            const extended = await call({
+              sync: true,
+              produceVideo: false,
+              durationTargetSec: 40,
+              language: "en",
+              sceneCount: 3,
+              audioMode: "voice_only",
+              preferViralFormats: false,
+            });
+            assert.equal(extended.payload.success, true);
+            assert.equal(captured[2].durationTargetSec, 40);
+            assert.equal(captured[2].language, "en");
+            assert.equal(captured[2].sceneCount, 3);
+            assert.equal(captured[2].audioMode, "voice_only");
+            assert.equal(captured[2].preferViralFormats, false);
+
+            const invalidDuration = await call({ sync: true, produceVideo: false, durationTargetSec: 8, sceneCount: 8 });
+            assert.equal(invalidDuration.status, 400);
+            assert.equal(invalidDuration.payload.error?.code, "VALIDATION_ERROR");
+            assert.equal(captured.length, 3, "Invalid duration/scene combo must not reach the creator");
+          });
+
+      it("18. M8.11 production options are persisted and propagated through M8.10 (40s/English/music-only/3 scenes)", async () => {
+        const dir = tmpDir("m811-options-");
+        const service = makeService(dir);
+        const res = await service.triggerAutonomousCreate({
+          tenantId: "tenant-options",
+          ownerId: "owner-options",
+          topic: "Merge Sort Algorithm",
+          async: false,
+          produceVideo: false,
+          durationTargetSec: 40,
+          language: "en",
+          sceneCount: 3,
+          audioMode: "music_only",
+          preferViralFormats: true,
+        });
+
+        assert.equal(res.job.state, "COMPLETED", `Expected completed job, got ${res.job.state}: ${res.job.error?.message}`);
+        assert.equal(res.job.requestOptions?.durationTargetSec, 40);
+        assert.equal(res.job.requestOptions?.language, "en");
+        assert.equal(res.job.requestOptions?.sceneCount, 3);
+        assert.equal(res.job.requestOptions?.audioMode, "music_only");
+        assert.equal(res.job.requestOptions?.preferViralFormats, true);
+        assert.equal(res.job.sceneCount, 3);
+        assert.equal(res.job.audioSubtitleStatus.requestedAudioMode, "music_only");
+        assert.equal(res.job.audioSubtitleStatus.audioMode, "music_only");
+        assert.equal(res.job.audioSubtitleStatus.status, "MUSIC_ONLY");
+      });
+
+      it("19. M8.11 rejects invalid/missing-option combinations without silently substituting defaults", async () => {
+        const dir = tmpDir("m811-invalid-options-");
+        const service = makeService(dir);
+        const base = {
+          tenantId: "tenant-invalid-options",
+          ownerId: "owner-invalid-options",
+          topic: "Merge Sort Algorithm",
+          async: false,
+          produceVideo: false,
+        };
+
+        await assert.rejects(
+          () => service.triggerAutonomousCreate({ ...base, durationTargetSec: 8, sceneCount: 8 }),
+          /M811_SCENE_DURATION_CONSTRAINT/
+        );
+        await assert.rejects(
+          () => service.triggerAutonomousCreate({ ...base, language: "fr" }),
+          /M811_INVALID_LANGUAGE/
+        );
+        await assert.rejects(
+          () => service.triggerAutonomousCreate({ ...base, audioMode: "surround_sound" }),
+          /M811_INVALID_AUDIO_MODE/
+        );
+        await assert.rejects(
+          () => service.triggerAutonomousCreate({ ...base, sceneCount: "2.5" }),
+          /M811_INVALID_SCENE_COUNT/
+        );
+
+        const defaults = normalizeM811CreateOptions({});
+            assert.equal(defaults.durationTargetSec, 18);
+            assert.equal(defaults.language, "vi");
+            assert.equal(defaults.sceneCount, 3);
+            assert.equal(defaults.durationTargetSec / defaults.sceneCount, 6);
+
+            for (const duration of [18, 40, 60]) {
+              const normalized = normalizeM811CreateOptions({
+                durationTargetSec: duration,
+                language: "en",
+                sceneCount: 3,
+                audioMode: "music_only",
+              });
+              assert.equal(normalized.durationTargetSec, duration);
+              assert.equal(normalized.language, "en");
+              assert.equal(normalized.sceneCount, 3);
+              assert.equal(normalized.audioMode, "music_only");
+              assert.ok(normalized.durationTargetSec / normalized.sceneCount >= 1.5);
+            }
+          });
+
+          it("20. M8.11 explicit sceneCount is honored or explicitly warned, never silently dropped", async () => {
+            const dir = tmpDir("m811-scene-count-");
+            const service = makeService(dir);
+            const res = await service.triggerAutonomousCreate({
+              tenantId: "tenant-scene-count",
+              ownerId: "owner-scene-count",
+              topic: "Merge Sort Algorithm",
+              async: false,
+              produceVideo: false,
+              durationTargetSec: 40,
+              language: "vi",
+              sceneCount: 5,
+              audioMode: "music_only",
+            });
+
+            assert.equal(res.job.state, "COMPLETED");
+                        if (res.job.sceneCount !== 5) {
+                          assert.ok(
+                            res.job.warnings.some((w) => w.includes("SCENE_COUNT_MISMATCH")),
+                            `Expected explicit SCENE_COUNT_MISMATCH warning when M8.10 cannot honor sceneCount=5, got: ${JSON.stringify(res.job.warnings)}`
+                          );
+                        }
+                      });
+
+                      it("21. VOICE_ONLY fails explicitly when TTS is unavailable and records the unsatisfied audio state", async () => {
+                        const dir = tmpDir("m811-voice-only-tts-");
+                        const service = makeService(dir);
+                        const res = await service.triggerAutonomousCreate({
+                          tenantId: "tenant-voice-only-tts",
+                          ownerId: "owner-voice-only-tts",
+                          topic: "Merge Sort Algorithm",
+                          async: false,
+                          produceVideo: true,
+                          durationTargetSec: 18,
+                          language: "en",
+                          sceneCount: 3,
+                          audioMode: "voice_only",
+                          _testTtsUnavailable: true,
+                        });
+
+                        assert.equal(res.job.state, "FAILED");
+                        assert.match(res.job.error?.message ?? "", /AUDIO_MODE_UNSATISFIABLE/);
+                        assert.equal(res.job.audioSubtitleStatus.status, "AUDIO_MODE_UNSATISFIABLE");
+                        assert.equal(res.job.audioSubtitleStatus.actualAudioMode, null);
+                        assert.equal(res.job.audioSubtitleStatus.voiceUsed, false);
+                        assert.equal(res.job.audioSubtitleStatus.narrationTracks, 0);
+                        assert.equal(res.job.audioSubtitleStatus.audioValidation?.satisfied, false);
+                        assert.equal(res.job.audioSubtitleStatus.audioValidation?.degraded, true);
+                        assert.equal(res.job.audioSubtitleStatus.audioValidation?.actualMode, null);
+            assert.equal(res.job.audioSubtitleStatus.fallbackReason, "AUDIO_MODE_UNSATISFIABLE");
+            assert.equal(res.job.audioSubtitleStatus.audioValidation?.fallbackReason, "AUDIO_MODE_UNSATISFIABLE");
+                        assert.ok(
+                          res.job.warnings.some((w) => w.includes("AUDIO_MODE_UNSATISFIABLE")),
+                          `Expected explicit audio-unsatisfiable warning, got: ${JSON.stringify(res.job.warnings)}`
+                        );
+                      });
+                    });

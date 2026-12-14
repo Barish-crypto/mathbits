@@ -1,0 +1,179 @@
+{
+  "schemaVersion": "evolution.skills.v1",
+  "generatedAt": "2026-12-11T21:59:20.068Z",
+  "canonicalCount": 17,
+  "skillsRoot": "C:/Project/video/.cursor/skills",
+  "honestyNote": "Node runtime reads SKILL.md specs deterministically (LOCAL_NODE_SPEC_ONLY); never fabricate host-native agent execution receipts.",
+  "skills": [
+    {
+      "skillNum": 1,
+      "skillId": "algorithm-video-creator",
+      "name": "Video production workflow orchestration",
+      "skillFilePath": "C:/Project/video/.cursor/skills/algorithm-video-creator/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 2,
+      "skillId": "algorithm-researcher",
+      "name": "Algorithm & scientific knowledge research",
+      "skillFilePath": "C:/Project/video/.cursor/skills/algorithm-researcher/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 3,
+      "skillId": "algorithm-animator",
+      "name": "Algorithm state visualization & animation",
+      "skillFilePath": "C:/Project/video/.cursor/skills/algorithm-animator/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 4,
+      "skillId": "mathematics-visualizer",
+      "name": "Mathematical visualization & equations",
+      "skillFilePath": "C:/Project/video/.cursor/skills/mathematics-visualizer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 5,
+      "skillId": "physics-simulator",
+      "name": "Physical modeling & numerical simulation",
+      "skillFilePath": "C:/Project/video/.cursor/skills/physics-simulator/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 6,
+      "skillId": "ai-visualization-engineer",
+      "name": "AI/ML & neural network visualization",
+      "skillFilePath": "C:/Project/video/.cursor/skills/ai-visualization-engineer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 7,
+      "skillId": "3d-motion-designer",
+      "name": "3D spatial modeling & camera motion",
+      "skillFilePath": "C:/Project/video/.cursor/skills/3d-motion-designer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 8,
+      "skillId": "educational-scriptwriter",
+      "name": "Educational script & narration structure",
+      "skillFilePath": "C:/Project/video/.cursor/skills/educational-scriptwriter/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 9,
+      "skillId": "storyboard-architect",
+      "name": "Scene planning & visual storytelling",
+      "skillFilePath": "C:/Project/video/.cursor/skills/storyboard-architect/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 10,
+      "skillId": "video-rendering-engineer",
+      "name": "FFmpeg rendering & media encoding",
+      "skillFilePath": "C:/Project/video/.cursor/skills/video-rendering-engineer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 11,
+      "skillId": "audio-narration-engineer",
+      "name": "TTS narration, mixing & subtitle sync",
+      "skillFilePath": "C:/Project/video/.cursor/skills/audio-narration-engineer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 12,
+      "skillId": "scientific-accuracy-fact-checker",
+      "name": "Scientific & mathematical verification",
+      "skillFilePath": "C:/Project/video/.cursor/skills/scientific-accuracy-fact-checker/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 13,
+      "skillId": "interactive-learning-experience-designer",
+      "name": "Interactive experiments, controls & assessments",
+      "skillFilePath": "C:/Project/video/.cursor/skills/interactive-learning-experience-designer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 14,
+      "skillId": "educational-platform-architect",
+      "name": "Experience schemas, packaging & platform architecture",
+      "skillFilePath": "C:/Project/video/.cursor/skills/educational-platform-architect/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 15,
+      "skillId": "supreme-ai-orchestrator",
+      "name": "Overall multi-skill orchestration & quality gating",
+      "skillFilePath": "C:/Project/video/.cursor/skills/supreme-ai-orchestrator/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 16,
+      "skillId": "universal-debugger",
+      "name": "Evidence-based root-cause analysis & safe repair",
+      "skillFilePath": "C:/Project/video/.cursor/skills/universal-debugger/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    },
+    {
+      "skillNum": 17,
+      "skillId": "universal-qa-engineer",
+      "name": "Independent QA validation & acceptance gating",
+      "skillFilePath": "C:/Project/video/.cursor/skills/universal-qa-engineer/SKILL.md",
+      "existsOnDisk": true,
+      "executionMode": "LOCAL_NODE_SPEC_ONLY",
+      "classification": "VERIFIED_FACT",
+      "verifiedAt": "2026-12-11T21:59:20.068Z"
+    }
+  ]
+}

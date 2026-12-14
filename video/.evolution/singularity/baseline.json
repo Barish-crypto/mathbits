@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "m811.singularity-baseline.v1",
+  "window": 20,
+  "ticks": 7,
+  "bestScore": 95,
+  "avgScore": 66.7,
+  "failureRate": 0,
+  "avgDurationMs": 376361,
+  "generatedAt": "2026-12-13T01:43:01.779Z"
+}

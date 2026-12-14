@@ -1,0 +1,146 @@
+[
+  {
+    "filePath": "docs/17-skill-parallel-overhaul/16_DEF_AUD_01_REPAIR_REPORT.md",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "73231baeebb957ff9251aed03eeade57acdf227e46edbd8a238f1a5d9a81e479",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "docs/17-skill-parallel-overhaul/18_DEF_AUD_03_FULL_REGRESSION_REPORT.md",
+    "ownerTaskId": "def-aud-03-full-regression",
+    "purpose": "P2 DEF-AUD-03: Full Server (182 files) & Dashboard (26 files) + M1-M4 Core (14 files) Regression Audit",
+    "lastModifiedByTask": "def-aud-03-full-regression",
+    "sha256": "253a4009d48c23dbcca7cebf1b6c6721200de24f1baf28f2b1874588d9420d0d",
+    "updatedAt": "2026-12-11T13:30:07.813Z"
+  },
+  {
+    "filePath": "docs/17-skill-parallel-overhaul/19_DEF_AUD_04_DOCUMENTATION_REPORT.md",
+    "ownerTaskId": "def-aud-04-doc-normalization",
+    "purpose": "P3 Repair DEF-AUD-04: Report Governance & Documentation Normalization (docs/17-skill-parallel-overhaul/)",
+    "lastModifiedByTask": "def-aud-04-doc-normalization",
+    "sha256": "a4e6ca3a4682bf3ecca8b1a4561cbc0498d0f017e83936797ceee1610ecca9bf",
+    "updatedAt": "2026-12-11T13:32:35.859Z"
+  },
+  {
+    "filePath": "docs/17-skill-parallel-overhaul/20_FINAL_INDEPENDENT_ACCEPTANCE_AUDIT.md",
+    "ownerTaskId": "FINAL_INDEPENDENT_ACCEPTANCE_AUDIT",
+    "purpose": "Final Independent Acceptance Audit (M1-M8.11) by Skill 17 — Read-only audit verdict: PARTIAL PASS",
+    "lastModifiedByTask": "FINAL_INDEPENDENT_ACCEPTANCE_AUDIT",
+    "sha256": "704c10f215c9a5fad09b485dc079ea352425f02d08a1eb09ad8056dc39aede24",
+    "updatedAt": "2026-12-11T13:38:52.236Z"
+  },
+  {
+    "filePath": "docs/17-skill-parallel-overhaul/INDEX.md",
+    "ownerTaskId": "def-aud-04-doc-normalization",
+    "purpose": "P3 Repair DEF-AUD-04: Report Governance & Documentation Normalization (docs/17-skill-parallel-overhaul/)",
+    "lastModifiedByTask": "def-aud-04-doc-normalization",
+    "sha256": "316a938ff4af565e20cb7f6dbe736ea00df4442a00504c72daabc6e2aa8fc788",
+    "updatedAt": "2026-12-11T13:32:35.859Z"
+  },
+  {
+    "filePath": "server/src/evolution/evolutionCli.ts",
+    "ownerTaskId": "camp_20261211_routine_ma_11ac73_EXEC",
+    "purpose": "Routine maintenance: verify M8.5 word-boundary regex guard fix and capture Evolution Manager baseline",
+    "lastModifiedByTask": "camp_20261211_routine_ma_2a01ff_EXEC",
+    "sha256": "c33bdb19a917870c42a79d320fe8708fb1e749f2267f7b1fdbb76ef4ef592c4a",
+    "updatedAt": "2026-12-11T06:23:12.821Z"
+  },
+  {
+    "filePath": "server/src/evolution/evolutionManager.test.ts",
+    "ownerTaskId": "camp_20261211_routine_ma_11ac73_EXEC",
+    "purpose": "Routine maintenance: verify M8.5 word-boundary regex guard fix and capture Evolution Manager baseline",
+    "lastModifiedByTask": "camp_20261211_routine_ma_2a01ff_EXEC",
+    "sha256": "75b323d74f750890fb967b64d0009e7ed196d0ee2f1a21e3f52817867e6e0704",
+    "updatedAt": "2026-12-11T06:23:12.821Z"
+  },
+  {
+    "filePath": "server/src/evolution/evolutionManager.ts",
+    "ownerTaskId": "camp_20261211_routine_ma_11ac73_EXEC",
+    "purpose": "Routine maintenance: verify M8.5 word-boundary regex guard fix and capture Evolution Manager baseline",
+    "lastModifiedByTask": "camp_20261211_routine_ma_2a01ff_EXEC",
+    "sha256": "d2b8afad1ebfff907d66f144a6a0f9af2fa42ce2f18710f6a7f77a2ec1376c66",
+    "updatedAt": "2026-12-11T06:23:12.821Z"
+  },
+  {
+    "filePath": "server/src/m810/skillRouter.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "c4db64f8b088dbdb772fb79fa02bee79b1bdc81abee25b3cb15126da90fcbfa5",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m811/masterCampaignBenchmark.test.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "f18ca48bd5d969e7e2d3a4ff83005ebc6d1d40c93821dc52243b8cd1cbb8290b",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m811/tiktokIntegration.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "98939962d63d0305d0af5b784459483861157fff2004b874c326da91585a7a92",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m811/topicAndResearch.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "f5d716cf729d1ee88e4698967f5b9d5b258691b3327ec86272e54c5ed47f07c9",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m85/unitsAndValidation.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "77ba2259a87f8accd245185badcee59585bbca0a4df88a99ae59b581c09bdbd8",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m87/templatesAndPlanner.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "5d8847ec8766b490aa1ad5ac7c56d84dd615688c9d0992300e6b2501c7327c56",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m89/motionGraphics.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "866c5f1c069ae26a146ee604200db08dd3c397de0868e8d8556a58108a923637",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m89/videoLocalization.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "ed506d15e4895368f92552ed5488af034a0101be18c9c3e3c64ba07c77fca981",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m89/viralMotionBridge.ts",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "c742994950c13c405126ede195e3da088a2ee9004398332a9ab4b608d7c95a4d",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  },
+  {
+    "filePath": "server/src/m89/viralMotionRenderer.py",
+    "ownerTaskId": "def-aud-01-repair",
+    "purpose": "P0 Repair DEF-AUD-01: Universal Domain Routing & Visual Localization Hijack (Chemistry Orbitals vs Astronomy Orbits)",
+    "lastModifiedByTask": "def-aud-01-repair",
+    "sha256": "a434b726e47b2bd4a11853732e9d8aff2ff3a8a3c0f1b618d96ef4aeaa878f3d",
+    "updatedAt": "2026-12-11T13:22:11.114Z"
+  }
+]

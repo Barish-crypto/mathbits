@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Merge Sort Algorithm — M8.9 Standalone Offline Experience</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="exp-title">Merge Sort Algorithm</h1>
+      <p id="exp-meta"></p>
+    </header>
+    <nav id="scene-nav" class="nav" aria-label="Experience Scenes"></nav>
+    <div class="nav">
+      <button id="btn-play" type="button">Play</button>
+      <button id="btn-step" type="button">Next Scene</button>
+      <button id="btn-reset" type="button">Reset</button>
+    </div>
+    <section class="grid">
+      <div class="card">
+        <h2 id="scene-title">Scene</h2>
+        <img id="scene-svg" src="./assets/scene_1.svg" alt="Interactive experience scene visualization" />
+        <div id="subtitle-bar" role="status" aria-live="polite"></div>
+      </div>
+      <div class="card">
+        <h2>Interactive Parameters &amp; Live Output</h2>
+        <div id="param-controls"></div>
+        <pre id="model-outputs"></pre>
+      </div>
+    </section>
+  </main>
+  <script src="./experience-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

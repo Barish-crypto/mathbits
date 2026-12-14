@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "overhaul.v1",
+  "mission": "FULL SYSTEM QUALITY OVERHAUL (Universal Education AI M1-M8.11): One-Click Create reliably produces high-quality educational videos for unseen topics",
+  "workspaceRoot": "C:/Project/video",
+  "repoRoot": "C:/Project",
+  "createdAt": "2026-12-11T05:49:15.636Z",
+  "initialGitState": {
+    "branch": "main",
+    "headCommit": "3015153f96838d2bdda9ffcb416e910662076842",
+    "workingTreeDirty": true,
+    "preExistingDirtyNote": "Pre-existing user edits exist in .cursor/, trade/, video/KNOWN_LIMITATIONS.md, video/PROJECT_STATUS.md, etc. Preserve all unrelated files."
+  },
+  "constraints": [
+    "Work inside C:/Project/video/",
+    "Preserve existing M1-M8.11 architecture & APIs",
+    "No M9 or parallel replacement pipeline",
+    "Free/local-first; zero paid API dependency",
+    "Zero fabricated scores/citations/receipts",
+    "Do not weaken tests or quality gates",
+    "No deploy/publish/push",
+    "Do not auto-commit unless explicitly authorized"
+  ],
+  "acceptanceCriteria": [
+    "M8.11 Create accepts optional user topic & preserves zero-config mode",
+    "Universal Topic Understanding + Semantic Drift Detection verified across 25+ topics",
+    "Claim-level research evidence without cross-topic contamination",
+    "Educational 3-scene concept-grounded planning & visual alignment for unseen topics",
+    "Calibrated M8.8 multi-dimensional quality gates (zero fake 97.3 scores)",
+    "Real QA->Debugger->QA autonomous repair loop verified via 10 failure-injection tests",
+    "At least 10 topics across >=5 domains benchmarked & >=5 full Create-to-MP4 videos inspected via FFprobe/frames",
+    "All 14 reports + system_quality_overhaul_summary.json written under docs/system-quality-overhaul/"
+  ],
+  "requiredReports": [
+    "00_SYSTEM_BASELINE.md",
+    "01_ARCHITECTURE_AUDIT.md",
+    "02_ROOT_CAUSE_ANALYSIS.md",
+    "03_TOPIC_UNDERSTANDING_REPORT.md",
+    "04_KNOWLEDGE_AND_RESEARCH_REPORT.md",
+    "05_EDUCATIONAL_QUALITY_REPORT.md",
+    "06_VISUAL_ALIGNMENT_REPORT.md",
+    "07_QUALITY_ENGINE_CALIBRATION.md",
+    "08_AUTONOMOUS_REPAIR_REPORT.md",
+    "09_BENCHMARK_RESULTS.md",
+    "10_FAILURE_INJECTION_RESULTS.md",
+    "11_PERFORMANCE_AND_SECURITY_REPORT.md",
+    "12_FINAL_QA_ACCEPTANCE.md",
+    "13_SYSTEM_CHANGELOG.md"
+  ],
+  "updatedAt": "2026-12-11T15:03:27.945Z",
+  "latestCheckpointId": "ckpt_0008_9681d2",
+  "verifiedTaskCount": 7,
+  "totalTaskCount": 13
+}

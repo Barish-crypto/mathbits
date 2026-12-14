@@ -1,0 +1,14 @@
+# Overhaul Recovery Log
+
+- 2026-12-11T05:49:15.644Z — Initialized Durable Overhaul State Manager on branch `main` at HEAD `3015153f96838d2bdda9ffcb416e910662076842` (workingTreeDirty=true).
+- 2026-12-11T05:49:15.662Z — Checkpoint ckpt_0001_a16220 (PHASE_B_C_D_E): verified=1/7, next="Build universalTopicIntelligence.ts and wire into M8.10 skillRouter.ts & M8.11 topicAndResearch.ts".
+- 2026-12-11T06:22:15.170Z — Checkpoint ckpt_0002_c5d4c2 (ROUTINE_MAINTENANCE:TESTING): verified=1/8, next="Complete verification and persist immutable example campaign report".
+- 2026-12-11T06:23:12.808Z — Checkpoint ckpt_0003_6e6159 (ROUTINE_MAINTENANCE:TESTING): verified=2/9, next="Complete verification and persist immutable example campaign report".
+- 2026-12-11T06:23:13.119Z — Checkpoint ckpt_0004_d2336a (ROUTINE_MAINTENANCE:COMPLETED): verified=3/9, next="Campaign completed; ready for next evolution campaign or queued .overhaul/ tasks".
+- 2026-12-11T13:22:11.143Z — Checkpoint ckpt_0005_41349a (P0_DEF_AUD_01_VERIFIED): verified=4/10, next="STOP — DEF-AUD-01 verified and checkpointed. Await explicit user instruction before starting DEF-AUD-02, DEF-AUD-03, or DEF-AUD-04.".
+- 2026-12-11T13:22:11.149Z — DEF-AUD-01 VERIFIED (checkpoint ckpt_0005_41349a). Debugger=3f195225-b46a-4845-aecd-dbfaed29eab7, Independent QA=01ce46af-46f7-4a55-81b9-4b09af6a7b06. E2E jobs: Molecular Orbitals (m811_job_1796994994699_dd4d20), Solar System Orbits (m811_job_1796994822417_393320). Stopped per stop condition.
+- 2026-12-11T13:30:07.827Z — Checkpoint ckpt_0006_9b5783 (P2_DEF_AUD_03_VERIFIED): verified=5/11, next="STOP — DEF-AUD-03 verified and checkpointed. Await explicit user instruction before starting DEF-AUD-04 or final acceptance.".
+- 2026-12-11T13:30:07.831Z — DEF-AUD-03 VERIFIED (checkpoint ckpt_0006_9b5783): Server 182 files (1,691 pass / 0 fail / 1 offline skip), Dashboard 26 files (185 pass / 0 fail + next build 143/143), M1-M4 Core 14 files (150 pass / 0 fail). Stopped per stop condition.
+- 2026-12-11T13:32:35.875Z — Checkpoint ckpt_0007_9ddd7f (P3_DEF_AUD_04_VERIFIED): verified=6/12, next="STOP — DEF-AUD-04 verified and checkpointed. Do not begin final acceptance audit without explicit user instruction.".
+- 2026-12-11T13:32:35.880Z — DEF-AUD-04 VERIFIED (checkpoint ckpt_0007_9ddd7f): Created INDEX.md and 19_DEF_AUD_04_DOCUMENTATION_REPORT.md; 50/50 files indexed, 71/71 links resolved, 0 broken, 0 source-code changes. Stopped per stop condition.
+- 2026-12-11T13:38:52.399Z — Checkpoint ckpt_0008_9681d2 (FINAL_INDEPENDENT_ACCEPTANCE_AUDIT): verified=7/13, next="STOP per audit stop condition. Do not create M9, add features, deploy, publish, push, or commit. If user requests remediation later, repair DEF-AUD-02 + DEF-FIN-01 + DEF-FIN-02 and run a targeted delta re-audit.".

@@ -1,0 +1,1266 @@
+[
+  {
+    "schemaVersion": "m8.11.v1",
+    "jobId": "m811_job_1797162132196_92c39c",
+    "tenantId": "tenant-p11-after3-neural",
+    "ownerId": "tenant-p11-after3-neural",
+    "idempotencyKey": null,
+    "state": "COMPLETED",
+    "stateHistory": [
+      {
+        "from": "IDLE",
+        "to": "QUEUED",
+        "at": "2026-12-13T11:42:12.196Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE lock acquired; job queued"
+      },
+      {
+        "from": "QUEUED",
+        "to": "SELECTING_TOPIC",
+        "at": "2026-12-13T11:42:12.200Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE evaluating topic sources & deduplicating"
+      },
+      {
+        "from": "SELECTING_TOPIC",
+        "to": "RESEARCHING",
+        "at": "2026-12-13T11:42:13.033Z",
+        "durationMs": 0.02,
+        "detail": "Valid 9:16 CREATE researching & fact-checking \"Neural Network Forward Propagation\""
+      },
+      {
+        "from": "RESEARCHING",
+        "to": "PLANNING",
+        "at": "2026-12-13T11:42:13.459Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE planning concepts, learning objectives, skills & scenes"
+      },
+      {
+        "from": "PLANNING",
+        "to": "GENERATING",
+        "at": "2026-12-13T11:42:14.283Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE executing domain models, visualizations & narration"
+      },
+      {
+        "from": "GENERATING",
+        "to": "COMPOSING",
+        "at": "2026-12-13T11:42:14.343Z",
+        "durationMs": 0.03,
+        "detail": "Valid 9:16 CREATE composing 9:16 scenes & synchronized timeline"
+      },
+      {
+        "from": "COMPOSING",
+        "to": "VALIDATING",
+        "at": "2026-12-13T11:42:14.344Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE evaluating mandatory M8.8 quality gate"
+      },
+      {
+        "from": "VALIDATING",
+        "to": "RENDERING",
+        "at": "2026-12-13T11:42:14.360Z",
+        "durationMs": 0.09,
+        "detail": "Valid 9:16 CREATE rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
+      },
+      {
+        "from": "RENDERING",
+        "to": "EXPORTING",
+        "at": "2026-12-13T11:43:32.377Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE packaging validated experience"
+      },
+      {
+        "from": "EXPORTING",
+        "to": "SAVING",
+        "at": "2026-12-13T11:43:32.492Z",
+        "durationMs": 0.01,
+        "detail": "Valid 9:16 CREATE persisting artifacts, provenance & knowledge"
+      },
+      {
+        "from": "SAVING",
+        "to": "COMPLETED",
+        "at": "2026-12-13T11:43:45.238Z",
+        "durationMs": 93041.22,
+        "detail": "Valid 9:16 CREATE completed \"Neural Network Forward Propagation\" with 6 verified artifacts"
+      }
+    ],
+    "warnings": [
+      "SCENE_COUNT_MISMATCH: requested 3, M8.10 composed 4; the composed experience was exported at its actual scene count",
+      "Unified Verification WARN: 1 media warning(s); release is not fully clean",
+      "TikTok Auto-Publish: TikTok publish init failed: 403 {\"error\":{\"code\":\"spam_risk_too_many_posts\",\"message\":\"This TikTok creator has made too many posts via OpenAPI in the last 24 hours, so this publishing attempt is blocked to minimize spam. The user can try again later or publish it in the mobile app instead.\",\"log_id\":\"202612131943457DD34C90CF178AD2EE41\"}}"
+    ],
+    "topicSelection": {
+      "selectedTopic": "Neural Network Forward Propagation",
+      "normalizedTopic": "Neural Network Forward Propagation",
+      "domain": "ai",
+      "language": "vi",
+      "sourcePriorityUsed": "USER_TOPIC_QUEUE",
+      "configuredBrandId": "xam-nhung-co-tam",
+      "configuredNicheId": "sorting",
+      "rationale": "Selected from explicit user topic request \"Neural Network Forward Propagation\" (ai).",
+      "rotationUsed": false,
+      "trendingClaimed": false,
+      "candidatesEvaluated": [
+        {
+          "topic": "Neural Network Forward Propagation",
+          "normalizedTopic": "Neural Network Forward Propagation",
+          "domain": "ai",
+          "source": "USER_TOPIC_QUEUE",
+          "educationalValue": 0.95,
+          "nicheRelevance": 0.95,
+          "feasibility": 0.95,
+          "maxSimilarityToProduced": 0,
+          "compositeScore": 0.95,
+          "rejectedReason": null
+        }
+      ],
+      "selectedAt": "2026-12-13T11:42:12.205Z"
+    },
+    "research": {
+      "topic": "Neural Network Forward Propagation",
+      "domain": "ai",
+      "establishedFacts": [
+        "Feedforward neural networks compute layer activations a^(l) = sigma(W^(l) a^(l-1) + b^(l)) sequentially from input to output layer.",
+        "Non-linear activation functions (ReLU, sigmoid, tanh) allow multi-layer networks to approximate non-linear functions.",
+        "Neural Network Forward Propagation: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút."
+      ],
+      "modelAssumptions": [
+        "Forward-propagation demo uses deterministic bounded weights and explicit layer dimensions for visual inspectability."
+      ],
+      "uncertainties": [
+        "Production deep learning generalization depends on dataset distribution and regularization not modeled in a small forward-pass demo."
+      ],
+      "sourceProvenance": [
+        {
+          "sourceId": "src_m810_canonical_semantics",
+          "kind": "canonical_semantic_model",
+          "label": "M7.9/M7.10/M8.10 Canonical Semantic Truth & Domain Ontology",
+          "consulted": true
+        },
+        {
+          "sourceId": "src_local_niche_facts",
+          "kind": "local_fact_bank",
+          "label": "Verified Local Scientific & Algorithmic Fact Bank (nicheFacts.ts)",
+          "consulted": true
+        },
+        {
+          "sourceId": "src_m8_executable_models",
+          "kind": "verified_simulation_engine",
+          "label": "Executable Computational Models (sim_neural_network_ff)",
+          "consulted": true
+        }
+      ],
+      "domainVerificationChecks": [
+        {
+          "checkId": "ai_forward_pass_equation",
+          "domain": "ai",
+          "statement": "Layer affine transform z = Wx + b followed by activation sigma(z) executes numerically.",
+          "passed": true,
+          "basis": "Bound to M8.2 deterministic feedforward simulation."
+        }
+      ],
+      "fabricatedCitations": false,
+      "completedAt": "2026-12-13T11:42:13.040Z"
+    },
+    "m810JobId": "m810-job-ce5c3f119a",
+    "experienceId": "m87-exp-72375398e9",
+    "versionId": "m810-ver-b3ddfc2a32",
+    "semanticTruth": {
+      "originalTopic": "Neural Network Forward Propagation",
+      "normalizedTopic": "Neural Network Forward Propagation",
+      "language": "vi",
+      "domain": "ai",
+      "subdomain": "feedforward_neural_networks",
+      "coreConcepts": [
+        "Input Layer",
+        "Weights & Biases",
+        "Weighted Sum",
+        "Activation Function",
+        "Forward Propagation",
+        "Loss Function"
+      ],
+      "relatedConcepts": [
+        "Sigmoid / ReLU",
+        "Mean Squared Error",
+        "Gradient Update"
+      ],
+      "conceptDependencies": [
+        {
+          "from": "Input Layer",
+          "to": "Weighted Sum"
+        },
+        {
+          "from": "Weights & Biases",
+          "to": "Weighted Sum"
+        },
+        {
+          "from": "Weighted Sum",
+          "to": "Activation Function"
+        },
+        {
+          "from": "Activation Function",
+          "to": "Loss Function"
+        }
+      ],
+      "learningObjectives": [
+        "Compute weighted sums z = w·x + b across connected neural layers.",
+        "Observe how non-linear activation functions transform pre-activations into output predictions and MSE loss."
+      ],
+      "relevantAlgorithms": [
+        "sim_neural_network_ff"
+      ],
+      "relevantScientificModels": [],
+      "expectedVisualRepresentations": [
+        "Layered Neural Computational Graph",
+        "Weight/Activation Heatmap"
+      ],
+      "excludedConcepts": [
+        "bitcoin",
+        "sha-256",
+        "blockchain mining",
+        "dna helix"
+      ],
+      "recommendedMode": "3D",
+      "confidence": 0.97,
+      "evidenceSource": "M7.9/M7.10 + M8.1 canonical semantic context"
+    },
+    "p1SemanticUnderstanding": {
+      "schemaVersion": "p1.semantic.v1",
+      "originalTopic": "Neural Network Forward Propagation",
+      "normalizedTopic": "neural network forward propagation",
+      "language": "en",
+      "primarySubject": "Feedforward neural network forward propagation",
+      "domain": "ai",
+      "subdomain": "feedforward_neural_networks",
+      "coreConcepts": [
+        {
+          "id": "input_layer",
+          "name": "Input Layer",
+          "definition": "The feature vector that enters the network.",
+          "role": "core"
+        },
+        {
+          "id": "weights_biases",
+          "name": "Weights & Biases",
+          "definition": "Learnable parameters that scale inputs and shift pre-activation values.",
+          "role": "core"
+        },
+        {
+          "id": "weighted_sum",
+          "name": "Weighted Sum",
+          "definition": "The linear combination z = W·x + b at a neuron.",
+          "role": "core"
+        },
+        {
+          "id": "activation_function",
+          "name": "Activation Function",
+          "definition": "A nonlinear function such as ReLU, sigmoid, or tanh applied to z.",
+          "role": "core"
+        },
+        {
+          "id": "forward_propagation",
+          "name": "Forward Propagation",
+          "definition": "Layer-by-layer computation from input to output using current weights.",
+          "role": "core"
+        },
+        {
+          "id": "loss_function",
+          "name": "Loss Function",
+          "definition": "A measure of output error used later by training, not by the forward pass itself.",
+          "role": "core"
+        }
+      ],
+      "relatedConcepts": [
+        "ReLU",
+        "Sigmoid",
+        "Tanh",
+        "Gradient descent",
+        "Backpropagation"
+      ],
+      "conceptDependencies": [
+        {
+          "from": "input_layer",
+          "to": "weighted_sum",
+          "relation": "feeds"
+        },
+        {
+          "from": "weights_biases",
+          "to": "weighted_sum",
+          "relation": "scales_and_shifts"
+        },
+        {
+          "from": "weighted_sum",
+          "to": "activation_function",
+          "relation": "pre_activation"
+        },
+        {
+          "from": "activation_function",
+          "to": "forward_propagation",
+          "relation": "propagates"
+        },
+        {
+          "from": "forward_propagation",
+          "to": "loss_function",
+          "relation": "produces_output_for"
+        }
+      ],
+      "mechanisms": [
+        {
+          "id": "linear_combination",
+          "title": "Neuron pre-activation",
+          "description": "Each neuron computes a weighted sum of its inputs plus a bias.",
+          "conceptIds": [
+            "input_layer",
+            "weights_biases",
+            "weighted_sum"
+          ],
+          "causalChain": [
+            "Receive inputs",
+            "Multiply by weights",
+            "Sum products",
+            "Add bias"
+          ]
+        },
+        {
+          "id": "nonlinear_activation",
+          "title": "Nonlinear activation",
+          "description": "The activation function transforms z into a and introduces nonlinearity.",
+          "conceptIds": [
+            "weighted_sum",
+            "activation_function"
+          ],
+          "causalChain": [
+            "Compute z",
+            "Apply activation",
+            "Produce a"
+          ]
+        },
+        {
+          "id": "layer_by_layer",
+          "title": "Layer-by-layer forward pass",
+          "description": "Activations from one layer become inputs to the next until an output is produced.",
+          "conceptIds": [
+            "forward_propagation",
+            "activation_function",
+            "loss_function"
+          ],
+          "causalChain": [
+            "Input layer",
+            "Hidden layer activations",
+            "Output layer",
+            "Loss/error comparison"
+          ]
+        }
+      ],
+      "equationsOrAlgorithms": [
+        {
+          "id": "pre_activation",
+          "expression": "z = W·x + b",
+          "meaning": "The weighted sum of inputs plus bias.",
+          "variables": [
+            "W",
+            "x",
+            "b",
+            "z"
+          ]
+        },
+        {
+          "id": "activation",
+          "expression": "a = f(z)",
+          "meaning": "The neuron output after the activation function.",
+          "variables": [
+            "a",
+            "f",
+            "z"
+          ]
+        }
+      ],
+      "learningObjective": "Explain how a feedforward neural network computes weighted sums, applies nonlinearities, and propagates values layer by layer during forward propagation.",
+      "commonMisconceptions": [
+        "Forward propagation is the same as training or learning.",
+        "An activation function makes the network linear.",
+        "Weights are set by the forward pass rather than learned by a later optimization process."
+      ],
+      "visualizableProcesses": [
+        "Neurons, synapses, and layer boundaries",
+        "Weighted signals and bias shifts",
+        "Pre-activation z vs post-activation a",
+        "Layer-by-layer data flow to an output"
+      ],
+      "accuracyConstraints": [
+        "Compute deterministic z = W·x + b and a = f(z) with a clear example.",
+        "Separate pre-activation from post-activation.",
+        "Do not claim the forward pass performs learning or weight updates.",
+        "Keep the topic in AI/feedforward networks; do not substitute Bitcoin hashing or blockchain."
+      ],
+      "excludedConcepts": [
+        "bitcoin",
+        "sha256",
+        "blockchain",
+        "genetic crossover"
+      ],
+      "unresolvedAmbiguities": [
+        "Specific network architecture and training algorithm are outside this video's scope."
+      ],
+      "confidence": 0.97,
+      "needsClarification": false,
+      "source": "curated"
+    },
+    "p1CreativeDirection": {
+      "schemaVersion": "p1.creative.v1",
+      "originalTopic": "Neural Network Forward Propagation",
+      "creativeApproach": "Neural constellation / layered signal flow: a 2.5D network of nodes and synapses with equation callouts for z = W·x + b and a = f(z).",
+      "visualIdentity": {
+        "palette": [
+          "#0b1024",
+          "#6ee7ff",
+          "#ffb86b",
+          "#f8fafc"
+        ],
+        "typography": "Clean geometric sans for labels + mono for equations",
+        "motif": "Node-and-edge constellation with layer lanes"
+      },
+      "medium": "2.5D neural constellation with depth cues",
+      "cameraMovement": "Slow orbit around the input layer, lateral lane movement through hidden layers, then a controlled zoom on pre-activation vs activation.",
+      "lighting": "Soft volumetric glow on a dark stage; warm highlight on activation output; cool light on weights.",
+      "colorGrade": "Indigo/cyan base with warm activation highlights; restrained saturation.",
+      "transitions": "Crossfade between layers; cut on activation threshold.",
+      "pacing": "Layer-by-layer, then one clear output; pause on the equation before the next layer.",
+      "sceneDirections": [
+        {
+          "objective": "Show Input Layer neurons, Weights & Biases, and synapses.",
+          "visualMedium": "abstract_conceptual",
+          "visualMetaphor": "A constellation of input nodes connected by weighted edges; bias as a small offset on each node.",
+          "camera": "Slow orbit around the input layer; lateral tracking along synapses.",
+          "lightingColor": "Cool cyan edges with warm bias accent.",
+          "transition": "Crossfade",
+          "pacing": "Calm; one layer group at a time.",
+          "rationale": "Makes weights/biases visible as scaling and shifting before the activation step.",
+          "sceneIndex": 0
+        },
+        {
+          "objective": "Show Weighted Sum z = W·x + b and Activation Function a = f(z) at one neuron.",
+          "visualMedium": "mathematical_visualization",
+          "visualMetaphor": "A single neuron card with an equation strip: weighted sum flows into a nonlinear activation valve.",
+          "camera": "Tight push-in on the neuron; split view of z and a.",
+          "lightingColor": "Warm amber for z, cyan for a.",
+          "transition": "Cut",
+          "pacing": "Pause on the equation, then show the transformation.",
+          "rationale": "Separates pre-activation from post-activation and shows why nonlinearity matters.",
+          "sceneIndex": 1
+        },
+        {
+          "objective": "Show Forward Propagation layer by layer to an output and a Loss Function comparison.",
+          "visualMedium": "algorithm_animation",
+          "visualMetaphor": "Signals traveling through layer lanes to an output node; a separate error gauge for loss (not training).",
+          "camera": "Lateral lane movement then pull-back to the full network.",
+          "lightingColor": "Cool signal flow with a neutral output/error accent.",
+          "transition": "Crossfade",
+          "pacing": "Rhythmic layer passes, then a deliberate stop at the output.",
+          "rationale": "Shows forward propagation as inference, not learning, and keeps the loss as a later training concern.",
+          "sceneIndex": 2
+        }
+      ],
+      "visualMetaphors": [
+        "neural constellation",
+        "layer lanes",
+        "activation valve",
+        "error gauge"
+      ],
+      "accuracyNotes": [
+        "Compute deterministic z = W·x + b and a = f(z) with a clear example.",
+        "Separate pre-activation from post-activation; do not claim forward propagation learns.",
+        "Keep the topic in AI/feedforward networks; exclude Bitcoin hashing, blockchain, and genetic crossover."
+      ],
+      "confidence": 0.96,
+      "rationaleSummary": "The direction turns abstract forward propagation into a readable signal-flow narrative while preserving the math and the inference/training distinction."
+    },
+    "p1SemanticValid": true,
+    "p1CreativeValid": true,
+    "p1CoverageMode": "curated",
+    "skillRouting": [
+      {
+        "stepId": "route_orchestrate",
+        "concept": "Neural Network Forward Propagation",
+        "requiredCapability": "Unified pipeline orchestration & dependency scheduling",
+        "selectedSkillId": "supreme-ai-orchestrator",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.10 Orchestrator + M7.9/M7.10 Semantic Layer",
+        "dependencies": [],
+        "parallelGroup": 0,
+        "rationale": "Coordinates semantic truth, skill selection, quality gating, and export without duplicating engines."
+      },
+      {
+        "stepId": "route_research",
+        "concept": "Input Layer",
+        "requiredCapability": "Domain concept decomposition & canonical verification",
+        "selectedSkillId": "algorithm-researcher",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M7.9/M7.10 Semantic Context",
+        "dependencies": [
+          "route_orchestrate"
+        ],
+        "parallelGroup": 1,
+        "rationale": "Extracts verified domain concepts for ai/feedforward_neural_networks."
+      },
+      {
+        "stepId": "route_domain_engine",
+        "concept": "Neural Network Forward Propagation",
+        "requiredCapability": "AI computational graph & forward-pass simulation",
+        "selectedSkillId": "ai-visualization-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.1 + M8.2 sim_neural_network_ff + M8.6 Controller",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Selected AI Visualization Engineer because topic domain is 'ai' requiring layered neuron/weight propagation."
+      },
+      {
+        "stepId": "route_spatial",
+        "concept": "Layered Neural Computational Graph",
+        "requiredCapability": "3D spatial geometry & camera presets with 2D fallback",
+        "selectedSkillId": "3d-motion-designer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.3 Universal 2D/3D Experience Engine",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Included 3D Motion Designer because M8.3 planned mode '3D' adds pedagogical spatial clarity."
+      },
+      {
+        "stepId": "route_script_storyboard",
+        "concept": "Pedagogical Narrative & Scene Plan",
+        "requiredCapability": "Scene planning, explanations & synchronized narration script",
+        "selectedSkillId": "educational-scriptwriter",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Experience Composer + Storyboard",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Structures concept-ordered scenes directly mapped to learning objectives."
+      },
+      {
+        "stepId": "route_storyboard",
+        "concept": "Visual Composition & Transitions",
+        "requiredCapability": "Scene layouts & visual-semantic bindings",
+        "selectedSkillId": "storyboard-architect",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Multi-Modal Scene Planner",
+        "dependencies": [
+          "route_research"
+        ],
+        "parallelGroup": 2,
+        "rationale": "Ensures every scene serves an explicit learning objective with clean visual layout."
+      },
+      {
+        "stepId": "route_interactive_design",
+        "concept": "Parameter Controls & Guided Exploration",
+        "requiredCapability": "Interactive controls, presets & parameter sensitivity",
+        "selectedSkillId": "interactive-learning-experience-designer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.6 Real-Time Parameter & Experiment Controller",
+        "dependencies": [
+          "route_domain_engine"
+        ],
+        "parallelGroup": 3,
+        "rationale": "Binds real model parameters to interactive sliders, step/reset controls, and presets."
+      },
+      {
+        "stepId": "route_audio_subtitles",
+        "concept": "Narration & Synchronized Captions",
+        "requiredCapability": "Audio track configuration & duration-bounded SRT captions",
+        "selectedSkillId": "audio-narration-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.7 Audio/Subtitle Engine + M14 Subtitle Timing",
+        "dependencies": [
+          "route_script_storyboard"
+        ],
+        "parallelGroup": 3,
+        "rationale": "Synchronizes spoken narration scripts and non-overlapping subtitle cues with scene timeline."
+      },
+      {
+        "stepId": "route_fact_check",
+        "concept": "Scientific & Algorithmic Accuracy",
+        "requiredCapability": "Independent mathematical, physical & semantic verification",
+        "selectedSkillId": "scientific-accuracy-fact-checker",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Quality Engine (Semantic + Scientific + Algorithm Validators)",
+        "dependencies": [
+          "route_interactive_design",
+          "route_audio_subtitles"
+        ],
+        "parallelGroup": 4,
+        "rationale": "Verifies equations, SI units, NIST SHA-256 outputs, and semantic domain isolation."
+      },
+      {
+        "stepId": "route_qa_gate",
+        "concept": "End-to-End Release Gate",
+        "requiredCapability": "15-validator modular quality scoring & release gating",
+        "selectedSkillId": "universal-qa-engineer",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Interactive Experience Quality Engine",
+        "dependencies": [
+          "route_fact_check"
+        ],
+        "parallelGroup": 5,
+        "rationale": "Enforces evidence-separated scoring and non-overridable critical release gates."
+      },
+      {
+        "stepId": "route_safe_repair",
+        "concept": "Bounded Defect Repair",
+        "requiredCapability": "Controlled low-risk automatic repair & revalidation",
+        "selectedSkillId": "universal-debugger",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.8 Controlled Repair Loop",
+        "dependencies": [
+          "route_qa_gate"
+        ],
+        "parallelGroup": 6,
+        "rationale": "Applies safe deterministic fixes only when permitted and independently revalidates."
+      },
+      {
+        "stepId": "route_platform_packaging",
+        "concept": "Versioning & Multi-Format Delivery",
+        "requiredCapability": "Immutable experience versioning & portable packaging",
+        "selectedSkillId": "educational-platform-architect",
+        "skillFileExists": true,
+        "skillExecutionMode": "LOCAL_NODE_SPEC_ONLY",
+        "selectedEngine": "M8.9 Universal Exporter + M8.10 Version Store",
+        "dependencies": [
+          "route_safe_repair"
+        ],
+        "parallelGroup": 7,
+        "rationale": "Preserves version provenance, reproducibility seeds, and prepares multi-format exports."
+      }
+    ],
+    "modelsExecuted": [
+      {
+        "engine": "m82_simulation",
+        "modelId": "sim_neural_network_ff",
+        "outputsPreview": {
+          "epoch": 0,
+          "z1_0": 0.4,
+          "a1_0": 0.4,
+          "zOut": 0.33,
+          "yHat": 0.581759
+        }
+      }
+    ],
+    "sceneCount": 4,
+    "audioSubtitleStatus": {
+      "audioMode": "music_only",
+      "requestedAudioMode": "music_only",
+      "voiceUsed": false,
+      "musicTrackTitle": "Dramatic Action",
+      "musicProvider": "pixabay",
+      "narrationTracks": 0,
+      "subtitleCues": 20,
+      "status": "MUSIC_ONLY",
+      "voiceAvailable": false,
+      "musicAvailable": true,
+      "fallbackReason": null,
+      "audioValidation": {
+        "requestedMode": "music_only",
+        "actualMode": "music_only",
+        "voiceUsed": false,
+        "voiceAvailable": false,
+        "musicAvailable": true,
+        "narrationTracks": 0,
+        "musicTracks": 1,
+        "satisfied": true,
+        "degraded": false,
+        "fallbackReason": null,
+        "checkedAt": "2026-12-13T11:43:25.971Z"
+      },
+      "actualAudioMode": "music_only"
+    },
+    "quality": {
+      "reportId": "m88-rep-3e5f87f892",
+      "overallScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "releaseDecision": "APPROVED_WITH_WARNINGS",
+      "criticalFailureCount": 0,
+      "warningCount": 1,
+      "repairsApplied": 0,
+      "repairIterations": 0,
+      "revalidated": true
+    },
+    "tiktokIntegration": {
+      "schemaVersion": "m31.integration.v1",
+      "evaluatedAt": "2026-12-13T11:43:38.849Z",
+      "contentIntelligence": {
+        "reusedModule": "M15:content/{hookEngine,retentionEngine,contentScore}",
+        "selectedHook": "Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!",
+        "hookStrengthScore": 72,
+        "hookMisleadingRisk": 0,
+        "hookCandidatesEvaluated": 6,
+        "retentionIssueCount": 3,
+        "retentionVisualCues": [
+          "hook: change camera/motion or graphic on this beat",
+          "insight: change camera/motion or graphic on this beat"
+        ],
+        "storyBeatRoles": [
+          "hook",
+          "context",
+          "insight",
+          "cta"
+        ],
+        "contentPassed": true,
+        "overallHeuristicScore": 75,
+        "subScores": {
+          "hookStrength": 70,
+          "clarity": 55,
+          "storyStructure": 85,
+          "informationValue": 76,
+          "accuracy": 85,
+          "originality": 65,
+          "retentionPotential": 63,
+          "ctaQuality": 95
+        },
+        "disclaimer": "Scores are explainable editorial heuristics for local QA — they do not predict TikTok views, watch time, or virality."
+      },
+      "mediaVerification": {
+        "reusedModules": [
+          "M15.3:analysis/mp4DeepInspect",
+          "M14:audio/audioScore",
+          "M15.3:analysis/subtitleCalibrated"
+        ],
+        "mp4DeepInspect": {
+          "durationSec": 19.95,
+          "width": 1080,
+          "height": 1920,
+          "fps": 60,
+          "videoCodec": "h264",
+          "audioCodec": "aac",
+          "hasVideo": true,
+          "hasAudio": true,
+          "sampledFrames": 11,
+          "freezeEvents": 3,
+          "duplicatePairs": 3,
+          "blackRatio": 0.09090909090909091,
+          "gateFailed": false,
+          "failReasons": [],
+          "sampleFramePaths": [
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_0_15s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_2_22s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_4_43s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_6_65s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_8_87s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_9_98s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_11_08s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_13_3s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_15_52s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_17_73s.jpg",
+            "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\qa_frames\\t_19_6s.jpg"
+          ]
+        },
+        "audioGates": {
+          "reusedModule": "M14:audio/audioScore",
+          "silenceRatio": 0,
+          "silenceSec": 0,
+          "clipped": false,
+          "peakDb": -1.5,
+          "loudnormApplied": true,
+          "loudnormTargetLufs": -14,
+          "passed": true
+        },
+        "subtitleSync": {
+          "reusedModule": "M15.3:analysis/subtitleCalibrated",
+          "cues": 11,
+          "hasVietnamese": true,
+          "mediaDurationSec": 19.95,
+          "lastCueEndSec": 19.95,
+          "cuePastMediaDuration": false,
+          "calibratedScore": 55,
+          "issuesCount": 9
+        },
+        "tiktokSafeZoneCompliant": true
+      },
+      "distribution": {
+        "reusedModule": "M28:distribution/{platformCapabilityRegistry,platformMetadataEngine}",
+        "platform": "tiktok",
+        "publishingDisabled": true,
+        "publishedLive": false,
+        "accountAuthStatus": "NOT_CONNECTED",
+        "draftUploadStatus": "NOT_CONNECTED",
+        "formatChecksPassed": [
+          "9:16 vertical aspect ratio verified (1080x1920)",
+          "Duration 19.95s within TikTok cap (600s, platform=tiktok)",
+          "Codecs verified H.264 video + AAC audio",
+          "TikTok 9:16 portrait caption & HUD safe-zone compliance verified"
+        ],
+        "formatChecksFailed": [],
+        "tiktokMetadata": {
+          "title": "Lan truyền thuận của mạng nơ-ron & Huấn luyện — MathBits",
+          "description": "Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!\nLưu lại để ôn tập và theo dõi MathBits cho bài trực quan tiếp theo.",
+          "hashtags": [
+            "MathBits",
+            "TriTueNhanTao",
+            "HocCungTikTok",
+            "KienThucThuVi",
+            "STEM"
+          ],
+          "truncated": false,
+          "status": "DERIVED"
+        },
+        "honestyNote": "M28 publishing disabled by default — autopilot loop will not attempt live publish. TikTok OAuth account authorization is NOT_CONNECTED; local metadata/format package only."
+      },
+      "analyticsAndAutopilot": {
+        "m29BusinessIntelligence": {
+          "reusedModule": "M29:businessIntelligence/businessIntelligenceDataLayer",
+          "localTelemetryProvenance": "MEASURED",
+          "tiktokPerformanceStatus": "NOT_CONNECTED",
+          "views": null,
+          "avgWatchTimeSec": null,
+          "completionRate": null,
+          "likes": null,
+          "comments": null,
+          "shares": null,
+          "saves": null,
+          "honestyNote": "No live TikTok account or analytics API is connected. Views, watch time, retention curves, and engagement counters are intentionally null (NOT_CONNECTED) and never fabricated."
+        },
+        "m30Autopilot": {
+          "reusedModule": "M30:autopilot/m28DistributionGovernance",
+          "controllerRole": "SINGLE_AUTONOMOUS_CONTROLLER",
+          "publishingDisabled": true,
+          "publishedLive": false,
+          "feedbackLoopStatus": "NOT_CONNECTED_NO_TIKTOK_ANALYTICS",
+          "honestyNote": "M30 remains the single autonomous controller; real post-publication optimization loop awaits connected TikTok analytics (M29)."
+        }
+      }
+    },
+    "grokVisionQa": null,
+    "unifiedVerification": {
+      "status": "WARN",
+      "shouldAutoPublishToTikTok": true,
+      "highCount": 0,
+      "mediumCount": 1,
+      "lowCount": 0,
+      "layersRun": [
+        "scientific_fact_check",
+        "subtitle_localization",
+        "visual_frame_qa",
+        "media_release_gate"
+      ],
+      "issues": [
+        {
+          "layer": "visual_frame_qa",
+          "severity": "Medium",
+          "message": "MP4 deep inspect detected freezeEvents=3, duplicatePairs=3 (below blocking threshold; repair/recommended)",
+          "autoRepairable": false
+        }
+      ],
+      "summary": "Unified verification WARN (4 layers run: 0 High, 1 Medium, 0 Low). Auto-publish allowed with warnings.",
+      "checkedAt": "2026-12-13T11:43:32.369Z"
+    },
+    "tiktokAutoPublish": {
+      "enabled": true,
+      "attempted": true,
+      "published": false,
+      "privacyLevel": "SELF_ONLY",
+      "error": "TikTok publish init failed: 403 {\"error\":{\"code\":\"spam_risk_too_many_posts\",\"message\":\"This TikTok creator has made too many posts via OpenAPI in the last 24 hours, so this publishing attempt is blocked to minimize spam. The user can try again later or publish it in the mobile app instead.\",\"log_id\":\"202612131943457DD34C90CF178AD2EE41\"}}",
+      "coverApplied": true,
+      "uploadVideoPath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\tiktok_upload.mp4",
+      "tokenRefreshed": false,
+      "checkedAt": "2026-12-13T11:43:39.117Z"
+    },
+    "musicAttribution": {
+      "title": "Dramatic Action",
+      "provider": "pixabay",
+      "license": "Pixabay Content License",
+      "creditLine": null,
+      "author": "AtlasAudio",
+      "licenseUrl": "https://pixabay.com/service/license-summary/",
+      "sourceUrl": "https://pixabay.com/music/action-dramatic-action-645581/"
+    },
+    "artifacts": [
+      {
+        "artifactId": "m811_job_1797162132196_92c39c_video_mp4",
+        "jobId": "m811_job_1797162132196_92c39c",
+        "kind": "video_mp4",
+        "fileName": "experience.mp4",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\experience.mp4",
+        "mimeType": "video/mp4",
+        "bytes": 11685673,
+        "sha256": "9fbba614166fa7bdef4d34e3c6e6e4f75843c1c9985ce657fa2b13b6a83519ac",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+          "FFprobe verified video codec h264",
+          "FFprobe verified pixel format yuv420p",
+          "FFprobe verified duration 19.95s matches expected 19.95s",
+          "FFprobe verified audio stream aac (2ch · music-only \"Dramatic Action\" (pixabay))",
+          "Decoded representative PNG video frame verified non-empty",
+          "Companion SRT subtitle track verified with valid timecodes"
+        ],
+        "mediaDetails": {
+          "width": 1080,
+          "height": 1920,
+          "durationSec": 19.95,
+          "fps": 60,
+          "videoCodec": "h264",
+          "audioCodec": "aac",
+          "frameDecoded": true,
+          "audioMode": "music_only",
+          "voiceUsed": false,
+          "voiceAvailable": false,
+          "musicAvailable": true,
+          "fallbackReason": null,
+          "musicTrackTitle": "Dramatic Action",
+          "musicProvider": "pixabay",
+          "loudnormApplied": true,
+          "loudnormTargetLufs": -14,
+          "tiktokSafeZoneCompliant": true
+        },
+        "createdAt": "2026-12-13T11:43:26.015Z"
+      },
+      {
+        "artifactId": "m811_job_1797162132196_92c39c_subtitle_srt",
+        "jobId": "m811_job_1797162132196_92c39c",
+        "kind": "subtitle_srt",
+        "fileName": "subtitles.srt",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\subtitles.srt",
+        "mimeType": "application/x-subrip",
+        "bytes": 1070,
+        "sha256": "a51ff126e9a300003633e9b1b4cb0d5402e823d74bf4de0e34025145de36b2a3",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+          "FFprobe verified video codec h264",
+          "FFprobe verified pixel format yuv420p",
+          "FFprobe verified duration 19.95s matches expected 19.95s",
+          "FFprobe verified audio stream aac (2ch · music-only \"Dramatic Action\" (pixabay))",
+          "Decoded representative PNG video frame verified non-empty",
+          "Companion SRT subtitle track verified with valid timecodes"
+        ],
+        "createdAt": "2026-12-13T11:43:26.016Z"
+      },
+      {
+        "artifactId": "m811_job_1797162132196_92c39c_frame_preview_png",
+        "jobId": "m811_job_1797162132196_92c39c",
+        "kind": "frame_preview_png",
+        "fileName": "frame_preview.png",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\frame_preview.png",
+        "mimeType": "image/png",
+        "bytes": 497246,
+        "sha256": "44b83140c3ac012afab44fa7b0309705dde654ba4b95bb8d99e4c2a268058c84",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "FFprobe verified video stream h264 at 1080x1920 (60/1)",
+          "FFprobe verified video codec h264",
+          "FFprobe verified pixel format yuv420p",
+          "FFprobe verified duration 19.95s matches expected 19.95s",
+          "FFprobe verified audio stream aac (2ch · music-only \"Dramatic Action\" (pixabay))",
+          "Decoded representative PNG video frame verified non-empty",
+          "Companion SRT subtitle track verified with valid timecodes"
+        ],
+        "createdAt": "2026-12-13T11:43:26.019Z"
+      },
+      {
+        "artifactId": "m811_job_1797162132196_92c39c_standalone_offline",
+        "jobId": "m811_job_1797162132196_92c39c",
+        "kind": "standalone_offline",
+        "fileName": "standalone_offline_m87-exp-72375398e9.zip",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\standalone_offline_m87-exp-72375398e9.zip",
+        "mimeType": "application/zip",
+        "bytes": 31846,
+        "sha256": "5ab849361996667c40267d2c2e71e5e8922f5a43346e9e997a054932aeddaf4a",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "Required web asset present: index.html",
+          "Required web asset present: styles.css",
+          "Required web asset present: app.js",
+          "Required web asset present: experience-data.js",
+          "Required web asset present: manifest.json",
+          "Required web asset present: README.md",
+          "Verified zero external CDN, cloud API, or dev-server URL references (offline-safe)",
+          "Referenced local relative asset verified: ./assets/scene_1.svg",
+          "Referenced local relative asset verified: ./experience-data.js",
+          "Referenced local relative asset verified: ./app.js",
+          "Independently executed exported app.js in isolated VM: pure-JS SHA-256 matches NIST FIPS 180-4 empty vector",
+          "Exported app.js projectile physics kernel independently verified (v0=20, 45deg, g=10 -> range=40m)",
+          "Zero secret, token, or internal host path leakage across all archive files"
+        ],
+        "createdAt": "2026-12-13T11:43:32.492Z"
+      },
+      {
+        "artifactId": "m811_job_1797162132196_92c39c_cover_png",
+        "jobId": "m811_job_1797162132196_92c39c",
+        "kind": "cover_image",
+        "fileName": "cover.png",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\cover.png",
+        "mimeType": "image/png",
+        "bytes": 48364,
+        "sha256": "e0db8ae4564b211a382bde903f4201e6e397eb861b09007a4288fadff92461be",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "PNG_EXISTS",
+          "NON_EMPTY_COVER",
+          "SHA256_COMPUTED"
+        ],
+        "createdAt": "2026-12-13T11:43:39.114Z"
+      },
+      {
+        "artifactId": "m811_job_1797162132196_92c39c_quality_report",
+        "jobId": "m811_job_1797162132196_92c39c",
+        "kind": "quality_report",
+        "fileName": "quality_and_provenance.json",
+        "filePath": "C:\\c\\Project\\video\\P1_1_artifacts\\after3\\neural\\m811\\artifacts\\m811_job_1797162132196_92c39c\\quality_and_provenance.json",
+        "mimeType": "application/json",
+        "bytes": 49720,
+        "sha256": "4f4830174f1a67cf680bdff4d23a3f2203e49e9215f11594265b51ddb2e57ed0",
+        "validationStatus": "VALID",
+        "validationChecks": [
+          "JSON_PARSED",
+          "JOB_ID_LINKED",
+          "SHA256_COMPUTED"
+        ],
+        "createdAt": "2026-12-13T11:43:45.238Z"
+      }
+    ],
+    "performance": {
+      "totalDurationMs": 93041.21,
+      "stageDurationsMs": {
+        "SELECTING_TOPIC": 832.63,
+        "RESEARCHING": 425.66,
+        "PLANNING": 824.71,
+        "GENERATING": 57.08,
+        "COMPOSING": 1.4,
+        "VALIDATING": 1.02,
+        "RENDERING": 71661.63,
+        "EXPORTING": 114.92,
+        "SAVING": 12745.53
+      },
+      "memoryRssMb": 133.2,
+      "heapUsedMb": 35.3,
+      "providerPolicy": "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH",
+      "externalPaidApiCalls": 0,
+      "estimatedPaidCostUsd": 0
+    },
+    "error": null,
+    "requestOptions": {
+      "tenantId": "tenant-p11-after3-neural",
+      "ownerId": "tenant-p11-after3-neural",
+      "topic": "Neural Network Forward Propagation",
+      "async": false,
+      "produceVideo": true,
+      "durationTargetSec": 21,
+      "sceneCount": 3,
+      "audioMode": "music_only"
+    },
+    "createdAt": "2026-12-13T11:42:12.196Z",
+    "updatedAt": "2026-12-13T11:43:45.238Z",
+    "completedAt": "2026-12-13T11:43:45.238Z",
+    "agentExecution": {
+      "totalCatalogAgents": 9,
+      "executedCount": 9,
+      "succeededCount": 9,
+      "allCatalogAgentsExecuted": true,
+      "workflowId": "wf-m811-m811_job_1797162132196_92c39c",
+      "records": [
+        {
+          "agentId": "manager",
+          "className": "ManagerAgent",
+          "stage": "manager",
+          "m811Stage": "SELECTING_TOPIC",
+          "role": "orchestrate",
+          "success": true,
+          "durationMs": 412,
+          "retries": 0,
+          "outputSummary": "workflowId=wf-m811-m811_job_1797162132196_92c39c, stages=9, sceneBudget=4"
+        },
+        {
+          "agentId": "trend_hunter",
+          "className": "TrendHunterAgent",
+          "stage": "trend_hunt",
+          "m811Stage": "SELECTING_TOPIC",
+          "role": "discover",
+          "success": true,
+          "durationMs": 414,
+          "retries": 0,
+          "outputSummary": "trends=5, top=\"Lầm tưởng về Lan truyền thuận của mạng nơ-ron & Huấn luyện? \""
+        },
+        {
+          "agentId": "research",
+          "className": "ResearchAgent",
+          "stage": "research",
+          "m811Stage": "RESEARCHING",
+          "role": "research",
+          "success": true,
+          "durationMs": 418,
+          "retries": 0,
+          "outputSummary": "claims=3 (verified=3), summaryChars=173"
+        },
+        {
+          "agentId": "scriptwriter",
+          "className": "ScriptwriterAgent",
+          "stage": "script",
+          "m811Stage": "PLANNING",
+          "role": "write",
+          "success": true,
+          "durationMs": 409,
+          "retries": 0,
+          "outputSummary": "hookChars=83, bodyChars=280"
+        },
+        {
+          "agentId": "storyboard",
+          "className": "StoryboardAgent",
+          "stage": "storyboard",
+          "m811Stage": "PLANNING",
+          "role": "plan_visual",
+          "success": true,
+          "durationMs": 412,
+          "retries": 0,
+          "outputSummary": "scenes=3, totalDurationSec=21"
+        },
+        {
+          "agentId": "visual_generator",
+          "className": "VisualGeneratorAgent",
+          "stage": "visual_generation",
+          "m811Stage": "GENERATING",
+          "role": "visual",
+          "success": true,
+          "durationMs": 2,
+          "retries": 0,
+          "outputSummary": "assets=3"
+        },
+        {
+          "agentId": "qa_inspector",
+          "className": "QAInspectorAgent",
+          "stage": "qa",
+          "m811Stage": "VALIDATING",
+          "role": "qa",
+          "success": true,
+          "durationMs": 1,
+          "retries": 0,
+          "outputSummary": "passed=true, checks=11, logicAudit=7/7, sciIssues=0 (High=0)"
+        },
+        {
+          "agentId": "video_generator",
+          "className": "VideoGeneratorAgent",
+          "stage": "video_generation",
+          "m811Stage": "RENDERING",
+          "role": "compose",
+          "success": true,
+          "durationMs": 0,
+          "retries": 0,
+          "outputSummary": "clips=1, provider=m89_ffmpeg"
+        },
+        {
+          "agentId": "growth_optimizer",
+          "className": "GrowthOptimizerAgent",
+          "stage": "metadata",
+          "m811Stage": "SAVING",
+          "role": "growth",
+          "success": true,
+          "durationMs": 413,
+          "retries": 0,
+          "outputSummary": "title=\"Lan truyền thuận của mạng nơ-ron & Huấn luyện — đi\", hashtags=6"
+        }
+      ],
+      "scriptPreview": {
+        "hook": "Dừng lại vài giây nếu bạn đang vướng Lan truyền thuận của mạng nơ-ron & Huấn luyện.",
+        "body": "Lan truyền thuận của mạng nơ-ron & Huấn luyện: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút. Ghi lại kết quả sau vài lần thử ngắn thay vì nhồi hết lý thuyết một lúc. Lan truyền thuận của mạng nơ-ron & Huấn luyện: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút. Ghi l",
+        "cta": "Save clip này và follow để nhận mẹo tiếp theo!",
+        "language": "vi"
+      },
+      "storyboardSceneCount": 3,
+      "growthMetadata": {
+        "title": "Lan truyền thuận của mạng nơ-ron & Huấn luyện — điểm cốt lõi cần biết",
+        "description": "Lan truyền thuận của mạng nơ-ron & Huấn luyện. Dừng lại vài giây nếu bạn đang vướng Lan truyền thuận của mạng nơ-ron & Huấn luyện. Lan truyền thuận của mạng nơ-ron & Huấn luyện: bắt đầu Muốn học sâu hơn? Link trong bio 👇",
+        "hashtags": [
+          "#Lantruyềnthuậncủamạngnơ",
+          "#kienthuc",
+          "#shorts",
+          "#tiktokvietnam",
+          "#hocnhanh",
+          "#MathBits"
+        ],
+        "thumbnailConcept": "Thumbnail trực quan, nổi bật chủ thể chính của Lan truyền thuận của mạng nơ-ron & Huấn luyện"
+      },
+      "logicAudit": {
+        "passed": true,
+        "passedCount": 8,
+        "totalChecks": 8,
+        "checks": [
+          {
+            "checkId": "workflow_plan_valid",
+            "passed": true,
+            "details": "Topological plan valid (9 stages)"
+          },
+          {
+            "checkId": "trend_angles_ranked",
+            "passed": true,
+            "details": "5 ranked angles (top confidence=0.95)"
+          },
+          {
+            "checkId": "research_claims_grounded",
+            "passed": true,
+            "details": "3/3 verified unique claims"
+          },
+          {
+            "checkId": "script_storyboard_coherent",
+            "passed": true,
+            "details": "Script complete; storyboard 3 scenes totaling 21s (target 21s)"
+          },
+          {
+            "checkId": "create_baseline_full_content",
+            "passed": true,
+            "details": "Script spine complete (hook+body+cta)"
+          },
+          {
+            "checkId": "create_baseline_scientific_accuracy",
+            "passed": true,
+            "details": "No High scientific fails recorded"
+          },
+          {
+            "checkId": "create_baseline_anti_bot",
+            "passed": true,
+            "details": "Anti-bot content check passed (no placeholder/generic lecture openers)"
+          },
+          {
+            "checkId": "growth_metadata_valid",
+            "passed": true,
+            "details": "titleLen=69, validUniqueHashtags=6"
+          }
+        ]
+      }
+    },
+    "visualFrameQa": {
+      "status": "PASSED",
+      "openingLuma": null,
+      "openingNotBlack": null,
+      "avgSceneDelta": 15.59,
+      "scenesVisuallyDistinct": true,
+      "motionDelta": 11.13,
+      "motionDetected": true,
+      "sampledTimestampsSec": [
+        0.5,
+        1,
+        2.2,
+        2.63,
+        7.88,
+        13.13,
+        18.38
+      ],
+      "layoutQa": null,
+      "warnings": [],
+      "checkedAt": "2026-12-13T11:43:30.332Z"
+    }
+  }
+]

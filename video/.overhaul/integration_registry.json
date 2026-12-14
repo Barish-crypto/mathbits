@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "17-skill-swarm.v1",
+  "campaignId": "swarm_17_skill_overhaul_2026_12_11",
+  "integratedAt": "2026-12-11T11:32:00.000Z",
+  "groups": [
+    {
+      "group": "GroupA",
+      "agentId": "66ffeef4-bbe5-4c54-9cb3-b7774d346ae1",
+      "skills": ["algorithm-video-creator", "algorithm-researcher", "educational-platform-architect", "supreme-ai-orchestrator"],
+      "filesModified": [
+        "video/server/src/m811/types.ts",
+        "video/server/src/m811/topicAndResearch.ts",
+        "video/server/src/m69/routes/experienceCreatorRoutes.ts",
+        "video/server/src/m810/skillRouter.ts"
+      ],
+      "typecheckPassed": true,
+      "conflicts": 0
+    },
+    {
+      "group": "GroupB",
+      "agentId": "b1f98c28-4ca5-4758-8c46-958501ee61f9",
+      "skills": ["scientific-accuracy-fact-checker", "universal-debugger", "universal-qa-engineer"],
+      "filesModified": [
+        "video/server/src/m88/validators.ts",
+        "video/server/src/m88/repairLoop.ts",
+        "video/server/src/m88/qualityEngine.ts",
+        "video/server/src/m811/visualFrameQa.ts",
+        "video/server/src/evolution/evolutionManager.ts"
+      ],
+      "typecheckPassed": true,
+      "conflicts": 0
+    },
+    {
+      "group": "GroupC",
+      "agentId": "3e74143f-0c3e-40a8-85cb-da50cb109807",
+      "skills": ["algorithm-animator", "mathematics-visualizer", "physics-simulator", "ai-visualization-engineer", "3d-motion-designer"],
+      "filesModified": [
+        "video/server/src/domains/plugins/computerScience.ts",
+        "video/server/src/domains/plugins/mathematics.ts",
+        "video/server/src/domains/render/domainLavfi.ts",
+        "video/server/src/domains/render/domainClip.ts",
+        "video/server/src/layers/simulationEngine/sims.ts",
+        "video/server/src/virtualProduction/renderTrue3d.ts",
+        "video/server/src/m83/renderer.ts",
+        "video/server/src/m85/unitsAndValidation.ts"
+      ],
+      "typecheckPassed": true,
+      "conflicts": 0
+    },
+    {
+      "group": "GroupD",
+      "agentId": "dd43879c-e60b-443d-8afc-56dcc0161247",
+      "skills": ["educational-scriptwriter", "storyboard-architect", "video-rendering-engineer", "audio-narration-engineer", "universal-debugger"],
+      "filesModified": [
+        "video/server/src/rendering/videoInspector.ts",
+        "video/server/src/rendering/finalMp4Gate.ts",
+        "video/server/src/rendering/m41Subtitles.ts",
+        "video/server/src/m43/orchestrator.ts",
+        "video/server/src/m43/qualityGates.ts",
+        "video/server/src/direction/shotRenderer.ts",
+        "video/server/src/m68/metricsCollector.ts",
+        "video/server/src/m68/resourceProtector.ts",
+        "video/server/src/m87/composerEngine.ts",
+        "video/server/src/content/nicheFacts.ts"
+      ],
+      "typecheckPassed": true,
+      "conflicts": 0
+    },
+    {
+      "group": "CentralIntegration",
+      "agentId": "parent_orchestrator",
+      "skills": ["supreme-ai-orchestrator"],
+      "filesModified": [
+        "video/server/src/m811/autonomousCreator.ts"
+      ],
+      "typecheckPassed": true,
+      "conflicts": 0
+    }
+  ],
+  "totalFilesModified": 28,
+  "debugTelemetryRemaining": 0
+}

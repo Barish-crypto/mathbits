@@ -4,6 +4,7 @@
 import type { M87ComposedExperience } from "../m87/types.js";
 import type { M88QualityReport } from "../m88/types.js";
 import type { M89ExportFormatId, M89ExportJob } from "../m89/types.js";
+import type { P1CreativeDirection, P1SemanticUnderstanding } from "../p1/types.js";
 
 export const M810_SCHEMA_VERSION = "m8.10.v1" as const;
 
@@ -44,7 +45,11 @@ export interface M810CreateRequest {
   experienceType?: M810ExperienceType;
   outputFormat?: M89ExportFormatId | "none";
   depth?: M810DepthLevel;
-  seed?: number;
+    seed?: number;
+    /** P1 semantic understanding, when the M8.11 creative-director layer produced one. */
+    p1SemanticUnderstanding?: P1SemanticUnderstanding;
+    /** P1 creative direction, applied to the M8.7 experience during composition. */
+    p1CreativeDirection?: P1CreativeDirection;
   /** Optional flags strictly for deterministic testing & failure recovery verification */
   options?: {
     autoRepair?: boolean;
@@ -53,7 +58,11 @@ export interface M810CreateRequest {
     simulateAudioFailure?: boolean;
     simulateCoreModelFailure?: boolean;
     simulateCancelAtStage?: M810StageId;
-    injectDefectForTest?: "bitcoin_neural_poison" | "subtitle_overflow" | "invalid_si_unit";
+        injectDefectForTest?: "bitcoin_neural_poison" | "subtitle_overflow" | "invalid_si_unit";
+        /** Production duration target forwarded from M8.11; M8.9 scales scene durations to this total. */
+        durationTargetSec?: number | string | null;
+        /** Requested scene count; M8.10 records mismatches explicitly rather than silently dropping it. */
+        sceneCount?: number | string | null;
   };
 }
 

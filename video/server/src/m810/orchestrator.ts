@@ -14,7 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { getSharedM87Composer, type M87ComposedExperience, type M87ExperienceComposerEngine } from "../m87/index.js";
+import { getSharedM87Composer, applyP1CreativeDirection, type M87ComposedExperience, type M87ExperienceComposerEngine } from "../m87/index.js";
 import { getSharedM88QualityEngine, type M88InteractiveExperienceQualityEngine, type M88QualityReport } from "../m88/index.js";
 import {
   assertTenantOwnership,
@@ -248,7 +248,9 @@ export class M810UniversalExperienceCreator {
       experienceType: params.request?.experienceType ?? "auto",
       outputFormat: params.request?.outputFormat ?? "none",
       depth: params.request?.depth ?? "standard",
-      seed: params.request?.seed ?? 42,
+            seed: params.request?.seed ?? 42,
+            p1SemanticUnderstanding: params.request?.p1SemanticUnderstanding,
+            p1CreativeDirection: params.request?.p1CreativeDirection,
       options: {
         autoRepair: params.request?.options?.autoRepair !== false,
         preferLocalFreeProviders: true,
@@ -364,14 +366,28 @@ export class M810UniversalExperienceCreator {
             st.cacheHit = true;
             cacheHits++;
             const cached = structuredClone(this.experienceCache.get(cacheKey)!.experience);
-            st.summary = `Reused verified cache for "${semanticTruth.normalizedTopic}" (models: ${Object.values(cached.controllerSessions).map((s) => s.modelId).join(", ")})`;
-            return cached;
-          }
-          const exp = await this.composer.composeFromTopic({
-            topic: semanticTruth.normalizedTopic,
-            audienceLevel: req.audienceLevel,
-            simulateAudioFailure: Boolean(req.options?.simulateAudioFailure),
-          });
+                        if (req.p1CreativeDirection) {
+                          Object.assign(cached, applyP1CreativeDirection(cached, req.p1CreativeDirection));
+                        }
+                        st.summary = `Reused verified cache for "${semanticTruth.normalizedTopic}" (models: ${Object.values(cached.controllerSessions).map((s) => s.modelId).join(", ")})`;
+                        return cached;
+                      }
+                      const exp = await this.composer.composeFromTopic({
+                                  topic: semanticTruth.normalizedTopic,
+                                  audienceLevel: req.audienceLevel,
+                                  simulateAudioFailure: Boolean(req.options?.simulateAudioFailure),
+                                  creativeDirection: req.p1CreativeDirection,
+                                });
+                    const requestedSceneCount = Number(req.options?.sceneCount);
+                                        if (
+                                          Number.isFinite(requestedSceneCount) &&
+                                          requestedSceneCount > 0 &&
+                                          exp.scenes.length !== requestedSceneCount
+                                        ) {
+                                          const msg = `SCENE_COUNT_MISMATCH: requested ${requestedSceneCount}, M8.10 composed ${exp.scenes.length}; the composed experience was exported at its actual scene count`;
+                                          st.warnings.push(msg);
+                                          job.warnings.push(msg);
+                                        }
           // Preserve user's original topic language metadata while anchoring to semanticTruth
           exp.topic = semanticTruth.originalTopic;
           st.summary = `Executed real M8.1–M8.6 models (${Object.values(exp.controllerSessions).map((s) => s.modelId).join(", ") || "none"}) across ${exp.scenes.length} scene(s)`;
@@ -662,13 +678,18 @@ export class M810UniversalExperienceCreator {
     }
     assertTenantOwnership(params.actor, job.ownerId, `creation job "${params.jobId}"`);
     const expJob = await this.exporter.exportExperience({
-      ownerId: params.actor.id,
-      experience: job.experience,
-      qualityReport: job.qualityReport,
-      formatId: params.formatId,
-      profileId: params.profileId,
-      options: params.options,
-    });
+          ownerId: params.actor.id,
+          experience: job.experience,
+          qualityReport: job.qualityReport,
+          formatId: params.formatId,
+          profileId: params.profileId,
+          options: {
+            ...(job.request.options?.durationTargetSec === undefined || job.request.options?.durationTargetSec === null
+              ? {}
+              : { targetDurationSec: Number(job.request.options.durationTargetSec) }),
+            ...params.options,
+          },
+        });
     job.exportJobs.push(expJob);
     if (job.versionId && this.versions.has(job.versionId)) {
       this.versions.get(job.versionId)!.exportHistoryIds.push(expJob.jobId);
