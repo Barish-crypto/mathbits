@@ -1,17 +1,17 @@
-# MathBits — free-produce agent workflow
+# MathBits — Autonomous Universal Education Creator workflow
 
 ## Product spine
 
-MathBits exports **one algorithm board** to TikTok:
+Đích đến: nhập một chủ đề bất kỳ → AI hiểu đúng → tự thiết kế → tự xem lại → tự sửa → xuất MP4 hoàn chỉnh. **M8.11 (`server/src/m811`) là orchestrator duy nhất**; không dựng hệ autonomous song song.
 
-`TOPIC (+ brand niche) → M4.2 domain board (if IMPLEMENTED) else Algorithm/Simulation board → music_only epic bed → QA → Jobs`
+`TOPIC → TopicBrief (RESEARCHING, cổng bằng chứng) → DesignPlan (PLANNING, format A/B/C + storyboard) → M8.10 compose (storyboard directive lái scene count/timing/representation) → M8.9 render → QAReport 100 điểm + repair tối đa 3 vòng → MP4 + cover/caption/provenance`
 
 Defaults:
 
-- Duration **20–25s** (typical 22)
-- Audio **`music_only`** — visualize + animation + music (no TTS / caption / Create hook). Epic bed chain: **Pixabay local** (`server/data/music/`, `pixabay/ATTRIBUTION.json`) → optional Epidemic Sound MCP (`EPIDEMIC_MUSIC_FIRST=1`) → FFmpeg lavfi; free path aligns bed to shot motion accents (`musicMotionSync`)
-- Visual: **1 continuous board** (`algorithm_viz`, realtime encode) with compact ≤3-line code panel on Merge / Bubble / Binary / Graph / Gradient
-- `qa_failed` means gates failed; MP4 may still exist for inspection
+- Format A `music_only` (đối chứng), B hook board (mặc định viral), C explainer thoại + caption (chủ đề general có nguồn thật). Duration theo format: 22/24/28s.
+- Claim sourced tiếng Anh được bản địa hóa sang tiếng Việt bằng free LLM + validator số liệu/thuật ngữ khóa; không dịch được thì giữ nguyên văn và đánh dấu `unlocalized` trong QA/provenance.
+- Chủ đề không kiểm chứng được bị refuse/hỏi lại/sửa tiền đề trung thực; QA dưới 85 hoặc thiếu bằng chứng bắt buộc thì không publishable.
+- Đăng bài lên tài khoản người dùng luôn cần đồng ý riêng, kể cả khi auto-publisher sẵn sàng kỹ thuật.
 
 ## Philosophy
 
@@ -33,17 +33,16 @@ Board sources:
 | `graph`, `hash_map`, `stack_queue`, `big_o`, … | Computational Simulation Engine |
 | Cells that are not Binary/Linear Search | Concept cells board (never `binary_search.py`) |
 
-## Free-produce stages (logical)
+## Autonomous stages (M8.11 lifecycle)
 
 ```
-Manager / Trend → Prompt Intel → Research → Content/Script
-  → Storyboard → Cinematic plan/assets (algorithm board)
-  → Visual (algorithm_viz) → Video + music_only
-  → QA (visual / audio / content / duration / cinematic)
-  → Metadata → Analytics marker
+QUEUED → SELECTING_TOPIC → RESEARCHING (TopicBrief + general research có nguồn
+  + clarification resume + claim localization)
+  → PLANNING (DesignPlan) → GENERATING/COMPOSING (M8.10 + storyboard adapter)
+  → VALIDATING ⇄ REPAIRING (QAReport, tối đa 3 vòng, best-so-far)
+  → RENDERING → EXPORTING → SAVING → COMPLETED/FAILED/CANCELLED
+  (AWAITING_CLARIFICATION khi chủ đề mơ hồ)
 ```
-
-Publish is **not** automatic on this spine (`POST /api/publish` dry-run / Settings).
 
 ## Agent interface (unchanged shape)
 
@@ -76,17 +75,22 @@ UI language: VI/EN via `mathbits.uiLang` (`LangSwitch`). Content language on Cre
 
 | Piece | Location |
 |-------|----------|
-| Free pipeline | `server/src/workflows/freeLivePipeline.ts` |
-| Kind + board encode | `server/src/direction/algorithmViz.ts` |
+| Orchestrator M8.11 | `server/src/m811/autonomousCreator.ts` |
+| Hiểu đúng | `server/src/m811/topicBrief.ts`, `server/src/m811/generalResearch.ts`, `server/src/m811/claimLocalization.ts` |
+| Tự thiết kế | `server/src/m811/designPlan.ts`, `server/src/m811/designPlanRender.ts` |
+| Compose theo storyboard | `server/src/m810/orchestrator.ts`, `server/src/m87/storyboardAdapter.ts` |
+| Tự xem lại / tự sửa | `server/src/m811/qaReport.ts` |
+| Golden-topic regression | `server/src/m811/goldenTopics.ts` (+ `.test.ts`, fixture không mạng) |
+| Render MP4 | `server/src/m89/videoExporter.ts` |
 | Sims | `server/src/layers/simulationEngine/sims.ts` |
 | Brand niches | `server/src/content/brands/xamNhungCoTam.ts` |
 | Agent catalog | `server/src/agents/` (`AGENT_CATALOG`) |
-| Create / Jobs UI | `dashboard/src/app/create`, `dashboard/src/app/jobs` |
+| Create UI | `dashboard/src/app/create` |
 
 ## Status
 
 | Metric | Value |
 |--------|-------|
-| Free spine | 9 agents · music_only · 1 board |
-| Topic vs niche | Topic first (graphs-ml no longer forces Gradient/Recursion → BFS) |
+| Autonomous spine | M8.11 · TopicBrief → DesignPlan → QAReport/repair → MP4 |
+| Golden topics | 18 chủ đề đa domain + bẫy ở tầng contract (`goldenTopics.test.ts`) |
 | Docs | This file = source of truth for MathBits agent workflow |

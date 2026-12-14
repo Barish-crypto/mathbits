@@ -504,6 +504,21 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       }
     }
   }
+  // Bản địa hóa claim sourced (lát cắt 6): chưa dịch được thì QA ghi rõ,
+  // không để narration tiếng Anh lọt qua im lặng.
+  if (brief?.localization && brief.localization.status !== "not_needed") {
+    const loc = brief.localization;
+    const ok = loc.unlocalizedClaimIds.length === 0;
+    b.check("text", "claim_localization", "Claim sourced đã bản địa hóa tiếng Việt",
+      ok ? "PASS" : "FAIL", 1,
+      `status=${loc.status} localized=${loc.localizedClaimIds.length} unlocalized=${loc.unlocalizedClaimIds.length} method=${loc.method}`,
+      "claim_localization");
+    if (!ok) {
+      b.issue("text", "warning", "CLAIM_NOT_LOCALIZED",
+        `${loc.unlocalizedClaimIds.length} claim sourced còn nguyên tiếng Anh trong narration/overlay/caption (chưa có free LLM hoặc bản dịch bị validator loại)`,
+        "topicBrief.localization", false);
+    }
+  }
   const timing = input.subtitleTiming ?? null;
   if (timing) {
     const bad = timing.malformedCues + timing.emptyCues + (timing.cuesPastDuration ? 1 : 0);

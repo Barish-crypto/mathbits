@@ -24,6 +24,7 @@ import type {
   TopicBriefRepresentationKind,
 } from "./topicBrief.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
+import { claimDisplayText } from "./claimLocalization.js";
 
 export const DESIGN_PLAN_SCHEMA_VERSION = "design-plan.v1" as const;
 
@@ -240,7 +241,7 @@ function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
 }
 
 function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
-  const m = coreClaim.text.match(
+  const m = claimDisplayText(coreClaim).match(
     /(tối đa\s+)?(\d[\d.,]*\s*(?:lần đoán|lần|bước|giây|phần trăm|%|ngày|năm))/i
   );
   if (m) {
@@ -249,7 +250,7 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
   }
   void brief;
-  return `${shorten(firstSentence(coreClaim.text), 9)}.`;
+  return `${shorten(firstSentence(claimDisplayText(coreClaim)), 9)}.`;
 }
 
 function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | null {
@@ -260,7 +261,7 @@ function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | nu
   const second = verifiedClaims(brief).find(
     (c) => c.mustShowOnScreen && c.claimId !== coreClaim.claimId
   );
-  if (second) return shorten(firstSentence(second.text), 7);
+  if (second) return shorten(firstSentence(claimDisplayText(second)), 7);
   void brief;
   return null;
 }
@@ -360,7 +361,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
           shorten(firstSentence(brief.learningObjective), 14),
           ...verifiedClaims(brief)
             .slice(0, 3)
-            .map((c) => `${shorten(firstSentence(c.text), 14)}.`),
+            .map((c) => `${shorten(firstSentence(claimDisplayText(c)), 14)}.`),
           payoffText,
           commentPrompt,
         ].filter((s, i, arr) => s && arr.indexOf(s) === i)
@@ -446,6 +447,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
 
   const accuracyNotes = [
     ...(brief.coverage.downgradeReason ? [brief.coverage.downgradeReason] : []),
+    ...(brief.localization && brief.localization.status !== "not_needed"
+      ? [`Bản địa hóa claim sourced: ${brief.localization.status} (${brief.localization.localizedClaimIds.length} đã dịch qua validator, ${brief.localization.unlocalizedClaimIds.length} giữ nguyên văn).`]
+      : []),
     ...(rep.kind === "analogy_scene"
       ? ["Ví von chỉ là cầu nối trực giác; điểm sai lệch của ví von phải được nêu trong video hoặc caption."]
       : []),
@@ -581,7 +585,7 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     if (!VERIFIED.has(claim.verifiability) || !claim.mustShowOnScreen) {
       errors.push(`${label}: claim ${claimId} phải verified + mustShowOnScreen`);
     }
-    const claimNumbers = new Set(numbersIn(claim.text));
+    const claimNumbers = new Set([...numbersIn(claim.text), ...numbersIn(claim.localizedText ?? "")]);
     for (const n of numbersIn(text)) {
       if (!claimNumbers.has(n) && !allowedNumbers.has(n)) {
         errors.push(`${label}: số "${n}" không có trong claim/chủ đề — hứa quá bằng chứng`);

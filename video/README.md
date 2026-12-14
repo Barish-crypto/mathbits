@@ -1,14 +1,15 @@
 # MathBits (AI Knowledge Universe)
 
-> Product: **1 board algorithm simulation → TikTok** (`music_only`, ~20–25s, no hook / TTS / caption).
-> Stack: Algorithm Engine + Simulation f(t) + free-produce (`freeOnlyLive`). Create UI: brand + niche + topic.
+> Product: **Autonomous Universal Education Creator** — nhập chủ đề bất kỳ → AI hiểu đúng (TopicBrief, cổng bằng chứng) → tự thiết kế (DesignPlan format A/B/C) → tự xem lại/tự sửa (QAReport 100 điểm, repair ≤3 vòng) → xuất MP4 hoàn chỉnh.
+> Orchestrator duy nhất: **M8.11** (`server/src/m811`). Create UI: brand + niche + topic.
 
 Legacy name: AI Reel Factory. Learning UI at `/knowledge`; export at `/create`.
 
-Pipeline (free path):
+Pipeline (M8.11):
 
-`TOPIC (+ niche) → Algorithm/Sim → 1 board f(t) → music_only → QA → Jobs`  
-(Hook / TTS / character / publish are outside the default MathBits spine.)
+`TOPIC → TopicBrief → DesignPlan → M8.10 compose (storyboard lái scene/timing/representation) → M8.9 render → QAReport/repair → MP4 + cover/caption/provenance`
+
+Chủ đề general ngoài curated đi đường general research có nguồn thật (OpenAlex/Crossref) → explainer Format C; claim sourced tiếng Anh được bản địa hóa có validator. Chủ đề không kiểm chứng được bị refuse/hỏi lại/sửa tiền đề. Đăng bài luôn cần đồng ý riêng của chủ tài khoản.
 
 - **Board kinds + niches:** Merge Sort / Bubble Sort / Binary Search from Algorithm Engine; graph / hash_map / concept cells from Simulation. Niches (VI): Sắp xếp · Tìm kiếm · Độ phức tạp · Cấu trúc dữ liệu · Đồ thị & ML. Topic title wins over niche for kind detect. UI locale VI/EN (`mathbits.uiLang`).
 
@@ -55,7 +56,7 @@ Copy-Item .env.example .env
 
 ```powershell
 cd C:\Project\video\server
-npm install --no-save tsx typescript @types/node   # package.json deps are minimal; tsx required at runtime
+npm install   # tsx/typescript đã nằm trong devDependencies
 $env:DATABASE_PATH = "C:\Project\video\server\data\reel_factory.db"
 $env:PORT = "3000"
 npx tsx src/index.ts
@@ -113,16 +114,16 @@ See `.env.example` for full variable list (placeholders only).
 - [Known limitations](KNOWN_LIMITATIONS.md)
 - [System architecture](SYSTEM_ARCHITECTURE.md)
 
-## Milestone status (M7–M12)
+## Autonomous Creator status (lát cắt 1–6)
 
-| Milestone | Status |
-|-----------|--------|
-| M7 Dashboard | Done |
-| M8 Tests ≥50 | Done |
-| M9 Providers | Done |
-| M10 OAuth adapters | Done (live publish needs real apps) |
-| M11 Docs | Done |
-| M12 Final validation | See `PROJECT_STATUS.md` |
+| Lát cắt | Status |
+|---------|--------|
+| 1 TopicBrief + cổng bằng chứng | Done trên main |
+| 2 DesignPlan format/storyboard | Done trên main |
+| 3 QAReport 100 điểm + self-repair ≤3 vòng | Done trên main |
+| 4 DesignPlan lái render/packaging | Done trên main |
+| 5 General research có nguồn + clarification resume | Done trên main |
+| 6 Compose theo storyboard + bản địa hóa claim + golden-topic harness | Done trên main; job thật end-to-end trên Windows và full suite CI còn chờ xác nhận |
 
 ## Security notes
 

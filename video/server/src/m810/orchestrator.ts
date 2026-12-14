@@ -14,7 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { getSharedM87Composer, applyP1CreativeDirection, type M87ComposedExperience, type M87ExperienceComposerEngine } from "../m87/index.js";
+import { getSharedM87Composer, applyP1CreativeDirection, applyStoryboardDirective, type M87ComposedExperience, type M87ExperienceComposerEngine } from "../m87/index.js";
 import { getSharedM88QualityEngine, type M88InteractiveExperienceQualityEngine, type M88QualityReport } from "../m88/index.js";
 import {
   assertTenantOwnership,
@@ -57,6 +57,8 @@ function computeDependencyCacheKey(req: M810CreateRequest): string {
     experienceType: req.experienceType ?? "auto",
     depth: req.depth ?? "standard",
     seed: req.seed ?? 42,
+    sceneCount: req.options?.sceneCount ?? null,
+    designPlanStoryboard: req.options?.designPlanStoryboard ?? null,
     schema: M810_SCHEMA_VERSION,
   });
   return crypto.createHash("sha256").update(norm).digest("hex").slice(0, 16);
@@ -366,11 +368,20 @@ export class M810UniversalExperienceCreator {
             st.cacheHit = true;
             cacheHits++;
             const cached = structuredClone(this.experienceCache.get(cacheKey)!.experience);
+                        let cachedExp = cached;
                         if (req.p1CreativeDirection) {
-                          Object.assign(cached, applyP1CreativeDirection(cached, req.p1CreativeDirection));
+                          cachedExp = applyP1CreativeDirection(cachedExp, req.p1CreativeDirection);
                         }
-                        st.summary = `Reused verified cache for "${semanticTruth.normalizedTopic}" (models: ${Object.values(cached.controllerSessions).map((s) => s.modelId).join(", ")})`;
-                        return cached;
+                        if (req.options?.designPlanStoryboard) {
+                          const adapted = applyStoryboardDirective(cachedExp, req.options.designPlanStoryboard);
+                          cachedExp = adapted.experience;
+                          st.warnings.push(...adapted.notes.map((n) => `DESIGN_PLAN_STORYBOARD: ${n}`));
+                      job.warnings.push(...adapted.notes.map((n) => `DESIGN_PLAN_STORYBOARD: ${n}`));
+                          job.warnings.push(...adapted.notes.map((n) => `DESIGN_PLAN_STORYBOARD: ${n}`));
+                        }
+                        cachedExp.topic = semanticTruth.originalTopic;
+                        st.summary = `Reused verified cache for "${semanticTruth.normalizedTopic}" (models: ${Object.values(cachedExp.controllerSessions).map((s) => s.modelId).join(", ")}) across ${cachedExp.scenes.length} scene(s)`;
+                        return cachedExp;
                       }
                       const exp = await this.composer.composeFromTopic({
                                   topic: semanticTruth.normalizedTopic,
@@ -378,24 +389,36 @@ export class M810UniversalExperienceCreator {
                                   simulateAudioFailure: Boolean(req.options?.simulateAudioFailure),
                                   creativeDirection: req.p1CreativeDirection,
                                 });
+                    let expAdapted = exp;
+                    if (req.options?.designPlanStoryboard) {
+                      const adapted = applyStoryboardDirective(exp, req.options.designPlanStoryboard);
+                      expAdapted = adapted.experience;
+                      st.warnings.push(...adapted.notes.map((n) => `DESIGN_PLAN_STORYBOARD: ${n}`));
+                          job.warnings.push(...adapted.notes.map((n) => `DESIGN_PLAN_STORYBOARD: ${n}`));
+                      if (!adapted.applied) {
+                        const msg = "DESIGN_PLAN_STORYBOARD_NOT_APPLIED: storyboard directive không áp được, compose giữ nguyên scene template";
+                        st.warnings.push(msg);
+                        job.warnings.push(msg);
+                      }
+                    }
                     const requestedSceneCount = Number(req.options?.sceneCount);
                                         if (
                                           Number.isFinite(requestedSceneCount) &&
                                           requestedSceneCount > 0 &&
-                                          exp.scenes.length !== requestedSceneCount
+                                          expAdapted.scenes.length !== requestedSceneCount
                                         ) {
-                                          const msg = `SCENE_COUNT_MISMATCH: requested ${requestedSceneCount}, M8.10 composed ${exp.scenes.length}; the composed experience was exported at its actual scene count`;
+                                          const msg = `SCENE_COUNT_MISMATCH: requested ${requestedSceneCount}, M8.10 composed ${expAdapted.scenes.length}; the composed experience was exported at its actual scene count`;
                                           st.warnings.push(msg);
                                           job.warnings.push(msg);
                                         }
           // Preserve user's original topic language metadata while anchoring to semanticTruth
-          exp.topic = semanticTruth.originalTopic;
-          st.summary = `Executed real M8.1–M8.6 models (${Object.values(exp.controllerSessions).map((s) => s.modelId).join(", ") || "none"}) across ${exp.scenes.length} scene(s)`;
+          expAdapted.topic = semanticTruth.originalTopic;
+          st.summary = `Executed real M8.1–M8.6 models (${Object.values(expAdapted.controllerSessions).map((s) => s.modelId).join(", ") || "none"}) across ${expAdapted.scenes.length} scene(s)`;
           st.outputPreview = {
-            experienceId: exp.experienceId,
-            activeModels: Object.values(exp.controllerSessions).map((s) => ({ modelId: s.modelId, outputs: s.outputs })),
+            experienceId: expAdapted.experienceId,
+            activeModels: Object.values(expAdapted.controllerSessions).map((s) => ({ modelId: s.modelId, outputs: s.outputs })),
           };
-          return exp;
+          return expAdapted;
         },
         { maxRetries: 1 }
       );

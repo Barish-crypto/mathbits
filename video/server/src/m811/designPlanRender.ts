@@ -12,6 +12,7 @@
  */
 import type { M89ExportOptions, M89TextOverlayCue } from "../m89/types.js";
 import type { DesignPlan } from "./designPlan.js";
+import type { StoryboardDirective } from "../m87/storyboardAdapter.js";
 
 export interface DesignPlanRenderBinding {
   format: DesignPlan["format"];
@@ -29,6 +30,8 @@ export interface DesignPlanRenderBinding {
   captionCues: Array<{ startSec: number; endSec: number; text: string }>;
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
+  /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
+  storyboard: StoryboardDirective;
   coverTitle: string;
   captionPost: { text: string; hashtags: string[] };
   /** Human-readable notes on what the plan drives vs what compose cannot take. */
@@ -80,7 +83,7 @@ export function buildDesignPlanRenderBinding(
     );
   }
   notes.push(
-    "M8.10 compose không nhận representation/scene timing trực tiếp: representation lái experienceType, timing lái qua exporter sceneDurationsSec (resample theo profile)"
+    "M8.10 compose nhận storyboard directive: scene count/timing/representation từ plan lái scene thật qua adapter M8.7 (gộp/tách scene nguồn, giữ model binding); exporter vẫn nhận sceneDurationsSec cùng profile"
   );
   return {
     format: plan.format,
@@ -97,6 +100,19 @@ export function buildDesignPlanRenderBinding(
         ? opts.explicitTextOverlay
         : plan.overlayCues,
     renderBinding: `${plan.schemaVersion}:${plan.format}:${plan.representation}:${plan.rendererBinding.engine}`,
+    storyboard: {
+      representation: plan.representation,
+      format: plan.format,
+      scenes: plan.scenes.map((s) => ({
+        sceneIndex: s.sceneIndex,
+        startSec: s.startSec,
+        endSec: s.endSec,
+        objective: s.objective,
+        claimIds: [...s.claimIds],
+        onScreenText: [...s.visual.onScreenText],
+        narration: s.narration,
+      })),
+    },
     coverTitle: plan.cover.title,
     captionPost: plan.captionPost,
     notes,

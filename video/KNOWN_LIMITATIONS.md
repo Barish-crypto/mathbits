@@ -1,6 +1,14 @@
 # AI Knowledge Universe — Known Limitations
 
-Updated: 2026-12-09 Asia/Saigon (UTC+7)
+Updated: 2026-12-14 Asia/Saigon (UTC+7)
+
+## Autonomous Universal Education Creator (M8.11, lát cắt 1–6)
+
+- **Đường thật:** M8.11 là orchestrator duy nhất: TopicBrief (cổng bằng chứng) → DesignPlan (format A/B/C, storyboard) → M8.10 compose nhận storyboard directive (scene count/timing/representation lái scene thật qua adapter M8.7: gộp/tách scene nguồn, giữ model binding thật) → M8.9 render → QAReport 100 điểm + repair tối đa 3 vòng giữ best-so-far → MP4 + cover/caption/provenance. Publishable cần ≥85 và đủ bằng chứng bắt buộc; thiếu evidence trần điểm 84.
+- **Chủ đề general:** ngoài curated/executable đi general research có nguồn thật (OpenAlex/Crossref, `RESEARCH_LIVE=0` tắt) → `sourced_research`/`explainer_only` Format C. Đủ chuẩn cần ≥2 claim dùng được từ ≥2 nguồn độc lập và confidence ≥0,5; yếu/mâu thuẫn/không nguồn thì refuse, không hạ chuẩn gate. Claim sourced tiếng Anh được bản địa hóa sang tiếng Việt bằng free LLM + validator số liệu/thuật ngữ khóa; không có LLM hoặc bản dịch bị loại thì giữ nguyên văn và QA/provenance đánh dấu `unlocalized`.
+- **Giới hạn compose còn lại:** adapter gộp/tách scene template của M8.7 chứ không sinh visual mới theo từng scene plan; representation lái `visualizationType`/experienceType và chữ trên hình, nhưng hình mô phỏng vẫn do engine/model nguồn quyết định. Scene plan nhiều hơn compose sẽ dùng lại model binding của scene nguồn.
+- **Golden topics:** harness contract 18 chủ đề đa domain + bẫy (`server/src/m811/goldenTopics.ts`, fixture không mạng/render) chạy trong test/CI. Nó đo cổng hiểu đúng/thiết kế/QA, không thay nghiệm thu MP4 thật.
+- **Chưa xác nhận:** job end-to-end thật trên Windows (render + QA + repair trên máy người dùng), full test suite trong CI, và chỉ số TikTok thật cho vòng lặp format. OCR/vision/loudness phụ thuộc công cụ/provider trên máy; thiếu thì layer UNAVAILABLE trung thực, không giả PASS.
 
 ## Product focus (post M30.4.5 refocus)
 

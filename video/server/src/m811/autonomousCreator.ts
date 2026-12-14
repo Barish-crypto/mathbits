@@ -77,6 +77,7 @@ import {
 import { M811AgentSession } from "./agentIntegration.js";
 import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
 import { buildTopicBrief, detectTopicTrapDowngrade, validateTopicBrief } from "./topicBrief.js";
+import { localizeSourcedClaims } from "./claimLocalization.js";
 import {
   conductGeneralResearch,
   type GeneralResearchOptions,
@@ -1044,6 +1045,19 @@ export class M811AutonomousCreatorService {
           `TOPIC_BRIEF_DOWNGRADED: ${topicBrief.coverage.downgrade} — ${topicBrief.coverage.downgradeReason ?? ""}`
         );
       }
+      // Lát cắt 6: bản địa hóa claim sourced tiếng Anh sang tiếng Việt cho
+      // narration/overlay/caption; không LLM/validator loại → giữ nguyên
+      // văn + đánh dấu unlocalized trong brief/QA/provenance.
+      {
+        const localized = await localizeSourcedClaims(topicBrief, { targetLanguage: agentLanguage });
+        topicBrief = localized.brief;
+        job.topicBrief = topicBrief;
+        if (localized.summary.status !== "not_needed") {
+          job.warnings.push(
+            `CLAIM_LOCALIZATION: ${localized.summary.status} localized=${localized.summary.localizedClaimIds.length} unlocalized=${localized.summary.unlocalizedClaimIds.length}`
+          );
+        }
+      }
       const agentResearch = await agentSession.runResearch({
         topic: localizedAgentTopic,
         language: agentLanguage,
@@ -1165,6 +1179,7 @@ export class M811AutonomousCreatorService {
                   injectDefectForTest: injectDefect,
                   durationTargetSec,
                   sceneCount: requestedSceneCount,
+                  designPlanStoryboard: designBinding.storyboard,
                 },
               },
             });

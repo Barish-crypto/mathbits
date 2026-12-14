@@ -34,6 +34,8 @@ export interface TopicBriefClaim {
   evidenceRef: string | null;
   confidence: number;
   mustShowOnScreen: boolean;
+  /** Bản địa hóa tiếng Việt đã qua validator (lát cắt 6); text gốc giữ nguyên để truy vết. */
+  localizedText?: string;
 }
 
 export interface TopicBrief {
@@ -58,6 +60,15 @@ export interface TopicBrief {
     confidence: number;
     downgrade: TopicBriefDowngrade;
     downgradeReason: string | null;
+  };
+  /** Trạng thái bản địa hóa claim sourced (lát cắt 6); vắng mặt = chưa chạy. */
+  localization?: {
+    status: "not_needed" | "localized" | "partial" | "unlocalized";
+    targetLanguage: string;
+    method: "free_llm_validated" | "none";
+    localizedClaimIds: string[];
+    unlocalizedClaimIds: string[];
+    notes: string[];
   };
   provenance: Array<{
     sourceId: string;

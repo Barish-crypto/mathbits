@@ -2,6 +2,7 @@
  * M8.10 — One-Click Universal Experience Creator: Canonical Types & Contracts
  */
 import type { M87ComposedExperience } from "../m87/types.js";
+import type { StoryboardDirective } from "../m87/storyboardAdapter.js";
 import type { M88QualityReport } from "../m88/types.js";
 import type { M89ExportFormatId, M89ExportJob } from "../m89/types.js";
 import type { P1CreativeDirection, P1SemanticUnderstanding } from "../p1/types.js";
@@ -63,6 +64,8 @@ export interface M810CreateRequest {
         durationTargetSec?: number | string | null;
         /** Requested scene count; M8.10 records mismatches explicitly rather than silently dropping it. */
         sceneCount?: number | string | null;
+        /** DesignPlan storyboard (lát cắt 6): scene count/timing/representation lái compose thật qua adapter M8.7. */
+        designPlanStoryboard?: StoryboardDirective | null;
   };
 }
 
