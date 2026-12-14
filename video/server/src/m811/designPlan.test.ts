@@ -338,4 +338,38 @@ describe("DesignPlan golden topics", () => {
     assert.equal(def.scenes.length, 4);
   });
 
+  it("Microwave Radiation Myth: decimal payoff traces to claim, not blocked", () => {
+    // Job thật 2026-12-15 fail DESIGN_PLAN_BLOCKED: payoff số "2" — do
+    // firstSentence cắt tại dấu chấm thập phân của 2.45 GHz.
+    const topic = "Microwave Radiation Myth";
+    const sem = semantic(topic, "physics");
+    const brief = buildTopicBrief(briefInput({
+      topic,
+      domain: "physics",
+      semanticTruth: sem,
+      research: research(topic, "physics", [
+        "E = h·f; Vi sóng 2.45 GHz (≈10^-5 eV) << Ngưỡng ion hóa DNA (≈10 eV).",
+        "Sóng 2,45 GHz thuộc bức xạ không ion hóa, hoàn toàn không đủ năng lượng phá vỡ liên kết DNA.",
+        "Điện trường xoay chiều làm các lưỡng cực nước H2O đảo chiều liên tục và sinh nhiệt ma sát.",
+      ], true),
+    }));
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 });
+    assert.ok(plan);
+    const v = validateDesignPlan(plan!, brief);
+    assert.equal(v.gate, "proceed", v.errors.join("; "));
+    assert.ok(!plan!.payoff.text.endsWith(" 2."), plan!.payoff.text);
+
+    // Số bịa thật vẫn bị chặn: payoff chứa số không có trong claim/chủ đề.
+    const fabricated = {
+      ...plan!,
+      payoff: { ...plan!.payoff, text: "Vi sóng mạnh gấp 999 lần tia X." },
+    };
+    const vf = validateDesignPlan(fabricated, brief);
+    assert.equal(vf.gate, "blocked");
+    assert.ok(
+      vf.errors.some((e) => e.includes('"999"')),
+      vf.errors.join("; ")
+    );
+  });
+
 });

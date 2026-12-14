@@ -231,13 +231,49 @@ function displaySegment(text: string): string {
   return vi ?? segments[0] ?? clean;
 }
 function firstSentence(text: string): string {
-  const m = text.match(/^[^.!?]+[.!?]?/);
-  return (m?.[0] ?? text).trim();
+  // Dấu chấm thập phân (2.45 GHz) không phải hết câu: cắt tại đó sinh payoff
+  // cụt "...Vi sóng 2" và validator truy vết số chặn job thật (Microwave
+  // Radiation Myth, 2026-12-15). Chỉ [.!?] không nằm giữa hai chữ số mới
+  // kết thúc câu.
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch !== "." && ch !== "!" && ch !== "?") continue;
+    const prev = text[i - 1] ?? "";
+    const next = text[i + 1] ?? "";
+    if (ch === "." && /\d/.test(prev) && /\d/.test(next)) continue;
+    return text.slice(0, i + 1).trim();
+  }
+  return text.trim();
 }
-/** Số trong text, chuẩn hoá bỏ dấu nghìn để so khớp "1.000.000" với "1000000". */
+function normalizeNumberToken(raw: string): string {
+  // Chuẩn hoá thập phân/phân nghìn vi+en về dạng "1234.5": "2,45" và "2.45"
+  // cùng một số; "1.000.000"/"1,000,000" là phân nghìn; "1.000,5" thập phân
+  // sau dấu phẩy. Nhóm 3 chữ số lặp lại là phân nghìn, còn lại là thập phân.
+  const hasDot = raw.includes(".");
+  const hasComma = raw.includes(",");
+  if (hasDot && hasComma) {
+    const decimalSep = raw.lastIndexOf(".") > raw.lastIndexOf(",") ? "." : ",";
+    const thousandsSep = decimalSep === "." ? "," : ".";
+    return raw.split(thousandsSep).join("").replace(decimalSep, ".");
+  }
+  const sep = hasDot ? "." : hasComma ? "," : null;
+  if (!sep) return raw;
+  const parts = raw.split(sep);
+  const isThousands =
+    parts.length > 1 && parts.slice(1).every((p) => p.length === 3);
+  return isThousands ? parts.join("") : `${parts[0]}.${parts.slice(1).join("")}`;
+}
+/** Số trong text, chuẩn hoá để so khớp "1.000.000"/"2,45" với claim gốc. */
 export function numbersIn(text: string): string[] {
-  const found = text.match(/\d+(?:[.,]\d+)*/g) ?? [];
-  return found.map((n) => n.replace(/[.,](?=\d{3}\b)/g, "").replace(",", "."));
+  // Chỉ số hoá học (H2O, CO2) là công thức, không phải claim số lượng:
+  // bỏ token công thức trước khi trích số, kẻo payoff chứa H2O bị chặn vì
+  // số "2" không truy vết được. Số bịa thật vẫn bị validator chặn.
+  const withoutFormulas = text.replace(
+    /\b(?:[A-Z][a-z]?\d*){2,}\b/g,
+    (token) => (/\d/.test(token) ? " " : token)
+  );
+  const found = withoutFormulas.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  return found.map(normalizeNumberToken);
 }
 function formatViNumber(n: number): string {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
