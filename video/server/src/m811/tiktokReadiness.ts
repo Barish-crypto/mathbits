@@ -353,6 +353,42 @@ export async function analyzeTikTokReadiness(opts: {
   };
 }
 
+/**
+ * Encode tail for the readiness optimizer: H.264 High profile, yuv420p,
+ * AAC-LC 48kHz stereo, faststart moov. Exported for compatibility tests —
+ * Windows' default player and TikTok both accept this combination, while
+ * HEVC/AV1/yuv422/10-bit or 96kHz AAC (loudnorm upsampling) do not play
+ * reliably there.
+ */
+export function buildTikTokOptimizeEncodeArgs(outFps: number): string[] {
+  return [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "18",
+    "-profile:v",
+    "high",
+    "-level:v",
+    outFps > 30 ? "4.2" : "4.1",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-profile:a",
+    "aac_low",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "-ac",
+    "2",
+    "-movflags",
+    "+faststart",
+  ];
+}
+
 export async function optimizeTikTokVideo(opts: {
   inputPath: string;
   outputPath: string;
@@ -424,22 +460,13 @@ export async function optimizeTikTokVideo(opts: {
     opts.inputPath,
     "-vf",
     filters.join(","),
+    // loudnorm upsamples to 192kHz internally; without resampling back the
+    // AAC stream lands at 96kHz, which Windows Media Foundation / TikTok
+    // handle poorly. Pin the whole encode to the broadly compatible
+    // H.264 High + yuv420p + AAC-LC 48kHz stereo + faststart profile.
     "-af",
-    "loudnorm=I=-14:TP=-1.5:LRA=11",
-    "-c:v",
-    "libx264",
-    "-preset",
-    "veryfast",
-    "-crf",
-    "18",
-    "-pix_fmt",
-    "yuv420p",
-    "-c:a",
-    "aac",
-    "-b:a",
-    "192k",
-    "-movflags",
-    "+faststart",
+    "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000",
+    ...buildTikTokOptimizeEncodeArgs(outFps),
     opts.outputPath,
   ];
   try {

@@ -28,16 +28,26 @@ try {
   ffmpegOk = false;
 }
 
-async function probeOut(file: string): Promise<{ width: number; height: number; duration: number; fps: number }> {
+async function probeOut(file: string): Promise<{
+  width: number;
+  height: number;
+  duration: number;
+  fps: number;
+  vCodec: string;
+  vProfile: string;
+  pixFmt: string;
+  aCodec: string;
+  aProfile: string;
+  sampleRate: string;
+  channels: number;
+}> {
   const { stdout } = await execFileAsync(
     ffprobe,
     [
       "-v",
       "error",
-      "-select_streams",
-      "v:0",
       "-show_entries",
-      "stream=width,height,r_frame_rate",
+      "stream=codec_type,codec_name,profile,pix_fmt,width,height,r_frame_rate,sample_rate,channels",
       "-show_entries",
       "format=duration",
       "-of",
@@ -47,16 +57,35 @@ async function probeOut(file: string): Promise<{ width: number; height: number; 
     { windowsHide: true }
   );
   const j = JSON.parse(stdout) as {
-    streams: Array<{ width: number; height: number; r_frame_rate?: string }>;
+    streams: Array<{
+      codec_type: string;
+      codec_name: string;
+      profile: string;
+      pix_fmt?: string;
+      width?: number;
+      height?: number;
+      r_frame_rate?: string;
+      sample_rate?: string;
+      channels?: number;
+    }>;
     format: { duration: string };
   };
-  const rateParts = (j.streams[0]!.r_frame_rate ?? "0/1").split("/");
+  const v = j.streams.find((st) => st.codec_type === "video")!;
+  const a = j.streams.find((st) => st.codec_type === "audio")!;
+  const rateParts = (v.r_frame_rate ?? "0/1").split("/");
   const fps = Number(rateParts[0]) / Math.max(1, Number(rateParts[1] ?? 1));
   return {
-    width: j.streams[0]!.width,
-    height: j.streams[0]!.height,
+    width: v.width!,
+    height: v.height!,
     duration: Number(j.format.duration),
     fps,
+    vCodec: v.codec_name,
+    vProfile: v.profile,
+    pixFmt: v.pix_fmt ?? "",
+    aCodec: a.codec_name,
+    aProfile: a.profile,
+    sampleRate: a.sample_rate ?? "",
+    channels: a.channels ?? 0,
   };
 }
 
@@ -120,6 +149,16 @@ describe("buildTikTokUploadVideo", { skip: ffmpegOk ? false : "ffmpeg not found 
     assert.equal(out.width, TIKTOK_UPLOAD_W);
     assert.equal(out.height, TIKTOK_UPLOAD_H);
     assert.equal(out.fps, TIKTOK_UPLOAD_FPS);
+    // Windows default player + TikTok compatibility of tiktok_upload.mp4.
+    assert.equal(out.vCodec, "h264");
+    assert.equal(out.vProfile, "High");
+    assert.equal(out.pixFmt, "yuv420p");
+    assert.equal(out.aCodec, "aac");
+    assert.equal(out.aProfile, "LC");
+    assert.equal(out.sampleRate, "48000");
+    assert.equal(out.channels, 2);
+    const head = fs.readFileSync(outMp4);
+    assert.ok(head.indexOf("moov") > -1 && head.indexOf("moov") < head.indexOf("mdat"), "faststart: moov must precede mdat");
     assert.equal(TIKTOK_UPLOAD_FPS, 60);
     const expected = src.duration + TIKTOK_COVER_STILL_SEC;
     assert.ok(

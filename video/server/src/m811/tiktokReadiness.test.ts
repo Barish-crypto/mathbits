@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { getFFmpegCommand } from "../utils/platform.js";
-import { analyzeTikTokReadiness, prepareTikTokReadyVideo } from "./tiktokReadiness.js";
+import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import { analyzeTikTokReadiness, buildTikTokOptimizeEncodeArgs, prepareTikTokReadyVideo } from "./tiktokReadiness.js";
 
 function runFfmpeg(args: string[]): void {
   execFileSync(getFFmpegCommand(), args, { stdio: "pipe", timeout: 120_000 });
@@ -98,7 +98,41 @@ test("M811 TikTok readiness detects static video and prepares an optimized pass"
     assert.ok(prepared.report.metrics.freezeEvents === 0, "optimized output should have no freeze events");
     assert.notEqual(prepared.report.status, "NEEDS_REVIEW", "optimized output should not be a hard failure");
     assert.ok(prepared.report.metrics.durationSec != null && prepared.report.metrics.durationSec > 5);
+
+    // Windows default player + TikTok compatibility: H.264 High, yuv420p,
+    // AAC-LC 48kHz stereo (loudnorm alone would leave 96kHz AAC), faststart.
+    const probeJson = execFileSync(
+      getFFprobeCommand(),
+      ["-v", "error", "-show_entries", "stream=codec_type,codec_name,profile,pix_fmt,sample_rate,channels", "-of", "json", prepared.outputPath],
+      { encoding: "utf8", timeout: 30_000 }
+    );
+    const streams = (JSON.parse(probeJson) as { streams: Array<Record<string, string | number>> }).streams;
+    const v = streams.find((st) => st.codec_type === "video");
+    const a = streams.find((st) => st.codec_type === "audio");
+    assert.equal(v?.codec_name, "h264");
+    assert.equal(v?.profile, "High");
+    assert.equal(v?.pix_fmt, "yuv420p");
+    assert.equal(a?.codec_name, "aac");
+    assert.equal(a?.profile, "LC");
+    assert.equal(String(a?.sample_rate), "48000");
+    assert.equal(a?.channels, 2);
+    const head = fs.readFileSync(prepared.outputPath);
+    assert.ok(head.indexOf("moov") > -1 && head.indexOf("moov") < head.indexOf("mdat"), "faststart: moov must precede mdat");
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
   }
+});
+test("M811 TikTok optimize encode args pin Windows/TikTok-compatible codec profile", () => {
+  const args30 = buildTikTokOptimizeEncodeArgs(30).join(" ");
+  const args60 = buildTikTokOptimizeEncodeArgs(60).join(" ");
+  for (const args of [args30, args60]) {
+    assert.match(args, /-c:v libx264/);
+    assert.match(args, /-profile:v high/);
+    assert.match(args, /-pix_fmt yuv420p/);
+    assert.match(args, /-c:a aac -profile:a aac_low/);
+    assert.match(args, /-ar 48000 -ac 2/);
+    assert.match(args, /-movflags \+faststart/);
+  }
+  assert.match(args30, /-level:v 4\.1/);
+  assert.match(args60, /-level:v 4\.2/);
 });
