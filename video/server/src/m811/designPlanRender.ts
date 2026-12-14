@@ -24,6 +24,7 @@ export interface DesignPlanRenderBinding {
   /** Planned per-scene durations; exporter resamples onto composed scenes. */
   sceneDurationsSec: number[];
   audioMode: DesignPlan["audio"]["mode"];
+  loudnessTargetLufs: number;
   /** Format C narration script joined from scenes; null for A/B. */
   narrationText: string | null;
   /** Format C caption cues on the plan timeline; empty for A/B. */
@@ -93,6 +94,7 @@ export function buildDesignPlanRenderBinding(
     sceneCount: plan.scenes.length,
     sceneDurationsSec,
     audioMode: plan.audio.mode,
+    loudnessTargetLufs: plan.audio.loudnessTargetLufs,
     narrationText,
     captionCues,
     overlayCues:
@@ -131,6 +133,7 @@ export function designPlanExportOptions(
   | "captionCues"
   | "textOverlay"
   | "renderBinding"
+  | "loudnessTargetLufs"
 > {
   return {
     audioMode: binding.audioMode,
@@ -140,6 +143,7 @@ export function designPlanExportOptions(
     ...(binding.captionCues.length > 0 ? { captionCues: binding.captionCues } : {}),
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
     renderBinding: binding.renderBinding,
+    loudnessTargetLufs: binding.loudnessTargetLufs,
   };
 }
 

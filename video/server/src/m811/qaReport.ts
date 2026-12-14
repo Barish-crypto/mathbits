@@ -878,8 +878,15 @@ export function planRepairActions(
         break;
       }
       case "audio_mix": {
+        // Bù delta đo được: render -15.18 LUFS với target -14 thì vòng sửa
+        // nâng target lên -12.82; đặt lại đúng -14 là no-op re-render tốn
+        // nguyên một vòng render mà không đổi kết quả.
+        const measured = Number(issue.message.match(/(-?\d+(?:\.\d+)?) LUFS/)?.[1]);
+        const adjusted = Number.isFinite(measured)
+          ? Math.max(-17, Math.min(-11, plan.audio.loudnessTargetLufs + (-14 - measured)))
+          : -14;
         push(issue, "audio_mix", "designPlan.audio.loudnessTargetLufs",
-          String(plan.audio.loudnessTargetLufs), "-14");
+          String(plan.audio.loudnessTargetLufs), String(Number(adjusted.toFixed(2))));
         break;
       }
     }
@@ -999,10 +1006,13 @@ export function applyRepairActions(
         reason = "payoff.atSec đích không hợp lệ";
       }
     } else if (action.kind === "audio_mix") {
-      // loudnessTargetLufs là hằng -14 trong contract; action này yêu cầu
-      // render lại với loudnorm, không đổi plan. Đánh dấu applied để vòng
-      // lặp re-render + đo lại.
-      ok = true;
+      const after = Number(action.after);
+      if (Number.isFinite(after) && after >= -17 && after <= -11) {
+        next.audio.loudnessTargetLufs = after;
+        ok = true;
+      } else {
+        reason = "loudnessTargetLufs đích ngoài khoảng -17..-11";
+      }
     }
     void verifiedClaimIds;
     if (ok) {

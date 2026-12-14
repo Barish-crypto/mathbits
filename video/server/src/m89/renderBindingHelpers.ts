@@ -33,6 +33,35 @@ export function buildCaptionCuesSrt(
 }
 
 /**
+ * Scale DesignPlan caption cues from the planned timeline onto the effective
+ * rendered timeline (xfade transitions shorten the MP4; see
+ * scaleOverlayCuesToDuration). Without this the final SRT cue can end after
+ * the media duration and fail subtitle-sync verification.
+ */
+export function scaleCaptionCuesToDuration(
+  cues: Array<{ startSec: number; endSec: number; text: string }>,
+  authoredDurationSec: number,
+  effectiveDurationSec: number
+): Array<{ startSec: number; endSec: number; text: string }> {
+  if (
+    cues.length === 0 ||
+    !Number.isFinite(authoredDurationSec) ||
+    !Number.isFinite(effectiveDurationSec) ||
+    authoredDurationSec <= 0 ||
+    effectiveDurationSec <= 0 ||
+    effectiveDurationSec >= authoredDurationSec - 0.01
+  ) {
+    return cues;
+  }
+  const factor = effectiveDurationSec / authoredDurationSec;
+  return cues.map((cue) => ({
+    ...cue,
+    startSec: Number((cue.startSec * factor).toFixed(2)),
+    endSec: Number(Math.min(effectiveDurationSec, cue.endSec * factor).toFixed(2)),
+  }));
+}
+
+/**
  * Resample a planned scene-duration profile onto a different scene count by
  * sampling the profile at each output scene centre, preserving the rhythm
  * shape (short hook, long body, short payoff) instead of flattening it.

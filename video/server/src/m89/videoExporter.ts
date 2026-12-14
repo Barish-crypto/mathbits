@@ -20,6 +20,7 @@ import {
   parseLoudnormAnalysis,
   resolveExportSceneDurations,
   type LoudnessMeasurement,
+  scaleCaptionCuesToDuration,
 } from "./renderBindingHelpers.js";
 export {
   buildCaptionCuesSrt,
@@ -43,7 +44,7 @@ import {
 } from "./p1FrameVerification.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
 import { renderViralMotionVideoOnly } from "./viralMotionBridge.js";
-import { buildOverlayFilter, normalizeOverlayCues } from "./textOverlay.js";
+import { buildOverlayFilter, normalizeOverlayCues, scaleOverlayCuesToDuration } from "./textOverlay.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   localizeSceneContent,
@@ -784,7 +785,13 @@ export async function renderExperienceToMp4(params: {
     let loudnormApplied = false;
     let audioValidation: VideoExportOutput["audioValidation"];
 
-    const overlayCues = normalizeOverlayCues(options.textOverlay);
+    // Cues are authored on the planned timeline; xfade transitions shorten
+    // the real MP4, so scale cues onto the effective timeline before QA.
+    const overlayCues = scaleOverlayCuesToDuration(
+      normalizeOverlayCues(options.textOverlay),
+      totalDurationSec,
+      effectiveTotalDurationSec
+    );
     const applyTextOverlay = async (srcPath: string, destPath: string): Promise<void> => {
       const filter = buildOverlayFilter({
         cues: overlayCues,
@@ -924,13 +931,16 @@ export async function renderExperienceToMp4(params: {
                   }
 
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out + apad so short beds never truncate video
+      const loudnessTargetLufs = Number.isFinite(options.loudnessTargetLufs)
+        ? Math.max(-17, Math.min(-11, Number(options.loudnessTargetLufs)))
+        : -14;
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
       const viralFormat = viralFormatForAudio;
       const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
       if (voicePath && audioMode === "voice_only") {
-        const voiceOnlyFilter = `[1:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11[aout]`;
+        const voiceOnlyFilter = `[1:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)},loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11[aout]`;
         await trackedExecFile(
           FFMPEG,
           [
@@ -976,7 +986,7 @@ export async function renderExperienceToMp4(params: {
           mixCount = 3;
         }
         filterParts.push(
-          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]`
+          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11[aout]`
         );
         await trackedExecFile(
           FFMPEG,
@@ -1012,7 +1022,7 @@ export async function renderExperienceToMp4(params: {
           { timeout: timeoutMs }
         );
       } else {
-        const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+        const audioFilter = `loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
         await trackedExecFile(
           FFMPEG,
           [
@@ -1082,8 +1092,12 @@ export async function renderExperienceToMp4(params: {
     }
 
     let srtPath: string | undefined;
-    const designCaptionCues = (options.captionCues ?? []).filter(
-      (c) => c.text.trim().length > 0 && c.endSec > c.startSec
+    const designCaptionCues = scaleCaptionCuesToDuration(
+      (options.captionCues ?? []).filter(
+        (c) => c.text.trim().length > 0 && c.endSec > c.startSec
+      ),
+      totalDurationSec,
+      effectiveTotalDurationSec
     );
     if (options.includeSubtitles !== false) {
       srtPath = path.join(outputDir, "subtitles.srt");

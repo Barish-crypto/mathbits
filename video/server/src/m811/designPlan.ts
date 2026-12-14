@@ -75,7 +75,8 @@ export interface DesignPlan {
     mode: "music_only" | "voice_and_music" | "voice_only";
     voiceId: string | null;
     musicPolicy: "local_attributed" | "generated" | "none";
-    loudnessTargetLufs: -14;
+    /** Mặc định -14 LUFS; vòng repair audio_mix bù delta đo được (-17..-11). */
+    loudnessTargetLufs: number;
   };
   cover: { title: string; subtitle: string | null };
   captionPost: { text: string; hashtags: string[] };
@@ -99,6 +100,13 @@ export interface BuildDesignPlanInput {
   semanticTruth?: M810SemanticTruth | null;
   p1Creative?: P1CreativeDirection | null;
   durationTargetSec?: number;
+  /**
+   * Số scene người dùng ép tường minh (production options). Bỏ trống thì
+   * storyboard mặc định 4 scene hook/thân/payoff/comment; có giá trị thì
+   * storyboard phải đúng số scene đó — option tường minh không bị plan
+   * ghi đè lặng lẽ.
+   */
+  sceneCount?: number;
   /** Audio mode đã resolve ở M8.11 (music_only / voice_and_music / voice_only). */
   audioMode?: string | null;
   preferViralFormats?: boolean;
@@ -400,34 +408,91 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       }));
   };
 
-  const sceneBounds: Array<[number, number]> = [
-    [0, 2],
-    [2, payoffStart],
-    [payoffStart, commentStart],
-    [commentStart, duration],
-  ];
-  const sceneObjectives = [
-    `Hook: đặt lời hứa "${hookText}" bằng hình ngay từ frame đầu.`,
-    `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, claim hiện trên hình truy về TopicBrief.`,
-    `Payoff: trả đúng lời hứa của hook — ${payoffText}`,
-    "Giữ frame payoff, kéo comment và loop về bố cục đầu.",
-  ];
+  // Storyboard bounds: mặc định 4 scene hook/thân/payoff/comment. Khi
+  // người dùng ép sceneCount, giữ nguyên nhịp hook/payoff/comment nhưng
+  // gộp (ít scene) hoặc tách thân bài (nhiều scene) cho đúng số đã ép.
+  const requestedScenes = Number.isInteger(input.sceneCount)
+    ? Math.max(1, Math.min(8, input.sceneCount!))
+    : 4;
+  const bodyObjective = `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, claim hiện trên hình truy về TopicBrief.`;
+  const hookObjective = `Hook: đặt lời hứa "${hookText}" bằng hình ngay từ frame đầu.`;
+  const payoffObjective = `Payoff: trả đúng lời hứa của hook — ${payoffText}`;
+  const commentObjective = "Giữ frame payoff, kéo comment và loop về bố cục đầu.";
+  let sceneBounds: Array<[number, number]>;
+  let sceneObjectives: string[];
+  let sceneRoles: Array<Array<"hook" | "label" | "payoff" | "comment_prompt">>;
+  if (requestedScenes === 1) {
+    sceneBounds = [[0, duration]];
+    sceneObjectives = [`${hookObjective} ${bodyObjective} ${payoffObjective}`];
+    sceneRoles = [["hook", "label", "payoff", "comment_prompt"]];
+  } else if (requestedScenes === 2) {
+    sceneBounds = [[0, 2], [2, duration]];
+    sceneObjectives = [hookObjective, `${bodyObjective} ${payoffObjective}`];
+    sceneRoles = [["hook"], ["label", "payoff", "comment_prompt"]];
+  } else if (requestedScenes === 3) {
+    sceneBounds = [[0, 2], [2, payoffStart], [payoffStart, duration]];
+    sceneObjectives = [hookObjective, bodyObjective, `${payoffObjective} ${commentObjective}`];
+    sceneRoles = [["hook"], ["label"], ["payoff", "comment_prompt"]];
+  } else {
+    const bodyParts = requestedScenes - 3;
+    const bodySpan = Math.max(0.5, payoffStart - 2);
+    sceneBounds = [[0, 2]];
+    sceneObjectives = [hookObjective];
+    sceneRoles = [["hook"]];
+    // Scene thân đầu tiên phải chứa trọn label cue (validator: overlay
+    // nằm trong scene), nên biên đầu tiên không được cắt qua label.
+    const labelEnd = overlayCues.find((c) => c.role === "label")?.toSec ?? 2;
+    let bodyCursor = 2;
+    for (let b = 0; b < bodyParts; b++) {
+      const start = bodyCursor;
+      const remaining = payoffStart - bodyCursor;
+      const partsLeft = bodyParts - b;
+      let end = b === bodyParts - 1 ? payoffStart : round2(bodyCursor + remaining / partsLeft);
+      if (b === 0 && bodyParts > 1) end = Math.max(end, Math.min(payoffStart - 0.5, round2(labelEnd)));
+      bodyCursor = end;
+      sceneBounds.push([start, end]);
+      sceneObjectives.push(bodyObjective);
+      sceneRoles.push(b === 0 ? ["label"] : []);
+    }
+    sceneBounds.push([payoffStart, commentStart], [commentStart, duration]);
+    sceneObjectives.push(payoffObjective, commentObjective);
+    sceneRoles.push(["payoff"], ["comment_prompt"]);
+  }
+  const lastSceneIndex = sceneBounds.length - 1;
+  const payoffSceneIndex = requestedScenes >= 3 ? lastSceneIndex - (requestedScenes === 3 ? 0 : 1) : lastSceneIndex;
   const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
-    const overlayTexts = [
-      ...(i === 0 ? overlayFor("hook") : []),
-      ...(i === 1 ? overlayFor("label") : []),
-      ...(i === 2 ? overlayFor("payoff") : []),
-      ...(i === 3 ? overlayFor("comment_prompt") : []),
-    ];
-    const narration =
-      format === "C_explainer_voice"
-        ? narrationSentences
+    const overlayTexts = sceneRoles[i]!.flatMap((role) => overlayFor(role));
+    // Narration theo vai scene: hook câu đầu, comment câu cuối, payoff câu
+    // áp chót, phần còn lại chia cho các scene thân bài.
+    const narrationForScene = (): string | null => {
+      if (format !== "C_explainer_voice" || narrationSentences.length === 0) return null;
+      const n = narrationSentences.length;
+      if (requestedScenes === 4) {
+        return (
+          narrationSentences
             .slice(
-              i === 0 ? 0 : i === 1 ? 1 : i === 2 ? narrationSentences.length - 2 : narrationSentences.length - 1,
-              i === 0 ? 1 : i === 1 ? narrationSentences.length - 2 : i === 2 ? narrationSentences.length - 1 : narrationSentences.length
+              i === 0 ? 0 : i === 1 ? 1 : i === 2 ? n - 2 : n - 1,
+              i === 0 ? 1 : i === 1 ? n - 2 : i === 2 ? n - 1 : n
             )
             .join(" ") || null
-        : null;
+        );
+      }
+      if (i === 0 && requestedScenes > 1) return narrationSentences[0] ?? null;
+      if (i === lastSceneIndex && requestedScenes >= 3) {
+        return requestedScenes === 3
+          ? narrationSentences.slice(Math.max(1, n - 2)).join(" ") || null
+          : narrationSentences[n - 1] ?? null;
+      }
+      if (i === payoffSceneIndex && requestedScenes > 3) return narrationSentences[n - 2] ?? null;
+      const bodySentences = narrationSentences.slice(1, Math.max(1, n - 2));
+      const bodyScenes = sceneBounds
+        .map((_, idx) => idx)
+        .filter((idx) => idx > 0 && idx < payoffSceneIndex);
+      const pos = Math.max(0, bodyScenes.indexOf(i));
+      const per = Math.max(1, Math.ceil(bodySentences.length / Math.max(1, bodyScenes.length)));
+      return bodySentences.slice(pos * per, (pos + 1) * per).join(" ") || null;
+    };
+    const narration = narrationForScene();
     const captionChunks = narration ? chunkCaption(narration) : [];
     const span = Math.max(0.5, endSec - startSec);
     return {
@@ -435,7 +500,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       startSec: round2(startSec),
       endSec: round2(endSec),
       objective: sceneObjectives[i]!,
-      claimIds: i === 1 ? bodyClaimIds : [coreClaim.claimId],
+      claimIds: i > 0 && i < payoffSceneIndex ? bodyClaimIds : [coreClaim.claimId],
       visual: {
         kind: rep.kind,
         description: visualDescription(
@@ -451,7 +516,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         text,
       })),
       overlayTexts,
-      musicCue: audioMode === "voice_only" ? null : i === 3 ? "fade_out_loop" : "epic_bed_sync",
+      musicCue: audioMode === "voice_only" ? null : i === lastSceneIndex ? "fade_out_loop" : "epic_bed_sync",
       transition: transition(i),
     };
   });

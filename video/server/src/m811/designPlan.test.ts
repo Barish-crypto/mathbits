@@ -298,4 +298,31 @@ describe("DesignPlan golden topics", () => {
     assert.equal(v.gate, "blocked");
     assert.ok(v.errors.some((e) => e.includes("chưa kiểm chứng")), v.errors.join("; "));
   });
+  it("explicit sceneCount is honored by the storyboard (3 and 6 scenes)", () => {
+    const { brief, sem } = binarySearchBrief();
+    const three = buildDesignPlan({
+      brief, semanticTruth: sem, durationTargetSec: 40, sceneCount: 3,
+    })!;
+    assert.equal(three.scenes.length, 3);
+    assert.equal(three.scenes[0]!.startSec, 0);
+    assert.equal(three.scenes[2]!.endSec, 40);
+    assert.equal(validateDesignPlan(three, brief).gate, "proceed",
+      validateDesignPlan(three, brief).errors.join("; "));
+    // Payoff + comment gộp vào scene cuối khi chỉ có 3 scene.
+    assert.deepEqual(
+      three.scenes[2]!.overlayTexts.map((o) => o.role),
+      ["payoff", "comment_prompt"]
+    );
+    const six = buildDesignPlan({
+      brief, semanticTruth: sem, durationTargetSec: 40, sceneCount: 6,
+    })!;
+    assert.equal(six.scenes.length, 6);
+    assert.equal(six.scenes[5]!.endSec, 40);
+    assert.equal(validateDesignPlan(six, brief).gate, "proceed",
+      validateDesignPlan(six, brief).errors.join("; "));
+    // Không ép thì vẫn 4 scene mặc định.
+    const def = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
+    assert.equal(def.scenes.length, 4);
+  });
+
 });

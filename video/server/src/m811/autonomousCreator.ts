@@ -1103,6 +1103,9 @@ export class M811AutonomousCreatorService {
         durationTargetSec: normalizedCreateOptions.durationExplicit
           ? durationTargetSec
           : undefined,
+        sceneCount: normalizedCreateOptions.sceneCountExplicit
+          ? requestedSceneCount
+          : undefined,
         audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
         preferViralFormats,
         formatWeights: loadAppliedFormatWeights(),
@@ -1242,12 +1245,17 @@ export class M811AutonomousCreatorService {
           musicProvider: null,
           narrationTracks: 0,
           subtitleCues: totalCues,
+          // Narration fallback chỉ là degraded khi plan thật sự cần thoại;
+          // music_only tường minh thì MUSIC_ONLY là trạng thái đúng, không
+          // phải suy giảm (test production-options kỳ vọng đúng như vậy).
           status:
-            audioStage?.status === "COMPLETED_WITH_WARNING"
-              ? "DEGRADED_OPTIONAL_AUDIO"
-              : plannedAudioMode === "voice_and_music"
-                ? "NOT_GENERATED"
-                : "MUSIC_ONLY",
+            plannedAudioMode === "music_only"
+              ? "MUSIC_ONLY"
+              : audioStage?.status === "COMPLETED_WITH_WARNING"
+                ? "DEGRADED_OPTIONAL_AUDIO"
+                : plannedAudioMode === "voice_and_music"
+                  ? "NOT_GENERATED"
+                  : "MUSIC_ONLY",
         };
       }
       job.versionId = m810Job.versionId ?? null;
@@ -2005,7 +2013,13 @@ export class M811AutonomousCreatorService {
             coverPresent: fs.existsSync(path.join(jobArtifactDir, "cover.png")),
             captionPresent: true,
             hashtagsCount: 3,
-            musicAttributionPresent: Boolean(musicAttribution?.creditLine),
+            // Attribution đủ khi có license xác định (Pixabay/CC0/ffmpeg_local
+            // đều có license trong provenance); creditLine chỉ bắt buộc với
+            // incompetech nên không dùng làm điều kiện duy nhất.
+            musicAttributionPresent: Boolean(
+              musicAttribution?.license &&
+                musicAttribution.license !== "Royalty-free / local track"
+            ),
             commentPromptPresent: Boolean(job.designPlan?.loopOrCommentPrompt?.trim()),
           },
           durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,

@@ -148,11 +148,33 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(res.job.skillRouting.length >= 4);
     assert.ok(res.job.modelsExecuted.length >= 1);
     assert.ok(res.job.sceneCount >= 2);
-    assert.ok(
-      ["APPROVED", "APPROVED_WITH_WARNINGS"].includes(res.job.quality?.releaseDecision ?? ""),
-      `Expected approved/warning-only quality, got ${res.job.quality?.releaseDecision}`
-    );
-    assert.equal(res.job.quality?.criticalFailureCount, 0);
+    // Cổng QA lát 3/4: Format C thiếu thoại thật (TTS không dùng được trong
+    // môi trường test) là critical FORMAT_C_VOICE_MISSING — job vẫn
+    // COMPLETED với MP4 hợp lệ nhưng release BLOCKED, không fake approved.
+    // Có thoại thật thì kỳ vọng approved/warning như trước.
+    const formatCVoiceMissing =
+      res.job.designPlan?.format === "C_explainer_voice" &&
+      res.job.audioSubtitleStatus.voiceUsed === false;
+    if (formatCVoiceMissing) {
+      assert.equal(res.job.quality?.releaseDecision, "BLOCKED");
+      assert.ok((res.job.quality?.criticalFailureCount ?? 0) >= 1);
+      assert.ok(
+        res.job.qaReports?.some((q) =>
+          q.issues.some((i) => i.code === "FORMAT_C_VOICE_MISSING")
+        ),
+        "Expected FORMAT_C_VOICE_MISSING in QAReport"
+      );
+      assert.ok(
+        res.job.qaReports?.every((q) => q.decision !== "publishable"),
+        "Format C without voice must never be publishable"
+      );
+    } else {
+      assert.ok(
+        ["APPROVED", "APPROVED_WITH_WARNINGS"].includes(res.job.quality?.releaseDecision ?? ""),
+        `Expected approved/warning-only quality, got ${res.job.quality?.releaseDecision}`
+      );
+      assert.equal(res.job.quality?.criticalFailureCount, 0);
+    }
     assert.equal(res.job.performance?.externalPaidApiCalls, 0);
     assert.equal(res.job.performance?.providerPolicy, "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH");
     assert.equal(res.job.audioSubtitleStatus.audioMode, "music_only");

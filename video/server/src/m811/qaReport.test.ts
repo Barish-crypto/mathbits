@@ -304,7 +304,13 @@ describe("qaReport golden", () => {
     const issue = report.issues.find((i) => i.code === "LOUDNESS_OFF_TARGET");
     assert.ok(issue?.autoRepairable, JSON.stringify(report.issues));
     const planned = planRepairActions(report, plan(), brief());
-    assert.ok(planned.actions.some((a) => a.kind === "audio_mix"));
+    const mix = planned.actions.find((a) => a.kind === "audio_mix");
+    assert.ok(mix);
+    // Repair phải bù delta đo được (clamp -11), không đặt lại -14 no-op.
+    assert.equal(mix!.after, "-11");
+    const { plan: repaired, applied } = applyRepairActions(plan(), planned.actions, brief());
+    assert.ok(applied.some((a) => a.kind === "audio_mix"));
+    assert.equal(repaired.audio.loudnessTargetLufs, -11);
   });
 
   it("lát 4: OCR unavailable là bằng chứng thiếu, không mặc định PASS", () => {

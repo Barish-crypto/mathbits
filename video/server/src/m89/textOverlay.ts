@@ -206,6 +206,38 @@ export function validateOverlayCues(
   return issues;
 }
 
+/**
+ * Scale cues authored against the planned timeline onto the effective
+ * rendered timeline. Scene xfade transitions (0.35s each) shorten the real
+ * MP4 below the planned total (e.g. 28s plan -> 26.95s with 4 scenes), so
+ * plan cues ending exactly at the planned duration would otherwise fail QA
+ * ("toSec exceeds video duration") and kill the whole render. Proportional
+ * scaling preserves hook/payoff/comment relative positions; cues already
+ * inside the effective duration are returned unchanged.
+ */
+export function scaleOverlayCuesToDuration(
+  cues: M89TextOverlayCue[],
+  authoredDurationSec: number,
+  effectiveDurationSec: number
+): M89TextOverlayCue[] {
+  if (
+    cues.length === 0 ||
+    !Number.isFinite(authoredDurationSec) ||
+    !Number.isFinite(effectiveDurationSec) ||
+    authoredDurationSec <= 0 ||
+    effectiveDurationSec <= 0 ||
+    effectiveDurationSec >= authoredDurationSec - 0.01
+  ) {
+    return cues;
+  }
+  const factor = effectiveDurationSec / authoredDurationSec;
+  return cues.map((cue) => ({
+    ...cue,
+    fromSec: Number((cue.fromSec * factor).toFixed(2)),
+    toSec: Number(Math.min(effectiveDurationSec, cue.toSec * factor).toFixed(2)),
+  }));
+}
+
 /** Parse/validate untrusted overlay input (API body, export options). */
 export function normalizeOverlayCues(raw: unknown): M89TextOverlayCue[] {
   if (raw === undefined || raw === null) return [];

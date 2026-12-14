@@ -66,6 +66,9 @@ export interface M89ExportOptions {
   captionCues?: Array<{ startSec: number; endSec: number; text: string }>;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
+  /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair
+   * adjusts this by the measured delta so re-render actually changes mix. */
+  loudnessTargetLufs?: number;
   /** Optional recently used music track titles/basenames to rotate away from. */
   excludeMusicTracks?: string[];
   includeQualityReport?: boolean;

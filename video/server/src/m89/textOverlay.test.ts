@@ -8,6 +8,7 @@ import {
   buildOverlayFilter,
   layoutOverlayCue,
   normalizeOverlayCues,
+  scaleOverlayCuesToDuration,
   validateOverlayCues,
   wrapOverlayText,
 } from "./textOverlay.js";
@@ -89,6 +90,24 @@ describe("text overlay wrap and QA", () => {
     assert.ok(issues.some((i) => i.includes("overlap")));
     assert.ok(issues.some((i) => i.includes("exceeds video duration")));
     assert.ok(issues.some((i) => i.includes("toSec must be after fromSec")));
+  });
+
+  it("scales plan cues onto the xfade-shortened effective timeline", () => {
+    // Regression: 28s Format C plan, 4 scenes -> xfade rút còn 26.95s;
+    // comment cue kết thúc ở 28s từng làm render fail TEXT_OVERLAY_QA_FAILED.
+    const cues = buildFormatBOverlayCues({
+      hook: "Hook", label: "Nhãn", payoff: "Payoff",
+      commentPrompt: "Comment?", durationSec: 28,
+    });
+    const scaled = scaleOverlayCuesToDuration(cues, 28, 26.95);
+    assert.ok(scaled.every((c) => c.toSec <= 26.95), JSON.stringify(scaled));
+    assert.equal(scaled[scaled.length - 1]!.toSec, 26.95);
+    assert.deepEqual(
+      validateOverlayCues(scaled, { width: W, height: H, durationSec: 26.95 }),
+      []
+    );
+    // Không rút ngắn thì giữ nguyên cue.
+    assert.equal(scaleOverlayCuesToDuration(cues, 28, 28), cues);
   });
 
   it("normalizes API input and rejects unknown roles", () => {
