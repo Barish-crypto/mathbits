@@ -16,9 +16,9 @@ function scene(i: number): M87ComposedScene {
     purpose: "template",
     learningObjectiveId: "obj_1",
     conceptsCovered: [`concept_${i + 1}`],
-    executionPolicy: "auto_advance",
+    executionPolicy: "fixed_duration",
     durationSec: 6,
-    layout: "full_visual",
+    layout: "fullscreen_visualization",
     visualComposition: {
       renderMode: "2d",
       visualizationType: "template_viz",
@@ -60,13 +60,15 @@ function experience(sceneCount: number): M87ComposedExperience {
     topic: "Binary Search",
     domain: "algorithms",
     audienceLevel: "intermediate",
-    templateId: "algorithm_visualization",
+    templateId: "algorithm_explanation",
     semanticContext: {} as M87ComposedExperience["semanticContext"],
     learningObjectives: [
       {
         objectiveId: "obj_1",
         statement: "Hiểu binary search",
         targetConcepts: scenes.map((s) => s.conceptsCovered[0]!),
+        masteryClaimAllowed: false,
+        assessmentHint: "Kiểm tra bằng câu hỏi dự đoán số lần đoán tối đa",
       },
     ],
     scenes,

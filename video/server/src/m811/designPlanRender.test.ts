@@ -174,8 +174,12 @@ describe("designPlanRender golden (lát 4)", () => {
     const before = plan("B_hook_board");
     const { plan: repaired, applied } = applyRepairActions(before, [
       {
-        actionId: "r1", round: 1, kind: "scene_duration", target: "payoff.atSec",
-        before: before.payoff.atSec, after: 15, reason: "payoff muộn",
+        actionId: "r1", jobId: "job_test", round: 1, issueId: "issue_payoff_late",
+        kind: "scene_duration", target: "payoff.atSec",
+        before: String(before.payoff.atSec), after: "15",
+        appliedBy: "deterministic", applied: false, revalidated: false,
+        resolved: false, scoreBefore: 80, scoreAfter: null,
+        createdAt: new Date().toISOString(),
       },
     ], null);
     assert.equal(applied.length, 1);

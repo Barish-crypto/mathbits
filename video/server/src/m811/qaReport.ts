@@ -972,9 +972,9 @@ export function applyRepairActions(
         // không chỉ đổi con số atSec trong contract.
         for (const cue of next.overlayCues) {
           if (cue.role === "payoff" || cue.role === "comment") {
-            const dur = cue.endSec - cue.fromSec;
+            const dur = cue.toSec - cue.fromSec;
             cue.fromSec = Number(Math.max(0, cue.fromSec - delta).toFixed(2));
-            cue.endSec = Number(Math.min(next.durationTargetSec, cue.fromSec + dur).toFixed(2));
+            cue.toSec = Number(Math.min(next.durationTargetSec, cue.fromSec + dur).toFixed(2));
           }
         }
         for (const scene of next.scenes) {
