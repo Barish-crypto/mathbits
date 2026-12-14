@@ -17,10 +17,43 @@ export function isProductionEnv(env: NodeJS.ProcessEnv = process.env): boolean {
 }
 
 /**
+ * True for loopback bind hosts / remote addresses:
+ * `localhost`, `127.0.0.0/8`, `::1`, and IPv4-mapped `::ffff:127.x.x.x`.
+ * Anything else (0.0.0.0, ::, LAN IPs, hostnames, empty) is **not** loopback.
+ */
+export function isLoopbackAddress(address: string | undefined | null): boolean {
+  let a = (address || "").trim().toLowerCase();
+  if (!a) return false;
+  if (a.startsWith("[") && a.endsWith("]")) a = a.slice(1, -1);
+  const zone = a.indexOf("%");
+  if (zone >= 0) a = a.slice(0, zone);
+  if (a.startsWith("::ffff:")) a = a.slice("::ffff:".length);
+  if (a === "localhost" || a === "::1") return true;
+  const m = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a);
+  return !!m && m.slice(1).every((octet) => Number(octet) <= 255);
+}
+
+/**
+ * Bind host for the API server. Defaults to loopback so a native local run
+ * is never LAN-reachable by accident; set HOST=0.0.0.0 explicitly to expose.
+ */
+export function resolveBindHost(env: NodeJS.ProcessEnv = process.env): string {
+  return env.HOST?.trim() || "127.0.0.1";
+}
+
+/** True when the effective bind host (HOST env or the loopback default) is loopback-only. */
+export function isLoopbackBindHost(env: NodeJS.ProcessEnv = process.env): boolean {
+  return isLoopbackAddress(resolveBindHost(env));
+}
+
+/**
  * Demo JWT mint gate for POST /api/auth/token.
  * - Explicit DEMO_AUTH_ENABLED=true|false always wins.
  * - Production (NODE_ENV=production or PRODUCTION=true): default **false**.
- * - Local/dev: default **true** (owner mint OK for dashboard bootstrap).
+ * - Non-loopback HOST (LAN-exposed bind): default **false** — a public mint
+ *   endpoint must never appear just because the server was exposed.
+ * - Local/dev on loopback: default **true** (owner mint OK for dashboard bootstrap).
+ * The mint handler additionally rejects non-loopback remote addresses.
  */
 export function isDemoAuthEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = env.DEMO_AUTH_ENABLED;
@@ -28,6 +61,7 @@ export function isDemoAuthEnabled(env: NodeJS.ProcessEnv = process.env): boolean
     return String(raw).trim().toLowerCase() === "true";
   }
   if (isProductionEnv(env)) return false;
+  if (!isLoopbackBindHost(env)) return false;
   return true;
 }
 
@@ -68,11 +102,13 @@ export function auditSecrets(env: NodeJS.ProcessEnv = process.env): SecretsAudit
   }
   if (demoAuthEnabled && authRequired) {
     const prod = isProductionEnv(env);
-    warnings.push(
-      prod
-        ? "DEMO_AUTH_ENABLED explicitly true in production — public demo mint is on"
-        : "DEMO_AUTH_ENABLED=true — disable before any network exposure"
-    );
+    if (prod) {
+      warnings.push("DEMO_AUTH_ENABLED explicitly true in production — public demo mint is on");
+    } else if (!isLoopbackBindHost(env)) {
+      warnings.push(
+        "DEMO_AUTH_ENABLED explicitly true with non-loopback HOST — demo mint stays loopback-only, disable it before any network exposure"
+      );
+    }
   }
   const demoAllowAdmin = (env.DEMO_AUTH_ALLOW_ADMIN || "false").toLowerCase() === "true";
   if (demoAllowAdmin) {
