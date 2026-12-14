@@ -16,6 +16,7 @@ set "ROOT=C:\Project\video"
 set "DASH=%ROOT%\dashboard"
 set "SERVER=%ROOT%\server"
 set "TOKEN_FILE=%SERVER%\data\.nightly_api_token"
+set "SECRETS_FILE=%SERVER%\data\.secrets.local.bat"
 set "FREELLM_KEY_FILE=%SERVER%\data\.freellm_api_key"
 set "PIXABAY_KEY_FILE=%SERVER%\data\.pixabay_api_key"
 set "PEXELS_KEY_FILE=%SERVER%\data\.pexels_api_key"
@@ -42,8 +43,9 @@ set "M89_DISABLE_VIRAL_ENGINE=0"
 set "MAINTENANCE_MODE=0"
 set "M18_OPS_ENABLED=0"
 set "CORS_ORIGIN=http://127.0.0.1:3002"
-set "JWT_SECRET=local-nightly-jwt-secret-ai-reel-2026"
-set "ENCRYPTION_KEY=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+REM JWT_SECRET / ENCRYPTION_KEY are NOT stored in this repo. :ensure_secrets loads
+REM them from %SECRETS_FILE% (gitignored), generating fresh random values on first run.
+REM The values previously committed here are retired/compromised -- never reuse them.
 set "FREELLM_BASE_URL=http://127.0.0.1:31415/v1"
 set "PROVIDER_MODE=real"
 set "LLM_PROVIDER=real"
@@ -82,8 +84,18 @@ if not exist "%DASH%\package.json" (
   pause
   exit /b 1
 )
-if not exist "%TOKEN_FILE%" (
-  echo [ERROR] Missing token file:
+call :ensure_secrets
+if errorlevel 1 (
+  echo [ERROR] Could not load or generate local secrets:
+  echo   %SECRETS_FILE%
+  pause
+  exit /b 1
+)
+REM Mint a fresh dashboard token signed with the current JWT_SECRET. This also
+REM replaces any token signed with the retired committed secret.
+call :mint_dashboard_token
+if errorlevel 1 (
+  echo [ERROR] Could not mint dashboard token:
   echo   %TOKEN_FILE%
   pause
   exit /b 1
@@ -223,6 +235,34 @@ echo      Create Studio: %FE_URL%
 echo      Direct route:  %FE_URL%/create
 start "" "%FE_URL%"
 call :sleep2
+exit /b 0
+
+
+:ensure_secrets
+REM Load local secrets if present, validate, otherwise generate fresh random
+REM values on this machine and store them only in the gitignored secrets file.
+REM Exit codes from PowerShell: 0 = existing valid, 2 = newly generated, 1 = error.
+if exist "%SECRETS_FILE%" call "%SECRETS_FILE%"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $jwt=$env:JWT_SECRET; $enc=$env:ENCRYPTION_KEY; if ($jwt -and $jwt.Length -ge 32 -and $enc -match '^[0-9a-fA-F]{64}$') { exit 0 }; $rng=[System.Security.Cryptography.RandomNumberGenerator]::Create(); $b1=New-Object byte[] 32; $rng.GetBytes($b1); $b2=New-Object byte[] 32; $rng.GetBytes($b2); $jwt=([BitConverter]::ToString($b1)).Replace('-','').ToLowerInvariant(); $enc=([BitConverter]::ToString($b2)).Replace('-','').ToLowerInvariant(); $dir=Split-Path -Parent $env:SECRETS_FILE; if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }; $tmp=$env:SECRETS_FILE+'.tmp'; $lines=@('REM MathBits local secrets - generated on this machine. Do not commit or share.',('set '+[char]34+'JWT_SECRET='+$jwt+[char]34),('set '+[char]34+'ENCRYPTION_KEY='+$enc+[char]34)); Set-Content -Path $tmp -Value $lines -Encoding ASCII; Move-Item -Force $tmp $env:SECRETS_FILE; try { icacls $env:SECRETS_FILE /inheritance:r /grant:r ($env:USERNAME+':F') | Out-Null } catch { }; exit 2 } catch { Write-Host ('[ERROR] Secret generation failed: '+$_.Exception.Message); exit 1 }"
+set "SECRETS_RC=%ERRORLEVEL%"
+if "%SECRETS_RC%"=="2" (
+  echo [OK] Generated fresh local secrets: %SECRETS_FILE%
+  echo      The secrets previously committed to Git are retired. If TikTok/platform
+  echo      OAuth was connected with the old ENCRYPTION_KEY, reconnect it once.
+) else if not "%SECRETS_RC%"=="0" (
+  exit /b 1
+)
+if not exist "%SECRETS_FILE%" exit /b 1
+call "%SECRETS_FILE%"
+if not defined JWT_SECRET exit /b 1
+if not defined ENCRYPTION_KEY exit /b 1
+exit /b 0
+
+:mint_dashboard_token
+REM Sign a 24h owner JWT locally (HS256, same format as server signJwt) and
+REM write it to the token file the dashboard already reads.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { function B64Url($b) { [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_') }; $now=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); $header=@{alg='HS256';typ='JWT'} | ConvertTo-Json -Compress; $payload=[ordered]@{sub='user-1';email='demo@example.com';role='owner';iat=$now;exp=($now+86400)} | ConvertTo-Json -Compress; $h=B64Url([Text.Encoding]::UTF8.GetBytes($header)); $p=B64Url([Text.Encoding]::UTF8.GetBytes($payload)); $hmac=New-Object System.Security.Cryptography.HMACSHA256(,[Text.Encoding]::UTF8.GetBytes($env:JWT_SECRET)); $sig=B64Url($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($h+'.'+$p))); $dir=Split-Path -Parent $env:TOKEN_FILE; if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }; Set-Content -Path $env:TOKEN_FILE -Value ($h+'.'+$p+'.'+$sig) -Encoding ASCII; exit 0 } catch { Write-Host ('[ERROR] Token mint failed: '+$_.Exception.Message); exit 1 }"
+if errorlevel 1 exit /b 1
 exit /b 0
 
 :sleep2
