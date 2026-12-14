@@ -105,7 +105,7 @@ describe("designPlanRender golden (lát 4)", () => {
     assert.equal(a.audioMode, "music_only");
     assert.equal(c.audioMode, "voice_and_music");
     assert.deepEqual(a.overlayCues, []);
-    assert.ok(b.overlayCues.length >= 3);
+    assert.deepEqual(b.overlayCues, [], "hook/payoff/comment chữ lớn giữa khung bị gỡ khi render");
     assert.equal(a.narrationText, null);
     assert.ok(c.narrationText?.includes("hai mươi lần đoán"));
     assert.ok(c.captionCues.length >= 4);

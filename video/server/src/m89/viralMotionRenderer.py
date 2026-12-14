@@ -1404,6 +1404,122 @@ def _draw_process_flow(
         draw.ellipse([dot_x - 6, bar_y - 3, dot_x + 6, bar_y + 10], fill=(255, 248, 196), outline=gold, width=2)
 
 
+def _draw_vein_skin_stage(draw, box, t, t_norm, scene_idx, fonts):
+    """Myth máu tĩnh mạch kể bằng hình, chữ tối thiểu (hướng Abigail 2026-12-14).
+
+    Cảnh 1: mặt cắt da, mạch dưới da với dòng máu đỏ thẫm chảy, lớp xanh
+    ảo giác phủ trên mạch nhấp nháy — nhìn qua da thì xanh, máu vẫn đỏ.
+    Cảnh 2: tia sáng trắng xuống da, đỏ bị hấp thụ, xanh tán xạ bật ra;
+    hạt Hb-O2 đỏ tươi vs deoxy-Hb đỏ thẫm chảy trong mạch.
+    Cảnh 3: ống nghiệm máu tĩnh mạch đỏ thẫm cạnh sơ đồ sách xanh/đỏ.
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    scene = int(scene_idx) % 3
+    skin_top = dy0 + int(dh * 0.16)
+    skin_bot = dy0 + int(dh * 0.34)
+    vein_cy = dy0 + int(dh * 0.58)
+    vein_r = max(26, int(dh * 0.11))
+    flow = (t * 0.55) % 1.0
+
+    # Nền mô dưới da
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(24, 14, 22), outline=(70, 40, 55), width=2)
+    # Lớp da (mặt cắt): biểu bì sáng + bì hồng (cảnh ống nghiệm không cần)
+    if scene in (0, 1):
+        draw.rectangle([dx0 + 10, skin_top, dx1 - 10, skin_top + int(dh * 0.05)], fill=(242, 199, 168))
+        draw.rectangle([dx0 + 10, skin_top + int(dh * 0.05), dx1 - 10, skin_bot], fill=(214, 148, 128))
+        for i in range(26):
+            px = dx0 + 24 + int((i * 67) % max(40, dw - 48))
+            py = skin_top + int(dh * 0.07) + int(((i * 37) % 10) / 10 * max(8, skin_bot - skin_top - int(dh * 0.09)))
+            draw.ellipse([px - 3, py - 3, px + 3, py + 3], fill=(196, 120, 102))
+        draw.text((dx0 + 22, skin_top - 30), "DA", font=fonts["mono_xs"], fill=(242, 199, 168))
+    # Mô nền: chấm tế bào mờ lấp khoảng trống stage
+    for i in range(90):
+        px = dx0 + 18 + int(((i * 173) % 97) / 97 * max(40, dw - 36))
+        py = dy0 + 18 + int(((i * 211) % 89) / 89 * max(40, dh - 36))
+        draw.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(58, 30, 42))
+
+    if scene in (0, 1):
+        # Mạch máu ngang dưới da: thành mạch + lòng mạch đỏ thẫm
+        vx0, vx1 = dx0 + int(dw * 0.04), dx1 - int(dw * 0.04)
+        def vein_y(x):
+            return vein_cy + int(vein_r * 0.34 * math.sin((x - vx0) / max(60.0, dw) * math.tau * 1.15 + 0.6))
+        path = [(x, vein_y(x)) for x in range(vx0, vx1 + 1, 14)]
+        draw.line(path, fill=(150, 84, 96), width=vein_r * 2 + 22, joint="curve")
+        draw.line(path, fill=(110, 16, 28), width=vein_r * 2, joint="curve")
+        for ex in (vx0, vx1):
+            ey = vein_y(ex)
+            draw.ellipse([ex - vein_r - 11, ey - vein_r - 11, ex + vein_r + 11, ey + vein_r + 11], fill=(150, 84, 96))
+            draw.ellipse([ex - vein_r, ey - vein_r, ex + vein_r, ey + vein_r], fill=(110, 16, 28))
+        # Hạt máu chảy: deoxy đỏ thẫm chủ đạo, vài hạt Hb-O2 đỏ tươi (cảnh 2)
+        for i in range(64):
+            fx = ((i / 64.0) + flow) % 1.0
+            px = int(vx0 + 18 + fx * (vx1 - vx0 - 36))
+            lane = ((math.sin(i * 127.1) * 43758.5453) % 1.0) * 1.56 - 0.78
+            py = int(vein_y(px) + lane * vein_r * 0.66 + 3 * math.sin(t * 3.0 + i * 1.7))
+            bright = scene == 1 and i % 5 == 0
+            col = (248, 64, 64) if bright else (205, 34, 48)
+            r = 11 if bright else 10
+            draw.ellipse([px - r, py - r, px + r, py + r], fill=col, outline=(255, 170, 170), width=1)
+        # Mũi tên dòng chảy
+        ax = dx0 + int(dw * (0.18 + 0.64 * ((t * 0.35) % 1.0)))
+        ay = vein_y(ax)
+        draw.polygon([(ax, ay - 13), (ax + 34, ay), (ax, ay + 13)], fill=(255, 220, 220))
+
+    if scene == 0:
+        # Ảo giác xanh phủ trên mạch, nhấp nháy theo nhịp
+        pulse = 0.55 + 0.45 * math.sin(t * 2.4)
+        blue_w = int(dw * 0.52)
+        bx0 = (dx0 + dx1) // 2 - blue_w // 2
+        overlay = Image.new("RGBA", (blue_w, vein_r * 2 + 30), (38, 110, 190, int(120 * pulse)))
+        draw._image.paste(overlay, (bx0, vein_cy - vein_r - 15), overlay)
+        draw.text((bx0 + 6, vein_cy - vein_r - 46), "Nhìn qua da: xanh", font=fonts["bold_sm"], fill=(96, 180, 250))
+        draw.text((dx0 + 22, dy1 - 44), "Máu trong mạch: đỏ thẫm", font=fonts["bold_sm"], fill=(252, 120, 120))
+    elif scene == 1:
+        # Tia sáng xuống: đỏ bị hấp thụ trong da/máu, xanh tán xạ bật ra
+        for i in range(7):
+            sx = dx0 + int(dw * (0.14 + i * 0.12))
+            sway = int(6 * math.sin(t * 2.0 + i * 1.3))
+            draw.line([(sx + sway, dy0 + 16), (sx, skin_top - 4)], fill=(255, 240, 190), width=4)
+            draw.polygon([(sx - 7, skin_top - 12), (sx + 7, skin_top - 12), (sx, skin_top + 2)], fill=(255, 240, 190))
+            # Xanh tán xạ ra ngoài
+            ex = sx + (46 if i % 2 == 0 else -46)
+            draw.line([(sx, skin_top + 8), (ex, dy0 + 34)], fill=(56, 150, 250), width=4)
+            draw.ellipse([ex - 5, dy0 + 28, ex + 5, dy0 + 38], fill=(96, 180, 250))
+            # Đỏ bị hấp thụ: tia đỏ ngắn dần trong da
+            absorb = int((skin_bot - skin_top) * (0.35 + 0.3 * ((t * 0.7 + i * 0.17) % 1.0)))
+            draw.line([(sx, skin_top + 6), (sx, skin_top + 6 + absorb)], fill=(230, 50, 50), width=4)
+        draw.text((dx0 + 22, dy1 - 44), "Đỏ bị hấp thụ · xanh tán xạ ra", font=fonts["bold_sm"], fill=(180, 215, 255))
+    else:
+        # Ống nghiệm máu tĩnh mạch đỏ thẫm + sơ đồ sách xanh/đỏ gạch chéo ý nghĩa màu
+        tube_cx = dx0 + int(dw * 0.30)
+        tube_top, tube_bot = dy0 + int(dh * 0.18), dy1 - int(dh * 0.14)
+        tube_w = max(70, int(dw * 0.17))
+        draw.rounded_rectangle([tube_cx - tube_w // 2, tube_top, tube_cx + tube_w // 2, tube_bot],
+                               radius=tube_w // 2, outline=(203, 225, 245), width=5)
+        level = tube_top + int((tube_bot - tube_top) * (0.42 - 0.05 * math.sin(t * 1.8)))
+        draw.rounded_rectangle([tube_cx - tube_w // 2 + 7, level, tube_cx + tube_w // 2 - 7, tube_bot - 7],
+                               radius=tube_w // 2 - 7, fill=(128, 18, 30))
+        for i in range(16):
+            px = tube_cx - tube_w // 2 + 16 + int(((i * 41) % 10) / 10 * (tube_w - 32))
+            py = level + 18 + int(((i * 53 + int(t * 26)) % 90) / 90 * max(20, tube_bot - level - 40))
+            draw.ellipse([px - 6, py - 6, px + 6, py + 6], fill=(210, 44, 56))
+        draw.text((tube_cx - 92, tube_bot + 14), "Ống nghiệm: đỏ", font=fonts["bold_sm"], fill=(252, 120, 120))
+        # Sơ đồ sách: hai ống xanh/đỏ = chiều dòng, không phải màu máu
+        book_x0 = dx0 + int(dw * 0.56)
+        for j, (col, lbl) in enumerate((((56, 130, 246), "về tim"), ((230, 50, 50), "đi nuôi cơ thể"))):
+            by = dy0 + int(dh * (0.30 + j * 0.24))
+            draw.rounded_rectangle([book_x0, by, dx1 - int(dw * 0.08), by + int(dh * 0.11)],
+                                   radius=26, fill=col)
+            for i in range(8):
+                fx = ((i / 8.0) + flow) % 1.0
+                px = int(book_x0 + 18 + fx * (dw * 0.36 - 36))
+                draw.ellipse([px - 6, by + int(dh * 0.055) - 6, px + 6, by + int(dh * 0.055) + 6],
+                             fill=(255, 255, 255))
+            draw.text((book_x0 + 6, by - 30), lbl, font=fonts["mono_xs"], fill=(226, 232, 240))
+        draw.text((book_x0 + 6, dy1 - 44), "Xanh/đỏ = chiều dòng", font=fonts["bold_sm"], fill=(180, 215, 255))
+
+
 def _draw_stem_diagram(
     draw: ImageDraw.ImageDraw,
     box: Tuple[int, int, int, int],
@@ -1430,6 +1546,10 @@ def _draw_stem_diagram(
     slate = (51, 65, 85)
 
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(7, 13, 28), outline=(30, 41, 59), width=2)
+
+    if diagram_type == "vein_skin":
+        _draw_vein_skin_stage(draw, box, t, t_norm, scene_idx, fonts)
+        return
 
     if diagram_type == "unit_circle":
         # Euler's Identity e^(i*pi) + 1 = 0: Complex plane unit circle with rotating e^(i*theta) vector -> -1
@@ -3665,7 +3785,8 @@ def draw_concept_stage(
     # skip the bottom numbered list and expand the diagram to fill the full stage height.
     _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
     diagram_reuses_card_text = (
-        scene_role == 1
+        diagram_type == "vein_skin"
+        or scene_role == 1
         or scene_role == 2
         or (scene_role == 0 and diagram_type == "concept_map")
         or (scene_role == 0 and diagram_type in _SKIP_BOTTOM_DEDICATED_SCENE1)
@@ -3689,7 +3810,7 @@ def draw_concept_stage(
         if atoms_flag is not None
         else env_atoms not in ("0", "false", "off")
     )
-    use_visual_atoms_hook = atoms_on and scene_role == 0 and diagram_type == "concept_map"
+    use_visual_atoms_hook = atoms_on and scene_role == 0 and diagram_type == "concept_map" and diagram_type != "vein_skin"
     if use_visual_atoms_hook:
         try:
             raw_alt = meta.get("accentAlt")
@@ -3734,6 +3855,9 @@ def draw_concept_stage(
                 draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
                 concept_nodes=cards, concept_center=concept_center,
             )
+    elif diagram_type == "vein_skin":
+        _draw_stem_diagram(draw, diag_box, diagram_type, t, t_norm, scene_idx, accent, fonts,
+                           concept_nodes=cards, concept_center=concept_center)
     elif scene_role == 1:
         _draw_process_flow(draw, diag_box, t, cards, fonts, t_norm=t_norm)
     elif scene_role == 2 and diagram_type != "concept_map":

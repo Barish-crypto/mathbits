@@ -82,9 +82,9 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
         musicCue: null, transition: "cut",
       },
     ],
+    // Không hook/payoff chữ lớn giữa khung: overlay chỉ nhãn ngắn.
     overlayCues: [
-      { fromSec: 0, toSec: 2, text: hookText, role: "hook" },
-      { fromSec: 19, toSec: 24, text: "20 lần đoán. Hết.", role: "payoff" },
+      { fromSec: 6, toSec: 9, text: "Mỗi lần loại một nửa", role: "label" },
     ],
     audio: { mode: "music_only", voiceId: null, musicPolicy: "local_attributed", loudnessTargetLufs: -14 },
     cover: { title: "20 lần đoán", subtitle: null },

@@ -38,6 +38,11 @@ export interface M811VisualFrameQaResult {
   motionDetected: boolean | null;
   sampledTimestampsSec: number[];
   layoutQa?: M811LayoutQaResult | null;
+  /** Vùng board bão hòa màu lớn kiểu mosaic/checkerboard placeholder. */
+  placeholderMosaic?: boolean | null;
+  saturatedBoardFraction?: number | null;
+  /** Tỉ lệ pixel stage khác nền board tối: board trống/tĩnh thì thấp. */
+  stageOccupancyFraction?: number | null;
   warnings: string[];
   checkedAt: string;
 }
@@ -85,10 +90,53 @@ function meanAbsDelta(a: Buffer, b: Buffer): number {
   return sum / n;
 }
 
+/**
+ * Tỉ lệ pixel bão hòa mạnh trong vùng board (stage). Mosaic plasma/
+ * checkerboard generic che kín cảnh 1 cho ~0.53 trên video thật máu tĩnh
+ * mạch, trong khi diagram/board thường <=0.06. Ngưỡng 0.45 bắt placeholder
+ * mà không chạm board chữ/sơ đồ tối.
+ */
+export function saturatedBoardFraction(frame: Buffer): number {
+  let sat = 0;
+  let n = 0;
+  const y0 = Math.floor(FRAME_H * 0.15);
+  const y1 = Math.floor(FRAME_H * 0.63);
+  const x0 = Math.floor(FRAME_W * 0.05);
+  const x1 = Math.floor(FRAME_W * 0.92);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * FRAME_W + x) * 3;
+      const r = frame[i]!, g = frame[i + 1]!, b = frame[i + 2]!;
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 70) sat += 1;
+      n += 1;
+    }
+  }
+  return n === 0 ? 0 : Number((sat / n).toFixed(3));
+}
+
+/** Độ chiếm khung của hình thật trong stage (khác nền board tối). */
+export function stageOccupancyFraction(frame: Buffer): number {
+  let occupied = 0;
+  let n = 0;
+  const y0 = Math.floor(FRAME_H * 0.15);
+  const y1 = Math.floor(FRAME_H * 0.63);
+  const x0 = Math.floor(FRAME_W * 0.05);
+  const x1 = Math.floor(FRAME_W * 0.92);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * FRAME_W + x) * 3;
+      const d = Math.abs(frame[i]! - 10) + Math.abs(frame[i + 1]! - 17) + Math.abs(frame[i + 2]! - 34);
+      if (d > 75) occupied += 1;
+      n += 1;
+    }
+  }
+  return n === 0 ? 0 : Number((occupied / n).toFixed(3));
+}
+
 async function measureFrames(
   mp4Path: string,
   timestamps: number[]
-): Promise<{ openingLuma: number | null; motionDelta: number | null; avgSceneDelta: number | null }> {
+): Promise<{ openingLuma: number | null; motionDelta: number | null; avgSceneDelta: number | null; saturatedBoardFraction: number | null; stageOccupancyFraction: number | null }> {
   const frames = new Map<number, Buffer>();
   for (const ts of timestamps) {
     const frame = await grabFrameRgb(mp4Path, ts);
@@ -110,7 +158,16 @@ async function measureFrames(
   const avgSceneDelta = sceneDeltas.length
     ? Number((sceneDeltas.reduce((a, b) => a + b, 0) / sceneDeltas.length).toFixed(2))
     : null;
-  return { openingLuma, motionDelta, avgSceneDelta };
+  const satFracs = [...frames.values()].map((f) => saturatedBoardFraction(f));
+  return {
+    openingLuma,
+    motionDelta,
+    avgSceneDelta,
+    saturatedBoardFraction: satFracs.length ? Math.max(...satFracs) : null,
+    stageOccupancyFraction: frames.size
+      ? Number(([...frames.values()].reduce((a, f) => a + stageOccupancyFraction(f), 0) / frames.size).toFixed(3))
+      : null,
+  };
 }
 
 const PY_MINIMAL_COVER_SCRIPT = `
@@ -585,6 +642,18 @@ export async function runVisualFrameQa(params: {
     if (scenesVisuallyDistinct === false) {
       warnings.push(`Visual Frame QA: Consecutive scenes look too similar (avgSceneDelta=${parsed.avgSceneDelta})`);
     }
+    const placeholderMosaic =
+      parsed.saturatedBoardFraction !== null ? parsed.saturatedBoardFraction > 0.45 : null;
+    if (placeholderMosaic) {
+      warnings.push(
+        `Visual Frame QA: Board bị vùng mosaic/checkerboard placeholder bão hòa màu che kín (saturatedBoardFraction=${parsed.saturatedBoardFraction})`
+      );
+    }
+    if (parsed.stageOccupancyFraction !== null && parsed.stageOccupancyFraction < 0.06) {
+      warnings.push(
+        `Visual Frame QA: Stage gần như trống, hình không chiếm khung (stageOccupancyFraction=${parsed.stageOccupancyFraction})`
+      );
+    }
     if (layoutQa && layoutQa.truncatedCount > 0) {
       const samplePreview = layoutQa.truncatedSamples.slice(0, 3).join(" | ");
       warnings.push(
@@ -602,6 +671,9 @@ export async function runVisualFrameQa(params: {
       motionDetected,
       sampledTimestampsSec: timestamps,
       layoutQa,
+      placeholderMosaic,
+      saturatedBoardFraction: parsed.saturatedBoardFraction,
+      stageOccupancyFraction: parsed.stageOccupancyFraction,
       warnings,
       checkedAt,
     };

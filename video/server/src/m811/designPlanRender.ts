@@ -55,7 +55,16 @@ export function experienceTypeForRepresentation(
  */
 export function buildDesignPlanRenderBinding(
   plan: DesignPlan,
-  opts?: { explicitTextOverlay?: M89TextOverlayCue[] | null }
+  opts?: {
+    explicitTextOverlay?: M89TextOverlayCue[] | null;
+    /**
+     * Board viral/curated đã tự render headline hook + stat pills + caption
+     * (hình học kín khung 1080x1920): overlay Format B đốt thêm sẽ đè stage/
+     * pills. Plan vẫn giữ cue cho QA/packaging, render thì tắt cue của plan.
+     * Overlay tường minh của người dùng vẫn thắng.
+     */
+    boardProvidesHookCaption?: boolean;
+  }
 ): DesignPlanRenderBinding {
   const sceneDurationsSec = plan.scenes.map((s) =>
     Number(Math.max(0.5, s.endSec - s.startSec).toFixed(2))
@@ -83,6 +92,11 @@ export function buildDesignPlanRenderBinding(
       "Format C nhưng DesignPlan không có narration: voice sẽ fallback trung thực (NO_NARRATION_TEXT), không fake success"
     );
   }
+  if (opts?.boardProvidesHookCaption && !(opts.explicitTextOverlay?.length)) {
+    notes.push(
+      "Board đã tự render headline hook + stat pills + caption: tắt overlay Format B của plan khi render để không đè stage/pills (cue vẫn nằm trong DesignPlan cho QA)"
+    );
+  }
   notes.push(
     "M8.10 compose nhận storyboard directive: scene count/timing/representation từ plan lái scene thật qua adapter M8.7 (gộp/tách scene nguồn, giữ model binding); exporter vẫn nhận sceneDurationsSec cùng profile"
   );
@@ -97,10 +111,15 @@ export function buildDesignPlanRenderBinding(
     loudnessTargetLufs: plan.audio.loudnessTargetLufs,
     narrationText,
     captionCues,
+    // Không đốt hook/payoff/comment chữ lớn giữa khung (hướng Abigail
+    // 2026-12-14): chỉ nhãn ngắn của plan được render, và tắt hẳn khi board
+    // đã tự render headline/pills/caption. Overlay tường minh vẫn thắng.
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
-        : plan.overlayCues,
+        : opts?.boardProvidesHookCaption
+          ? []
+          : plan.overlayCues.filter((c) => c.role === "label"),
     renderBinding: `${plan.schemaVersion}:${plan.format}:${plan.representation}:${plan.rendererBinding.engine}`,
     storyboard: {
       representation: plan.representation,

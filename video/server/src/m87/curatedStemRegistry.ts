@@ -52,6 +52,7 @@ export type CuratedDiagramType =
   | "nuclear_fusion"
   | "airflow_foil"
   | "pulsar_beam"
+  | "vein_skin"
   | "concept_map";
 
 /**
@@ -2228,7 +2229,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       /blood\s*(?:is\s*)?blue|blue\s*veins?|m[aá]u\s*xanh|t[iĩ]nh\s*m[aạ]ch\s*xanh|veins?\s*blue\s*myth/i,
     domain: "biology",
     contentFormat: "myth_vs_fact",
-    diagramType: "concept_map",
+    diagramType: "vein_skin",
     viralHookLines: ["Máu trong tĩnh mạch xanh?", "SAI — máu vẫn đỏ!"],
     hookNarration: "Máu tĩnh mạch xanh? SAI!",
     keyFormula:

@@ -112,14 +112,10 @@ describe("DesignPlan golden topics", () => {
     assert.ok(plan!.payoff.text.includes("20"), plan!.payoff.text);
     assert.ok(plan!.loopOrCommentPrompt.includes("2.000.000"), plan!.loopOrCommentPrompt);
     assert.ok(plan!.cover.title.split(" ").length <= 5, plan!.cover.title);
-    // Overlay cues sẵn sàng cho render M8.9: hook 0-2s, label, payoff, comment.
-    assert.deepEqual(
-      plan!.overlayCues.map((c) => c.role),
-      ["hook", "label", "payoff", "comment"]
-    );
-    assert.equal(plan!.overlayCues[0]!.fromSec, 0);
-    assert.equal(plan!.overlayCues[0]!.toSec, 2);
-    assert.ok(plan!.overlayCues[1]!.text.includes("một nửa"));
+    // Không hook/payoff/comment chữ lớn giữa khung (Abigail 2026-12-14):
+    // overlay plan chỉ giữ nhãn ngắn, hook/payoff ở cover/caption.
+    assert.deepEqual(plan!.overlayCues.map((c) => c.role), ["label"]);
+    assert.ok(plan!.overlayCues[0]!.text.includes("một nửa"));
     assert.equal(plan!.scenes[0]!.startSec, 0);
     assert.ok(plan!.scenes.every((s) => s.endSec <= 24));
     assert.ok(plan!.captionPost.hashtags.length >= 3 && plan!.captionPost.hashtags.length <= 5);
@@ -308,11 +304,8 @@ describe("DesignPlan golden topics", () => {
     assert.equal(three.scenes[2]!.endSec, 40);
     assert.equal(validateDesignPlan(three, brief).gate, "proceed",
       validateDesignPlan(three, brief).errors.join("; "));
-    // Payoff + comment gộp vào scene cuối khi chỉ có 3 scene.
-    assert.deepEqual(
-      three.scenes[2]!.overlayTexts.map((o) => o.role),
-      ["payoff", "comment_prompt"]
-    );
+    // Payoff/comment không còn chữ lớn giữa khung ở scene cuối.
+    assert.deepEqual(three.scenes[2]!.overlayTexts.map((o) => o.role), []);
     const six = buildDesignPlan({
       brief, semanticTruth: sem, durationTargetSec: 40, sceneCount: 6,
     })!;

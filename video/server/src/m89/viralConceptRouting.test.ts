@@ -206,7 +206,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 36 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", (t) => {
+  it("All 37 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", (t) => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
       "concept_map",
@@ -245,6 +245,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "nuclear_fusion",
       "airflow_foil",
       "pulsar_beam",
+      "vein_skin",
     ]);
     const seenDiagramTypes = new Map<CuratedDiagramType, string>();
     for (const spec of CURATED_STEM_REGISTRY) {
@@ -354,7 +355,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'concept_map', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
+      "archetypes = ('tree_nodes', 'concept_map', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam', 'vein_skin')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
       "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",

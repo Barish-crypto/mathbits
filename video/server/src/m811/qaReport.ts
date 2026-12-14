@@ -15,7 +15,7 @@
  * executable/canonical/sourced). Lỗi học thuật/bản quyền/nội dung sai
  * là không-sửa-được: báo fail trung thực, không vá ở tầng render.
  */
-import type { DesignPlan } from "./designPlan.js";
+import { auditOnScreenText, sanitizeOnScreenText, type DesignPlan } from "./designPlan.js";
 import type { TopicBrief } from "./topicBrief.js";
 import type { UnifiedVerificationReport } from "./unifiedContentVerifier.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
@@ -431,13 +431,32 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       "visual_frame_qa", true);
     b.unavailable("visual_frame_qa", visual ? "bị skip" : "chưa chạy");
   } else {
-    const ok = visual.openingNotBlack === true && visual.scenesVisuallyDistinct !== false;
+    const ok = visual.openingNotBlack === true && visual.scenesVisuallyDistinct !== false &&
+      visual.placeholderMosaic !== true;
     b.check("visual", "frame_qa", "Visual frame QA trên MP4 thật", ok ? "PASS" : "FAIL", 3,
       `openingLuma=${visual.openingLuma ?? "?"}, sceneDelta=${visual.avgSceneDelta ?? "?"}, status=${visual.status}`,
       "visual_frame_qa", true);
     if (visual.openingNotBlack === false) {
       b.issue("visual", "critical", "OPENING_BLACK_FRAME",
         "Frame mở đầu đen/tối", "visualFrameQa.openingLuma", false);
+    }
+    if (visual.placeholderMosaic === true) {
+      b.issue("visual", "critical", "VISUAL_PLACEHOLDER_MOSAIC",
+        `Board bị mosaic/checkerboard placeholder che kín (saturatedBoardFraction=${visual.saturatedBoardFraction ?? "?"})`,
+        "visualFrameQa.saturatedBoardFraction", false);
+    }
+    if (visual.stageOccupancyFraction != null) {
+      const vivid = visual.stageOccupancyFraction >= 0.06 && visual.motionDetected !== false &&
+        visual.placeholderMosaic !== true;
+      b.check("visual", "visual_vividness", "Hình trực quan chiếm khung và chuyển động",
+        vivid ? "PASS" : "FAIL", 2,
+        `stageOccupancy=${visual.stageOccupancyFraction}, motionDelta=${visual.motionDelta ?? "?"}, placeholder=${visual.placeholderMosaic ?? "?"}`,
+        "visual_frame_qa", true);
+      if (!vivid && visual.placeholderMosaic !== true) {
+        b.issue("visual", "error", "VISUAL_NOT_VIVID",
+          "Stage trống/tĩnh: hình chưa kể chuyện trực quan, cần mô phỏng/hình minh họa động chiếm khung",
+          "visualFrameQa.stageOccupancyFraction", false);
+      }
     }
     if (visual.scenesVisuallyDistinct === false) {
       b.issue("visual", "warning", "SCENES_NOT_DISTINCT",
@@ -491,6 +510,56 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Overlay cue ${idx} (${cue.role}) quá dài: "${cue.text}"`,
         `designPlan.overlayCues[${idx}]`, true, "overlay_text",
         `designPlan.overlayCues[${idx}].text`);
+    }
+    // Chữ rác/chưa Việt hóa trên hình là lỗi chặn đăng, không phải warning:
+    // video thật từng qua QA với hook "Blood Blue Veins Myth: Hb-O₂ đỏ tươi |?".
+    const bigCenterCues = plan.overlayCues.filter((c) => c.role !== "label");
+    if (bigCenterCues.length > 0) {
+      b.issue("text", "critical", "BIG_CENTER_TEXT",
+        `Overlay ${bigCenterCues.map((c) => c.role).join(",")} chữ lớn giữa khung: hook/payoff thuộc cover/caption, khung hình phải dành cho hình ảnh trực quan`,
+        "designPlan.overlayCues", true, "overlay_text", "designPlan.overlayCues");
+    }
+    const lang = brief?.language ?? "vi";
+    const textQuality: Array<{ label: string; text: string; idx: number | null }> = [
+      { label: "hook", text: plan.hook.text, idx: plan.overlayCues.findIndex((c) => c.role === "hook") },
+      { label: "payoff", text: plan.payoff.text, idx: plan.overlayCues.findIndex((c) => c.role === "payoff") },
+      ...plan.overlayCues.map((cue, idx) => ({ label: `overlay ${cue.role}`, text: cue.text, idx })),
+    ];
+    const seenTextIssue = new Set<string>();
+    let textQualityBad = 0;
+    for (const item of textQuality) {
+      for (const issueText of auditOnScreenText(item.text, lang)) {
+        const key = `${item.text}|${issueText}`;
+        if (seenTextIssue.has(key)) continue;
+        seenTextIssue.add(key);
+        textQualityBad += 1;
+        b.issue("text", "critical", "ON_SCREEN_TEXT_GARBAGE",
+          `${item.label}: ${issueText}`,
+          item.idx !== null && item.idx >= 0 ? `designPlan.overlayCues[${item.idx}]` : "designPlan.hook.text",
+          item.idx !== null && item.idx >= 0, "overlay_text",
+          item.idx !== null && item.idx >= 0 ? `designPlan.overlayCues[${item.idx}].text` : null);
+      }
+    }
+    b.check("text", "on_screen_text_quality", "Chữ trên hình sạch và đúng ngôn ngữ",
+      textQualityBad === 0 ? "PASS" : "FAIL", 2,
+      textQualityBad === 0 ? "hook/payoff/overlay không ký tự rác, đúng ngôn ngữ"
+        : `${textQualityBad} lỗi chữ rác/chưa Việt hóa`,
+      "design_plan", true);
+    const captionFragments = plan.scenes.flatMap((scene) =>
+      scene.captionCues
+        .filter((c) => /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(c.text.trim()) || /\|/.test(c.text))
+        .map((c) => `scene ${scene.sceneIndex}: "${c.text}"`)
+    );
+    b.check("text", "caption_fragments", "Caption nguyên câu, không mảnh cụt",
+      captionFragments.length === 0 ? "PASS" : "FAIL", 2,
+      captionFragments.length === 0 ? "caption cues không bắt đầu bằng mảnh viết thường"
+        : captionFragments.join("; "),
+      "design_plan", true);
+    if (captionFragments.length > 0) {
+      b.issue("text", "critical", "CAPTION_FRAGMENT",
+        `Caption mảnh cụt: ${captionFragments.join("; ")}`,
+        "designPlan.scenes[].captionCues", true, "caption_timing",
+        "designPlan.scenes[].captionCues");
     }
     const layoutTruncated = visual?.layoutQa?.truncatedCount ?? null;
     if (layoutTruncated != null) {
@@ -731,7 +800,8 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     overallScore >= QA_PUBLISH_THRESHOLD &&
     evidenceCoverage >= QA_MIN_EVIDENCE_COVERAGE &&
     mandatoryUnavailable.length === 0 &&
-    critical.length === 0
+    critical.length === 0 &&
+    !b.issues.some((i) => i.severity === "error")
   ) {
     decision = "publishable";
     decisionReason = `Đạt ${overallScore}/100, evidence coverage ${evidenceCoverage}, không critical`;
@@ -830,7 +900,7 @@ export function planRepairActions(
       case "overlay_text":
       case "label_fix": {
         const m = issue.target?.match(/overlayCues\[(\d+)\]/);
-        const idx = m ? Number(m[1]) : -1;
+        const idx = m ? Number(m[1]) : plan.overlayCues.findIndex((c) => c.role !== "label");
         const cue = idx >= 0 ? plan.overlayCues[idx] : undefined;
         if (!cue) {
           skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Không xác định được overlay cue đích" });
@@ -839,8 +909,27 @@ export function planRepairActions(
         const sceneCue = plan.scenes.flatMap((s) => s.overlayTexts)
           .find((o) => o.text === cue.text);
         const claimLocked = sceneCue?.claimId != null && verifiedClaimIds.has(sceneCue.claimId);
-        const shortened = shortenPreservingNumbers(
-          cue.text, cue.role === "hook" ? HOOK_MAX_WORDS : LABEL_MAX_WORDS, OVERLAY_MAX_CHARS);
+        if (cue.role !== "label") {
+          // Repair chữ lớn giữa khung = gỡ mọi cue hook/payoff/comment
+          // (chỉ số giảm dần để splice không lệch), giữ nhãn ngắn.
+          const bigIdx = plan.overlayCues
+            .map((c, i) => (c.role !== "label" ? i : -1))
+            .filter((i) => i >= 0)
+            .sort((a, b) => b - a);
+          for (const i of bigIdx) {
+            push(issue, "overlay_text", `designPlan.overlayCues[${i}].text`, plan.overlayCues[i]!.text, "");
+          }
+          break;
+        }
+        const sanitized = sanitizeOnScreenText(cue.text)
+          .replace(/;.*$/, "")
+          .replace(/[?.!]+$/, "")
+          .trim();
+        const shortened = sanitized && sanitized !== cue.text &&
+            numbersIn(sanitized).join(",") === numbersIn(cue.text).join(",")
+          ? sanitized
+          : shortenPreservingNumbers(
+              cue.text, LABEL_MAX_WORDS, OVERLAY_MAX_CHARS);
         if (!shortened) {
           skipped.push({
             issueId: issue.issueId, code: issue.code,
@@ -913,7 +1002,14 @@ export function applyRepairActions(
       const idx = m ? Number(m[1]) : -1;
       const cue = idx >= 0 ? next.overlayCues[idx] : undefined;
       if (cue && cue.text === action.before) {
-        if (numbersIn(cue.text).join(",") !== numbersIn(action.after).join(",")) {
+        if (action.after === "") {
+          const old = cue.text;
+          next.overlayCues.splice(idx, 1);
+          for (const scene of next.scenes) {
+            scene.overlayTexts = scene.overlayTexts.filter((o) => o.text !== old);
+          }
+          ok = true;
+        } else if (numbersIn(cue.text).join(",") !== numbersIn(action.after).join(",")) {
           reason = "sửa chữ làm đổi số liệu";
         } else {
           const old = cue.text;
@@ -948,6 +1044,24 @@ export function applyRepairActions(
     } else if (action.kind === "caption_timing") {
       let changed = false;
       for (const scene of next.scenes) {
+        // Gộp mảnh nối câu viết thường vào cue trước / viết hoa câu mới,
+        // bỏ ký tự phân đoạn nội bộ — sửa thật chữ caption, không chỉ timing.
+        const rejoined: typeof scene.captionCues = [];
+        for (const c of scene.captionCues) {
+          const text = sanitizeOnScreenText(c.text);
+          const startsLower = /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(text);
+          const prev = rejoined[rejoined.length - 1];
+          if (startsLower && prev && !/[.!?]$/.test(prev.text.trim())) {
+            prev.text = `${prev.text.replace(/[,;:]+$/, "")} — ${text}`;
+            prev.endSec = Math.max(prev.endSec, c.endSec);
+            changed = true;
+          } else {
+            const fixed = startsLower ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+            if (fixed !== c.text) changed = true;
+            rejoined.push({ ...c, text: fixed });
+          }
+        }
+        scene.captionCues = rejoined;
         const cleaned = scene.captionCues
           .filter((c) => c.text.trim().length > 0)
           .map((c) => ({

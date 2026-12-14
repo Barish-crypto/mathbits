@@ -1143,8 +1143,12 @@ export class M811AutonomousCreatorService {
       // lượng/scene count khi người dùng không ép tường minh, representation
       // quyết định experienceType compose, binding mang timing/narration/
       // caption/cover/captionPost xuống export + đóng gói.
+      const boardProvidesHookCaption = Boolean(
+        findCuratedStemSpec(selection.selectedTopic)?.viralHookLines?.length
+      );
       const designBinding = buildDesignPlanRenderBinding(designPlan, {
         explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+        boardProvidesHookCaption,
       });
       job.designPlanRender = designBinding;
       if (!normalizedCreateOptions.durationExplicit) {
@@ -2111,6 +2115,9 @@ export class M811AutonomousCreatorService {
               // của vòng sửa đều vào re-render, không chỉ overlay.
               const repairedBinding = buildDesignPlanRenderBinding(repairedPlan, {
                 explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+                boardProvidesHookCaption: Boolean(
+                  findCuratedStemSpec(selection.selectedTopic)?.viralHookLines?.length
+                ),
               });
               const repairedExport = await this.m810.exportFromJob({
                 jobId: job.m810JobId!,

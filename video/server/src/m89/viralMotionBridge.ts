@@ -38,11 +38,15 @@ export function hashTopicSeed(topic: string): number {
  */
 export function resolveVisualAtomsEnabled(
   contentFormat: CuratedContentFormat,
-  diagramType: string
+  diagramType: string,
+  motif?: "brain" | "orbit" | "generic"
 ): boolean {
   const env = (process.env.M811_VISUAL_ATOMS || "1").trim().toLowerCase();
   if (env === "0" || env === "false" || env === "off") return false;
   if (env === "force" || env === "always") return true;
+  // Motif generic = plasma/checkerboard trừu tượng che kín diagram cảnh 1
+  // (job máu tĩnh mạch thật): chỉ mosaic khi motif có nghĩa STEM đọc được.
+  if (motif === "generic") return false;
   if (diagramType !== "concept_map") return false;
   return (
     contentFormat === "myth_vs_fact" ||
@@ -677,11 +681,9 @@ export async function renderViralMotionVideoOnly(params: {
           ([k, v]) =>
             [localizeMetricLabel(k, locale), localizeViralStatPillValue(v, locale)] as [string, string]
         );
-        const offset = i % pillTriplet.length;
-        statPills =
-          offset === 0
-            ? pillTriplet
-            : ([...pillTriplet.slice(offset), ...pillTriplet.slice(0, offset)] as Array<[string, string]>);
+        // Chip nhãn giữ nguyên vị trí mọi cảnh: xoay vòng mỗi scene làm
+        // người xem phải đọc lại từ đầu (lỗi video thật máu tĩnh mạch).
+        statPills = pillTriplet;
       } else {
         const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
         statPills = [
@@ -728,7 +730,8 @@ export async function renderViralMotionVideoOnly(params: {
       // Viral Visual Atoms: generate → slice → animate (Scene 1 concept_map hook)
       visualAtoms: resolveVisualAtomsEnabled(
         resolveExperienceContentFormat(experience.topic, experience.title),
-        resolveCuratedDiagramType(curatedStem)
+        resolveCuratedDiagramType(curatedStem),
+        resolveVisualAtomsMotif(experience.topic || "", experience.title)
       ),
       visualAtomsMode: resolveVisualAtomsMode(
         resolveExperienceContentFormat(experience.topic, experience.title)

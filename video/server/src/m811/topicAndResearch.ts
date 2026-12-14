@@ -1095,10 +1095,20 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
   // verified scientific facts instead of falling into Bitcoin/Calculus/Projectile/Bohr/Kepler/DNA defaults.
   const curatedSpec = findCuratedStemSpec(topicKey);
   if (curatedSpec) {
-    const cleanFormula = curatedSpec.keyFormula.replace(/^KEY:\s*/i, "").trim();
+    // KEY registry dùng "|" làm dấu phân đoạn nội bộ và normalizedTopic có
+    // thể là title tiếng Anh: claim/fact không được mang nguyên hai thứ đó
+    // lên hình (hook từng thành "Blood Blue Veins Myth: Hb-O₂ đỏ tươi |?").
+    const cleanFormula = curatedSpec.keyFormula
+      .replace(/^KEY:\s*/i, "")
+      .split(/\s*\|\s*/)
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .join("; ");
     establishedFacts.push(
-      `${semantic.normalizedTopic}: ${cleanFormula}.`,
-      ...curatedSpec.scenes.map((sc) => `${sc.purpose} (${sc.cards[0]}; ${sc.cards[1]}).`)
+      `${cleanFormula}.`,
+      ...curatedSpec.scenes.map((sc) =>
+        `${sc.purpose} (${sc.cards[0]}; ${sc.cards[1]}).`.replace(/\s*\|\s*/g, "; ")
+      )
     );
     modelAssumptions.push(
       `Educational visual simulation for ${semantic.normalizedTopic} prioritizes canonical core equations and quantitative scale fidelity (${curatedSpec.statPills.map(([k, v]) => `${k}: ${v}`).join(", ")}).`

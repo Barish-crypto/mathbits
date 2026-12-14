@@ -56,6 +56,46 @@ const ROLE_LAYOUT: Record<M89TextOverlayRole, RoleLayout> = {
   comment: { y: 1210, fontSize: 54, maxLines: 2, fontColor: "0xffffff" },
 };
 
+/**
+ * Hình học board viral portrait 1080x1920 (viralMotionRenderer.py):
+ * badge y77-127, headline hook y147-281, stage y281-1212, stat pills
+ * y1230-1314, caption y1332-1534, footer y1552-1636. Không còn băng trống
+ * cho overlay Format B: hook y300 nằm trong stage, comment/label y1210 đè
+ * pills. Board đã tự render hook/headline + pills + caption thì overlay
+ * phải tắt (designPlanRender suppression), không đốt chồng lên.
+ */
+export const BOARD_TEXT_ZONES = [
+  { id: "board_badge", yMin: 77, yMax: 127 },
+  { id: "board_headline", yMin: 147, yMax: 281 },
+  { id: "board_stage", yMin: 281, yMax: 1212 },
+  { id: "board_stat_pills", yMin: 1230, yMax: 1314 },
+  { id: "board_caption", yMin: 1332, yMax: 1534 },
+  { id: "board_footer", yMin: 1552, yMax: 1636 },
+] as const;
+
+/** Cue overlay chồng vùng chữ/stage của board (hình học thật, không cue-vs-cue). */
+export function overlayBoardOverlapIssues(
+  cues: M89TextOverlayCue[],
+  width: number,
+  height: number
+): string[] {
+  const sy = height / TEXT_OVERLAY_SAFE_ZONE.refHeight;
+  const issues: string[] = [];
+  cues.forEach((cue, i) => {
+    const box = layoutOverlayCue(cue, width, height);
+    const top = box.y / sy;
+    const bottom = (box.y + box.lines.length * box.fontSize * LINE_HEIGHT_RATIO) / sy;
+    for (const zone of BOARD_TEXT_ZONES) {
+      if (top < zone.yMax && bottom > zone.yMin) {
+        issues.push(
+          `cue[${i}] ${cue.role} y ${Math.round(top)}..${Math.round(bottom)} chồng ${zone.id} y ${zone.yMin}..${zone.yMax}`
+        );
+      }
+    }
+  });
+  return issues;
+}
+
 const MAX_CUE_TEXT_LEN = 90;
 /** Conservative average glyph advance for bold Vietnamese text, as a font-size ratio. */
 const CHAR_WIDTH_RATIO = 0.5;
@@ -171,7 +211,7 @@ export function layoutOverlayCue(
  */
 export function validateOverlayCues(
   cues: M89TextOverlayCue[],
-  opts: { width: number; height: number; durationSec?: number }
+  opts: { width: number; height: number; durationSec?: number; boardProvidesText?: boolean }
 ): string[] {
   const issues: string[] = [];
   const sy = opts.height / TEXT_OVERLAY_SAFE_ZONE.refHeight;
@@ -180,6 +220,9 @@ export function validateOverlayCues(
   cues.forEach((cue, i) => {
     const tag = `cue[${i}] ${cue.role}`;
     if (!cue.text?.trim()) issues.push(`${tag}: empty text`);
+    if (/\|/.test(cue.text ?? "")) {
+      issues.push(`${tag}: text chứa ký tự phân đoạn "|" nội bộ`);
+    }
     if ((cue.text ?? "").length > MAX_CUE_TEXT_LEN) {
       issues.push(`${tag}: text longer than ${MAX_CUE_TEXT_LEN} chars`);
     }
@@ -207,6 +250,9 @@ export function validateOverlayCues(
       );
     }
   });
+  if (opts.boardProvidesText) {
+    issues.push(...overlayBoardOverlapIssues(cues, opts.width, opts.height));
+  }
   const sorted = [...cues].sort((a, b) => a.fromSec - b.fromSec);
   for (let i = 1; i < sorted.length; i++) {
     if (sorted[i]!.fromSec < sorted[i - 1]!.toSec) {

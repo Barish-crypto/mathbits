@@ -150,10 +150,85 @@ function round2(n: number): number {
 function words(text: string): string[] {
   return text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
 }
+/**
+ * Chữ lên hình không được mang dấu phân đoạn nội bộ của registry/claim
+ * ("Hb-O₂ đỏ tươi | deoxy-Hb...") hay prefix title tiếng Anh chưa Việt hóa
+ * ("Blood Blue Veins Myth: ...") — lỗi thật job máu tĩnh mạch 2026-12-14:
+ * hook rút gọn 8 từ cắt đúng vào token "|" thành "Hb-O₂ đỏ tươi |?".
+ */
+export function sanitizeOnScreenText(text: string): string {
+  let clean = text.replace(/\s+/g, " ").trim();
+  // Bỏ prefix "English Title:" khi phần sau đã là tiếng Việt có dấu.
+  const colon = clean.indexOf(": ");
+  if (colon > 0) {
+    const prefix = clean.slice(0, colon);
+    const rest = clean.slice(colon + 2);
+    const prefixWords = words(prefix);
+    const prefixHasVi = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(prefix);
+    const restHasVi = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(rest);
+    if (!prefixHasVi && restHasVi && prefixWords.length >= 2 && prefixWords.length <= 6) {
+      clean = rest;
+    }
+  }
+  clean = clean
+    .replace(/\s*\|\s*/g, "; ")
+    .replace(/;\s*;/g, ";")
+    .replace(/\s+([?.!,;:])/g, "$1")
+    .trim();
+  return clean;
+}
+
+const ENGLISH_ON_SCREEN_WORDS = new Set([
+  "the", "is", "are", "of", "and", "or", "to", "in", "on", "for", "with",
+  "blood", "blue", "veins", "vein", "myth", "search", "sort", "algorithm",
+  "how", "why", "what", "when", "your", "you", "this", "that", "from",
+]);
+
+/**
+ * Audit chữ lên hình cho video tiếng Việt: ký tự rác phân đoạn, hoặc câu
+ * tiếng Anh chưa Việt hóa (không dấu tiếng Việt + nhiều từ Anh/title-case).
+ * Công thức/ký hiệu ngắn (O(n log n), Hb-O₂) không bị chặn.
+ */
+export function auditOnScreenText(text: string, language: string): string[] {
+  const issues: string[] = [];
+  if (/\|/.test(text)) issues.push(`chứa ký tự phân đoạn "|" nội bộ: "${text}"`);
+  if (/(^|\s)[|/\\&+—–-](\s|$|[?.!])/.test(text.replace(/\s+/g, " ").trim())) {
+    issues.push(`kết thúc/bắt đầu bằng token phân đoạn cụt: "${text}"`);
+  }
+  if (language === "vi") {
+    const alphaWords = words(text).filter((w) => /[A-Za-zÀ-ỹ]/.test(w));
+    const hasViDiacritic = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(text);
+    const englishHits = alphaWords.filter((w) =>
+      ENGLISH_ON_SCREEN_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, ""))
+    ).length;
+    const titleCase = alphaWords.filter((w) => /^[A-Z][a-z]+$/.test(w.replace(/[^A-Za-z]/g, ""))).length;
+    if (!hasViDiacritic && alphaWords.length >= 4 && (englishHits >= 2 || titleCase >= 4)) {
+      issues.push(`chưa Việt hóa cho video tiếng Việt: "${text}"`);
+    }
+  }
+  return issues;
+}
+
 function shorten(text: string, maxWords: number): string {
-  const clean = text.replace(/\s+/g, " ").trim().replace(/[.;:]$/, "");
+  const clean = sanitizeOnScreenText(text).replace(/[.;:]$/, "");
   const ws = words(clean);
-  return ws.length <= maxWords ? clean : ws.slice(0, maxWords).join(" ");
+  const picked = ws.length <= maxWords ? ws : ws.slice(0, maxWords);
+  // Không để câu rút gọn kết thúc bằng token cụt (phân đoạn/liên từ).
+  while (
+    picked.length > 1 &&
+    /^[|/\\&+—–\-;:,]$/.test(picked[picked.length - 1]!)
+  ) {
+    picked.pop();
+  }
+  return picked.join(" ").replace(/[.;:]$/, "");
+}
+
+/** Đoạn hiển thị đầu tiên có tiếng Việt; tránh lấy nguyên title/KEY ghép. */
+function displaySegment(text: string): string {
+  const clean = sanitizeOnScreenText(text);
+  const segments = clean.split(/;\s*/).map((x) => x.trim()).filter(Boolean);
+  const vi = segments.find((x) => /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(x));
+  return vi ?? segments[0] ?? clean;
 }
 function firstSentence(text: string): string {
   const m = text.match(/^[^.!?]+[.!?]?/);
@@ -264,7 +339,13 @@ function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
   if (brief.intent === "quiz") {
     return `${shorten(brief.normalizedTopic, 8)}?`;
   }
-  return `${shorten(firstSentence(brief.coreIdea), 8)}?`;
+  const candidate = `${shorten(firstSentence(displaySegment(brief.coreIdea)), 8)}?`;
+  // Claim sourced tiếng Anh chưa dịch không được thành hook chữ Anh trên
+  // video tiếng Việt: dùng chính chủ đề tiếng Việt làm câu hỏi hook.
+  if (auditOnScreenText(candidate, brief.language).length > 0) {
+    return `${shorten(brief.normalizedTopic, 8).replace(/[?.!]$/, "")}?`;
+  }
+  return candidate;
 }
 
 function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
@@ -276,8 +357,11 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     const phrase = `${isMax ? "Tối đa " : ""}${m[2]}`.trim();
     return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
   }
-  void brief;
-  return `${shorten(firstSentence(claimDisplayText(coreClaim)), 9)}.`;
+  const candidate = `${shorten(firstSentence(displaySegment(claimDisplayText(coreClaim))), 9)}.`;
+  if (auditOnScreenText(candidate, brief.language).length > 0) {
+    return `${shorten(firstSentence(brief.learningObjective), 9)}.`;
+  }
+  return candidate;
 }
 
 function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | null {
@@ -288,7 +372,7 @@ function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | nu
   const second = verifiedClaims(brief).find(
     (c) => c.mustShowOnScreen && c.claimId !== coreClaim.claimId
   );
-  if (second) return shorten(firstSentence(claimDisplayText(second)), 7);
+  if (second) return shorten(firstSentence(displaySegment(claimDisplayText(second))), 7);
   void brief;
   return null;
 }
@@ -327,7 +411,11 @@ function chunkCaption(text: string, maxChars = 52): string[] {
     }
   }
   if (current) chunks.push(current);
-  return chunks;
+  // Chunk nối câu không được hiện như mảnh viết thường cụt đầu câu.
+  return chunks.map((c) => {
+    const t = sanitizeOnScreenText(c);
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  });
 }
 
 /**
@@ -363,16 +451,20 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
 
   const payoffStart = round2(Math.max(4, duration - 7));
   const commentStart = round2(Math.max(payoffStart + 1, duration - 3));
+  // Hướng Abigail 2026-12-14: hook đã có ở cover/caption/tiêu đề, KHÔNG
+  // hiển thị hook/payoff/comment chữ lớn giữa khung nữa — khung hình dành
+  // cho mô phỏng/hình minh họa động kể chuyện. Overlay plan chỉ giữ nhãn
+  // ngắn (label) nếu có; hook/payoff vẫn là metadata cho cover/caption/QA.
   const overlayCues: M89TextOverlayCue[] =
-    format === "A_music_only"
+    format === "A_music_only" || !labelText
       ? []
       : buildFormatBOverlayCues({
           hook: hookText,
-          label: labelText ?? undefined,
+          label: labelText,
           payoff: payoffText,
           commentPrompt,
           durationSec: duration,
-        });
+        }).filter((c) => c.role === "label");
 
   const mustShow = verifiedClaims(brief).filter((c) => c.mustShowOnScreen);
   const bodyClaimIds = (mustShow.length ? mustShow : [coreClaim]).map((c) => c.claimId);
@@ -647,6 +739,13 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   if (plan.format === "A_music_only" && plan.overlayCues.length > 0) {
     errors.push("Format A là đối chứng music_only, không được có overlay cues");
   }
+  for (const cue of plan.overlayCues) {
+    if (cue.role !== "label") {
+      errors.push(
+        `overlay ${cue.role} chữ lớn giữa khung bị cấm: hook/payoff thuộc cover/caption, khung hình dành cho hình ảnh trực quan`
+      );
+    }
+  }
   if (plan.format !== "C_explainer_voice" && plan.audio.mode !== "music_only") {
     errors.push("Format A/B phải music_only");
   }
@@ -688,6 +787,16 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   };
   checkPromise("hook", plan.hook.text, plan.hook.claimId);
   checkPromise("payoff", plan.payoff.text, plan.payoff.claimId);
+  for (const [label, text] of [
+    ["hook", plan.hook.text],
+    ["payoff", plan.payoff.text],
+    ["comment_prompt", plan.loopOrCommentPrompt],
+    ...plan.overlayCues.map((c) => [`overlay ${c.role}`, c.text] as [string, string]),
+  ] as Array<[string, string]>) {
+    for (const issue of auditOnScreenText(text, brief.language)) {
+      errors.push(`${label}: ${issue}`);
+    }
+  }
   if (plan.hook.claimId !== plan.payoff.claimId) {
     warnings.push("hook và payoff khác claimId — kiểm tra hook hứa đúng payoff");
   }
@@ -737,6 +846,14 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       errors.push(`scene ${scene.sceneIndex}: Format A/B không có narration`);
     }
     for (const cue of scene.captionCues) {
+      if (/^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(cue.text.trim())) {
+        errors.push(`scene ${scene.sceneIndex}: caption cue bắt đầu bằng mảnh câu viết thường: "${cue.text}"`);
+      }
+      // Caption sourced tiếng Anh chưa dịch do lớp localization/QA ghi
+      // nhận riêng; validator plan chỉ chặn ký tự rác trong caption.
+      if (/\|/.test(cue.text)) {
+        errors.push(`scene ${scene.sceneIndex}: caption cue chứa ký tự phân đoạn "|": "${cue.text}"`);
+      }
       if (cue.text.length > 52) {
         errors.push(`scene ${scene.sceneIndex}: caption cue vượt 2 dòng x 26 ký tự`);
       }

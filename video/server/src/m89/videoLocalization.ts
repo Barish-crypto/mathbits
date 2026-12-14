@@ -1146,6 +1146,22 @@ export function auditVietnameseSubtitleCues(
   return { passed: splitPairs.length === 0, splitPairs };
 }
 
+/** Caption cue bắt đầu bằng mảnh câu viết thường / token cụt. */
+export function auditCaptionCueFragments(
+  cues: ReadonlyArray<{ text: string }>
+): string[] {
+  const out: string[] = [];
+  cues.forEach((cue, i) => {
+    const t = cue.text.trim();
+    if (!t) return;
+    if (/^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(t)) {
+      out.push(`cue[${i}] bắt đầu bằng mảnh câu viết thường: "${t}"`);
+    }
+    if (/\|/.test(t)) out.push(`cue[${i}] chứa ký tự phân đoạn "|": "${t}"`);
+  });
+  return out;
+}
+
 export function splitViralVietnameseCues(
   script: string,
   totalDurSec: number,
@@ -1209,8 +1225,29 @@ export function splitViralVietnameseCues(
     }
   }
 
+  // Mảnh nối câu viết thường ("— không phải màu ống nghiệm.",
+  // "ánh xanh tán ra...") không được đứng riêng thành caption cụt đầu câu:
+  // gộp lại vào cue trước khi vẫn trong giới hạn độ dài caption; nếu gộp
+  // sẽ vượt maxCharsPerCue thì viết hoa mảnh đó thành câu caption độc lập
+  // (giữ hợp đồng cue <= maxCharsPerCue mà renderer/QA dựa vào).
+  const rejoined: string[] = [];
+  for (const ch of merged) {
+    const startsLower = /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(ch.trim());
+    const prev = rejoined[rejoined.length - 1];
+    const combined = prev ? `${prev.replace(/[,;:]+$/, "")} — ${ch.trim()}` : "";
+    if (startsLower && prev && !/[.!?]$/.test(prev.trim()) && combined.length <= maxCharsPerCue) {
+      rejoined[rejoined.length - 1] = combined;
+    } else if (startsLower) {
+      // Sau dấu chấm câu, là cue đầu tiên, hoặc gộp sẽ quá dài: viết hoa
+      // để không hiện như mảnh vụn viết thường đầu câu.
+      rejoined.push(ch.trim().charAt(0).toUpperCase() + ch.trim().slice(1));
+    } else {
+      rejoined.push(ch);
+    }
+  }
+
   // Strip dangling clause-break punctuation (, ; :) from end and stray leading connectors (& /) from visual caption cards
-  const polished = merged.map((c) => c.replace(/^[\s&/]+|[,;:]+$/g, "").trim()).filter(Boolean);
+  const polished = rejoined.map((c) => c.replace(/^[\s&/]+|[,;:]+$/g, "").trim()).filter(Boolean);
 
   const weights = polished.map((c) => Math.max(8, c.length));
   const totalW = weights.reduce((a, b) => a + b, 0);

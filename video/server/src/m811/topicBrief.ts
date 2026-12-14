@@ -10,6 +10,7 @@ import type { M810SemanticTruth } from "../m810/types.js";
 import type { P1SemanticUnderstanding } from "../p1/types.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import type { GeneralResearchResult } from "./generalResearch.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 
 export const TOPIC_BRIEF_SCHEMA_VERSION = "topic-brief.v1" as const;
 
@@ -382,6 +383,15 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     misconceptions: [
       ...(trap?.misconception ? [trap.misconception] : []),
       ...(p1Semantic?.commonMisconceptions ?? []),
+      // Curated myth/quiz: dòng hook đầu là lầm tưởng/câu hỏi thật của chủ
+      // đề — không có nó DesignPlan phải suy hook từ claim KEY ghép, ra
+      // hook/payoff trùng và yếu ("Hb-O₂ đỏ tươi?" / "Hb-O₂ đỏ tươi.").
+      ...(() => {
+        const spec = findCuratedStemSpec(rawTopic);
+        return spec && (spec.contentFormat === "myth_vs_fact" || spec.contentFormat === "quiz_reveal")
+          ? [spec.viralHookLines?.[0] ?? ""].filter(Boolean)
+          : [];
+      })(),
     ].slice(0, 5),
     excludedConcepts: [...new Set([
       ...(p1Semantic?.excludedConcepts ?? []),
