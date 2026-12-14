@@ -12,6 +12,7 @@ import type { M811AgentExecutionSummary } from "./agentIntegration.js";
 import type { M811AudioMode, M811Language } from "./createOptions.js";
 import type { M89TextOverlayCue } from "../m89/textOverlay.js";
 import type { TopicBrief, TopicBriefValidation } from "./topicBrief.js";
+import type { GeneralResearchResult } from "./generalResearch.js";
 import type { DesignPlan, DesignPlanValidation } from "./designPlan.js";
 import type { QAReport, RepairAction } from "./qaReport.js";
 import type { DesignPlanRenderBinding } from "./designPlanRender.js";
@@ -26,6 +27,7 @@ export type M811JobState =
   | "QUEUED"
   | "SELECTING_TOPIC"
   | "RESEARCHING"
+  | "AWAITING_CLARIFICATION"
   | "PLANNING"
   | "GENERATING"
   | "COMPOSING"
@@ -62,7 +64,8 @@ export const M811_VALID_TRANSITIONS: Record<M811JobState, ReadonlyArray<M811JobS
   IDLE: ["QUEUED"],
   QUEUED: ["SELECTING_TOPIC", "FAILED", "CANCELLED"],
   SELECTING_TOPIC: ["RESEARCHING", "FAILED", "CANCELLED"],
-  RESEARCHING: ["PLANNING", "FAILED", "CANCELLED"],
+  RESEARCHING: ["PLANNING", "AWAITING_CLARIFICATION", "FAILED", "CANCELLED"],
+  AWAITING_CLARIFICATION: ["QUEUED", "CANCELLED"],
   PLANNING: ["GENERATING", "FAILED", "CANCELLED"],
   GENERATING: ["COMPOSING", "FAILED", "CANCELLED"],
   COMPOSING: ["VALIDATING", "FAILED", "CANCELLED"],
@@ -225,6 +228,19 @@ export interface M811AutonomousJob {
   /** TopicBrief contract built in RESEARCHING (Autonomous Universal Education Creator). */
   topicBrief?: TopicBrief | null;
   topicBriefValidation?: TopicBriefValidation | null;
+  /** General-topic research có nguồn thật (lát cắt 5), khi đã chạy. */
+  generalResearch?: GeneralResearchResult | null;
+  /** Clarification đang chờ/đã trả lời; job giữ nguyên id khi resume. */
+  clarification?: {
+    question: string;
+    status: "pending" | "answered";
+    askedAt: string;
+    answer: string | null;
+    answeredAt: string | null;
+    originalTopic: string;
+    clarifiedTopic: string | null;
+    resumeCount: number;
+  } | null;
   /** DesignPlan contract built in PLANNING from the TopicBrief. */
   designPlan?: DesignPlan | null;
   designPlanValidation?: DesignPlanValidation | null;
@@ -357,6 +373,8 @@ export interface M811TriggerOptions {
     allowTopicRepeat?: boolean | string | null;
     /** Format B timeline text overlay cues burned into the exported MP4. */
     textOverlay?: M89TextOverlayCue[];
+    /** Câu trả lời clarification đã gắn vào topic khi resume cùng job. */
+    clarificationAnswer?: string;
   /** Default true for /create UI responsiveness; false or waitForCompletion for synchronous CREATE runs/tests */
   async?: boolean;
   /** Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4 + standalone offline package */

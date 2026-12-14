@@ -76,7 +76,11 @@ import {
 } from "./tiktokAutoPublisher.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
-import { buildTopicBrief, validateTopicBrief } from "./topicBrief.js";
+import { buildTopicBrief, detectTopicTrapDowngrade, validateTopicBrief } from "./topicBrief.js";
+import {
+  conductGeneralResearch,
+  type GeneralResearchOptions,
+} from "./generalResearch.js";
 import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
 import {
   buildQaReport,
@@ -253,12 +257,16 @@ export class M811AutonomousCreatorService {
   private readonly idempotencyIndex = new Map<string, string>();
   private readonly cancelFlags = new Set<string>();
   private readonly runningPromises = new Map<string, Promise<M811AutonomousJob>>();
+  private readonly generalResearchOptions?: GeneralResearchOptions;
 
   constructor(opts?: {
     storeDir?: string;
     m810Creator?: M810UniversalExperienceCreator;
     exporter?: M89UniversalExperienceExporter;
+    /** Inject general-research fetchers/LLM (test fixture, không mạng thật). */
+    generalResearch?: GeneralResearchOptions;
   }) {
+    this.generalResearchOptions = opts?.generalResearch;
     this.storeDir = path.resolve(opts?.storeDir ?? path.resolve(process.cwd(), "data", "m811_autonomous"));
     fs.mkdirSync(this.storeDir, { recursive: true });
     this.jobsPath = path.join(this.storeDir, "m811_jobs.json");
@@ -467,6 +475,10 @@ export class M811AutonomousCreatorService {
 
   cancelJob(jobId: string, tenantId: string): M811AutonomousJob {
     const job = this.getJob(jobId, tenantId);
+    if (job.state === "AWAITING_CLARIFICATION") {
+      this.transition(job, "CANCELLED", performance.now(), "Clarification cancelled by request");
+      return job;
+    }
     if (M811_ACTIVE_STATES.has(job.state)) {
       this.cancelFlags.add(jobId);
       if (job.m810JobId) {
@@ -487,6 +499,74 @@ export class M811AutonomousCreatorService {
       }
     }
     return job;
+  }
+
+  /**
+   * Trả lời câu hỏi làm rõ và chạy tiếp CÙNG job (không tạo job mới mất dấu).
+   * Topic đã làm rõ được gắn vào requestOptions; lifecycle chạy lại từ
+   * SELECTING_TOPIC/RESEARCHING với topic rõ nghĩa, lịch sử job giữ nguyên.
+   */
+  async answerClarification(
+    jobId: string,
+    tenantId: string,
+    answer: string,
+    opts?: { async?: boolean }
+  ): Promise<M811AutonomousJob> {
+    const job = this.getJob(jobId, tenantId);
+    if (job.state !== "AWAITING_CLARIFICATION" || job.clarification?.status !== "pending") {
+      throw new Error(
+        `M811_CLARIFICATION_NOT_PENDING: Job ${jobId} đang ở trạng thái ${job.state}, không chờ clarification`
+      );
+    }
+    const cleanAnswer = (answer ?? "").trim().slice(0, 300);
+    if (!cleanAnswer) {
+      throw new Error("M811_CLARIFICATION_ANSWER_EMPTY: Câu trả lời làm rõ không được trống");
+    }
+    const activeId = this.activeJobByTenant.get(tenantId);
+    if (activeId && activeId !== jobId) {
+      const activeJob = this.jobs.get(activeId);
+      if (activeJob && M811_ACTIVE_STATES.has(activeJob.state)) {
+        throw new Error(
+          `M811_TENANT_LOCK_BUSY: Another Valid 9:16 CREATE job (${activeId}) is currently active`
+        );
+      }
+      this.activeJobByTenant.delete(tenantId);
+    }
+    const originalTopic = job.clarification.originalTopic;
+    const clarifiedTopic = `${originalTopic} — ${cleanAnswer}`;
+    job.clarification = {
+      ...job.clarification,
+      status: "answered",
+      answer: cleanAnswer,
+      answeredAt: new Date().toISOString(),
+      clarifiedTopic,
+      resumeCount: job.clarification.resumeCount + 1,
+    };
+    job.error = null;
+    job.completedAt = null;
+    job.requestOptions = {
+      ...(job.requestOptions ?? { tenantId, ownerId: job.ownerId }),
+      topic: clarifiedTopic,
+      clarificationAnswer: cleanAnswer,
+      allowTopicRepeat: true,
+    };
+    this.activeJobByTenant.set(tenantId, jobId);
+    this.transition(
+      job,
+      "QUEUED",
+      performance.now(),
+      `Clarification answered: "${cleanAnswer}" — resuming same job`
+    );
+    const runPromise = this.executeJobLifecycle(
+      job,
+      { ...job.requestOptions, async: opts?.async ?? job.requestOptions.async ?? true },
+      { skipRenderCredit: true }
+    ).finally(() => {
+      this.releaseTenantLock(tenantId, jobId);
+      this.runningPromises.delete(jobId);
+    });
+    this.runningPromises.set(jobId, runPromise);
+    return opts?.async === false ? runPromise : job;
   }
 
   /**
@@ -565,6 +645,8 @@ export class M811AutonomousCreatorService {
       research: null,
       topicBrief: null,
       topicBriefValidation: null,
+      generalResearch: null,
+      clarification: null,
       designPlan: null,
       designPlanValidation: null,
       m810JobId: null,
@@ -683,7 +765,8 @@ export class M811AutonomousCreatorService {
 
   private async executeJobLifecycle(
       job: M811AutonomousJob,
-      triggerOpts: M811TriggerOptions
+      triggerOpts: M811TriggerOptions,
+      internal?: { skipRenderCredit?: boolean }
     ): Promise<M811AutonomousJob> {
       const overallStart = performance.now();
       const stageDurations: Record<string, number> = {};
@@ -719,11 +802,14 @@ export class M811AutonomousCreatorService {
       }
 
       // ── Revenue Mode path (3): SaaS render credit ──
-      const credit = getSharedRevenueMode().consumeRenderCredit({
-        tenantId: job.tenantId,
-        jobId: job.jobId,
-      });
-      if (!credit.ok) {
+      // Resume sau clarification không trừ credit lần hai cho cùng job.
+      const credit = internal?.skipRenderCredit
+        ? null
+        : getSharedRevenueMode().consumeRenderCredit({
+            tenantId: job.tenantId,
+            jobId: job.jobId,
+          });
+      if (credit && !credit.ok) {
         const err = new Error(credit.error || "SAAS_CREDITS_EXHAUSTED") as Error & {
           code?: string;
           stage?: string;
@@ -734,7 +820,7 @@ export class M811AutonomousCreatorService {
         err.recoverable = true;
         throw err;
       }
-      if (credit.state.creditsRemaining <= 5) {
+      if (credit && credit.state.creditsRemaining <= 5) {
         job.warnings.push(
           `SaaS credits low: ${credit.state.creditsRemaining} remaining on plan ${credit.state.planId}`
         );
@@ -868,7 +954,7 @@ export class M811AutonomousCreatorService {
       // TopicBrief gate (Autonomous Universal Education Creator, lát 1):
       // hiểu đúng trước khi thiết kế; claim thiếu bằng chứng bị chặn/hạ cấp
       // trung thực ngay ở RESEARCHING, không đi tiếp mù.
-      const topicBrief = buildTopicBrief({
+      let topicBrief = buildTopicBrief({
         jobId: job.jobId,
         selection,
         research,
@@ -877,10 +963,72 @@ export class M811AutonomousCreatorService {
         p1SemanticValid: Boolean(job.p1SemanticValid),
         language: agentLanguage,
       });
-      const topicBriefValidation = validateTopicBrief(topicBrief);
+      let topicBriefValidation = validateTopicBrief(topicBrief);
+      // Lát cắt 5: chủ đề general ngoài curated/executable bị refuse vì thiếu
+      // bằng chứng (không phải chủ đề bẫy) → research có nguồn thật
+      // (OpenAlex/Crossref/local, free-only) rồi dựng lại TopicBrief.
+      // Đủ bằng chứng → sourced_research/explainer_only đi tiếp Format C;
+      // thiếu/mâu thuẫn → giữ refuse trung thực, không hạ chuẩn gate.
+      if (
+        topicBriefValidation.gate === "blocked" &&
+        topicBrief.coverage.downgrade === "refuse" &&
+        detectTopicTrapDowngrade(selection.selectedTopic) === null
+      ) {
+        const generalResearch = await conductGeneralResearch(selection.selectedTopic, {
+          language: agentLanguage,
+          ...this.generalResearchOptions,
+        });
+        job.generalResearch = generalResearch;
+        job.warnings.push(
+          `GENERAL_RESEARCH: ${generalResearch.status} confidence=${generalResearch.confidence} ` +
+            `sources=${generalResearch.sources.length} claims=${generalResearch.claims.length} ` +
+            `providers=${generalResearch.providersConsulted.join(",") || "none"}`
+        );
+        topicBrief = buildTopicBrief({
+          jobId: job.jobId,
+          selection,
+          research,
+          semanticTruth: canonicalSemantic,
+          p1Semantic: job.p1SemanticUnderstanding ?? null,
+          p1SemanticValid: Boolean(job.p1SemanticValid),
+          generalResearch,
+          language: agentLanguage,
+        });
+        topicBriefValidation = validateTopicBrief(topicBrief);
+      }
       job.topicBrief = topicBrief;
       job.topicBriefValidation = topicBriefValidation;
       job.warnings.push(...topicBriefValidation.warnings.map((w) => `TOPIC_BRIEF: ${w}`));
+      // Clarification resume: chủ đề mơ hồ không fail job; dừng ở
+      // AWAITING_CLARIFICATION với câu hỏi cụ thể, trả lời xong chạy tiếp
+      // cùng jobId qua answerClarification().
+      if (
+        topicBriefValidation.gate === "blocked" &&
+        topicBrief.coverage.downgrade === "needs_clarification"
+      ) {
+        const question =
+          topicBrief.ambiguities.find((a) => a.blocking)?.question ??
+          topicBrief.coverage.downgradeReason ??
+          "Chủ đề còn mơ hồ, bạn muốn nói về nghĩa nào?";
+        job.clarification = {
+          question,
+          status: "pending",
+          askedAt: new Date().toISOString(),
+          answer: null,
+          answeredAt: null,
+          originalTopic: selection.selectedTopic,
+          clarifiedTopic: null,
+          resumeCount: job.clarification?.resumeCount ?? 0,
+        };
+        recordStageDur("RESEARCHING", stageStart);
+        this.transition(
+          job,
+          "AWAITING_CLARIFICATION",
+          stageStart,
+          `Needs clarification: ${question}`
+        );
+        return job;
+      }
       if (topicBriefValidation.gate === "blocked") {
         const reason =
           topicBrief.coverage.downgradeReason ??
@@ -1227,6 +1375,7 @@ export class M811AutonomousCreatorService {
       // ── STAGE 8: RENDERING (real decodable vertical 9:16 FFmpeg MP4 + FFprobe + frame decode) ──
       const jobArtifactDir = path.join(this.artifactsRoot, job.jobId);
       fs.mkdirSync(jobArtifactDir, { recursive: true });
+      const qaFramesDir = path.join(jobArtifactDir, "qa_frames");
       const collectedArtifacts: M811ArtifactRecord[] = [];
       let renderedMp4Path: string | undefined;
       let renderedSrtPath: string | undefined;
@@ -1482,7 +1631,6 @@ export class M811AutonomousCreatorService {
           fs.copyFileSync(renderedSrtPath, subtitlesPath);
         }
 
-        const qaFramesDir = path.join(jobArtifactDir, "qa_frames");
         const hasQaFrameImages =
           fs.existsSync(qaFramesDir) &&
           fs.readdirSync(qaFramesDir).some((f) => /\.(png|jpe?g|webp)$/i.test(f));
@@ -1864,7 +2012,7 @@ export class M811AutonomousCreatorService {
         try {
           latestScorecard = await buildVideoScorecard({
             mp4Path: renderedMp4Path,
-            srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : null,
+            srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : undefined,
           });
           job.videoScorecard = latestScorecard;
         } catch (scoreErr) {
@@ -2000,7 +2148,7 @@ export class M811AutonomousCreatorService {
                 try {
                   latestScorecard = await buildVideoScorecard({
                     mp4Path: renderedMp4Path,
-                    srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : null,
+                    srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : undefined,
                   });
                   job.videoScorecard = latestScorecard;
                 } catch { /* giữ scorecard vòng trước, QA vẫn có bằng chứng cũ */ }
@@ -2329,6 +2477,8 @@ export class M811AutonomousCreatorService {
         research: job.research,
         topicBrief: job.topicBrief ?? null,
         topicBriefValidation: job.topicBriefValidation ?? null,
+        generalResearch: job.generalResearch ?? null,
+        clarification: job.clarification ?? null,
         designPlan: job.designPlan ?? null,
         designPlanValidation: job.designPlanValidation ?? null,
         semanticTruth: job.semanticTruth,
@@ -2412,6 +2562,8 @@ export class M811AutonomousCreatorService {
         atomicWriteJson(topicBriefPath, {
           topicBrief: job.topicBrief,
           validation: job.topicBriefValidation ?? null,
+          generalResearch: job.generalResearch ?? null,
+          clarification: job.clarification ?? null,
         });
         collectedArtifacts.push({
           artifactId: `${job.jobId}_topic_brief`,

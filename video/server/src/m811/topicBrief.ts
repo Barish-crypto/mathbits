@@ -9,6 +9,7 @@
 import type { M810SemanticTruth } from "../m810/types.js";
 import type { P1SemanticUnderstanding } from "../p1/types.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
+import type { GeneralResearchResult } from "./generalResearch.js";
 
 export const TOPIC_BRIEF_SCHEMA_VERSION = "topic-brief.v1" as const;
 
@@ -19,7 +20,7 @@ export type TopicBriefClaimKind =
   | "definition" | "mechanism" | "quantity" | "causal" | "historical" | "comparison";
 export type TopicBriefVerifiability = "executable" | "canonical" | "sourced" | "unverifiable";
 export type TopicBriefCoverageMode =
-  | "curated" | "domain_plugin" | "canonical_semantic" | "llm_assisted" | "unsupported";
+  | "curated" | "domain_plugin" | "canonical_semantic" | "llm_assisted" | "sourced_research" | "unsupported";
 export type TopicBriefDowngrade = "none" | "explainer_only" | "needs_clarification" | "refuse";
 export type TopicBriefRepresentationKind =
   | "algorithm_board" | "domain_simulation" | "diagram" | "chart"
@@ -58,7 +59,17 @@ export interface TopicBrief {
     downgrade: TopicBriefDowngrade;
     downgradeReason: string | null;
   };
-  provenance: Array<{ sourceId: string; kind: string; label: string; consulted: boolean }>;
+  provenance: Array<{
+    sourceId: string;
+    kind: string;
+    label: string;
+    consulted: boolean;
+    /** Nguồn research thật (lát cắt 5): tiêu đề/DOI/URL để truy vết. */
+    title?: string;
+    doi?: string | null;
+    url?: string | null;
+    year?: number | null;
+  }>;
   createdAt: string;
 }
 
@@ -76,6 +87,8 @@ export interface BuildTopicBriefInput {
   semanticTruth: M810SemanticTruth;
   p1Semantic: P1SemanticUnderstanding | null;
   p1SemanticValid: boolean;
+  /** Research general có nguồn (lát cắt 5); chỉ dùng khi ngoài curated/executable. */
+  generalResearch?: GeneralResearchResult | null;
   language?: string;
   now?: Date;
 }
@@ -92,7 +105,7 @@ function claimConfidence(v: TopicBriefVerifiability, checksPassedRatio: number):
   switch (v) {
     case "executable": return clamp01(0.86 + 0.08 * checksPassedRatio);
     case "canonical": return clamp01(0.74 + 0.1 * checksPassedRatio);
-    case "sourced": return 0.68;
+    case "sourced": return 0.62;
     default: return 0.25;
   }
 }
@@ -109,6 +122,11 @@ interface TrapVerdict {
 }
 
 /** Chủ đề bẫy: refuse / needs_clarification / myth_bust theo kiến trúc đích. */
+/** Orchestrator dùng để quyết định: chủ đề bẫy không chạy general research. */
+export function detectTopicTrapDowngrade(rawTopic: string): TopicBriefDowngrade | null {
+  return detectTrap(rawTopic)?.downgrade ?? null;
+}
+
 function detectTrap(rawTopic: string): TrapVerdict | null {
   const f = fold(rawTopic);
   if (/(co phieu|chung khoan|bitcoin|vang).*(tang|giam|len gia|xuong gia).*(tuan sau|ngay mai|sap toi)|du doan.*(thi truong|co phieu|gia)/.test(f)) {
@@ -176,7 +194,8 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     kind: TopicBriefClaimKind,
     verifiability: TopicBriefVerifiability,
     evidenceRef: string | null,
-    mustShowOnScreen = false
+    mustShowOnScreen = false,
+    confidenceOverride?: number
   ) => {
     const clean = text.trim();
     if (!clean || seen.has(clean.toLowerCase()) || claims.length >= 8) return;
@@ -187,7 +206,7 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
       kind,
       verifiability,
       evidenceRef: verifiability === "unverifiable" ? null : evidenceRef,
-      confidence: claimConfidence(verifiability, checksRatio),
+      confidence: confidenceOverride ?? claimConfidence(verifiability, checksRatio),
       mustShowOnScreen: verifiability !== "unverifiable" && mustShowOnScreen,
     });
   };
@@ -223,6 +242,22 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
       claims.length === 0);
   }
 
+  // Claim từ general research có nguồn thật (lát cắt 5): chỉ claim
+  // corroborated/single_source mới là "sourced"; conflicting/unsupported ghi
+  // nhận unverifiable, không lên hình, không làm xương sống.
+  const general = input.generalResearch ?? null;
+  const generalSufficient = Boolean(general && general.status === "sufficient");
+  if (general && !curated) {
+    for (const gc of general.claims) {
+      if (gc.support === "corroborated" || gc.support === "single_source") {
+        pushClaim(gc.text, gc.kind, "sourced", gc.evidenceSourceIds.join("+"),
+          claims.length === 0, gc.confidence);
+      } else {
+        pushClaim(gc.text, gc.kind, "unverifiable", null, false, gc.confidence);
+      }
+    }
+  }
+
   // Số liệu trong chính chủ đề người dùng đưa mà không có nguồn: ghi nhận
   // unverifiable, không hiện trên hình, không làm coreIdea.
   const statMatch = rawTopic.match(/\d+(?:[.,]\d+)?\s*%/);
@@ -245,18 +280,27 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     mode = "curated";
   } else if (isAlgorithm && hasExecutable && checksPassed > 0) {
     mode = "canonical_semantic";
-  } else if (verifiedClaims.length > 0) {
+  } else if (generalSufficient && verifiedClaims.some((c) => c.verifiability === "sourced")) {
+    mode = "sourced_research";
+    downgrade = "explainer_only";
+    downgradeReason = "Chủ đề general ngoài curated/executable: chỉ làm explainer (Format C) dựa trên claim có nguồn thật đã đối chiếu; không mô phỏng chính xác giả tạo, không khẳng định ngoài nguồn.";
+  } else if (verifiedClaims.length > 0 && verifiedClaims.some((c) => c.verifiability !== "sourced")) {
     mode = "canonical_semantic";
     downgrade = "explainer_only";
     downgradeReason = "Ngoài curated/thuật toán executable: chỉ làm explainer dựa trên claim canonical đã qua domain check, không khẳng định số liệu ngoài bằng chứng.";
   } else {
+    // Có claim sourced nhưng research chưa đủ chuẩn (insufficient/conflicting):
+    // không hạ chuẩn evidence gate để "universal" giả tạo.
     mode = "unsupported";
     downgrade = "refuse";
-    downgradeReason = "Không có claim nào kiểm chứng được từ curated, engine hay domain check; hệ thống không bịa nội dung cho chủ đề này.";
+    downgradeReason = general
+      ? `Research general chưa đủ bằng chứng (${general.status}): ${general.reasons.join(" ")}`
+      : "Không có claim nào kiểm chứng được từ curated, engine hay domain check; hệ thống không bịa nội dung cho chủ đề này.";
   }
 
+
   const modeBase: Record<TopicBriefCoverageMode, number> = {
-    curated: 0.72, domain_plugin: 0.68, canonical_semantic: 0.58, llm_assisted: 0.45, unsupported: 0.15,
+    curated: 0.72, domain_plugin: 0.68, canonical_semantic: 0.58, sourced_research: 0.52, llm_assisted: 0.45, unsupported: 0.15,
   };
   const ambiguities = [
     ...(trap?.ambiguity
@@ -271,7 +315,9 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
   ];
   const blockingCount = ambiguities.filter((a) => a.blocking).length;
   const confidence = clamp01(
-    modeBase[mode] + 0.16 * verifiedRatio + 0.08 * checksRatio - 0.15 * blockingCount
+    mode === "sourced_research" && general
+      ? 0.45 * modeBase[mode] + 0.55 * general.confidence - 0.15 * blockingCount
+      : modeBase[mode] + 0.16 * verifiedRatio + 0.08 * checksRatio - 0.15 * blockingCount
   );
 
   const coreClaim = verifiedClaims[0];
@@ -307,8 +353,12 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     normalizedTopic: p1Semantic?.normalizedTopic ?? semanticTruth.normalizedTopic ?? selection.normalizedTopic,
     language: lang,
     intent: trap?.intent ?? detectIntent(rawTopic, selection),
-    domain: p1Semantic?.domain ?? semanticTruth.domain ?? selection.domain,
-    subdomain: p1Semantic?.subdomain ?? semanticTruth.subdomain ?? "",
+    domain: mode === "sourced_research" && general
+      ? general.domain
+      : p1Semantic?.domain ?? semanticTruth.domain ?? selection.domain,
+    subdomain: mode === "sourced_research" && general
+      ? general.subdomain
+      : p1Semantic?.subdomain ?? semanticTruth.subdomain ?? "",
     audience: {
       level: isAlgorithm || curated ? "student" : "general",
       assumedKnowledge: semanticTruth.coreConcepts.slice(0, 3),
@@ -339,6 +389,18 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
       ...(trap?.correctionClaim
         ? [{ sourceId: trap.correctionClaim.evidenceRef, kind: "canonical_rule", label: "Canonical heliocentric model rule", consulted: true }]
         : []),
+      ...(general
+        ? general.sources.map((src) => ({
+            sourceId: src.sourceId,
+            kind: `general_research:${src.provider}`,
+            label: src.title,
+            consulted: true,
+            title: src.title,
+            doi: src.doi,
+            url: src.url,
+            year: src.year,
+          }))
+        : []),
     ],
     createdAt: (input.now ?? new Date()).toISOString(),
   };
@@ -363,6 +425,16 @@ export function validateTopicBrief(brief: TopicBrief): TopicBriefValidation {
     }
     if (VERIFIED.has(claim.verifiability) && !claim.evidenceRef) {
       errors.push(`${claim.claimId}: claim ${claim.verifiability} thiếu evidenceRef`);
+    }
+    if (claim.verifiability === "sourced" && claim.evidenceRef) {
+      // Claim sourced phải truy được tới nguồn thật trong provenance
+      // (sourceId + DOI/URL), không chấp nhận evidenceRef bịa.
+      const provenanceIds = new Set(brief.provenance.map((x) => x.sourceId));
+      for (const id of claim.evidenceRef.split("+")) {
+        if (!provenanceIds.has(id)) {
+          errors.push(`${claim.claimId}: evidenceRef ${id} không có trong provenance nguồn thật`);
+        }
+      }
     }
     if (claim.verifiability === "unverifiable" && claim.mustShowOnScreen) {
       errors.push(`${claim.claimId}: claim unverifiable không được mustShowOnScreen`);

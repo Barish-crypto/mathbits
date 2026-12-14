@@ -798,7 +798,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     return true;
   }
 
-  const m811JobMatch = /^\/api\/v1\/autonomous-creator\/jobs\/([a-zA-Z0-9_-]+)(?:\/(video|download|cancel|retry))?$/.exec(path);
+  const m811JobMatch = /^\/api\/v1\/autonomous-creator\/jobs\/([a-zA-Z0-9_-]+)(?:\/(video|download|cancel|retry|clarification))?$/.exec(path);
   if (m811JobMatch) {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
     const svc = getSharedM811AutonomousCreator();
@@ -842,6 +842,23 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         sendOk(svc.cancelJob(jobId, user.id));
         return true;
       }
+      if (action === "clarification" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr(
+            "PERMISSION_DENIED",
+            "Viewers cannot answer clarification — sign in as owner/admin.",
+            {}
+          );
+          return true;
+        }
+        const b = (req.body ?? {}) as Record<string, unknown>;
+        const answer = typeof b.answer === "string" ? b.answer : "";
+        const resumed = await svc.answerClarification(jobId, user.id, answer, {
+          async: b.sync === true ? false : true,
+        });
+        sendOk(resumed, { status: 202 });
+        return true;
+      }
       if (action === "retry" && method === "POST") {
         if (user.role === "viewer") {
           sendErr(
@@ -863,7 +880,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         ? "PERMISSION_DENIED"
         : msg.includes("NOT_FOUND") || msg.includes("NOT_AVAILABLE")
           ? "RESOURCE_NOT_FOUND"
-          : msg.includes("TENANT_LOCK_BUSY") || msg.includes("RETRY_LIMIT") || msg.includes("RETRY_NOT_ALLOWED")
+          : msg.includes("TENANT_LOCK_BUSY") || msg.includes("RETRY_LIMIT") || msg.includes("RETRY_NOT_ALLOWED") || msg.includes("CLARIFICATION_NOT_PENDING")
             ? "CONFLICT"
             : "VALIDATION_ERROR";
       sendErr(code, msg, {});

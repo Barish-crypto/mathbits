@@ -198,6 +198,9 @@ function selectFormat(
   input: BuildDesignPlanInput
 ): DesignPlanFormat {
   if (input.formatOverride) return input.formatOverride;
+  // Chủ đề general có nguồn thật (lát cắt 5): explainer thoại + caption
+  // (Format C) là đường chính, claim sourced cần lời dẫn để truy vết.
+  if (brief.coverage.mode === "sourced_research") return "C_explainer_voice";
   const audio = (input.audioMode ?? "").toLowerCase();
   if (audio === "voice_and_music" || audio === "voice_only") return "C_explainer_voice";
   if (brief.coverage.downgrade === "explainer_only" && representation === "concept_explainer") {

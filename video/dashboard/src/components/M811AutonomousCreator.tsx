@@ -90,6 +90,7 @@ type M811JobState =
   | "QUEUED"
   | "SELECTING_TOPIC"
   | "RESEARCHING"
+  | "AWAITING_CLARIFICATION"
   | "PLANNING"
   | "GENERATING"
   | "COMPOSING"
@@ -150,6 +151,24 @@ interface M811AutonomousJob {
     claims: Array<{ claimId: string; text: string; verifiability: string; mustShowOnScreen: boolean }>;
     misconceptions: string[];
     coverage: { mode: string; confidence: number; downgrade: string; downgradeReason: string | null };
+    provenance?: Array<{
+      sourceId: string; kind: string; label: string; consulted: boolean;
+      title?: string; doi?: string | null; url?: string | null; year?: number | null;
+    }>;
+  } | null;
+  generalResearch?: {
+    status: string;
+    confidence: number;
+    primarySources: Array<{
+      sourceId: string; provider: string; title: string;
+      doi: string | null; url: string | null; year: number | null;
+    }>;
+  } | null;
+  clarification?: {
+    question: string;
+    status: "pending" | "answered";
+    answer: string | null;
+    originalTopic: string;
   } | null;
   topicBriefValidation?: { gate: string } | null;
   designPlan?: {
@@ -510,7 +529,9 @@ function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
  *
  * STRICT ONE-BUTTON CONTRACT:
  *   - Exactly ONE <button> element rendered: "CREATE"
+ *     (ngoại lệ duy nhất: form clarification khi job AWAITING_CLARIFICATION)
  *   - Zero <input>, <textarea>, <select>, or manual configuration forms
+ *     ngoài form clarification nói trên
  *   - Zero secondary creation/export/render/publish/retry buttons
  *   - Informational-only status, stage progress, Valid result preview, error details, and history
  */
@@ -525,6 +546,8 @@ export function M811AutonomousCreator() {
     null
   );
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [clarificationAnswer, setClarificationAnswer] = useState("");
+  const [submittingClarification, setSubmittingClarification] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
   const pollInFlightRef = useRef(false);
   const pollBackoffUntilRef = useRef(0);
@@ -547,6 +570,41 @@ export function M811AutonomousCreator() {
       // Singularity strip is informational — never block CREATE.
     }
   }, []);
+
+  const submitClarification = useCallback(async () => {
+    if (!currentJob || currentJob.state !== "AWAITING_CLARIFICATION") return;
+    const answer = clarificationAnswer.trim();
+    if (!answer || submittingClarification) return;
+    setSubmittingClarification(true);
+    try {
+      const res = await fetch(
+        `/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/clarification`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answer }),
+        }
+      );
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        data?: M811AutonomousJob;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || `Clarification failed (HTTP ${res.status})`);
+      }
+      setCurrentJob(json.data);
+      setClarificationAnswer("");
+      setSystemNotice({ tone: "info", message: "Đã nhận câu trả lời — job chạy tiếp cùng mã job." });
+    } catch (e) {
+      setSystemNotice({
+        tone: "error",
+        message: e instanceof Error ? e.message : String(e),
+      });
+    } finally {
+      setSubmittingClarification(false);
+    }
+  }, [currentJob, clarificationAnswer, submittingClarification]);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -1660,8 +1718,63 @@ export function M811AutonomousCreator() {
               {currentJob.topicBrief.coverage.downgradeReason && (
                 <p className="text-amber-300">{currentJob.topicBrief.coverage.downgradeReason}</p>
               )}
+              {(currentJob.generalResearch?.primarySources?.length ?? 0) > 0 && (
+                <div data-testid="m811-create-primary-sources" className="text-slate-400">
+                  <strong>Nguồn chính:</strong>
+                  <ul className="list-disc pl-4">
+                    {currentJob.generalResearch!.primarySources.map((src) => (
+                      <li key={src.sourceId}>
+                        {src.url ? (
+                          <a className="text-cyan-300 underline" href={src.url} target="_blank" rel="noreferrer">
+                            {src.title}
+                          </a>
+                        ) : (
+                          src.title
+                        )}
+                        {src.year ? ` (${src.year})` : ""}
+                        {src.doi ? ` · DOI ${src.doi}` : ""} · {src.provider}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
+
+          {currentJob.state === "AWAITING_CLARIFICATION" &&
+            currentJob.clarification?.status === "pending" && (
+              <div
+                data-testid="m811-create-clarification"
+                className="rounded-xl border border-amber-700/60 bg-amber-950/20 p-3 text-xs text-slate-200 space-y-2"
+              >
+                <p className="font-semibold text-amber-300">Cần làm rõ chủ đề</p>
+                <p>{currentJob.clarification.question}</p>
+                <div className="flex gap-2">
+                  <input
+                    data-testid="m811-clarification-input"
+                    className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100"
+                    value={clarificationAnswer}
+                    onChange={(e) => setClarificationAnswer(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void submitClarification();
+                    }}
+                    placeholder="Ví dụ: sóng điện từ"
+                  />
+                  <button
+                    data-testid="m811-clarification-submit"
+                    type="button"
+                    disabled={submittingClarification || !clarificationAnswer.trim()}
+                    onClick={() => void submitClarification()}
+                    className="rounded-lg bg-amber-600 px-3 py-2 font-semibold text-white disabled:opacity-50"
+                  >
+                    {submittingClarification ? "Đang gửi…" : "Trả lời & chạy tiếp"}
+                  </button>
+                </div>
+                <p className="text-slate-400">
+                  Job giữ nguyên mã {currentJob.jobId}; trả lời xong hệ thống chạy tiếp, không tạo job mới.
+                </p>
+              </div>
+            )}
 
           {currentJob.designPlan && (
             <div

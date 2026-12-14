@@ -44,15 +44,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = rawComp.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
     const buttonMatches = comp.match(/<button\b/gi) ?? [];
-    assert.equal(buttonMatches.length, 1, `Expected EXACTLY 1 <button>, found ${buttonMatches.length}`);
+    // CREATE + clarification submit (chỉ hiện khi AWAITING_CLARIFICATION)
+    assert.equal(buttonMatches.length, 2, `Expected CREATE + clarification <button>, found ${buttonMatches.length}`);
+    assert.match(comp, /data-testid="m811-clarification-submit"/);
+    assert.match(comp, /AWAITING_CLARIFICATION/);
     assert.match(comp, /data-testid="m811-create-button"/);
     // Live CREATE button label (idle CREATE · stateful CREATE · STAGE) — still exactly one button
     assert.match(comp, /formatCreateButtonLabel\(/);
     assert.match(comp, /stageLabel:\s*currentStageLabel/);
     assert.match(comp, /elapsed:\s*isRunning\s*\?\s*formattedElapsed/);
 
-    // Zero form/input/selector controls
-    assert.doesNotMatch(comp, /<input\b/i);
+    // Zero form/input/selector controls ngoài clarification input duy nhất
+    assert.equal((comp.match(/<input\b/gi) ?? []).length, 1);
+    assert.match(comp, /data-testid="m811-clarification-input"/);
     assert.doesNotMatch(comp, /<textarea\b/i);
     assert.doesNotMatch(comp, /<select\b/i);
     assert.doesNotMatch(comp, /<form\b/i);
@@ -1230,7 +1234,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /ev\.key === "Escape"/);
     assert.match(comp, /setSystemNotice\(null\)/);
     const buttonMatches = comp.replace(/\/\*[\s\S]*?\*\//g, "").match(/<button\b/gi) ?? [];
-    assert.equal(buttonMatches.length, 1, "Escape dismiss must not add a second <button>");
+    assert.equal(buttonMatches.length, 2, "Escape dismiss must not add buttons beyond CREATE + clarification");
   });
 
   it("Create status typing includes viralPoolMode curated_rotate", () => {
