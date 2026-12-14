@@ -30,6 +30,8 @@ export type M89ExportJobStatus =
 export type M89VideoAspectRatio = "9:16" | "16:9" | "1:1";
 export type M89AudioMode = "music_only" | "voice_and_music" | "voice_only";
 export type M89VideoLocaleOption = "vi" | "en";
+export type { M89TextOverlayCue, M89TextOverlayRole } from "./textOverlay.js";
+import type { M89TextOverlayCue } from "./textOverlay.js";
 
 export interface M89ExportOptions {
   aspectRatio?: M89VideoAspectRatio;
@@ -45,6 +47,12 @@ export interface M89ExportOptions {
   locale?: M89VideoLocaleOption;
   /** Optional brand badge override (defaults to MathBits / BRAND_NAME env). */
   brandName?: string;
+  /**
+   * Format B timeline text overlay cues (hook/label/payoff/comment),
+   * burned into the MP4 inside the TikTok safe zone. Empty/omitted keeps
+   * the historical no-overlay render byte-for-byte.
+   */
+  textOverlay?: M89TextOverlayCue[];
   /** Optional recently used music track titles/basenames to rotate away from. */
   excludeMusicTracks?: string[];
   includeQualityReport?: boolean;

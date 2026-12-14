@@ -7,6 +7,10 @@
  */
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "../agents/manager.js";
+import {
+  normalizeOverlayCues,
+  type M89TextOverlayCue,
+} from "../m89/textOverlay.js";
 
 export type M811AudioMode = "voice_and_music" | "music_only" | "voice_only";
 export type M811Language = "vi" | "en";
@@ -24,6 +28,10 @@ export interface NormalizedM811CreateOptions {
   sceneCount: number;
   audioMode?: M811AudioMode;
   preferViralFormats?: boolean;
+  /** Disable near-duplicate topic redirect (controlled format experiments). */
+  allowTopicRepeat?: boolean;
+  /** Format B timeline text overlay cues burned into the MP4. */
+  textOverlay?: M89TextOverlayCue[];
 }
 
 export interface M811CreateOptionInput {
@@ -32,6 +40,8 @@ export interface M811CreateOptionInput {
   sceneCount?: number | string | null;
   audioMode?: string | null;
   preferViralFormats?: boolean | string | null;
+  allowTopicRepeat?: boolean | string | null;
+  textOverlay?: unknown;
 }
 
 function parseInteger(
@@ -118,12 +128,17 @@ export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): N
   }
   const audioMode = parseAudioMode(input.audioMode);
   const preferViralFormats = parseBoolean(input.preferViralFormats, "PREFER_VIRAL_FORMATS");
+  const allowTopicRepeat = parseBoolean(input.allowTopicRepeat, "ALLOW_TOPIC_REPEAT");
+  const textOverlay =
+    input.textOverlay === undefined ? undefined : normalizeOverlayCues(input.textOverlay);
   return {
     durationTargetSec,
     language,
     sceneCount,
     ...(audioMode ? { audioMode } : {}),
     ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
+    ...(allowTopicRepeat !== undefined ? { allowTopicRepeat } : {}),
+    ...(textOverlay && textOverlay.length > 0 ? { textOverlay } : {}),
   };
 }
 

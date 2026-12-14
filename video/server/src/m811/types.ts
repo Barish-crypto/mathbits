@@ -10,6 +10,7 @@ import type { UnifiedVerificationReport } from "./unifiedContentVerifier.js";
 import type { M811TikTokAutoPublishResult } from "./tiktokAutoPublisher.js";
 import type { M811AgentExecutionSummary } from "./agentIntegration.js";
 import type { M811AudioMode, M811Language } from "./createOptions.js";
+import type { M89TextOverlayCue } from "../m89/textOverlay.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -316,6 +317,14 @@ export interface M811TriggerOptions {
     sceneCount?: number | string | null;
     /** When true (or M811_PREFER_VIRAL=1), prioritize Valid 9:16 CREATE myth/quiz/number topics in autonomous selection */
     preferViralFormats?: boolean | string | null;
+    /**
+     * When true (or MATHBITS_ALLOW_TOPIC_REPEAT=1), disable the near-duplicate
+     * topic redirect so a controlled experiment can re-produce the same topic.
+     * Default keeps the historical dedup behavior.
+     */
+    allowTopicRepeat?: boolean | string | null;
+    /** Format B timeline text overlay cues burned into the exported MP4. */
+    textOverlay?: M89TextOverlayCue[];
   /** Default true for /create UI responsiveness; false or waitForCompletion for synchronous CREATE runs/tests */
   async?: boolean;
   /** Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4 + standalone offline package */

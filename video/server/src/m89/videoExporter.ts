@@ -30,6 +30,7 @@ import {
 } from "./p1FrameVerification.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
 import { renderViralMotionVideoOnly } from "./viralMotionBridge.js";
+import { buildOverlayFilter, normalizeOverlayCues } from "./textOverlay.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   localizeSceneContent,
@@ -296,6 +297,9 @@ export interface VideoExportOutput {
     musicSourceUrl?: string;
     loudnormApplied?: boolean;
     loudnormTargetLufs?: number;
+    /** True when Format B text overlay cues were burned into the MP4. */
+    textOverlayApplied?: boolean;
+    textOverlayCueCount?: number;
     tiktokSafeZoneCompliant?: boolean;
     audioValidation?: {
           requestedMode: M89AudioMode;
@@ -785,9 +789,56 @@ export async function renderExperienceToMp4(params: {
     let loudnormApplied = false;
     let audioValidation: VideoExportOutput["audioValidation"];
 
+    const overlayCues = normalizeOverlayCues(options.textOverlay);
+    const applyTextOverlay = async (srcPath: string, destPath: string): Promise<void> => {
+      const filter = buildOverlayFilter({
+        cues: overlayCues,
+        width,
+        height,
+        durationSec: effectiveTotalDurationSec,
+        textfileDir: path.join(tempDir, "overlay_text"),
+      });
+      await trackedExecFile(
+        FFMPEG,
+        [
+          "-y",
+          "-i",
+          srcPath,
+          "-vf",
+          filter,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-profile:v",
+          "high",
+          "-level",
+          fps > 30 ? "4.2" : "4.1",
+          "-pix_fmt",
+          "yuv420p",
+          "-b:v",
+          `${bitrateKbps}k`,
+          "-maxrate",
+          `${Math.round(bitrateKbps * 1.4)}k`,
+          "-bufsize",
+          `${bitrateKbps * 2}k`,
+          "-an",
+          "-movflags",
+          "+faststart",
+          destPath,
+        ],
+        { timeout: timeoutMs }
+      );
+    };
+
     if (options.includeAudio !== false) {
-      const videoOnlyPath = path.join(tempDir, "video_only.mp4");
-      await buildVideoOnlyWithTransitions(videoOnlyPath);
+      const rawVideoOnlyPath = path.join(tempDir, "video_only_raw.mp4");
+      await buildVideoOnlyWithTransitions(rawVideoOnlyPath);
+      const videoOnlyPath =
+        overlayCues.length > 0 ? path.join(tempDir, "video_only.mp4") : rawVideoOnlyPath;
+      if (overlayCues.length > 0) {
+        await applyTextOverlay(rawVideoOnlyPath, videoOnlyPath);
+      }
 
       // Background music bed: prefers local royalty-free Pixabay/epic tracks,
       // rotates away from recently used tracks, and falls back to procedural epic_trend music.
@@ -1027,6 +1078,10 @@ export async function renderExperienceToMp4(params: {
         fallbackReason,
       };
       loudnormApplied = true;
+    } else if (overlayCues.length > 0) {
+      const rawMp4Path = path.join(tempDir, "video_only_raw.mp4");
+      await buildVideoOnlyWithTransitions(rawMp4Path);
+      await applyTextOverlay(rawMp4Path, mp4Path);
     } else {
       await buildVideoOnlyWithTransitions(mp4Path);
     }
@@ -1135,6 +1190,8 @@ export async function renderExperienceToMp4(params: {
           musicSourceUrl,
           loudnormApplied,
           loudnormTargetLufs: loudnormApplied ? -14 : undefined,
+          textOverlayApplied: overlayCues.length > 0,
+          textOverlayCueCount: overlayCues.length,
           tiktokSafeZoneCompliant: allSafeZoneCompliant,
           audioValidation,
                     p1ExecutionReportPath,

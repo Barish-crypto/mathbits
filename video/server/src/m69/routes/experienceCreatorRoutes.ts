@@ -738,6 +738,10 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
               : {}),
             ...(rawAudioMode !== undefined ? { audioMode: rawAudioMode as string | null | undefined } : {}),
             ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
+            ...(b.allowTopicRepeat !== undefined
+              ? { allowTopicRepeat: b.allowTopicRepeat as boolean | string | null }
+              : {}),
+            ...(b.textOverlay !== undefined ? { textOverlay: b.textOverlay } : {}),
           });
           const svc = getSharedM811AutonomousCreator();
           const result = await svc.triggerAutonomousCreate({
@@ -749,6 +753,8 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
             produceVideo: b.produceVideo === false ? false : true,
             audioMode: options.audioMode,
             preferViralFormats: options.preferViralFormats,
+            allowTopicRepeat: options.allowTopicRepeat,
+            textOverlay: options.textOverlay,
             durationTargetSec: options.durationTargetSec,
             language: options.language,
             sceneCount: options.sceneCount,

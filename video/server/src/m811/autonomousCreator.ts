@@ -742,12 +742,17 @@ export class M811AutonomousCreatorService {
               explicit: normalizeM811CreateOptions(opts).preferViralFormats,
               envPreferViral: process.env.M811_PREFER_VIRAL,
             });
+      const allowTopicRepeat =
+        normalizedCreateOptions.allowTopicRepeat ??
+        (process.env.MATHBITS_ALLOW_TOPIC_REPEAT === "1" ||
+          process.env.MATHBITS_ALLOW_TOPIC_REPEAT?.toLowerCase() === "true");
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
         producedTopics: mergedProduced,
         topic: opts.topic,
         forceTopic: opts._testForceTopic,
         preferViralFormats,
+        allowTopicRepeat,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
@@ -1183,6 +1188,9 @@ export class M811AutonomousCreatorService {
                                         locale: agentLanguage === "en" ? "en" : "vi",
                                         targetDurationSec: durationTargetSec,
                                         excludeMusicTracks: recentMusicTracks,
+                                        ...(normalizedCreateOptions.textOverlay
+                                          ? { textOverlay: normalizedCreateOptions.textOverlay }
+                                          : {}),
                                         acknowledgeWarnings: true,
                                         _testTtsUnavailable: opts._testTtsUnavailable === true,
                                       },

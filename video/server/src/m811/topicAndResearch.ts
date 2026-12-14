@@ -785,6 +785,12 @@ export function selectAutonomousTopic(params: {
   topic?: string;
   forceTopic?: string;
   preferViralFormats?: boolean;
+  /**
+   * Disable the near-duplicate topic redirect: previously produced topics
+   * stay eligible. For controlled format experiments that must re-produce
+   * the same topic; default false keeps the historical dedup behavior.
+   */
+  allowTopicRepeat?: boolean;
   learningDomainStats?: Record<string, { runs: number; avgScore: number; visualQaPassRate: number }>;
 }): M811TopicSelectionRecord {
   const brandPref = readBrandPreference();
@@ -924,17 +930,18 @@ export function selectAutonomousTopic(params: {
     });
   }
 
-  const producedNormalized = new Set(params.producedTopics.map((p) => p.normalizedTopic.toLowerCase()));
+  const effectiveProduced = params.allowTopicRepeat ? [] : params.producedTopics;
+  const producedNormalized = new Set(effectiveProduced.map((p) => p.normalizedTopic.toLowerCase()));
   const domainUsageCount = new Map<string, number>();
-  for (const p of params.producedTopics) {
+  for (const p of effectiveProduced) {
     domainUsageCount.set(p.domain, (domainUsageCount.get(p.domain) ?? 0) + 1);
   }
-  const lastDomain = params.producedTopics.length > 0 ? params.producedTopics[params.producedTopics.length - 1]!.domain : null;
+  const lastDomain = effectiveProduced.length > 0 ? effectiveProduced[effectiveProduced.length - 1]!.domain : null;
 
   const evaluations: M811TopicCandidateEvaluation[] = rawCandidates.map((cand) => {
     const truth = buildM810SemanticTruth(cand.topic);
     let maxSim = 0;
-    for (const prev of params.producedTopics) {
+    for (const prev of effectiveProduced) {
       const sim = Math.max(
         topicSimilarity(cand.topic, prev.topic),
         topicSimilarity(truth.normalizedTopic, prev.normalizedTopic)
