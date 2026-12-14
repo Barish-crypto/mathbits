@@ -25,6 +25,7 @@ import type {
 } from "./topicBrief.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import { claimDisplayText } from "./claimLocalization.js";
+import { pickWeightedFormat, type M811FormatId } from "./formatMetrics.js";
 
 export const DESIGN_PLAN_SCHEMA_VERSION = "design-plan.v1" as const;
 
@@ -103,6 +104,13 @@ export interface BuildDesignPlanInput {
   preferViralFormats?: boolean;
   /** Ép format cho thử nghiệm A/B/C; bỏ trống thì builder tự chọn theo spec. */
   formatOverride?: DesignPlanFormat;
+  /**
+   * Trọng số format học từ chỉ số TikTok thật (lát cắt 7). Chỉ ảnh hưởng
+   * lựa chọn A/B ở đường mặc định khi trọng số lệch nhau (đủ mẫu); bằng
+   * nhau/thiếu thì giữ nguyên hành vi cũ (B). Không ép C khi audio không
+   * có thoại và không đổi đường sourced_research/voice.
+   */
+  formatWeights?: Record<M811FormatId, number>;
   now?: Date;
 }
 
@@ -209,7 +217,18 @@ function selectFormat(
     return "B_hook_board";
   }
   // Mặc định viral: board/simulation luôn kèm hook chữ (B). Format A là nhóm
-  // đối chứng của thử nghiệm, chỉ chọn khi được ép tường minh.
+  // đối chứng của thử nghiệm. Khi chỉ số TikTok thật đủ mẫu và trọng số học
+  // được lệch nhau, chọn A/B theo trọng số (xác định theo job/topic); chưa
+  // đủ mẫu thì trọng số bằng nhau và hành vi cũ (B) được giữ nguyên.
+  if (input.formatWeights) {
+    const picked = pickWeightedFormat(
+      ["A", "B"],
+      input.formatWeights,
+      `${brief.jobId}:${brief.normalizedTopic}`
+    );
+    if (picked === "A") return "A_music_only";
+    if (picked === "B") return "B_hook_board";
+  }
   return "B_hook_board";
 }
 

@@ -14,3 +14,4 @@ export * from "./generalResearch.js";
 export * from "./topicBrief.js";
 export * from "./designPlanRender.js";
 export * from "./ocrEvidence.js";
+export * from "./formatMetrics.js";

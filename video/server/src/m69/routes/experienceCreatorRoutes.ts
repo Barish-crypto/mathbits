@@ -781,6 +781,65 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         return true;
       }
 
+  // ── Lát cắt 7: vòng lặp chỉ số TikTok → học format (nhập tay, không credential) ──
+  if (path === "/api/v1/autonomous-creator/format-metrics" && method === "GET") {
+    const { loadFormatMetrics, recommendFormatWeights } = await import(
+      "../../m811/formatMetrics.js"
+    );
+    const records = loadFormatMetrics();
+    sendOk({ records, recommendation: recommendFormatWeights(records) });
+    return true;
+  }
+
+  if (path === "/api/v1/autonomous-creator/format-metrics" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr(
+        "PERMISSION_DENIED",
+        "Viewers cannot record TikTok metrics — sign in as owner/admin.",
+        {}
+      );
+      return true;
+    }
+    const b = { ...((req.body ?? {}) as Record<string, unknown>) };
+    try {
+      // Có jobId thì kiểm tra quyền sở hữu và tự điền format/topic từ job
+      // nếu người nhập bỏ trống — số liệu vẫn là nhập tay từ TikTok Analytics.
+      if (typeof b.jobId === "string" && b.jobId.trim()) {
+        const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+        const job = getSharedM811AutonomousCreator().getJob(b.jobId.trim(), user.id);
+        if (!b.format && job.designPlan?.format) {
+          b.format = job.designPlan.format.startsWith("A_")
+            ? "A"
+            : job.designPlan.format.startsWith("C_")
+              ? "C"
+              : "B";
+        }
+        if (!b.topic && job.topicSelection?.selectedTopic) {
+          b.topic = job.topicSelection.selectedTopic;
+        }
+        if (!b.videoId) b.videoId = job.jobId;
+      }
+      const {
+        recordFormatMetrics,
+        recommendFormatWeights,
+        syncFormatLearningToLearnedRules,
+      } = await import("../../m811/formatMetrics.js");
+      const { record, records } = recordFormatMetrics(b);
+      const recommendation = recommendFormatWeights(records);
+      const learnedRule = syncFormatLearningToLearnedRules(recommendation);
+      sendOk({ record, recommendation, learnedRule }, { status: 201 });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Record format metrics failed";
+      const code = msg.includes("NOT_FOUND")
+        ? "RESOURCE_NOT_FOUND"
+        : msg.includes("PERMISSION_DENIED")
+          ? "PERMISSION_DENIED"
+          : "VALIDATION_ERROR";
+      sendErr(code, msg, {});
+    }
+    return true;
+  }
+
   if (path === "/api/v1/autonomous-creator/jobs" && method === "GET") {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
     const svc = getSharedM811AutonomousCreator();

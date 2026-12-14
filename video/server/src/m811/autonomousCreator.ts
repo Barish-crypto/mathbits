@@ -68,6 +68,7 @@ import {
   type UnifiedVerificationReport,
 } from "./unifiedContentVerifier.js";
 import { learnFromGrokVisionQa } from "./dynamicQaLearner.js";
+import { loadAppliedFormatWeights } from "./formatMetrics.js";
 import {
   autoPublishToTikTok,
   isTikTokAutoPublishEnabled,
@@ -1104,6 +1105,7 @@ export class M811AutonomousCreatorService {
           : undefined,
         audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
         preferViralFormats,
+        formatWeights: loadAppliedFormatWeights(),
       });
       if (!designPlan) {
         throw Object.assign(

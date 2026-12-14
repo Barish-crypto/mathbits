@@ -10,11 +10,23 @@ import fs from "node:fs";
 import path from "node:path";
 import type { GrokVisionFinding, M811GrokVisionQaResult } from "./grokVisionQa.js";
 
+/** Khuyến nghị trọng số format học từ chỉ số TikTok thật (lát cắt 7). */
+export interface M811FormatLearningRule {
+  weights: Record<"A" | "B" | "C", number>;
+  decision: string;
+  winner: "A" | "B" | "C" | null;
+  cut: Array<"A" | "B" | "C">;
+  sampleCounts: Record<"A" | "B" | "C", number>;
+  reasons: string[];
+  updatedAt: string;
+}
+
 export interface M811LearnedRules {
   version: 1;
   updatedAt: string;
   viCompoundPairs: string[];
   labelTranslations: Record<string, string>;
+  formatLearning?: M811FormatLearningRule;
 }
 
 export interface ExtractedLearnedRules {
@@ -316,11 +328,20 @@ export function loadLearnedRules(storePath?: string): M811LearnedRules {
       }
     }
 
+    const rawRule = (parsed as Partial<M811LearnedRules>).formatLearning;
+    const formatLearning =
+      rawRule &&
+      typeof rawRule === "object" &&
+      rawRule.weights &&
+      typeof rawRule.weights === "object"
+        ? (rawRule as M811FormatLearningRule)
+        : undefined;
     return {
       version: 1,
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
       viCompoundPairs: [...compoundSet].sort((a, b) => a.localeCompare(b, "vi")),
       labelTranslations,
+      ...(formatLearning ? { formatLearning } : {}),
     };
   } catch {
     return createEmptyLearnedRules();
@@ -498,6 +519,7 @@ export function learnFromGrokVisionQa(
   if (addedCompounds.length > 0 || addedLabels.length > 0) {
     const nextRules: M811LearnedRules = {
       version: 1,
+      ...(existing.formatLearning ? { formatLearning: existing.formatLearning } : {}),
       updatedAt: new Date().toISOString(),
       viCompoundPairs: mergedCompounds.sort((a, b) => a.localeCompare(b, "vi")),
       labelTranslations: Object.fromEntries(

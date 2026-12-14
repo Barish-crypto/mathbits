@@ -190,6 +190,17 @@ export function loadPriorLessonPatches(
     );
   }
 
+  if (learned.formatLearning) {
+    const w = learned.formatLearning.weights;
+    learnedPatches.push(
+      `[learned:format_weights] TikTok metrics favour format weights A=${w.A} B=${w.B} C=${w.C}` +
+        (learned.formatLearning.winner
+          ? ` (winner ${learned.formatLearning.winner})`
+          : "") +
+        `; keep hook/payoff discipline of the favoured format.`
+    );
+  }
+
   const stickyRails = railsFor(agentClassName);
   return mergeContentVisualForceRails(
     agentClassName,
