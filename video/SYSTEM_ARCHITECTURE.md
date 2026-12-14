@@ -16,7 +16,7 @@ The wider Knowledge Universe labs (Teacher, Graph, Virtual Studio, …) share kn
 - UI locale VI/EN (`mathbits.uiLang` / `LangSwitch`); Ops board at `/dashboard`
 
 ### 2. Backend (API + Workflow Engine)
-- Node.js + TypeScript — default `HOST=0.0.0.0` `PORT=3000` (LAN-reachable)
+- Node.js + TypeScript — default `HOST=127.0.0.1` `PORT=3000` (loopback-only; set `HOST=0.0.0.0` explicitly for LAN, as `MO-DASHBOARD.bat` does)
 - Default CORS origin `http://127.0.0.1:3002` when `CORS_ORIGIN` unset
 - SQLite (dev) / PostgreSQL (prod)
 - Workflow engine with pause/resume/retry/cancel

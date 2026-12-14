@@ -12,7 +12,7 @@ import type { AuthUser } from "../security/authMiddleware.js";
 import { canAccessResource } from "../security/ownership.js";
 import { checkHealth } from "../security/healthCheck.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "../security/jwt.js";
-import { isDemoAuthEnabled, isProductionEnv } from "../security/secrets.js";
+import { isDemoAuthEnabled, isLoopbackAddress, isProductionEnv } from "../security/secrets.js";
 import { finiteOr } from "../utils/finiteNumber.js";
 import { RenderJobManager } from "../rendering/renderJobManager.js";
 import {
@@ -65,10 +65,18 @@ export class ApiRouter {
 
       // Local demo JWT mint (used by dashboard backend.ts auto-remint when token expires)
       if (path === "/api/auth/token" && method === "POST") {
+        // Loopback-only, always: even with DEMO_AUTH_ENABLED=true a LAN peer
+        // must never mint an owner JWT. In-process calls without rawReq
+        // (unit tests) never traverse the network and stay allowed.
+        const remoteAddress = req.rawReq?.socket?.remoteAddress;
+        if (req.rawReq && !isLoopbackAddress(remoteAddress)) {
+          res.status(403).json({ error: "Demo token minting is loopback-only" });
+          return;
+        }
         if (!isDemoAuthEnabled()) {
           const reason = isProductionEnv()
             ? "Demo token minting disabled in production (set DEMO_AUTH_ENABLED=true only for explicit break-glass)"
-            : "Demo token minting disabled (DEMO_AUTH_ENABLED=false)";
+            : "Demo token minting disabled (DEMO_AUTH_ENABLED=false or non-loopback HOST)";
           res.status(403).json({ error: reason });
           return;
         }

@@ -10,7 +10,7 @@ const TEST_DB = path.join(os.tmpdir(), `health-auth-test-${process.pid}-${Date.n
 
 async function invoke(
   router: ApiRouter,
-  req: Partial<ApiRequest> & { method: string; path: string }
+  req: Partial<ApiRequest> & { method: string; path: string; remoteAddress?: string }
 ): Promise<{ statusCode: number; payload: unknown }> {
   let statusCode = 200;
   let payload: unknown;
@@ -34,6 +34,9 @@ async function invoke(
       query: req.query || {},
       headers: req.headers || {},
       user: req.user,
+      rawReq: {
+        socket: { remoteAddress: req.remoteAddress || "127.0.0.1" },
+      } as ApiRequest["rawReq"],
     },
     res
   );
@@ -82,6 +85,26 @@ describe("Core /health and /api/auth/token routes", () => {
     assert.ok(typeof body.token === "string" && body.token.split(".").length === 3);
     assert.equal(body.user.id, "user-1");
     assert.equal(body.user.role, "owner");
+  });
+
+  it("POST /api/auth/token rejects non-loopback (LAN) mint attempts", async () => {
+    const out = await invoke(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "user-1", role: "owner" },
+      remoteAddress: "192.168.1.50",
+    });
+    assert.equal(out.statusCode, 403);
+  });
+
+  it("POST /api/auth/token accepts IPv4-mapped loopback mint attempts", async () => {
+    const out = await invoke(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "user-1", role: "owner" },
+      remoteAddress: "::ffff:127.0.0.1",
+    });
+    assert.equal(out.statusCode, 201);
   });
 
   it("POST /api/auth/token blocks admin mint without DEMO_AUTH_ALLOW_ADMIN", async () => {

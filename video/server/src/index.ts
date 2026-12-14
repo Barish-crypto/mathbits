@@ -8,7 +8,12 @@ import { assertSafeContainedRealpath } from "./m610/securityGuards.js";
 import { requireAuth, type AuthRequest, type AuthUser } from "./security/authMiddleware.js";
 import { apiLimiter } from "./security/rateLimiter.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
-import { auditSecrets, isDemoAuthEnabled, isProductionEnv } from "./security/secrets.js";
+import {
+  auditSecrets,
+  isDemoAuthEnabled,
+  isProductionEnv,
+  resolveBindHost,
+} from "./security/secrets.js";
 import { finiteOr } from "./utils/finiteNumber.js";
 
 /** Resolve CORS origin: unset → loopback dashboard; explicit * allowed but audited. */
@@ -387,7 +392,8 @@ async function main() {
   };
 
   const PORT = Math.min(65535, Math.max(1, Math.floor(finiteOr(process.env.PORT, 3000))));
-  const HOST = process.env.HOST?.trim() || "0.0.0.0";
+  // Loopback by default: never LAN-reachable unless HOST is set explicitly.
+  const HOST = resolveBindHost();
   const server = createServer(handler);
 
   server.listen(PORT, HOST, () => {
