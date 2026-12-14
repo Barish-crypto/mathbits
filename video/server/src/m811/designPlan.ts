@@ -316,8 +316,16 @@ function selectFormat(
 }
 
 function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
+  const clean = (text: string) => auditOnScreenText(text, brief.language).length === 0;
+  // Fallback tiếng Việt khi mọi nguồn curated đều là tiếng Anh nội bộ:
+  // hook chỉ còn ở cover/caption, nhưng cover/caption vẫn phải tiếng Việt.
+  const fallback = (): string => {
+    const topicQ = `${shorten(brief.normalizedTopic, 8).replace(/[?.!]$/, "")}?`;
+    return clean(topicQ) ? topicQ : "Điều này hoạt động thế nào?";
+  };
+  const ensure = (candidate: string): string => (clean(candidate) ? candidate : fallback());
   if (brief.intent === "myth_bust" && brief.misconceptions[0]) {
-    return `${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 8)}?`;
+    return ensure(`${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 8)}?`);
   }
   // Chủ đề chứa sẵn cặp số của payoff (vd "Binary Search: 1.000.000 số, chỉ
   // 20 lần đoán"): đoạn sau dấu hai chấm là hook đúng bản chất, số đã nằm
@@ -331,21 +339,17 @@ function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     topicNumbers.every((n) => claimNumbers.has(n)) &&
     words(afterColon).length <= 9
   ) {
-    return `${shorten(afterColon, 9)}.`;
+    return ensure(`${shorten(afterColon, 9)}.`);
   }
   if (brief.intent === "compare") {
-    return `${shorten(brief.normalizedTopic, 7)}: ai thắng?`;
+    return ensure(`${shorten(brief.normalizedTopic, 7)}: ai thắng?`);
   }
   if (brief.intent === "quiz") {
-    return `${shorten(brief.normalizedTopic, 8)}?`;
+    return ensure(`${shorten(brief.normalizedTopic, 8)}?`);
   }
-  const candidate = `${shorten(firstSentence(displaySegment(brief.coreIdea)), 8)}?`;
   // Claim sourced tiếng Anh chưa dịch không được thành hook chữ Anh trên
-  // video tiếng Việt: dùng chính chủ đề tiếng Việt làm câu hỏi hook.
-  if (auditOnScreenText(candidate, brief.language).length > 0) {
-    return `${shorten(brief.normalizedTopic, 8).replace(/[?.!]$/, "")}?`;
-  }
-  return candidate;
+  // video tiếng Việt: fallback tiếng Việt thay vì chặn job.
+  return ensure(`${shorten(firstSentence(displaySegment(brief.coreIdea)), 8)}?`);
 }
 
 function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
@@ -358,10 +362,19 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
   }
   const candidate = `${shorten(firstSentence(displaySegment(claimDisplayText(coreClaim))), 9)}.`;
-  if (auditOnScreenText(candidate, brief.language).length > 0) {
-    return `${shorten(firstSentence(brief.learningObjective), 9)}.`;
+  if (auditOnScreenText(candidate, brief.language).length === 0) return candidate;
+  // Registry curated có learningObjective tiếng Anh nội bộ (vd Merge Sort:
+  // "Explain how merge sort recursively splits...") — payoff cũ lấy thẳng
+  // làm fallback nên validator chặn chết job. Chuỗi fallback: objective
+  // sạch tiếng Việt -> claim verified khác có đoạn tiếng Việt -> câu payoff
+  // tiếng Việt trung tính không số liệu (không hứa quá bằng chứng).
+  const objective = `${shorten(firstSentence(brief.learningObjective), 9)}.`;
+  if (auditOnScreenText(objective, brief.language).length === 0) return objective;
+  for (const claim of verifiedClaims(brief)) {
+    const text = `${shorten(firstSentence(displaySegment(claimDisplayText(claim))), 9)}.`;
+    if (auditOnScreenText(text, brief.language).length === 0) return text;
   }
-  return candidate;
+  return "Xem hình sẽ thấy toàn bộ cơ chế.";
 }
 
 function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | null {
@@ -372,8 +385,11 @@ function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | nu
   const second = verifiedClaims(brief).find(
     (c) => c.mustShowOnScreen && c.claimId !== coreClaim.claimId
   );
-  if (second) return shorten(firstSentence(displaySegment(claimDisplayText(second))), 7);
-  void brief;
+  if (second) {
+    const label = shorten(firstSentence(displaySegment(claimDisplayText(second))), 7);
+    // Label là chữ thật trên hình: chưa Việt hóa thì bỏ label, không chặn job.
+    return auditOnScreenText(label, brief.language).length === 0 ? label : null;
+  }
   return null;
 }
 
@@ -448,6 +464,13 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   const payoffText = derivePayoff(brief, coreClaim);
   const labelText = format === "A_music_only" ? null : deriveLabel(brief, coreClaim);
   const commentPrompt = deriveCommentPrompt(brief, coreClaim);
+  // Chữ thật sự hiển thị (cover/caption/thoại) không lấy learningObjective
+  // tiếng Anh nội bộ của registry curated; objective chỉ dùng khi sạch audit.
+  const objectiveClean =
+    auditOnScreenText(brief.learningObjective, brief.language).length === 0;
+  const displayObjective = objectiveClean
+    ? shorten(firstSentence(brief.learningObjective), 18)
+    : payoffText.replace(/\.$/, "");
 
   const payoffStart = round2(Math.max(4, duration - 7));
   const commentStart = round2(Math.max(payoffStart + 1, duration - 3));
@@ -480,7 +503,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     format === "C_explainer_voice"
       ? [
           firstSentence(hookText),
-          shorten(firstSentence(brief.learningObjective), 14),
+          `${shorten(displayObjective, 14)}.`,
           ...verifiedClaims(brief)
             .slice(0, 3)
             .map((c) => `${shorten(firstSentence(claimDisplayText(c)), 14)}.`),
@@ -681,7 +704,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       subtitle: shorten(brief.normalizedTopic.split(":")[0]!, 5) || null,
     },
     captionPost: {
-      text: `${hookText} ${shorten(firstSentence(brief.learningObjective), 18)}. ${commentPrompt}`,
+      text: `${hookText} ${displayObjective}. ${commentPrompt}`,
       hashtags,
     },
     accuracyNotes,
@@ -787,9 +810,20 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   };
   checkPromise("hook", plan.hook.text, plan.hook.claimId);
   checkPromise("payoff", plan.payoff.text, plan.payoff.claimId);
+  // Hook/payoff không còn hiển thị giữa khung (Abigail 2026-12-14): chúng là
+  // metadata nội bộ, audit Việt hóa ở đó chỉ cảnh báo. Chặn cứng áp đúng chữ
+  // thật sự hiển thị: cover, caption đăng bài, overlay label trên hình.
   for (const [label, text] of [
-    ["hook", plan.hook.text],
-    ["payoff", plan.payoff.text],
+    ["hook (metadata)", plan.hook.text],
+    ["payoff (metadata)", plan.payoff.text],
+  ] as Array<[string, string]>) {
+    for (const issue of auditOnScreenText(text, brief.language)) {
+      warnings.push(`${label}: ${issue}`);
+    }
+  }
+  for (const [label, text] of [
+    ["cover.title", plan.cover.title],
+    ["captionPost", plan.captionPost.text],
     ["comment_prompt", plan.loopOrCommentPrompt],
     ...plan.overlayCues.map((c) => [`overlay ${c.role}`, c.text] as [string, string]),
   ] as Array<[string, string]>) {

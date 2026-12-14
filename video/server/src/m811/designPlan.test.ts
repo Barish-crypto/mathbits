@@ -172,6 +172,26 @@ describe("DesignPlan golden topics", () => {
     assert.ok(plan!.provenance.some((p) => p.sourceId === "topic_brief"));
   });
 
+  it("English internal hook/payoff metadata does not block; English cover still blocks", () => {
+    const { brief, sem } = binarySearchBrief();
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
+    // Hook/payoff là metadata cover/caption, không hiện giữa khung: tiếng Anh
+    // nội bộ chỉ cảnh báo, không chặn chết job (CI run #11 Merge Sort).
+    const meta = {
+      ...plan,
+      hook: { ...plan.hook, text: "Explain how merge sort recursively splits arrays?" },
+      payoff: { ...plan.payoff, text: "Explain how merge sort recursively splits and merges sorted." },
+    };
+    const vMeta = validateDesignPlan(meta, brief);
+    assert.equal(vMeta.gate, "proceed", vMeta.errors.join("; "));
+    assert.ok(vMeta.warnings.some((w) => w.includes("metadata")));
+    // Chữ thật hiển thị trên cover chưa Việt hóa vẫn bị chặn cứng.
+    const badCover = { ...plan, cover: { ...plan.cover, title: "Blood Blue Veins Myth" } };
+    const vCover = validateDesignPlan(badCover, brief);
+    assert.equal(vCover.gate, "blocked");
+    assert.ok(vCover.errors.some((e) => e.includes("cover.title")));
+  });
+
   it("explainer_only: never picks precise-simulation representation", () => {
     const topic = "Vì sao lịch có năm nhuận";
     const brief = buildTopicBrief(briefInput({
