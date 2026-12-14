@@ -19,8 +19,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 try:
     from viralVisualAtoms import render_visual_atoms_into
-except ImportError:  # package-relative when imported as m89.viralMotionRenderer
-    from .viralVisualAtoms import render_visual_atoms_into  # type: ignore
+except ImportError:
+    try:  # package-relative when imported as m89.viralMotionRenderer
+        from .viralVisualAtoms import render_visual_atoms_into  # type: ignore
+    except ImportError:
+        # Loaded via importlib spec_from_file_location: own dir is not on
+        # sys.path and there is no parent package. Add it explicitly.
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from viralVisualAtoms import render_visual_atoms_into
 
 
 def hex_to_rgb(h: str) -> Tuple[int, int, int]:
@@ -63,17 +69,25 @@ BOLD_FONTS = [
     "C:/Windows/Fonts/segoeuib.ttf",
     "C:/Windows/Fonts/arialbd.ttf",
     "C:/Windows/Fonts/calibrib.ttf",
+    # Linux: prefer Liberation (Arial metrics) / Noto over DejaVu (much wider;
+    # hooks authored against Segoe/Arial overflow 2 lines in DejaVu).
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 REG_FONTS = [
     "C:/Windows/Fonts/segoeui.ttf",
     "C:/Windows/Fonts/arial.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 ]
 MONO_FONTS = [
     "C:/Windows/Fonts/consolab.ttf",
     "C:/Windows/Fonts/consola.ttf",
     "C:/Windows/Fonts/lucon.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
 ]
 
@@ -4952,7 +4966,7 @@ def draw_fourier_stage(
     col_sum = (52, 211, 153)   # Emerald - Composite
 
     if stage == 0:
-        draw.text((x0 + pad, y0 + 22), "TÍN HIỆU HỖN HỢP: f(t) = sin(ωt) + ⅓sin(3ωt) + ⅕sin(5ωt)", font=fonts["mono_sm"], fill=col_sum)
+        draw.text((x0 + pad, y0 + 22), "TÍN HIỆU HỖN HỢP: f(t) = sin(ωt) + ⅓sin(3ωt) + 1/5sin(5ωt)", font=fonts["mono_sm"], fill=col_sum)
         gx0, gy0 = x0 + pad, y0 + 68
         gx1, gy1 = x1 - pad, y1 - 72
         gw = max(100, gx1 - gx0)
@@ -5758,7 +5772,7 @@ def draw_blackhole_stage(
     footers = [
         "Rs = 2GM / c² — Nén Trái Đất thành Hố Đen: bán kính chỉ còn 8.87mm!",
         "Càng gần Chân trời sự kiện Rs, đồng hồ chạy càng chậm: τ = t·√(1 - Rs/r)!",
-        "Không gian-thời gian uốn cong mạnh bẻ gập tia sáng tạo thành Vòng Photon rực sáng!",
+        "Không-thời gian uốn cong mạnh bẻ gập tia sáng thành Vòng Photon rực sáng!",
     ]
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
@@ -7486,7 +7500,7 @@ def draw_quantum_stage(
         draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
 
     headers = [
-        "VƯỚNG VÍU LƯỢNG TỬ: CẶP QUBIT A-B CHỒNG CHẤT |Ψ⁻>",
+        "VƯỚNG VÍU LƯỢNG TỬ: CẶP QUBIT A-B CHỒNG CHẤT |Ψ->",
         "ĐO LƯỜNG SỤP ĐỔ HÀM SÓNG & VI PHẠM BẤT ĐẲNG THỨC BELL",
         "MẬT MÃ LƯỢNG TỬ QKD: ĐỒNG BỘ TỨC THÌ, KHÔNG VƯỢT C",
     ]
@@ -7621,7 +7635,7 @@ def draw_quantum_stage(
             draw.text((mid_x - 134, qkd_y + 5), f"QKD KEY A:{shown_a[:5]} | B:{shown_b[:5]}", font=fonts["mono_xs"], fill=emerald)
         else:
             lbl_y = max(work_y0 + 6, q_cy - wave_amp - 36)
-            badge_txt = "SỤP ĐỔ TỨC THÌ: KHÓA SPIN!" if collapsed else "CHỒNG CHẤT |Ψ⁻> = (|↑↓>-|↓↑>)/√2"
+            badge_txt = "SỤP ĐỔ TỨC THÌ: KHÓA SPIN!" if collapsed else "CHỒNG CHẤT |Ψ-> = (|↑↓>-|↓↑>)/√2"
             b_col = gold if collapsed else violet
             b_fill = (44, 32, 10) if collapsed else (26, 18, 54)
             bw_half = min(int(wave_span * 0.48), 185)
@@ -7755,7 +7769,7 @@ def draw_quantum_stage(
     # 4) Bottom narrative card
     safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=cyan if scene_idx != 1 else gold, width=2)
     if scene_idx == 0:
-        c_title = "Cặp hạt A-B chia sẻ 1 hàm sóng duy nhất |Ψ⁻> = (|↑↓> - |↓↑>)/√2"
+        c_title = "Cặp hạt A-B chia sẻ 1 hàm sóng duy nhất |Ψ-> = (|↑↓> - |↓↑>)/√2"
         c_sub = "Trước khi đo, cả hai đều chồng chất — đo A lập tức xác định spin ngược của B"
     elif scene_idx == 1:
         c_title = "Thí nghiệm Bell chứng minh CHSH S = 2√2 ≈ 2.83 > 2 (Nobel Vật lý 2022)"
@@ -8705,7 +8719,7 @@ _LORENZ_CACHE: Dict[str, Any] = {}
 
 
 def _get_lorenz_trajectories() -> Dict[str, Any]:
-    """Precompute canonical Lorenz strange-attractor twin trajectories (σ=10, ρ=28, β=8/3, δ₀=10⁻⁶) via RK4."""
+    """Precompute canonical Lorenz strange-attractor twin trajectories (σ=10, ρ=28, β=8/3, δ₀=10^-6) via RK4."""
     if _LORENZ_CACHE:
         return _LORENZ_CACHE
 
@@ -8800,7 +8814,7 @@ def draw_chaos_stage(
         draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
 
     headers = [
-        "HIỆU ỨNG CÁNH BƯỚM: 2 QUỸ ĐẠO LỆCH δ₀ = 10⁻⁶ TÁCH RỜI",
+        "HIỆU ỨNG CÁNH BƯỚM: 2 QUỸ ĐẠO LỆCH δ₀ = 10^-6 TÁCH RỜI",
         "HẤP DẪN TỬ LORENZ: σ=10, ρ=28, β=8/3 (ĐÔI CÁNH BƯỚM)",
         "CHÂN TRỜI DỰ BÁO: LYAPUNOV λ ≈ 0.906 -> δ(t) ≈ δ₀·e^(λt)",
     ]
@@ -8905,7 +8919,7 @@ def draw_chaos_stage(
     # Equilibrium wing centers C- and C+ (sqrt(beta*(rho-1)) ≈ 8.485, z = 27)
     eq_r = math.sqrt(8.0 / 3.0 * 27.0)
     pulse = 0.5 + 0.5 * math.sin(t * 5.2)
-    for eq_sign, eq_lbl, eq_col in [(-1.0, "C⁻", cyan), (1.0, "C⁺", coral)]:
+    for eq_sign, eq_lbl, eq_col in [(-1.0, "C-", cyan), (1.0, "C+", coral)]:
         ex, ey = project((eq_sign * eq_r, eq_sign * eq_r, 27.0))
         rad_outer = int(12 + 5 * pulse)
         safe_ellipse([ex - rad_outer, ey - rad_outer, ex + rad_outer, ey + rad_outer], outline=lerp_rgb((30, 48, 82), eq_col, 0.55), width=2)
@@ -8967,7 +8981,7 @@ def draw_chaos_stage(
         safe_ellipse([hx - 3, hy - 3, hx + 3, hy + 3], fill=h_core)
 
     # Legend pills inside attractor top corners
-    draw.text((attr_x0 + 14, attr_y0 + 8), "● A: x₀ (Cyan)   ● B: x₀ + 10⁻⁶ (Coral)", font=fonts["mono_xs"], fill=(226, 232, 240))
+    draw.text((attr_x0 + 14, attr_y0 + 8), "● A: x₀ (Cyan)   ● B: x₀ + 10^-6 (Coral)", font=fonts["mono_xs"], fill=(226, 232, 240))
     phase_tag = "ĐANG DÍNH LIỀN" if cur_dist < 0.05 else ("BẮT ĐẦU TÁCH!" if cur_dist < 4.0 else "HỖN LOẠN TOÀN PHẦN")
     phase_col = emerald if cur_dist < 0.05 else (gold if cur_dist < 4.0 else rose)
     pb = draw.textbbox((0, 0), phase_tag, font=fonts["mono_xs"])
@@ -9057,7 +9071,7 @@ def draw_chaos_stage(
         width=2,
     )
     if scene_idx == 0:
-        f_line = "δ₀ = 10⁻⁶  ->  δ(t) ≈ δ₀ · e^(λt)   |   Hệ tất định 100%"
+        f_line = "δ₀ = 10^-6  ->  δ(t) ≈ δ₀ · e^(λt)   |   Hệ tất định 100%"
         s_line = "CÁNH BƯỚM: Sai số siêu nhỏ ban đầu bị khuếch đại thành khác biệt khổng lồ"
     elif scene_idx == 1:
         f_line = "dx/dt=σ(y-x), dy/dt=x(ρ-z)-y, dz/dt=xy-βz  (σ=10, ρ=28, β=8/3)"
@@ -9520,7 +9534,7 @@ def main() -> None:
         "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
         "fibonacci": "KEY: φ = (1 + √5) / 2 ≈ 1.618  |  F(n+1)/F(n) → φ  |  137.5°",
         "crispr": "KEY: Cas9 + sgRNA + PAM (NGG) -> Cut -> Repair",
-        "quantum": "KEY: |Ψ⁻> = (|↑↓> - |↓↑>)/√2 | Bell S = 2√2 > 2",
+        "quantum": "KEY: |Ψ-> = (|↑↓> - |↓↑>)/√2 | Bell S = 2√2 > 2",
         "doubleslit": "KEY: d · sin(θ) = m · λ | Giao thoa sóng-hạt",
         "transformer": "KEY: Attention(Q,K,V) = softmax(QKᵀ/√d_k)V",
         "gametheory": "KEY: Nash: (Phản bội, Phản bội) | Tit-for-Tat -> Hợp tác",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { describe, it } from "node:test";
+import { resolvePythonInterpreter } from "./pythonRuntime.js";
 
 import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
 import {
@@ -64,7 +65,7 @@ describe("Diagram truthfulness for topics without a dedicated archetype", () => 
       "assert ext_a[1][1] > 40 and ext_l[1][1] > 40, 'concept_map must draw visible content'",
       "print('OK_CONCEPT_MAP')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /OK_CONCEPT_MAP/);
   });
 
@@ -94,7 +95,7 @@ describe("Diagram truthfulness for topics without a dedicated archetype", () => 
       "    assert float(np.mean(np.abs(a - b))) > 0.25, f'{dt}: process chain has no motion'",
       "print('OK_PER_SCENE_VISUALS')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /OK_PER_SCENE_VISUALS/);
   });
 });

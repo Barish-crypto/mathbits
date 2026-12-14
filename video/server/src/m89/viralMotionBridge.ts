@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { resolvePythonInterpreter } from "./pythonRuntime.js";
 import type { M87ComposedExperience } from "../m87/types.js";
 import { isAstronomyOrbitalTopic, isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import {
@@ -109,7 +110,7 @@ export async function isViralMotionEngineAvailable(): Promise<boolean> {
     return false;
   }
   try {
-    await execFileAsync("python", ["-c", "import PIL, numpy"], { timeout: 6000 });
+    await execFileAsync(resolvePythonInterpreter(), ["-c", "import PIL, numpy"], { timeout: 6000 });
     cachedAvailable = true;
   } catch {
     cachedAvailable = false;
@@ -612,11 +613,11 @@ export async function renderViralMotionVideoOnly(params: {
       dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       fibonacci: [["TỈ LỆ VÀNG", "φ = (1+√5)/2 ≈ 1.618"], ["DÃY SỐ", "1, 1, 2, 3, 5, 8, 13"], ["GÓC VÀNG", "137.5° (Hướng dương)"]],
       crispr: [["ENZYME", "Cas9 + sgRNA"], ["MỤC TIÊU", "PAM (NGG)"], ["SỬA CHỮA", "Cắt đôi -> HDR/NHEJ"]],
-      quantum: [["TRẠNG THÁI", "|Ψ⁻> = (|↑↓>-|↓↑>)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
+      quantum: [["TRẠNG THÁI", "|Ψ-> = (|↑↓>-|↓↑>)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
       doubleslit: [["CÔNG THỨC", "d · sin(θ) = m · λ"], ["CƯỜNG ĐỘ", "I = I₀ cos²(Δφ/2)"], ["QUAN SÁT", "Sóng <-> 2 vạch"]],
       transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song"]],
       gametheory: [["CÂN BẰNG NASH", "(Phản bội, Phản bội)"], ["TỐI ƯU PARETO", "(Hợp tác, Hợp tác)"], ["CHIẾN LƯỢC LẶP", "Tit-for-Tat -> Hợp tác"]],
-      chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10⁻⁶"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
+      chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10^-6"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
       rsa: [["CỬA SẬP", "N = p × q (2048-bit)"], ["MÃ HÓA", "C = M^e mod N"], ["GIẢI MÃ", "M = C^d mod N"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
       action_potential: [["ĐIỆN THẾ NGHỈ", "-70 mV"], ["NGƯỠNG KÍCH", "-55 mV"], ["ĐỈNH XUNG", "+40 mV (100 m/s)"]],
@@ -760,7 +761,7 @@ export async function renderViralMotionVideoOnly(params: {
   const payloadPath = path.join(tempDir, "viral_payload.json");
   fs.writeFileSync(payloadPath, JSON.stringify(payload), "utf8");
 
-  await execFileAsync("python", [RENDERER_SCRIPT, payloadPath, destVideoPath], {
+  await execFileAsync(resolvePythonInterpreter(), [RENDERER_SCRIPT, payloadPath, destVideoPath], {
     timeout: Math.max(timeoutMs, 180_000),
     maxBuffer: 16 * 1024 * 1024,
   });

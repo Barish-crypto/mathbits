@@ -191,9 +191,16 @@ export function renderReferenceRaw(params: {
   localTimeSec: number;
   width: number;
   height: number;
+  fps?: number;
 }): Buffer {
-  const { lavfiSource, vf, localTimeSec, width, height } = params;
-  const trimGraph = `select='gte(t,${localTimeSec.toFixed(3)})'`;
+  const { lavfiSource, vf, localTimeSec, width, height, fps } = params;
+  // Select by frame number when fps is known: P1 camera filters (zoompan)
+  // rewrite output timestamps, so time-based select/trim can drop every
+  // frame and return 0 bytes with exit 0. Frame index is stable.
+  const trimGraph =
+    fps && fps > 0
+      ? `select='eq(n\\,${Math.max(0, Math.round(localTimeSec * fps))})'`
+      : `trim=start=${localTimeSec.toFixed(3)},setpts=PTS-STARTPTS`;
   const filterGraph = vf.trim() ? `${vf},${trimGraph}` : trimGraph;
   const result = spawnSync(
     "ffmpeg",

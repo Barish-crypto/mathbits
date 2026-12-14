@@ -1012,9 +1012,9 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
       {
         title: "2. Hai điện cực: Thể tích Hydro luôn GẤP ĐÔI Oxy!",
-        purpose: "Cực âm Cathode khử H⁺ sinh 2 mol H₂; cực dương Anode oxy hóa H₂O sinh 1 mol O₂.",
+        purpose: "Cực âm Cathode khử H+ sinh 2 mol H₂; cực dương Anode oxy hóa H₂O sinh 1 mol O₂.",
         script: "Tại cực âm Cathode, electron đổ vào tạo bọt khí Hydro; tại cực dương Anode sinh ra khí Oxy — ống cực âm luôn thu được thể tích khí đúng gấp đôi cực dương!",
-        cards: ["Cathode (-): 4H⁺ + 4e⁻ → 2H₂↑ (nhận electron)", "Anode (+): 2H₂O → O₂↑ + 4H⁺ + 4e⁻ (nhường electron)", "Tỉ lệ thể tích khí H₂ : O₂ chính xác bằng 2 : 1"],
+        cards: ["Cathode (-): 4H+ + 4e- → 2H₂↑ (nhận electron)", "Anode (+): 2H₂O → O₂↑ + 4H+ + 4e- (nhường electron)", "Tỉ lệ thể tích khí H₂ : O₂ chính xác bằng 2 : 1"],
       },
       {
         title: "3. Hydro Xanh & Tạo Oxy cho Trạm Vũ trụ ISS!",
@@ -1075,7 +1075,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
       {
         title: "3. Đồng hồ vũ trụ chính xác ngang đồng hồ nguyên tử!",
-        purpose: "Nhịp chớp mili-giây ổn định đến 10⁻¹⁵ giúp dò sóng hấp dẫn và dẫn đường tàu vũ trụ.",
+        purpose: "Nhịp chớp mili-giây ổn định đến 10^-15 giúp dò sóng hấp dẫn và dẫn đường tàu vũ trụ.",
         script: "Pulsar mili-giây phát nhịp đều đặn chính xác chẳng kém đồng hồ nguyên tử — giúp NASA định vị tàu vũ trụ và phát hiện sóng hấp dẫn nền của vũ trụ!",
         cards: ["Pulsar nhanh nhất PSR J1748-2446ad quay 716 vòng/giây", "Độ ổn định chu kỳ dùng dò sóng hấp dẫn (NANOGrav)", "Hệ thống XNAV dùng Pulsar làm 'GPS xuyên thiên hà'"],
       },
@@ -1086,7 +1086,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /cosmic\s*microwave|big\s*bang/i,
     domain: "astronomy",
     keyFormula: "KEY: T_CMB = 2.725 K  |  Phát ra lúc t ≈ 380,000 năm (z ≈ 1100)",
-    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "≈ 10⁻⁵ (mầm TG)"]],
+    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "≈ 10^-5 (mầm TG)"]],
     scenes: [
       {
         title: "1. Bức ảnh 'em bé' của vũ trụ lúc mới 380.000 năm tuổi!",
@@ -1102,9 +1102,9 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
       {
         title: "3. Gợn sóng 1 phần 100.000 là hạt giống của mọi thiên hà!",
-        purpose: "Chênh lệch nhiệt độ tí hon ΔT/T ≈ 10⁻⁵ cho biết thành phần vật chất của vũ trụ.",
+        purpose: "Chênh lệch nhiệt độ tí hon ΔT/T ≈ 10^-5 cho biết thành phần vật chất của vũ trụ.",
         script: "Những đốm xanh–đỏ trên bản đồ CMB chỉ lệch vài chục phần triệu độ, nhưng chính chúng là hạt giống hấp dẫn kết tụ thành mọi ngôi sao và dải Ngân Hà!",
-        cards: ["Độ bất đẳng hướng ΔT/T ≈ 10⁻⁵ tạo nên mạng lưới vũ trụ", "Tiết lộ vũ trụ gồm: ≈ 5% thường, ≈ 27% tối, ≈ 68% năng lượng tối", "Bằng chứng vững chắc nhất cho mô hình Big Bang"],
+        cards: ["Độ bất đẳng hướng ΔT/T ≈ 10^-5 tạo nên mạng lưới vũ trụ", "Tiết lộ vũ trụ gồm: ≈ 5% thường, ≈ 27% tối, ≈ 68% năng lượng tối", "Bằng chứng vững chắc nhất cho mô hình Big Bang"],
       },
     ],
   },
@@ -1429,7 +1429,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Công nghệ hiện đại: Kính nổi phẳng tuyệt đối!",
         purpose: "Quy trình kính nổi trên thiếc lỏng tạo ra những tấm kính phẳng đồng đều ngày nay.",
         script: "Ngày nay, công nghệ kính nổi đổ thủy tinh nóng chảy lên bề mặt bể thiếc lỏng phẳng lì — tạo ra những tấm kính dày đều tăm tắp từng milimét!",
-        cards: ["Phương pháp Pilkington (1959) tạo kính phẳng bằng bể thiếc lỏng", "Kính cường lực tôi nhiệt tạo ứng suất nén bề mặt chịu lực gấp nhiều lần", "Nhờ cấu trúc vô định hình đồng nhất, ánh sáng truyền qua không bị tán xạ"],
+        cards: ["Phương pháp Pilkington (1959) tạo kính phẳng bằng bể thiếc lỏng", "Kính cường lực tôi nhiệt tạo ứng suất nén bề mặt chịu lực gấp nhiều lần", "Cấu trúc vô định hình đồng nhất giúp ánh sáng truyền qua, không tán xạ"],
       },
     ],
   },
@@ -1479,13 +1479,13 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "1. Lầm tưởng: Mặt Trăng có một mặt tối đen vĩnh viễn?",
         purpose: "Cả hai bán cầu Mặt Trăng đều nhận lượng ánh sáng Mặt Trời gần như bằng nhau mỗi tháng.",
         script: "Mặt Trăng có mặt tối? SAI! Mặt phía sau của Mặt Trăng vẫn đón ánh nắng rực rỡ suốt gần 15 ngày mỗi tháng — hệt như mặt ta nhìn thấy!",
-        cards: ["Lầm tưởng: một bên Mặt Trăng không bao giờ thấy ánh Mặt Trời", "Sự thật: vào ngày Trăng non, chính mặt khuất đang được chiếu sáng 100%", "Gọi đúng khoa học là Mặt Khuất (Far Side), không phải Mặt Tối"],
+        cards: ["Lầm tưởng: một bên Mặt Trăng không bao giờ thấy ánh Mặt Trời", "Sự thật: ngày Trăng non, mặt khuất được chiếu sáng 100%", "Gọi đúng khoa học là Mặt Khuất (Far Side), không phải Mặt Tối"],
       },
       {
         title: "2. Tại sao từ Trái Đất ta chỉ thấy đúng một mặt?",
         purpose: "Hiện tượng khóa thủy triều khiến chu kỳ tự quay của Mặt Trăng bằng đúng chu kỳ quay quanh Trái Đất.",
         script: "Ta chỉ thấy một mặt vì hiện tượng khóa thủy triều: Mặt Trăng tự quay quanh trục mất đúng 27.3 ngày — trùng khớp với thời gian nó bay một vòng quanh Trái Đất!",
-        cards: ["Lực hấp dẫn Trái Đất làm chậm tốc độ tự quay của Mặt Trăng hàng tỷ năm", "Kết quả: T_tự quay = T_quỹ đạo = 27.3 ngày (đồng bộ 1:1)", "Nhờ dao động nhỏ (libration), thực tế ta quan sát được tới 59% bề mặt"],
+        cards: ["Lực hấp dẫn Trái Đất làm chậm tự quay của Mặt Trăng hàng tỷ năm", "Kết quả: T_tự quay = T_quỹ đạo = 27.3 ngày (đồng bộ 1:1)", "Nhờ dao động nhỏ (libration), thực tế ta quan sát được tới 59% bề mặt"],
       },
       {
         title: "3. Địa hình mặt khuất khác hẳn mặt gần!",
@@ -1510,7 +1510,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "1. Lầm tưởng: Ăn kẹo ngọt khiến trẻ lập tức tăng động?",
         purpose: "Tổng hợp 23 nghiên cứu mù đôi đối chứng giả dược không tìm thấy mối liên hệ nhân quả này.",
         script: "Đường gây tăng động? SAI! Phân tích gộp 23 thí nghiệm mù đôi chứng minh trẻ ăn đường không hề hiếu động hơn nhóm dùng chất tạo ngọt giả dược!",
-        cards: ["Lầm tưởng quen thuộc: ăn bánh kẹo sẽ kích hoạt cơn chạy nhảy mất kiểm soát", "Trong thí nghiệm mù đôi, không ai biết trẻ uống đường thật hay giả dược", "Kết quả đo hành vi & nhận thức giữa hai nhóm hoàn toàn như nhau"],
+        cards: ["Lầm tưởng: ăn bánh kẹo kích hoạt cơn chạy nhảy mất kiểm soát", "Trong thí nghiệm mù đôi, không ai biết trẻ uống đường thật hay giả dược", "Kết quả đo hành vi & nhận thức giữa hai nhóm hoàn toàn như nhau"],
       },
       {
         title: "2. Hiệu ứng kỳ vọng: Cha mẹ tin có đường liền thấy con quậy!",
@@ -1534,7 +1534,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     diagramType: "concept_map",
     viralHookLines: ["Lò vi sóng gây phóng xạ? SAI!", "Nó yếu hơn ánh sáng đèn bàn!"],
     hookNarration: "Lò vi sóng phóng xạ? SAI!",
-    keyFormula: "KEY: E = h · f  |  Vi sóng 2.45 GHz (≈10⁻⁵ eV) << Ngưỡng ion hóa DNA (≈10 eV)",
+    keyFormula: "KEY: E = h · f  |  Vi sóng 2.45 GHz (≈10^-5 eV) << Ngưỡng ion hóa DNA (≈10 eV)",
     statPills: [["TẦN SỐ LÒ", "2.45 GHz (Vi sóng)"], ["PHÂN LOẠI", "Không ion hóa"], ["CƠ CHẾ", "Xoay phân tử H₂O"]],
     scenes: [
       {
@@ -1685,7 +1685,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Thí nghiệm lịch sử trên Mặt Trăng năm 1971!",
         purpose: "Phi hành gia David Scott (Apollo 15) đã thả búa và lông chim ưng ngay trên Mặt Trăng.",
         script: "Năm 1971, phi hành gia Apollo 15 thả cùng lúc một cây búa và lông chim ưng ngay trên Mặt Trăng không khí quyển — cả hai chạm cát cùng một tích tắc!",
-        cards: ["Galileo phát hiện quy luật này từ thế kỷ 17, Einstein nâng thành Tương đương", "Mặt Trăng không có không khí nên không tồn tại lực cản khí động", "Bình luận xem lúc đầu bạn đã đoán đúng hay bị trực giác đánh lừa!"],
+        cards: ["Galileo phát hiện từ thế kỷ 17, Einstein nâng thành Tương đương", "Mặt Trăng không có không khí nên không tồn tại lực cản khí động", "Bình luận xem lúc đầu bạn đã đoán đúng hay bị trực giác đánh lừa!"],
       },
     ],
   },
@@ -1747,7 +1747,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Ứng dụng mật mã: Tấn công Sinh nhật vào hàm băm!",
         purpose: "Chỉ cần 70 người xác suất đã là 99.9%; trong mật mã, nghịch lý này định cỡ độ dài mã băm.",
         script: "Lên tới 70 người, xác suất trùng đã đạt 99.9%! Trong an ninh mạng, tin tặc lợi dụng chính Nghịch lý Sinh nhật này để tìm va chạm hàm băm nhanh hơn bậc căn hai!",
-        cards: ["Lớp học 30 người có tới 70.6% cơ hội có cặp trùng sinh nhật", "Mật mã học: hàm băm n-bit chỉ cần khoảng 2^(n/2) phép thử để gặp va chạm", "Vì thế SHA-256 phải dài tới 256 bit để chống tấn công sinh nhật"],
+        cards: ["Lớp học 30 người có tới 70.6% cơ hội có cặp trùng sinh nhật", "Mật mã: hàm băm n-bit cần khoảng 2^(n/2) phép thử để va chạm", "Vì thế SHA-256 phải dài tới 256 bit để chống tấn công sinh nhật"],
       },
     ],
   },
@@ -1766,13 +1766,13 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "1. Thử thách 2 giây: Nước ấm có thể đông nhanh hơn nước lạnh?",
         purpose: "Đặt câu hỏi về Hiệu ứng Mpemba — hiện tượng vật lý nổi tiếng và vẫn được nghiên cứu sâu.",
         script: "Nước ấm đông nhanh hơn không? Đổ hai cốc nước 70 độ C và 20 độ C vào tủ đông cùng lúc — liệu cốc nước nóng có bao giờ đóng băng trước?",
-        cards: ["Trực giác nhiệt học: nước nóng phải nguội qua 20°C nên luôn chậm hơn", "Năm 1963, học sinh Erasto Mpemba phát hiện hỗn hợp kem nóng đông trước", "Vậy điều này luôn đúng, luôn sai, hay chỉ xảy ra trong điều kiện đặc biệt?"],
+        cards: ["Trực giác nhiệt học: nước nóng phải nguội qua 20°C nên luôn chậm hơn", "Năm 1963, Erasto Mpemba thấy hỗn hợp kem nóng đông trước", "Vậy điều này luôn đúng, luôn sai, hay chỉ xảy ra trong điều kiện đặc biệt?"],
       },
       {
         title: "2. Đáp án: CÓ THỂ — nhưng chỉ trong điều kiện đặc thù!",
         purpose: "Hiệu ứng Mpemba không vi phạm nhiệt động lực học vì nước nóng thay đổi khối lượng và dòng đối lưu.",
         script: "Đáp án: CÓ THỂ trong điều kiện thích hợp! Khi làm lạnh, nước nóng bốc hơi làm giảm khối lượng nước còn lại, tạo dòng đối lưu mạnh và ít bị siêu lạnh hơn!",
-        cards: ["Bay hơi: cốc nóng mất một phần khối lượng nước nên ít nước cần đóng băng", "Đối lưu mạnh đưa nước nóng lên mặt thoáng tỏa nhiệt nhanh hơn", "Nước lạnh dễ rơi vào trạng thái siêu lạnh dưới 0°C mà chưa kết tinh"],
+        cards: ["Bay hơi: cốc nóng mất khối lượng nước nên ít nước cần đóng băng", "Đối lưu mạnh đưa nước nóng lên mặt thoáng tỏa nhiệt nhanh hơn", "Nước lạnh dễ rơi vào trạng thái siêu lạnh dưới 0°C mà chưa kết tinh"],
       },
       {
         title: "3. Trung thực khoa học: Hiệu ứng vẫn phụ thuộc mạnh vào thí nghiệm!",
@@ -1809,7 +1809,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Vậy phi hành gia nói chuyện ngoài vũ trụ bằng cách nào?",
         purpose: "Họ dùng sóng vô tuyến (sóng điện từ) truyền qua chân không rồi đổi lại thành âm thanh trong mũ.",
         script: "Phi hành gia nói chuyện nhờ sóng vô tuyến — là sóng điện từ truyền thoải mái trong chân không với tốc độ ánh sáng, rồi loa trong mũ có không khí mới phát ra tiếng!",
-        cards: ["Micro trong mũ thu giọng nói => chuyển thành sóng điện từ (Radio)", "Sóng điện từ không cần môi trường vật chất để truyền đi", "Nếu hai mũ bảo hộ chạm trực tiếp vào nhau, âm thanh vẫn truyền qua vỏ rắn!"],
+        cards: ["Micro trong mũ thu giọng nói => chuyển thành sóng điện từ (Radio)", "Sóng điện từ không cần môi trường vật chất để truyền đi", "Hai mũ bảo hộ chạm nhau thì âm thanh vẫn truyền qua vỏ rắn!"],
       },
     ],
   },
@@ -2040,7 +2040,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         cards: [
           "Hook số: ≈ 110 triệu tấn / thìa (bậc độ lớn phổ biến)",
           "ρ ≈ 10¹⁷ kg/m³ (gần mật độ hạt nhân)",
-          "V_thìa ≈ 5 cm³ = 5×10⁻⁶ m³",
+          "V_thìa ≈ 5 cm³ = 5×10^-6 m³",
         ],
       },
       {
@@ -2050,7 +2050,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         script:
           "Sau siêu tân tinh, lực hấp dẫn ép proton và electron thành neutron siêu đặc. Áp suất suy biến neutron giữ ngôi sao không sụp hết — trừ khi khối lượng vượt ngưỡng!",
         cards: [
-          "e⁻ + p⁺ → n + ν (trong lõi sụp)",
+          "e- + p+ → n + ν (trong lõi sụp)",
           "Áp suất suy biến fermion chống hấp dẫn",
           "Khối lượng điển hình ≈ 1.4 M_Sun; bán kính ≈ 10–14 km",
         ],
@@ -2130,7 +2130,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     viralHookLines: ["Một mol có bao nhiêu?", "6,022×10²³ hạt!"],
     hookNarration: "Một mol: 6,022×10²³!",
     keyFormula:
-      "KEY: N_A ≈ 6.02214076×10²³ mol⁻¹  |  Định nghĩa SI: 1 mol chứa đúng N_A thực thể",
+      "KEY: N_A ≈ 6.02214076×10²³ mol^-1  |  Định nghĩa SI: 1 mol chứa đúng N_A thực thể",
     statPills: [["N_A", "6.022×10²³"], ["1 MOL", "N_A hạt"], ["SI", "Định nghĩa cố định"]],
     scenes: [
       {
@@ -2150,7 +2150,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         purpose:
           "Từ 2019, mol được định nghĩa bằng cách cố định N_A — không còn phụ thuộc 'khối lượng nguyên tử carbon' theo kiểu cũ.",
         script:
-          "Hệ SI neo N_A = 6.02214076×10²³ mol⁻¹. Một mol là lượng chất chứa đúng bấy nhiêu thực thể — nguyên tử, phân tử, hay ion!",
+          "Hệ SI neo N_A = 6.02214076×10²³ mol^-1. Một mol là lượng chất chứa đúng bấy nhiêu thực thể — nguyên tử, phân tử, hay ion!",
         cards: [
           "N_A cố định theo định nghĩa SI (2019)",
           "Khối lượng mol M nối gam ↔ số hạt qua n = N/N_A",

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { resolvePythonInterpreter } from "./pythonRuntime.js";
 
 import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
 import { runM31TikTokIntegration } from "../m811/tiktokIntegration.js";
@@ -365,7 +366,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "            assert max(d1, d2) > 0.25, f'{dt} sc={sc_i} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
       "print('OK_ALL_ARCHETYPES')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /OK_ALL_ARCHETYPES/);
   });
 
@@ -456,7 +457,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert not bad, f'Tofu glyphs found in {k}: {bad}'",
       "print('OK_ZERO_TOFU_GLYPHS')",
     ].join("\n");
-    const tofuOut = execFileSync("python", ["-c", tofuCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    const tofuOut = execFileSync(resolvePythonInterpreter(), ["-c", tofuCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
     assert.match(tofuOut, /OK_ZERO_TOFU_GLYPHS/);
   });
 
@@ -631,7 +632,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert not over, 'Typography overflows: ' + '; '.join(over[:10])",
       "print('OK_ZERO_TRUNCATION_66')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], {
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], {
       cwd: process.cwd(),
       input: JSON.stringify({ purposes, hooks, titles, curated: curatedPayload }),
       encoding: "utf8",
@@ -701,7 +702,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert not failures, 'Classic stage motion failures: ' + '; '.join(failures[:10])",
       "print('OK_ALL_186_CLASSIC_STAGES')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 60_000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 60_000 });
     assert.match(out, /OK_ALL_186_CLASSIC_STAGES/);
   });
 
@@ -831,7 +832,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert diff > 0.25, f'dp_table stages {a} vs {b} must visually progress (diff={diff:.3f})'",
       "print('DP_TABLE_AND_HIGHLIGHT_OK')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
     assert.ok(out.includes("DP_TABLE_AND_HIGHLIGHT_OK"), `Unexpected Python QA output: ${out}`);
   });
 
@@ -889,7 +890,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert len(lines) == 1 or len(lines[-1].split()) >= 2, f'Orphan single-word caption line: {lines}'",
       "print('DOPPLER_RINGS_OK')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /DOPPLER_RINGS_OK/);
   });
 
@@ -934,7 +935,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert diff > 0.35, f'ring_hash scenes {a} vs {b} must visually progress (diff={diff:.3f})'",
       "print('RING_HASH_3SCENE_OK')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
     assert.match(out, /RING_HASH_3SCENE_OK/);
   });
 
@@ -960,7 +961,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert d01 > 0.20 and d12 > 0.20 and d02 > 0.20, f'{dt} scenes not distinct: d01={d01:.3f} d12={d12:.3f} d02={d02:.3f}'",
       "print('ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
     assert.match(out, /ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK/);
   });
 
@@ -1003,7 +1004,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert len(lines) == 2 and not lines[0].endswith('tới') and len(lines[1].split()) >= 3, f'Bad orphan/compound wrap: {lines}'",
       "print('SUPERCONDUCTIVITY_REGRESSION_OK')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
+    const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
     assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
   });
 

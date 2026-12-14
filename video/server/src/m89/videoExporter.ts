@@ -394,8 +394,11 @@ async function buildP1ReferenceFrames(input: {
     );
   }
 
+  // Clamp below the scene end: a candidate exactly at sceneDurationSec has
+  // no frame (lavfi d=duration ends there) and extraction returns 0 bytes.
+  const lastFrameTime = Math.max(0, input.sceneDurationSec - 1 / Math.max(1, input.fps));
   const candidateTimes = [localTime - 0.4, localTime - 0.2, localTime, localTime + 0.2, localTime + 0.4]
-    .map((t) => Number(Math.max(0, Math.min(input.sceneDurationSec, t)).toFixed(3)));
+    .map((t) => Number(Math.max(0, Math.min(lastFrameTime, t)).toFixed(3)));
 
   const refs: P1ReferenceFrame[] = [];
   for (const variant of variants) {
@@ -425,6 +428,7 @@ async function buildP1ReferenceFrames(input: {
         localTimeSec: candidateTime,
         width: input.width,
         height: input.height,
+        fps: input.fps,
       });
       const filePath = path.join(input.tempDir, `ref_${input.sceneIndex}_${variant.variant}_${candidateFiles.length}.rgb`);
       fs.writeFileSync(filePath, buffer);
