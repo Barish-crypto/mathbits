@@ -1,0 +1,60 @@
+name: video-ci
+
+# Typecheck + tests for video/server and video/dashboard.
+# Apply by committing this file as .github/workflows/video-ci.yml
+# (the Muse GitHub App lacks the `workflows` permission, so this
+# ships as a patch for the repo owner to apply).
+
+on:
+  push:
+    paths:
+      - "video/**"
+      - ".github/workflows/video-ci.yml"
+  pull_request:
+    paths:
+      - "video/**"
+      - ".github/workflows/video-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: video/server typecheck + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: video/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/server/package-lock.json
+      - name: Install FFmpeg (render/QA tests shell out to it)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  dashboard:
+    name: video/dashboard typecheck + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: video/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
