@@ -143,6 +143,15 @@ interface M811AutonomousJob {
     /** Valid 9:16 CREATE reused a produced curated topic after pool exhaustion. */
     rotationUsed?: boolean;
   } | null;
+  topicBrief?: {
+    coreIdea: string;
+    learningObjective: string;
+    intent: string;
+    claims: Array<{ claimId: string; text: string; verifiability: string; mustShowOnScreen: boolean }>;
+    misconceptions: string[];
+    coverage: { mode: string; confidence: number; downgrade: string; downgradeReason: string | null };
+  } | null;
+  topicBriefValidation?: { gate: string } | null;
   research: {
     establishedFacts: string[];
     modelAssumptions: string[];
@@ -1598,6 +1607,36 @@ export function M811AutonomousCreator() {
                   ? "This Valid 9:16 CREATE failure is recoverable. Click CREATE when ready to start a fresh job."
                   : "Blocked by mandatory Valid 9:16 CREATE safety or M8.8 quality gate — no Invalid artifact was released."}
               </p>
+            </div>
+          )}
+
+          {currentJob.topicBrief && (
+            <div
+              data-testid="m811-create-topic-brief"
+              className="rounded-xl border border-emerald-800/60 bg-emerald-950/20 p-3 text-xs text-slate-300 space-y-1"
+            >
+              <p className="font-semibold text-emerald-300">
+                TopicBrief · {currentJob.topicBrief.coverage.mode} · confidence{" "}
+                {Math.round(currentJob.topicBrief.coverage.confidence * 100)}%
+                {currentJob.topicBrief.coverage.downgrade !== "none" &&
+                  ` · hạ cấp: ${currentJob.topicBrief.coverage.downgrade}`}
+                {currentJob.topicBriefValidation &&
+                  ` · gate: ${currentJob.topicBriefValidation.gate}`}
+              </p>
+              <p><strong>Ý cốt lõi:</strong> {currentJob.topicBrief.coreIdea}</p>
+              <p className="text-slate-400">
+                <strong>Mục tiêu học:</strong> {currentJob.topicBrief.learningObjective}
+              </p>
+              <ul className="list-disc pl-4 text-slate-400">
+                {currentJob.topicBrief.claims.slice(0, 4).map((c) => (
+                  <li key={c.claimId}>
+                    [{c.verifiability}] {c.text}
+                  </li>
+                ))}
+              </ul>
+              {currentJob.topicBrief.coverage.downgradeReason && (
+                <p className="text-amber-300">{currentJob.topicBrief.coverage.downgradeReason}</p>
+              )}
             </div>
           )}
 

@@ -76,6 +76,7 @@ import {
 } from "./tiktokAutoPublisher.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
+import { buildTopicBrief, validateTopicBrief } from "./topicBrief.js";
 import { analyzeSubtitleTiming } from "./subtitleTiming.js";
 import {
   applyFunnelToPostReady,
@@ -546,6 +547,8 @@ export class M811AutonomousCreatorService {
       warnings: [],
       topicSelection: null,
       research: null,
+      topicBrief: null,
+      topicBriefValidation: null,
       m810JobId: null,
       experienceId: null,
       versionId: null,
@@ -842,6 +845,37 @@ export class M811AutonomousCreatorService {
       }
             const research = conductAutonomousResearch(canonicalSemantic);
             job.research = research;
+      // TopicBrief gate (Autonomous Universal Education Creator, lát 1):
+      // hiểu đúng trước khi thiết kế; claim thiếu bằng chứng bị chặn/hạ cấp
+      // trung thực ngay ở RESEARCHING, không đi tiếp mù.
+      const topicBrief = buildTopicBrief({
+        jobId: job.jobId,
+        selection,
+        research,
+        semanticTruth: canonicalSemantic,
+        p1Semantic: job.p1SemanticUnderstanding ?? null,
+        p1SemanticValid: Boolean(job.p1SemanticValid),
+        language: agentLanguage,
+      });
+      const topicBriefValidation = validateTopicBrief(topicBrief);
+      job.topicBrief = topicBrief;
+      job.topicBriefValidation = topicBriefValidation;
+      job.warnings.push(...topicBriefValidation.warnings.map((w) => `TOPIC_BRIEF: ${w}`));
+      if (topicBriefValidation.gate === "blocked") {
+        const reason =
+          topicBrief.coverage.downgradeReason ??
+          topicBriefValidation.errors.join("; ") ??
+          "TopicBrief không đạt cổng kiểm chứng";
+        throw Object.assign(
+          new Error(`TOPIC_BRIEF_BLOCKED (${topicBrief.coverage.downgrade}): ${reason}`),
+          { code: "TOPIC_BRIEF_BLOCKED", stage: "RESEARCHING" as M811JobState, recoverable: true }
+        );
+      }
+      if (topicBriefValidation.gate === "downgraded_proceed") {
+        job.warnings.push(
+          `TOPIC_BRIEF_DOWNGRADED: ${topicBrief.coverage.downgrade} — ${topicBrief.coverage.downgradeReason ?? ""}`
+        );
+      }
       const agentResearch = await agentSession.runResearch({
         topic: localizedAgentTopic,
         language: agentLanguage,
@@ -1932,6 +1966,8 @@ export class M811AutonomousCreatorService {
         tenantId: job.tenantId,
         topicSelection: job.topicSelection,
         research: job.research,
+        topicBrief: job.topicBrief ?? null,
+        topicBriefValidation: job.topicBriefValidation ?? null,
         semanticTruth: job.semanticTruth,
         skillRouting: job.skillRouting,
         modelsExecuted: job.modelsExecuted,
@@ -1998,6 +2034,26 @@ export class M811AutonomousCreatorService {
         ``,
       ];
       fs.writeFileSync(postReadyPath, captionLines.join("\n"), "utf8");
+      if (job.topicBrief) {
+        const topicBriefPath = path.join(jobArtifactDir, "topic_brief.json");
+        atomicWriteJson(topicBriefPath, {
+          topicBrief: job.topicBrief,
+          validation: job.topicBriefValidation ?? null,
+        });
+        collectedArtifacts.push({
+          artifactId: `${job.jobId}_topic_brief`,
+          jobId: job.jobId,
+          kind: "topic_brief",
+          fileName: "topic_brief.json",
+          filePath: topicBriefPath,
+          mimeType: "application/json",
+          bytes: fs.statSync(topicBriefPath).size,
+          sha256: sha256File(topicBriefPath),
+          validationStatus: "VALID",
+          validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
+          createdAt: new Date().toISOString(),
+        });
+      }
       collectedArtifacts.push({
         artifactId: `${job.jobId}_quality_report`,
         jobId: job.jobId,

@@ -11,6 +11,7 @@ import type { M811TikTokAutoPublishResult } from "./tiktokAutoPublisher.js";
 import type { M811AgentExecutionSummary } from "./agentIntegration.js";
 import type { M811AudioMode, M811Language } from "./createOptions.js";
 import type { M89TextOverlayCue } from "../m89/textOverlay.js";
+import type { TopicBrief, TopicBriefValidation } from "./topicBrief.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -152,7 +153,7 @@ export interface M811StateTransitionEntry {
 export interface M811ArtifactRecord {
   artifactId: string;
   jobId: string;
-  kind: "video_mp4" | "cover_image" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
+  kind: "topic_brief" | "video_mp4" | "cover_image" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
   fileName: string;
   filePath: string;
   mimeType: string;
@@ -215,6 +216,9 @@ export interface M811AutonomousJob {
   warnings: string[];
   topicSelection: M811TopicSelectionRecord | null;
   research: M811ResearchRecord | null;
+  /** TopicBrief contract built in RESEARCHING (Autonomous Universal Education Creator). */
+  topicBrief?: TopicBrief | null;
+  topicBriefValidation?: TopicBriefValidation | null;
   m810JobId: string | null;
   experienceId: string | null;
   versionId: string | null;
