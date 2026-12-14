@@ -152,6 +152,19 @@ interface M811AutonomousJob {
     coverage: { mode: string; confidence: number; downgrade: string; downgradeReason: string | null };
   } | null;
   topicBriefValidation?: { gate: string } | null;
+  designPlan?: {
+    format: string;
+    representation: string;
+    durationTargetSec: number;
+    hook: { text: string };
+    payoff: { text: string; atSec: number };
+    loopOrCommentPrompt: string;
+    scenes: Array<{ sceneIndex: number; startSec: number; endSec: number; objective: string }>;
+    overlayCues: Array<{ role: string; text: string; fromSec: number; toSec: number }>;
+    cover: { title: string };
+    confidence: number;
+  } | null;
+  designPlanValidation?: { gate: string } | null;
   research: {
     establishedFacts: string[];
     modelAssumptions: string[];
@@ -1637,6 +1650,35 @@ export function M811AutonomousCreator() {
               {currentJob.topicBrief.coverage.downgradeReason && (
                 <p className="text-amber-300">{currentJob.topicBrief.coverage.downgradeReason}</p>
               )}
+            </div>
+          )}
+
+          {currentJob.designPlan && (
+            <div
+              data-testid="m811-create-design-plan"
+              className="rounded-xl border border-violet-800/60 bg-violet-950/20 p-3 text-xs text-slate-300 space-y-1"
+            >
+              <p className="font-semibold text-violet-300">
+                DesignPlan · {currentJob.designPlan.format} ·{" "}
+                {currentJob.designPlan.representation} ·{" "}
+                {currentJob.designPlan.durationTargetSec}s · confidence{" "}
+                {Math.round(currentJob.designPlan.confidence * 100)}%
+                {currentJob.designPlanValidation &&
+                  ` · gate: ${currentJob.designPlanValidation.gate}`}
+              </p>
+              <p><strong>Hook:</strong> {currentJob.designPlan.hook.text}</p>
+              <p>
+                <strong>Payoff</strong> ({currentJob.designPlan.payoff.atSec}s):{" "}
+                {currentJob.designPlan.payoff.text}
+              </p>
+              <p className="text-slate-400">
+                <strong>Comment prompt:</strong> {currentJob.designPlan.loopOrCommentPrompt}
+              </p>
+              <p className="text-slate-400">
+                {currentJob.designPlan.scenes.length} scenes ·{" "}
+                {currentJob.designPlan.overlayCues.length} overlay cues · cover:{" "}
+                {currentJob.designPlan.cover.title}
+              </p>
             </div>
           )}
 

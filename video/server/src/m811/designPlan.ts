@@ -1,0 +1,672 @@
+/**
+ * DesignPlan — contract "tự thiết kế" của Autonomous Universal Education Creator.
+ *
+ * Cắm vào trạng thái PLANNING của M8.11, ngay sau TopicBrief (RESEARCHING).
+ * Builder suy ra DesignPlan từ TopicBrief + selection/research/P1 creative hiện
+ * có; validator chặn thiết kế hứa quá claim, chữ trên hình không truy về claim
+ * đã kiểm chứng, storyboard vượt thời lượng, và representation mô phỏng giả
+ * tạo khi TopicBrief đã hạ cấp explainer_only. Chủ đề refuse /
+ * needs_clarification không bao giờ có DesignPlan.
+ *
+ * DesignPlan là nguồn sự thật cho lớp chữ Format B: overlayCues sinh tự động
+ * từ hook/label/payoff/comment prompt và được autonomousCreator truyền thẳng
+ * vào đường render M8.9 (trừ khi người dùng đã cấp textOverlay tường minh).
+ */
+import type { M810SemanticTruth } from "../m810/types.js";
+import type { P1CreativeDirection } from "../p1/types.js";
+import {
+  buildFormatBOverlayCues,
+  type M89TextOverlayCue,
+} from "../m89/textOverlay.js";
+import type {
+  TopicBrief,
+  TopicBriefClaim,
+  TopicBriefRepresentationKind,
+} from "./topicBrief.js";
+import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
+
+export const DESIGN_PLAN_SCHEMA_VERSION = "design-plan.v1" as const;
+
+export type DesignPlanFormat = "A_music_only" | "B_hook_board" | "C_explainer_voice";
+export type DesignPlanRepresentation = TopicBriefRepresentationKind;
+export type DesignPlanOverlayRole = "hook" | "label" | "payoff" | "comment_prompt";
+
+export interface DesignPlanOverlayText {
+  role: DesignPlanOverlayRole;
+  text: string;
+  startSec: number;
+  endSec: number;
+  safeZone: "top" | "center" | "bottom";
+  /** Claim mà chữ này khẳng định; null chỉ cho comment_prompt (câu hỏi). */
+  claimId: string | null;
+}
+
+export interface DesignPlanScene {
+  sceneIndex: number;
+  startSec: number;
+  endSec: number;
+  objective: string;
+  claimIds: string[];
+  visual: { kind: DesignPlanRepresentation; description: string; onScreenText: string[] };
+  narration: string | null;
+  captionCues: Array<{ startSec: number; endSec: number; text: string }>;
+  overlayTexts: DesignPlanOverlayText[];
+  musicCue: string | null;
+  transition: string;
+}
+
+export interface DesignPlan {
+  schemaVersion: typeof DESIGN_PLAN_SCHEMA_VERSION;
+  jobId: string;
+  topicBriefRef: string;
+  format: DesignPlanFormat;
+  representation: DesignPlanRepresentation;
+  rendererBinding: { engine: string; modelId: string | null; fallbackEngine: string | null };
+  durationTargetSec: number;
+  hook: { text: string; visual: string; claimId: string; promise: string };
+  payoff: { text: string; claimId: string; atSec: number };
+  loopOrCommentPrompt: string;
+  scenes: DesignPlanScene[];
+  /** Cues sẵn sàng cho đường render M8.9; rỗng ở Format A. */
+  overlayCues: M89TextOverlayCue[];
+  audio: {
+    mode: "music_only" | "voice_and_music" | "voice_only";
+    voiceId: string | null;
+    musicPolicy: "local_attributed" | "generated" | "none";
+    loudnessTargetLufs: -14;
+  };
+  cover: { title: string; subtitle: string | null };
+  captionPost: { text: string; hashtags: string[] };
+  accuracyNotes: string[];
+  confidence: number;
+  provenance: Array<{ sourceId: string; kind: string; label: string }>;
+  createdAt: string;
+}
+
+export interface DesignPlanValidation {
+  valid: boolean;
+  gate: "proceed" | "blocked";
+  errors: string[];
+  warnings: string[];
+}
+
+export interface BuildDesignPlanInput {
+  brief: TopicBrief;
+  selection?: M811TopicSelectionRecord | null;
+  research?: M811ResearchRecord | null;
+  semanticTruth?: M810SemanticTruth | null;
+  p1Creative?: P1CreativeDirection | null;
+  durationTargetSec?: number;
+  /** Audio mode đã resolve ở M8.11 (music_only / voice_and_music / voice_only). */
+  audioMode?: string | null;
+  preferViralFormats?: boolean;
+  /** Ép format cho thử nghiệm A/B/C; bỏ trống thì builder tự chọn theo spec. */
+  formatOverride?: DesignPlanFormat;
+  now?: Date;
+}
+
+const VERIFIED = new Set(["executable", "canonical", "sourced"]);
+const PRECISE_SIMULATION: ReadonlySet<DesignPlanRepresentation> = new Set([
+  "algorithm_board",
+  "domain_simulation",
+]);
+const FORMAT_DEFAULT_DURATION: Record<DesignPlanFormat, number> = {
+  A_music_only: 22,
+  B_hook_board: 24,
+  C_explainer_voice: 28,
+};
+/** Từ hứa lố: chỉ được xuất hiện nếu chính claim cũng nói vậy. */
+const OVERPROMISE_WORDS = [
+  "nhanh nhat", "tot nhat", "pha vo", "khong the tin", "sieu", "than thanh",
+  "dam bao", "chac chan 100", "moi luc moi noi", "khong bao gio sai",
+];
+
+function fold(text: string): string {
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+}
+function clamp01(n: number): number {
+  return Math.max(0, Math.min(1, Number(n.toFixed(3))));
+}
+function round2(n: number): number {
+  return Number(n.toFixed(2));
+}
+function words(text: string): string[] {
+  return text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+}
+function shorten(text: string, maxWords: number): string {
+  const clean = text.replace(/\s+/g, " ").trim().replace(/[.;:]$/, "");
+  const ws = words(clean);
+  return ws.length <= maxWords ? clean : ws.slice(0, maxWords).join(" ");
+}
+function firstSentence(text: string): string {
+  const m = text.match(/^[^.!?]+[.!?]?/);
+  return (m?.[0] ?? text).trim();
+}
+/** Số trong text, chuẩn hoá bỏ dấu nghìn để so khớp "1.000.000" với "1000000". */
+export function numbersIn(text: string): string[] {
+  const found = text.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  return found.map((n) => n.replace(/[.,](?=\d{3}\b)/g, "").replace(",", "."));
+}
+function formatViNumber(n: number): string {
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function hashtag(raw: string): string | null {
+  const slug = fold(raw).replace(/[^a-z0-9]+/g, "");
+  return slug.length >= 3 ? `#${slug.slice(0, 30)}` : null;
+}
+
+function verifiedClaims(brief: TopicBrief): TopicBriefClaim[] {
+  return brief.claims.filter((c) => VERIFIED.has(c.verifiability));
+}
+function coreClaimOf(brief: TopicBrief): TopicBriefClaim | null {
+  const verified = verifiedClaims(brief);
+  return verified.find((c) => c.mustShowOnScreen) ?? verified[0] ?? null;
+}
+
+function selectRepresentation(
+  brief: TopicBrief,
+  input: BuildDesignPlanInput
+): { kind: DesignPlanRepresentation; feasibility: number; reason: string } {
+  const explainerOnly = brief.coverage.downgrade === "explainer_only";
+  const candidates = [...brief.representationCandidates]
+    .filter((c) => !explainerOnly || !PRECISE_SIMULATION.has(c.kind))
+    .sort((a, b) => b.feasibility - a.feasibility);
+
+  // Ý định so sánh / sửa sai đọc tốt nhất trên bảng đối chiếu, kể cả khi
+  // TopicBrief chưa liệt kê candidate này.
+  if ((brief.intent === "compare" || brief.intent === "myth_bust") && !explainerOnly) {
+    const board = candidates.find((c) => PRECISE_SIMULATION.has(c.kind));
+    if (!board || board.feasibility < 0.8) {
+      return {
+        kind: "comparison_board",
+        feasibility: 0.7,
+        reason: "Intent compare/myth_bust: hai phía đặt cạnh nhau để người xem thấy điểm khác/sai.",
+      };
+    }
+  }
+  if (candidates[0]) return candidates[0];
+  return {
+    kind: "concept_explainer",
+    feasibility: 0.6,
+    reason: "Đường hạ cấp an toàn khi không candidate nào khả thi.",
+  };
+}
+
+function selectFormat(
+  brief: TopicBrief,
+  representation: DesignPlanRepresentation,
+  input: BuildDesignPlanInput
+): DesignPlanFormat {
+  if (input.formatOverride) return input.formatOverride;
+  const audio = (input.audioMode ?? "").toLowerCase();
+  if (audio === "voice_and_music" || audio === "voice_only") return "C_explainer_voice";
+  if (brief.coverage.downgrade === "explainer_only" && representation === "concept_explainer") {
+    // Explainer không thoại vẫn cần hook chữ để giữ retention: Format B.
+    return "B_hook_board";
+  }
+  // Mặc định viral: board/simulation luôn kèm hook chữ (B). Format A là nhóm
+  // đối chứng của thử nghiệm, chỉ chọn khi được ép tường minh.
+  return "B_hook_board";
+}
+
+function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
+  if (brief.intent === "myth_bust" && brief.misconceptions[0]) {
+    return `${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 8)}?`;
+  }
+  // Chủ đề chứa sẵn cặp số của payoff (vd "Binary Search: 1.000.000 số, chỉ
+  // 20 lần đoán"): đoạn sau dấu hai chấm là hook đúng bản chất, số đã nằm
+  // trong claim cốt lõi.
+  const afterColon = brief.rawTopic.split(":").slice(1).join(":").trim();
+  const topicNumbers = numbersIn(brief.rawTopic);
+  const claimNumbers = new Set(numbersIn(coreClaim.text));
+  if (
+    afterColon &&
+    topicNumbers.length >= 2 &&
+    topicNumbers.every((n) => claimNumbers.has(n)) &&
+    words(afterColon).length <= 9
+  ) {
+    return `${shorten(afterColon, 9)}.`;
+  }
+  if (brief.intent === "compare") {
+    return `${shorten(brief.normalizedTopic, 7)}: ai thắng?`;
+  }
+  if (brief.intent === "quiz") {
+    return `${shorten(brief.normalizedTopic, 8)}?`;
+  }
+  return `${shorten(firstSentence(brief.coreIdea), 8)}?`;
+}
+
+function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
+  const m = coreClaim.text.match(
+    /(tối đa\s+)?(\d[\d.,]*\s*(?:lần đoán|lần|bước|giây|phần trăm|%|ngày|năm))/i
+  );
+  if (m) {
+    const isMax = Boolean(m[1]) || /tối đa/i.test(coreClaim.text);
+    const phrase = `${isMax ? "Tối đa " : ""}${m[2]}`.trim();
+    return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
+  }
+  void brief;
+  return `${shorten(firstSentence(coreClaim.text), 9)}.`;
+}
+
+function deriveLabel(brief: TopicBrief, coreClaim: TopicBriefClaim): string | null {
+  const f = fold(coreClaim.text);
+  if (f.includes("mot nua") && (f.includes("doan") || f.includes("loai"))) {
+    return "Mỗi lần đoán, loại một nửa";
+  }
+  const second = verifiedClaims(brief).find(
+    (c) => c.mustShowOnScreen && c.claimId !== coreClaim.claimId
+  );
+  if (second) return shorten(firstSentence(second.text), 7);
+  void brief;
+  return null;
+}
+
+function deriveCommentPrompt(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
+  // Cặp số kiểu log2: nhân đôi dữ kiện, hỏi lại — đáp án suy ra được từ payoff.
+  const nums = numbersIn(brief.rawTopic).map(Number).filter((n) => Number.isFinite(n));
+  if (nums.length >= 2) {
+    const [big, small] = [Math.max(...nums), Math.min(...nums)];
+    if (big >= 1000 && small >= 2 && Math.abs(Math.log2(big) - small) <= 1.5) {
+      return `${formatViNumber(big * 2)} số thì mấy lần? Comment đáp án nhé`;
+    }
+  }
+  if (brief.intent === "myth_bust") return "Bạn từng tin điều ngược lại không?";
+  if (brief.intent === "compare") return "Bạn chọn phía nào? Comment lý do nhé";
+  if (brief.intent === "quiz") return "Đáp án của bạn là gì? Comment nhé";
+  if (brief.misconceptions[0]) {
+    return `Bạn từng nghĩ ${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 6).toLowerCase()} không?`;
+  }
+  void coreClaim;
+  return "Ví dụ nào bạn muốn xem tiếp theo?";
+}
+
+function chunkCaption(text: string, maxChars = 52): string[] {
+  const chunks: string[] = [];
+  let current = "";
+  for (const w of words(text)) {
+    const next = current ? `${current} ${w}` : w;
+    if (next.length <= maxChars) current = next;
+    else {
+      if (current) chunks.push(current);
+      current = w;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+/**
+ * Dựng DesignPlan từ TopicBrief. Trả null khi brief bị chặn
+ * (refuse / needs_clarification / không claim kiểm chứng được):
+ * không thiết kế video cho chủ đề chưa hiểu đúng.
+ */
+export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null {
+  const { brief } = input;
+  if (brief.coverage.downgrade === "refuse" || brief.coverage.downgrade === "needs_clarification") {
+    return null;
+  }
+  const coreClaim = coreClaimOf(brief);
+  if (!coreClaim) return null;
+
+  const rep = selectRepresentation(brief, input);
+  const format = selectFormat(brief, rep.kind, input);
+  const duration = Math.max(
+    8,
+    Math.min(120, Math.round(input.durationTargetSec ?? FORMAT_DEFAULT_DURATION[format]))
+  );
+  const audioMode: DesignPlan["audio"]["mode"] =
+    format === "C_explainer_voice"
+      ? (input.audioMode ?? "").toLowerCase() === "voice_only"
+        ? "voice_only"
+        : "voice_and_music"
+      : "music_only";
+
+  const hookText = deriveHook(brief, coreClaim);
+  const payoffText = derivePayoff(brief, coreClaim);
+  const labelText = format === "A_music_only" ? null : deriveLabel(brief, coreClaim);
+  const commentPrompt = deriveCommentPrompt(brief, coreClaim);
+
+  const payoffStart = round2(Math.max(4, duration - 7));
+  const commentStart = round2(Math.max(payoffStart + 1, duration - 3));
+  const overlayCues: M89TextOverlayCue[] =
+    format === "A_music_only"
+      ? []
+      : buildFormatBOverlayCues({
+          hook: hookText,
+          label: labelText ?? undefined,
+          payoff: payoffText,
+          commentPrompt,
+          durationSec: duration,
+        });
+
+  const mustShow = verifiedClaims(brief).filter((c) => c.mustShowOnScreen);
+  const bodyClaimIds = (mustShow.length ? mustShow : [coreClaim]).map((c) => c.claimId);
+  const creative = input.p1Creative ?? null;
+  const visualDescription = (fallback: string, sceneIndex: number): string => {
+    const dir = creative?.sceneDirections[sceneIndex];
+    return dir ? `${dir.visualMetaphor} (${dir.visualMedium}, ${dir.camera})` : fallback;
+  };
+  const transition = (sceneIndex: number): string =>
+    creative?.sceneDirections[sceneIndex]?.transition ?? "cut";
+
+  const narrationSentences =
+    format === "C_explainer_voice"
+      ? [
+          firstSentence(hookText),
+          shorten(firstSentence(brief.learningObjective), 14),
+          ...verifiedClaims(brief)
+            .slice(0, 3)
+            .map((c) => `${shorten(firstSentence(c.text), 14)}.`),
+          payoffText,
+          commentPrompt,
+        ].filter((s, i, arr) => s && arr.indexOf(s) === i)
+      : [];
+
+  const overlayFor = (role: DesignPlanOverlayRole): DesignPlanOverlayText[] => {
+    const cueRole = role === "comment_prompt" ? "comment" : role;
+    return overlayCues
+      .filter((c) => c.role === cueRole)
+      .map((c) => ({
+        role,
+        text: c.text,
+        startSec: c.fromSec,
+        endSec: c.toSec,
+        safeZone: role === "hook" || role === "payoff" ? ("top" as const) : ("bottom" as const),
+        claimId: role === "comment_prompt" ? null : coreClaim.claimId,
+      }));
+  };
+
+  const sceneBounds: Array<[number, number]> = [
+    [0, 2],
+    [2, payoffStart],
+    [payoffStart, commentStart],
+    [commentStart, duration],
+  ];
+  const sceneObjectives = [
+    `Hook: đặt lời hứa "${hookText}" bằng hình ngay từ frame đầu.`,
+    `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, claim hiện trên hình truy về TopicBrief.`,
+    `Payoff: trả đúng lời hứa của hook — ${payoffText}`,
+    "Giữ frame payoff, kéo comment và loop về bố cục đầu.",
+  ];
+  const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
+    const overlayTexts = [
+      ...(i === 0 ? overlayFor("hook") : []),
+      ...(i === 1 ? overlayFor("label") : []),
+      ...(i === 2 ? overlayFor("payoff") : []),
+      ...(i === 3 ? overlayFor("comment_prompt") : []),
+    ];
+    const narration =
+      format === "C_explainer_voice"
+        ? narrationSentences
+            .slice(
+              i === 0 ? 0 : i === 1 ? 1 : i === 2 ? narrationSentences.length - 2 : narrationSentences.length - 1,
+              i === 0 ? 1 : i === 1 ? narrationSentences.length - 2 : i === 2 ? narrationSentences.length - 1 : narrationSentences.length
+            )
+            .join(" ") || null
+        : null;
+    const captionChunks = narration ? chunkCaption(narration) : [];
+    const span = Math.max(0.5, endSec - startSec);
+    return {
+      sceneIndex: i,
+      startSec: round2(startSec),
+      endSec: round2(endSec),
+      objective: sceneObjectives[i]!,
+      claimIds: i === 1 ? bodyClaimIds : [coreClaim.claimId],
+      visual: {
+        kind: rep.kind,
+        description: visualDescription(
+          `${rep.kind} cho "${brief.normalizedTopic}": ${rep.reason}`,
+          i
+        ),
+        onScreenText: overlayTexts.map((o) => o.text),
+      },
+      narration,
+      captionCues: captionChunks.map((text, ci) => ({
+        startSec: round2(startSec + (span * ci) / Math.max(1, captionChunks.length)),
+        endSec: round2(startSec + (span * (ci + 1)) / Math.max(1, captionChunks.length)),
+        text,
+      })),
+      overlayTexts,
+      musicCue: audioMode === "voice_only" ? null : i === 3 ? "fade_out_loop" : "epic_bed_sync",
+      transition: transition(i),
+    };
+  });
+
+  const hashtags = [
+    "#MathBits",
+    hashtag(brief.domain),
+    hashtag(words(brief.normalizedTopic.split(":")[0]!).slice(0, 2).join(" ")),
+    brief.domain === "algorithms" ? "#thuattoan" : "#STEM",
+    "#hocmoingay",
+  ].filter((h, i, arr): h is string => Boolean(h) && arr.indexOf(h) === i).slice(0, 5);
+
+  const accuracyNotes = [
+    ...(brief.coverage.downgradeReason ? [brief.coverage.downgradeReason] : []),
+    ...(rep.kind === "analogy_scene"
+      ? ["Ví von chỉ là cầu nối trực giác; điểm sai lệch của ví von phải được nêu trong video hoặc caption."]
+      : []),
+    ...(creative?.accuracyNotes ?? []),
+    ...(brief.excludedConcepts.length
+      ? [`Ngoài phạm vi video này: ${brief.excludedConcepts.slice(0, 4).join(", ")}.`]
+      : []),
+  ];
+
+  return {
+    schemaVersion: DESIGN_PLAN_SCHEMA_VERSION,
+    jobId: brief.jobId,
+    topicBriefRef: `${brief.schemaVersion}:${brief.jobId}`,
+    format,
+    representation: rep.kind,
+    rendererBinding: {
+      engine:
+        rep.kind === "algorithm_board"
+          ? "algorithm_engine"
+          : rep.kind === "domain_simulation"
+            ? "domain_plugin"
+            : rep.kind === "concept_explainer"
+              ? "explainer_renderer"
+              : "diagram_renderer",
+      modelId:
+        input.semanticTruth?.relevantAlgorithms[0] ??
+        input.semanticTruth?.relevantScientificModels[0] ??
+        null,
+      fallbackEngine: rep.kind === "concept_explainer" ? null : "explainer_renderer",
+    },
+    durationTargetSec: duration,
+    hook: {
+      text: hookText,
+      visual: visualDescription(`Trạng thái gây tò mò nhất của ${rep.kind} ngay frame đầu.`, 0),
+      claimId: coreClaim.claimId,
+      promise: shorten(firstSentence(brief.learningObjective), 16),
+    },
+    payoff: { text: payoffText, claimId: coreClaim.claimId, atSec: payoffStart },
+    loopOrCommentPrompt: commentPrompt,
+    scenes,
+    overlayCues,
+    audio: {
+      mode: audioMode,
+      voiceId: null,
+      musicPolicy: audioMode === "voice_only" ? "none" : "local_attributed",
+      loudnessTargetLufs: -14,
+    },
+    cover: {
+      title: shorten(hookText.replace(/[?.!]$/, ""), 5),
+      subtitle: shorten(brief.normalizedTopic.split(":")[0]!, 5) || null,
+    },
+    captionPost: {
+      text: `${hookText} ${shorten(firstSentence(brief.learningObjective), 18)}. ${commentPrompt}`,
+      hashtags,
+    },
+    accuracyNotes,
+    confidence: clamp01(brief.coverage.confidence * 0.7 + rep.feasibility * 0.3),
+    provenance: [
+      { sourceId: "topic_brief", kind: "contract", label: `TopicBrief ${brief.coverage.mode}` },
+      { sourceId: "format_spec", kind: "spec", label: "Spec format A/B/C (MathBits)" },
+      ...(creative
+        ? [{ sourceId: "p1_creative_direction", kind: "curated_spec", label: creative.creativeApproach }]
+        : []),
+      ...(input.selection?.contentFormat
+        ? [{
+            sourceId: "curated_content_format",
+            kind: "selection",
+            label: `contentFormat=${input.selection.contentFormat}`,
+          }]
+        : []),
+      ...(input.research
+        ? [{
+            sourceId: "m811_research",
+            kind: "research",
+            label: `${input.research.domainVerificationChecks.filter((c) => c.passed).length} domain check pass`,
+          }]
+        : []),
+    ],
+    createdAt: (input.now ?? new Date()).toISOString(),
+  };
+}
+
+export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignPlanValidation {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const claimMap = new Map(brief.claims.map((c) => [c.claimId, c]));
+
+  if (plan.schemaVersion !== DESIGN_PLAN_SCHEMA_VERSION) {
+    errors.push("schemaVersion không đúng design-plan.v1");
+  }
+  if (plan.jobId !== brief.jobId) errors.push("jobId không khớp TopicBrief");
+  if (brief.coverage.downgrade === "refuse" || brief.coverage.downgrade === "needs_clarification") {
+    errors.push(`TopicBrief ${brief.coverage.downgrade} thì không được có DesignPlan`);
+  }
+  if (
+    brief.coverage.downgrade === "explainer_only" &&
+    PRECISE_SIMULATION.has(plan.representation)
+  ) {
+    errors.push(
+      `explainer_only không được chọn representation mô phỏng chính xác giả tạo: ${plan.representation}`
+    );
+  }
+  if (!(plan.confidence >= 0 && plan.confidence <= 1)) errors.push("confidence ngoài [0,1]");
+  if (words(plan.cover.title).length > 5) errors.push("cover.title vượt 5 từ");
+  if (plan.format !== "A_music_only" && words(plan.hook.text).length > 9) {
+    errors.push("hook vượt 9 từ (spec Format B/C)");
+  }
+  if (plan.format === "A_music_only" && plan.overlayCues.length > 0) {
+    errors.push("Format A là đối chứng music_only, không được có overlay cues");
+  }
+  if (plan.format !== "C_explainer_voice" && plan.audio.mode !== "music_only") {
+    errors.push("Format A/B phải music_only");
+  }
+  if (plan.format === "C_explainer_voice" && plan.audio.mode === "music_only") {
+    errors.push("Format C phải có thoại (voice_and_music hoặc voice_only)");
+  }
+  if (plan.captionPost.hashtags.length < 3 || plan.captionPost.hashtags.length > 5) {
+    errors.push("captionPost.hashtags phải 3..5");
+  }
+
+  // Hook/payoff phải truy về claim mustShow đã kiểm chứng và không hứa quá:
+  // mọi số trong hook/payoff phải nằm trong claim hoặc chính chủ đề gốc.
+  const allowedNumbers = new Set([
+    ...numbersIn(brief.rawTopic),
+    ...numbersIn(brief.coreIdea),
+  ]);
+  const checkPromise = (label: string, text: string, claimId: string) => {
+    const claim = claimMap.get(claimId);
+    if (!claim) {
+      errors.push(`${label}: claimId ${claimId} không tồn tại trong TopicBrief`);
+      return;
+    }
+    if (!VERIFIED.has(claim.verifiability) || !claim.mustShowOnScreen) {
+      errors.push(`${label}: claim ${claimId} phải verified + mustShowOnScreen`);
+    }
+    const claimNumbers = new Set(numbersIn(claim.text));
+    for (const n of numbersIn(text)) {
+      if (!claimNumbers.has(n) && !allowedNumbers.has(n)) {
+        errors.push(`${label}: số "${n}" không có trong claim/chủ đề — hứa quá bằng chứng`);
+      }
+    }
+    const foldedText = fold(text);
+    const foldedClaim = fold(`${claim.text} ${brief.coreIdea}`);
+    for (const w of OVERPROMISE_WORDS) {
+      if (foldedText.includes(w) && !foldedClaim.includes(w)) {
+        errors.push(`${label}: từ hứa lố "${w}" không có trong claim`);
+      }
+    }
+  };
+  checkPromise("hook", plan.hook.text, plan.hook.claimId);
+  checkPromise("payoff", plan.payoff.text, plan.payoff.claimId);
+  if (plan.hook.claimId !== plan.payoff.claimId) {
+    warnings.push("hook và payoff khác claimId — kiểm tra hook hứa đúng payoff");
+  }
+
+  // Storyboard: thứ tự, không vượt thời lượng, claim truy vết, chữ trên hình.
+  let decorativeScenes = 0;
+  const shownClaimIds = new Set<string>();
+  let prevEnd = 0;
+  for (const scene of plan.scenes) {
+    if (scene.startSec < prevEnd - 0.01) {
+      errors.push(`scene ${scene.sceneIndex}: chồng thời gian với scene trước`);
+    }
+    if (scene.endSec <= scene.startSec) {
+      errors.push(`scene ${scene.sceneIndex}: endSec phải lớn hơn startSec`);
+    }
+    if (scene.endSec > plan.durationTargetSec + 0.01) {
+      errors.push(
+        `scene ${scene.sceneIndex}: vượt thời lượng ${plan.durationTargetSec}s (end ${scene.endSec}s)`
+      );
+    }
+    prevEnd = Math.max(prevEnd, scene.endSec);
+    if (scene.claimIds.length === 0) {
+      decorativeScenes += 1;
+      if (scene.visual.onScreenText.some((t) => numbersIn(t).length > 0)) {
+        errors.push(`scene ${scene.sceneIndex}: scene trang trí không được chứa số liệu`);
+      }
+    }
+    for (const id of scene.claimIds) {
+      const claim = claimMap.get(id);
+      if (!claim) errors.push(`scene ${scene.sceneIndex}: claimId ${id} không tồn tại`);
+      else if (!VERIFIED.has(claim.verifiability)) {
+        errors.push(`scene ${scene.sceneIndex}: claim ${id} chưa kiểm chứng (${claim.verifiability})`);
+      } else shownClaimIds.add(id);
+    }
+    for (const overlay of scene.overlayTexts) {
+      if (overlay.startSec < scene.startSec - 0.01 || overlay.endSec > scene.endSec + 0.01) {
+        errors.push(`scene ${scene.sceneIndex}: overlay ${overlay.role} nằm ngoài scene`);
+      }
+      if (overlay.role === "comment_prompt") continue;
+      if (!overlay.claimId) {
+        errors.push(`scene ${scene.sceneIndex}: overlay ${overlay.role} thiếu claimId`);
+      } else {
+        checkPromise(`overlay ${overlay.role}`, overlay.text, overlay.claimId);
+      }
+    }
+    if (plan.format !== "C_explainer_voice" && scene.narration) {
+      errors.push(`scene ${scene.sceneIndex}: Format A/B không có narration`);
+    }
+    for (const cue of scene.captionCues) {
+      if (cue.text.length > 52) {
+        errors.push(`scene ${scene.sceneIndex}: caption cue vượt 2 dòng x 26 ký tự`);
+      }
+      if (cue.endSec > plan.durationTargetSec + 0.01) {
+        errors.push(`scene ${scene.sceneIndex}: caption cue vượt thời lượng`);
+      }
+    }
+  }
+  if (decorativeScenes > 1) errors.push("tối đa 1 scene trang trí không claim");
+  if (plan.scenes.length === 0) errors.push("storyboard trống");
+  if (plan.scenes[0] && plan.scenes[0].startSec !== 0) {
+    errors.push("scene đầu phải bắt đầu ở 0s (hook từ frame đầu)");
+  }
+  for (const claim of brief.claims) {
+    if (claim.mustShowOnScreen && VERIFIED.has(claim.verifiability) && !shownClaimIds.has(claim.claimId)) {
+      warnings.push(`${claim.claimId}: mustShowOnScreen nhưng chưa xuất hiện trong storyboard`);
+    }
+  }
+  if (plan.payoff.atSec > plan.durationTargetSec) errors.push("payoff.atSec vượt thời lượng");
+
+  return {
+    valid: errors.length === 0,
+    gate: errors.length === 0 ? "proceed" : "blocked",
+    errors,
+    warnings,
+  };
+}

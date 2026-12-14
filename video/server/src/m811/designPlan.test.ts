@@ -1,0 +1,301 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
+import { buildTopicBrief, type BuildTopicBriefInput } from "./topicBrief.js";
+import type { M810SemanticTruth } from "../m810/types.js";
+import type { P1SemanticUnderstanding } from "../p1/types.js";
+import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
+
+function selection(topic: string, domain: string): M811TopicSelectionRecord {
+  return {
+    selectedTopic: topic,
+    normalizedTopic: topic,
+    domain,
+    language: "vi",
+    sourcePriorityUsed: "USER_TOPIC_QUEUE",
+    configuredBrandId: "mathbits",
+    configuredNicheId: null,
+    rationale: "golden test",
+    rotationUsed: false,
+    trendingClaimed: false,
+    candidatesEvaluated: [],
+    selectedAt: new Date().toISOString(),
+  };
+}
+
+function semantic(topic: string, domain: string, algorithms: string[] = []): M810SemanticTruth {
+  return {
+    originalTopic: topic,
+    normalizedTopic: topic,
+    language: "vi",
+    domain,
+    subdomain: domain,
+    coreConcepts: [topic],
+    relatedConcepts: [],
+    conceptDependencies: [],
+    learningObjectives: [`Hiểu ý cốt lõi của ${topic}`],
+    relevantAlgorithms: algorithms,
+    relevantScientificModels: [],
+    expectedVisualRepresentations: [],
+    excludedConcepts: [],
+    recommendedMode: "2D",
+    confidence: 0.5,
+    evidenceSource: "golden-test",
+  };
+}
+
+function research(
+  topic: string,
+  domain: string,
+  facts: string[],
+  checksPassed: boolean
+): M811ResearchRecord {
+  return {
+    topic,
+    domain,
+    establishedFacts: facts,
+    modelAssumptions: [],
+    uncertainties: [],
+    sourceProvenance: [
+      { sourceId: "src_test", kind: "canonical_semantic_model", label: "golden", consulted: true },
+    ],
+    domainVerificationChecks: [
+      { checkId: "golden_check", domain, statement: "golden", passed: checksPassed, basis: "golden" },
+    ],
+    fabricatedCitations: false,
+    completedAt: new Date().toISOString(),
+  };
+}
+
+function briefInput(
+  over: Partial<BuildTopicBriefInput> & { topic: string; domain: string }
+): BuildTopicBriefInput {
+  const { topic, domain, ...rest } = over;
+  return {
+    jobId: "job_golden",
+    selection: selection(topic, domain),
+    research: research(topic, domain, [`${topic}: fact kiểm chứng được.`], true),
+    semanticTruth: semantic(topic, domain),
+    p1Semantic: null,
+    p1SemanticValid: false,
+    language: "vi",
+    ...rest,
+  };
+}
+
+function binarySearchBrief() {
+  const topic = "Binary Search: 1.000.000 số, chỉ 20 lần đoán";
+  const sem = semantic(topic, "algorithms", ["binary_search"]);
+  const brief = buildTopicBrief(briefInput({
+    topic,
+    domain: "algorithms",
+    semanticTruth: sem,
+    research: research(topic, "algorithms", [
+      "Binary Search loại bỏ một nửa khoảng tìm kiếm sau mỗi lần so sánh, nên tối đa ceil(log2(1.000.000)) = 20 lần đoán.",
+    ], true),
+  }));
+  return { brief, sem };
+}
+
+describe("DesignPlan golden topics", () => {
+  it("Binary Search: algorithm board + Format B, overlay cues from mustShow claim", () => {
+    const { brief, sem } = binarySearchBrief();
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 });
+    assert.ok(plan);
+    const v = validateDesignPlan(plan!, brief);
+    assert.equal(v.gate, "proceed", v.errors.join("; "));
+    assert.equal(plan!.representation, "algorithm_board");
+    assert.equal(plan!.format, "B_hook_board");
+    assert.equal(plan!.rendererBinding.modelId, "binary_search");
+    assert.ok(plan!.hook.text.includes("1.000.000"), plan!.hook.text);
+    assert.ok(plan!.hook.text.includes("20"), plan!.hook.text);
+    assert.ok(plan!.payoff.text.includes("20"), plan!.payoff.text);
+    assert.ok(plan!.loopOrCommentPrompt.includes("2.000.000"), plan!.loopOrCommentPrompt);
+    assert.ok(plan!.cover.title.split(" ").length <= 5, plan!.cover.title);
+    // Overlay cues sẵn sàng cho render M8.9: hook 0-2s, label, payoff, comment.
+    assert.deepEqual(
+      plan!.overlayCues.map((c) => c.role),
+      ["hook", "label", "payoff", "comment"]
+    );
+    assert.equal(plan!.overlayCues[0]!.fromSec, 0);
+    assert.equal(plan!.overlayCues[0]!.toSec, 2);
+    assert.ok(plan!.overlayCues[1]!.text.includes("một nửa"));
+    assert.equal(plan!.scenes[0]!.startSec, 0);
+    assert.ok(plan!.scenes.every((s) => s.endSec <= 24));
+    assert.ok(plan!.captionPost.hashtags.length >= 3 && plan!.captionPost.hashtags.length <= 5);
+  });
+
+  it("Format A override: control group has no overlay cues", () => {
+    const { brief, sem } = binarySearchBrief();
+    const plan = buildDesignPlan({
+      brief, semanticTruth: sem, durationTargetSec: 22, formatOverride: "A_music_only",
+    });
+    assert.ok(plan);
+    assert.equal(plan!.format, "A_music_only");
+    assert.deepEqual(plan!.overlayCues, []);
+    assert.equal(validateDesignPlan(plan!, brief).gate, "proceed");
+  });
+
+  it("curated domain topic: curated brief designs board plan with creative provenance", () => {
+    const topic = "Merge Sort Algorithm";
+    const p1: P1SemanticUnderstanding = {
+      schemaVersion: "p1.semantic.v1",
+      originalTopic: topic,
+      normalizedTopic: "Merge Sort",
+      language: "vi",
+      primarySubject: "Computer Science",
+      domain: "algorithms",
+      subdomain: "sorting",
+      coreConcepts: [{ id: "divide", name: "Chia để trị", definition: "Chia mảng thành hai nửa.", role: "core" }],
+      relatedConcepts: [],
+      conceptDependencies: [],
+      mechanisms: [{
+        id: "merge", title: "Merge", description: "Trộn hai nửa đã sắp xếp thành một mảng có thứ tự.",
+        conceptIds: ["divide"], causalChain: ["chia", "sắp xếp", "trộn"],
+      }],
+      equationsOrAlgorithms: [{ id: "complexity", expression: "T(n)=2T(n/2)+O(n)", meaning: "Độ phức tạp O(n log n).", variables: ["n"] }],
+      learningObjective: "Hiểu vì sao Merge Sort luôn O(n log n).",
+      commonMisconceptions: ["Merge Sort nhanh vì nó bỏ qua phần tử."],
+      visualizableProcesses: [],
+      accuracyConstraints: [],
+      excludedConcepts: ["bitcoin"],
+      unresolvedAmbiguities: [],
+      confidence: 0.97,
+      needsClarification: false,
+      source: "curated",
+    };
+    const sem = semantic(topic, "algorithms", ["merge_sort"]);
+    const brief = buildTopicBrief(briefInput({
+      topic, domain: "algorithms", semanticTruth: sem, p1Semantic: p1, p1SemanticValid: true,
+    }));
+    assert.equal(brief.coverage.mode, "curated");
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 });
+    assert.ok(plan);
+    assert.equal(validateDesignPlan(plan!, brief).gate, "proceed");
+    assert.equal(plan!.representation, "algorithm_board");
+    assert.ok(plan!.provenance.some((p) => p.sourceId === "topic_brief"));
+  });
+
+  it("explainer_only: never picks precise-simulation representation", () => {
+    const topic = "Vì sao lịch có năm nhuận";
+    const brief = buildTopicBrief(briefInput({
+      topic,
+      domain: "astronomy",
+      research: research(topic, "astronomy", [
+        "Trái Đất quay quanh Mặt Trời mất khoảng 365,2422 ngày nên lịch cần ngày nhuận để không lệch mùa.",
+      ], true),
+    }));
+    assert.equal(brief.coverage.downgrade, "explainer_only");
+    const plan = buildDesignPlan({ brief, durationTargetSec: 24 });
+    assert.ok(plan);
+    assert.notEqual(plan!.representation, "algorithm_board");
+    assert.notEqual(plan!.representation, "domain_simulation");
+    assert.equal(validateDesignPlan(plan!, brief).gate, "proceed");
+    // Validator bắt representation mô phỏng giả tạo nếu ai đó ép vào.
+    const forged = { ...plan!, representation: "domain_simulation" as const };
+    const v = validateDesignPlan(forged, brief);
+    assert.equal(v.gate, "blocked");
+    assert.ok(v.errors.some((e) => e.includes("explainer_only")));
+  });
+
+  it("explainer_only with voice audio: Format C with narration and caption cues", () => {
+    const topic = "Vì sao lịch có năm nhuận";
+    const brief = buildTopicBrief(briefInput({
+      topic,
+      domain: "astronomy",
+      research: research(topic, "astronomy", [
+        "Trái Đất quay quanh Mặt Trời mất khoảng 365,2422 ngày nên lịch cần ngày nhuận để không lệch mùa.",
+      ], true),
+    }));
+    const plan = buildDesignPlan({ brief, durationTargetSec: 28, audioMode: "voice_and_music" });
+    assert.ok(plan);
+    assert.equal(plan!.format, "C_explainer_voice");
+    assert.equal(plan!.audio.mode, "voice_and_music");
+    assert.ok(plan!.scenes.some((s) => s.narration));
+    assert.ok(plan!.scenes.every((s) => s.captionCues.every((c) => c.text.length <= 52)));
+    assert.equal(validateDesignPlan(plan!, brief).gate, "proceed");
+  });
+
+  it("myth_bust: hook questions the misconception, payoff states the correction", () => {
+    const topic = "Vì sao Mặt Trời quay quanh Trái Đất";
+    const brief = buildTopicBrief(briefInput({
+      topic,
+      domain: "astronomy",
+      research: research(topic, "astronomy", [], false),
+    }));
+    assert.equal(brief.intent, "myth_bust");
+    const plan = buildDesignPlan({ brief, durationTargetSec: 24 });
+    assert.ok(plan);
+    assert.ok(plan!.hook.text.endsWith("?"), plan!.hook.text);
+    assert.ok(plan!.hook.text.includes("Mặt Trời"), plan!.hook.text);
+    const core = brief.claims.find((c) => c.claimId === plan!.payoff.claimId);
+    assert.ok(core?.text.includes("Trái Đất quay quanh Mặt Trời"));
+    assert.equal(validateDesignPlan(plan!, brief).gate, "proceed");
+  });
+
+  it("refuse and needs_clarification topics get no DesignPlan", () => {
+    for (const topic of ["Cổ phiếu nào sẽ tăng tuần sau", "Tôi đau ngực, bệnh gì", "Giải thích về sóng"]) {
+      const brief = buildTopicBrief(briefInput({ topic, domain: "general" }));
+      assert.equal(buildDesignPlan({ brief }), null, topic);
+    }
+    const noEvidence = buildTopicBrief(briefInput({
+      topic: "Vì sao đế chế La Mã sụp đổ",
+      domain: "history",
+      research: research("La Mã", "history", ["Nhiều nguyên nhân."], false),
+    }));
+    assert.equal(buildDesignPlan({ brief: noEvidence }), null);
+  });
+
+  it("validator catches hook overpromising beyond the claim", () => {
+    const { brief, sem } = binarySearchBrief();
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
+    const inflated = {
+      ...plan,
+      hook: { ...plan.hook, text: "1.000.000 số. Chỉ 3 lần đoán." },
+    };
+    const v = validateDesignPlan(inflated, brief);
+    assert.equal(v.gate, "blocked");
+    assert.ok(v.errors.some((e) => e.includes("hứa quá")), v.errors.join("; "));
+
+    const clickbait = {
+      ...plan,
+      hook: { ...plan.hook, text: "Thuật toán nhanh nhất phá vỡ vật lý" },
+    };
+    const v2 = validateDesignPlan(clickbait, brief);
+    assert.equal(v2.gate, "blocked");
+    assert.ok(v2.errors.some((e) => e.includes("hứa lố")), v2.errors.join("; "));
+  });
+
+  it("validator catches storyboard overrunning duration and unverified on-screen claim", () => {
+    const { brief, sem } = binarySearchBrief();
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
+    const overrun = {
+      ...plan,
+      scenes: plan.scenes.map((s, i) =>
+        i === plan.scenes.length - 1 ? { ...s, endSec: 30 } : s
+      ),
+    };
+    assert.equal(validateDesignPlan(overrun, brief).gate, "blocked");
+
+    const briefWithBad = {
+      ...brief,
+      claims: [
+        ...brief.claims,
+        {
+          claimId: "claim_bad", text: "Số bịa 999", kind: "quantity" as const,
+          verifiability: "unverifiable" as const, evidenceRef: null,
+          confidence: 0.25, mustShowOnScreen: false,
+        },
+      ],
+    };
+    const badScene = {
+      ...plan,
+      scenes: plan.scenes.map((s, i) =>
+        i === 1 ? { ...s, claimIds: [...s.claimIds, "claim_bad"] } : s
+      ),
+    };
+    const v = validateDesignPlan(badScene, briefWithBad);
+    assert.equal(v.gate, "blocked");
+    assert.ok(v.errors.some((e) => e.includes("chưa kiểm chứng")), v.errors.join("; "));
+  });
+});

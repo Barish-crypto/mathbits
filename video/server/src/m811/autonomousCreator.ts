@@ -77,6 +77,7 @@ import {
 import { M811AgentSession } from "./agentIntegration.js";
 import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
 import { buildTopicBrief, validateTopicBrief } from "./topicBrief.js";
+import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
 import { analyzeSubtitleTiming } from "./subtitleTiming.js";
 import {
   applyFunnelToPostReady,
@@ -549,6 +550,8 @@ export class M811AutonomousCreatorService {
       research: null,
       topicBrief: null,
       topicBriefValidation: null,
+      designPlan: null,
+      designPlanValidation: null,
       m810JobId: null,
       experienceId: null,
       versionId: null,
@@ -906,6 +909,39 @@ export class M811AutonomousCreatorService {
               durationTargetSec,
               sceneCount: requestedSceneCount,
             });
+      // DesignPlan contract (Autonomous Universal Education Creator, lát 2):
+      // thiết kế thống nhất từ TopicBrief — representation, format A/B/C,
+      // storyboard theo giây, overlay cues Format B sinh từ claim mustShow.
+      // TopicBrief đã qua cổng ở RESEARCHING nên plan phải tồn tại và validate
+      // được; không đạt thì dừng ở PLANNING thay vì render thiết kế hứa lố.
+      const designPlan = buildDesignPlan({
+        brief: topicBrief,
+        selection,
+        research,
+        semanticTruth: canonicalSemantic,
+        p1Creative: job.p1CreativeDirection ?? null,
+        durationTargetSec,
+        audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
+        preferViralFormats,
+      });
+      if (!designPlan) {
+        throw Object.assign(
+          new Error(
+            `DESIGN_PLAN_UNAVAILABLE: TopicBrief ${topicBrief.coverage.downgrade} không có DesignPlan cho "${selection.selectedTopic}"`
+          ),
+          { code: "DESIGN_PLAN_UNAVAILABLE", stage: "PLANNING" as M811JobState, recoverable: true }
+        );
+      }
+      const designPlanValidation = validateDesignPlan(designPlan, topicBrief);
+      job.designPlan = designPlan;
+      job.designPlanValidation = designPlanValidation;
+      job.warnings.push(...designPlanValidation.warnings.map((w) => `DESIGN_PLAN: ${w}`));
+      if (designPlanValidation.gate === "blocked") {
+        throw Object.assign(
+          new Error(`DESIGN_PLAN_BLOCKED: ${designPlanValidation.errors.join("; ")}`),
+          { code: "DESIGN_PLAN_BLOCKED", stage: "PLANNING" as M811JobState, recoverable: true }
+        );
+      }
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("PLANNING", stageStart);
 
@@ -1222,9 +1258,15 @@ export class M811AutonomousCreatorService {
                                         locale: agentLanguage === "en" ? "en" : "vi",
                                         targetDurationSec: durationTargetSec,
                                         excludeMusicTracks: recentMusicTracks,
+                                        // Overlay tường minh của người dùng thắng;
+                                        // không có thì dùng cues tự sinh từ
+                                        // DesignPlan (Format B/C). Format A cues
+                                        // rỗng nên render giữ nguyên đường cũ.
                                         ...(normalizedCreateOptions.textOverlay
                                           ? { textOverlay: normalizedCreateOptions.textOverlay }
-                                          : {}),
+                                          : job.designPlan && job.designPlan.overlayCues.length > 0
+                                            ? { textOverlay: job.designPlan.overlayCues }
+                                            : {}),
                                         acknowledgeWarnings: true,
                                         _testTtsUnavailable: opts._testTtsUnavailable === true,
                                       },
@@ -1968,6 +2010,8 @@ export class M811AutonomousCreatorService {
         research: job.research,
         topicBrief: job.topicBrief ?? null,
         topicBriefValidation: job.topicBriefValidation ?? null,
+        designPlan: job.designPlan ?? null,
+        designPlanValidation: job.designPlanValidation ?? null,
         semanticTruth: job.semanticTruth,
         skillRouting: job.skillRouting,
         modelsExecuted: job.modelsExecuted,
@@ -2049,6 +2093,26 @@ export class M811AutonomousCreatorService {
           mimeType: "application/json",
           bytes: fs.statSync(topicBriefPath).size,
           sha256: sha256File(topicBriefPath),
+          validationStatus: "VALID",
+          validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if (job.designPlan) {
+        const designPlanPath = path.join(jobArtifactDir, "design_plan.json");
+        atomicWriteJson(designPlanPath, {
+          designPlan: job.designPlan,
+          validation: job.designPlanValidation ?? null,
+        });
+        collectedArtifacts.push({
+          artifactId: `${job.jobId}_design_plan`,
+          jobId: job.jobId,
+          kind: "design_plan",
+          fileName: "design_plan.json",
+          filePath: designPlanPath,
+          mimeType: "application/json",
+          bytes: fs.statSync(designPlanPath).size,
+          sha256: sha256File(designPlanPath),
           validationStatus: "VALID",
           validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
           createdAt: new Date().toISOString(),
