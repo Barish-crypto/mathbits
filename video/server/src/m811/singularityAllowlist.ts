@@ -24,10 +24,32 @@ export function normalizeRepoPath(file: string): string | null {
   let p = file.trim().replace(/\\/g, "/");
   if (!p) return null;
 
-  if (/^[A-Za-z]:/.test(p)) {
-    const abs = path.resolve(p);
-    const rel = path.relative(VIDEO_ROOT, abs);
-    if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  if (/^[A-Za-z]:\//.test(p) || p.startsWith("//")) {
+    // Windows absolute path. path.resolve() on POSIX treats "C:/..." as a
+    // relative segment, producing garbage like "server/C:/Project/..." —
+    // normalize with win32 semantics on every platform instead.
+    const winAbs = path.win32.normalize(p.replace(/\//g, "\\"));
+    const envRoot = process.env.SINGULARITY_VIDEO_ROOT;
+    if (envRoot && /^[A-Za-z]:/.test(envRoot.replace(/\\/g, "/"))) {
+      const rel = path.win32.relative(
+        path.win32.normalize(envRoot.replace(/\//g, "\\")),
+        winAbs
+      );
+      if (!rel || rel.startsWith("..") || path.win32.isAbsolute(rel)) return null;
+      p = rel.split("\\").join("/");
+    } else {
+      // Repo layout is <root>/video/...; the video root directory name is
+      // the anchor segment. Anything not under it is outside-root.
+      const rootName = path.basename(VIDEO_ROOT) || "video";
+      const segments = winAbs.split("\\").filter(Boolean);
+      const idx = segments.lastIndexOf(rootName);
+      if (idx < 0 || idx === segments.length - 1) return null;
+      p = segments.slice(idx + 1).join("/");
+    }
+  } else if (p.startsWith("/")) {
+    // POSIX absolute path: must live under the video root.
+    const rel = path.relative(VIDEO_ROOT, path.resolve(p));
+    if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return null;
     p = rel.split(path.sep).join("/");
   } else if (p.startsWith("video/")) {
     p = p.slice("video/".length);
@@ -62,7 +84,17 @@ export function evaluateFiles(files: string[]): AllowlistEvaluation {
   const seen = new Set<string>();
   for (const raw of files) {
     const p = normalizeRepoPath(raw);
-    if (!p || seen.has(p)) continue;
+    if (!p) {
+      // Outside-root/traversal paths are denied, never silently dropped:
+      // the loop gate must see them to stop.
+      const deniedPath = String(raw).trim().replace(/\\/g, "/");
+      if (deniedPath && !seen.has(deniedPath)) {
+        seen.add(deniedPath);
+        denied.push(deniedPath);
+      }
+      continue;
+    }
+    if (seen.has(p)) continue;
     seen.add(p);
     if (isAllowedFile(p)) allowed.push(p);
     else denied.push(p);

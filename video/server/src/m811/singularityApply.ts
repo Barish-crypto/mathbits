@@ -336,7 +336,17 @@ export function proposedFilesForTargets(targets: SingularityTargetId[]): string[
   const out = new Set<string>();
   for (const t of targets) {
     if (t === "agent_suite_reliability") {
+      // The reliability wave reviews the full Singularity code surface:
+      // recursive agent files plus the viral-visual, TikTok-publish and
+      // revenue surfaces those agents drive.
       for (const f of recursiveProposedFiles()) out.add(f);
+      for (const extra of [
+        "viral_visual_atoms_engage",
+        "tiktok_publish_reliability",
+        "revenue_mode_1_plus_3",
+      ] as SingularityTargetId[]) {
+        for (const f of TARGET_PROPOSED_FILES[extra] || []) out.add(f);
+      }
       continue;
     }
     for (const f of TARGET_PROPOSED_FILES[t] || []) out.add(f);

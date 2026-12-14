@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildCanonicalSemanticContext } from "../m81/index.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { planM83RenderMode } from "../m83/index.js";
@@ -40,10 +41,15 @@ export const CANONICAL_17_SKILLS: ReadonlyArray<{ num: number; skillId: string; 
 ];
 
 function resolveSkillsDir(): string {
+  // Module-relative first (server/src/m810 -> video/.cursor/skills) so the
+  // result does not depend on the process working directory; env override
+  // for hosts that keep skills elsewhere.
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
+    ...(process.env.VIDEO_SKILLS_DIR ? [path.resolve(process.env.VIDEO_SKILLS_DIR)] : []),
+    path.resolve(moduleDir, "..", "..", "..", ".cursor", "skills"),
     path.resolve(process.cwd(), "..", ".cursor", "skills"),
     path.resolve(process.cwd(), ".cursor", "skills"),
-    "C:\\Project\\video\\.cursor\\skills",
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;

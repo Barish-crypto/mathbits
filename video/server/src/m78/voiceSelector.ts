@@ -509,7 +509,20 @@ export async function synthesizeNarrationReal(opts: {
     }
   }
 
-  // Local Windows SAPI direct synthesis
+  // Local Windows SAPI direct synthesis. Off Windows this is a capability
+  // fact, not a spawn failure: report BLOCKED honestly instead of leaking
+  // "spawn powershell.exe ENOENT" as the synthesis error.
+  if (process.platform !== "win32") {
+    return {
+      ok: false,
+      providerUsed: "none",
+      voiceUsed: null,
+      outPath: null,
+      measuredLatencyMs: Date.now() - t0,
+      fallbackEvents,
+      error: `BLOCKED: Windows SAPI TTS unavailable on ${process.platform}`,
+    };
+  }
   try {
     const sapiRes = await withTimeout(sapiTtsSynthesize(opts.text, opts.outMp3Path), timeoutMs);
     return {

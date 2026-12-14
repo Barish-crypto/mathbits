@@ -306,7 +306,10 @@ function deriveCommentPrompt(brief: TopicBrief, coreClaim: TopicBriefClaim): str
   if (brief.intent === "compare") return "Bạn chọn phía nào? Comment lý do nhé";
   if (brief.intent === "quiz") return "Đáp án của bạn là gì? Comment nhé";
   if (brief.misconceptions[0]) {
-    return `Bạn từng nghĩ ${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 6).toLowerCase()} không?`;
+    // Never quote the misconception verbatim on screen: truncated false
+    // claims ("SHA-256 is encryption and can be...") read as assertions and
+    // trip semantic quality gates. Ask about it without restating it.
+    return "Bạn từng tin điều ngược lại không? Comment nhé";
   }
   void coreClaim;
   return "Ví dụ nào bạn muốn xem tiếp theo?";

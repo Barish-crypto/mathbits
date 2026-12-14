@@ -207,7 +207,18 @@ const semanticQualityValidator = wrapValidator(
         passed.push("Bitcoin experience free of neural-network substitution");
       }
 
-      if (/sha-?256.*encrypt|encrypt.*sha-?256|decrypt.*sha-?256/.test(allText)) {
+      // Sentence-level check with negation awareness: correct teaching
+      // ("one-way hashing, not encryption", "NOT reversible encryption",
+      // "distinguish hashing from encryption") must not trip the gate,
+      // while an actual misclassification sentence still does.
+      const shaEncryptionClaim = allText
+        .split(/[.!?;\n]/)
+        .some(
+          (sentence) =>
+            /sha-?256.*encrypt|encrypt.*sha-?256|decrypt.*sha-?256/.test(sentence) &&
+            !/\b(not|never|no|isnt|is not|distinct|distinguish|versus|vs|khong phai|khong)\b/.test(sentence)
+        );
+      if (shaEncryptionClaim) {
         failed.push("SHA-256 misclassified as encryption");
         issues.push(
           makeIssue(

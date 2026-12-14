@@ -138,9 +138,21 @@ export function layoutOverlayCue(
   const fontScale = Math.min(sx, sy);
   const x = Math.round(TEXT_OVERLAY_SAFE_ZONE.xMin * sx);
   const boxWidth = Math.round((TEXT_OVERLAY_SAFE_ZONE.xMax - TEXT_OVERLAY_SAFE_ZONE.xMin) * sx);
-  const fontSize = Math.max(24, Math.round(role.fontSize * fontScale));
-  const maxCharsPerLine = Math.max(8, Math.floor(boxWidth / (fontSize * CHAR_WIDTH_RATIO)));
-  const { lines, overflow } = wrapOverlayText(cue.text, maxCharsPerLine, role.maxLines);
+  // Auto-fit: canonical hooks/payoffs (8-9 Vietnamese words) overflow 2 lines
+  // at the role's display size, which used to fail the whole render with
+  // TEXT_OVERLAY_QA_FAILED. Shrink the font stepwise to a still-readable
+  // floor (44px at reference size) before declaring overflow; QA still
+  // reports overflow when even the floor cannot fit the text.
+  const minFontSize = Math.max(24, Math.round(44 * fontScale));
+  let fontSize = Math.max(24, Math.round(role.fontSize * fontScale));
+  let maxCharsPerLine = Math.max(8, Math.floor(boxWidth / (fontSize * CHAR_WIDTH_RATIO)));
+  let wrapped = wrapOverlayText(cue.text, maxCharsPerLine, role.maxLines);
+  while (wrapped.overflow && fontSize > minFontSize) {
+    fontSize = Math.max(minFontSize, fontSize - Math.max(2, Math.round(4 * fontScale)));
+    maxCharsPerLine = Math.max(8, Math.floor(boxWidth / (fontSize * CHAR_WIDTH_RATIO)));
+    wrapped = wrapOverlayText(cue.text, maxCharsPerLine, role.maxLines);
+  }
+  const { lines, overflow } = wrapped;
   return {
     x,
     y: Math.round(role.y * sy),

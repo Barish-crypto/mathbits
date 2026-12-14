@@ -927,31 +927,6 @@ export class AdaptiveAudioEngine {
       };
     }
 
-    if (plan.status === "BLOCKED" || (plan.narrationEnabled && plan.providerSelection.selectedProvider === "none")) {
-      const blockedRes: M78AudioExecutionResult = {
-        plan: { ...plan, status: "BLOCKED" },
-        artifacts: {
-          rawNarrationPath: null,
-          musicPath: null,
-          sfxPaths: [],
-          mixedAudioPath: null,
-          srtPath: null,
-          muxedMp4Path: null,
-        },
-        rawNarrationMetrics: null,
-        mixedAudioMetrics: null,
-        muxedMp4Metrics: null,
-        syncReport: failSync,
-        qualityReport: evaluateAudioQuality({ plan, metrics: emptyMetrics, sync: failSync }),
-        refinementHistory: [],
-        m64ArtifactIds: [],
-        status: "BLOCKED",
-        error: "TTS provider unavailable or unsupported language — generation BLOCKED",
-      };
-      this.savePlan(blockedRes.plan, blockedRes);
-      return blockedRes;
-    }
-
     // Check license gating before synthesizing
     if (
       (plan.musicDirection.enabled && !plan.musicDirection.distributionApproved) ||
@@ -976,6 +951,31 @@ export class AdaptiveAudioEngine {
         m64ArtifactIds: [],
         status: "BLOCKED",
         error: "LICENSE_UNKNOWN audio asset rejected before production",
+      };
+      this.savePlan(blockedRes.plan, blockedRes);
+      return blockedRes;
+    }
+
+    if (plan.status === "BLOCKED" || (plan.narrationEnabled && plan.providerSelection.selectedProvider === "none")) {
+      const blockedRes: M78AudioExecutionResult = {
+        plan: { ...plan, status: "BLOCKED" },
+        artifacts: {
+          rawNarrationPath: null,
+          musicPath: null,
+          sfxPaths: [],
+          mixedAudioPath: null,
+          srtPath: null,
+          muxedMp4Path: null,
+        },
+        rawNarrationMetrics: null,
+        mixedAudioMetrics: null,
+        muxedMp4Metrics: null,
+        syncReport: failSync,
+        qualityReport: evaluateAudioQuality({ plan, metrics: emptyMetrics, sync: failSync }),
+        refinementHistory: [],
+        m64ArtifactIds: [],
+        status: "BLOCKED",
+        error: "TTS provider unavailable or unsupported language — generation BLOCKED",
       };
       this.savePlan(blockedRes.plan, blockedRes);
       return blockedRes;

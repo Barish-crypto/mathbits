@@ -32,7 +32,19 @@ const execFileAsync = promisify(execFile);
 describe("M7.8 Universal Adaptive Audio Intelligence Engine", () => {
   it("probes actual host TTS providers without fabricating unsupported engines", async () => {
     const caps = await probeAudioCapabilities({ forceRefresh: true });
-    assert.ok(caps.voices.length > 0, "Expected at least one real installed voice on host");
+    // Voices exist only when a real provider is present (Edge TTS module or
+    // Windows SAPI). On a bare Linux CI host the honest report is zero
+    // voices with UNSUPPORTED/NOT_CONFIGURED statuses — never fabricated.
+    if (caps.edgeTts.status === "AVAILABLE" || caps.sapiTts.status === "AVAILABLE") {
+      assert.ok(caps.voices.length > 0, "Expected at least one real installed voice on host");
+    } else {
+      assert.equal(caps.voices.length, 0);
+      assert.deepEqual(caps.supportedLanguages, []);
+      if (process.platform !== "win32") {
+        assert.equal(caps.sapiTts.status, "UNSUPPORTED");
+        assert.match(caps.sapiTts.error || "", /win32/);
+      }
+    }
     assert.ok(
       caps.unsupportedProviders.some((p) => p.provider === "lip_sync" && p.status === "UNSUPPORTED")
     );
@@ -145,7 +157,13 @@ describe("M7.8 Universal Adaptive Audio Intelligence Engine", () => {
       timeoutMs: 1, // 1ms guaranteed timeout
     });
     assert.equal(timedOut.ok, false);
-    assert.match(timedOut.error || "", /PROVIDER_TIMEOUT/);
+    if (process.platform === "win32") {
+      assert.match(timedOut.error || "", /PROVIDER_TIMEOUT/);
+    } else {
+      // SAPI cannot even start off Windows: honest BLOCKED, not a leaked
+      // "spawn powershell.exe ENOENT" and not a fake timeout.
+      assert.match(timedOut.error || "", /BLOCKED: Windows SAPI TTS unavailable/);
+    }
   });
 
   it("Adversarial: detects clipping, silent output, wrong sample rate, corrupted & missing audio", async () => {
@@ -276,7 +294,13 @@ describe("M7.8 Universal Adaptive Audio Intelligence Engine", () => {
     assert.match(execBlocked.error || "", /LICENSE_UNKNOWN/);
   });
 
-  it("Adversarial: real local SAPI end-to-end execution, duplicate dedupe, timeline invalidation & retry exhaustion", async () => {
+  it("Adversarial: real local SAPI end-to-end execution, duplicate dedupe, timeline invalidation & retry exhaustion", async (t) => {
+    const caps = await probeAudioCapabilities();
+    if (caps.sapiTts.status !== "AVAILABLE") {
+      return t.skip(
+        `requires real Windows SAPI voices; platform=${process.platform} sapi=${caps.sapiTts.status} (${caps.sapiTts.error || "no voices"})`
+      );
+    }
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m78-e2e-"));
     const engine = new AdaptiveAudioEngine();
     const plan = await engine.createPlan({
@@ -388,7 +412,12 @@ describe("M7.8 Universal Adaptive Audio Intelligence Engine", () => {
 
     const capsRes = await invoke("GET", "/api/v1/audio-intelligence/capabilities");
     assert.equal(capsRes.status, 200);
-    assert.ok(capsRes.payload.data.capabilities.voices.length > 0);
+    const apiCaps = capsRes.payload.data.capabilities;
+    if (apiCaps.edgeTts.status === "AVAILABLE" || apiCaps.sapiTts.status === "AVAILABLE") {
+      assert.ok(apiCaps.voices.length > 0);
+    } else {
+      assert.equal(apiCaps.voices.length, 0, "no provider on host must report zero voices honestly");
+    }
 
     const planRes = await invoke("POST", "/api/v1/audio-intelligence/plan", {
       topic: "Molecular Orbitals",

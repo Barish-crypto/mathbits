@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { resolvePythonInterpreter } from "./pythonRuntime.js";
+import { pythonNumpySkipReason, resolvePythonInterpreter } from "./pythonRuntime.js";
 
 import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
 import { runM31TikTokIntegration } from "../m811/tiktokIntegration.js";
@@ -125,12 +125,16 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(resolveViralVisualMode("Atomic Structure and pH Scale", "Atomic Structure", "chemistry").visualMode, "chemistry");
   });
 
-  it("REGRESSION m811_job_1796951989549_174acd: concept stage renders end-to-end via viralMotionRenderer.py (never crashes/falls back to legacy FFmpeg)", async () => {
+  it("REGRESSION m811_job_1796951989549_174acd: concept stage renders end-to-end via viralMotionRenderer.py (never crashes/falls back to legacy FFmpeg)", async (t) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m89-concept-e2e-"));
     try {
       const composer = new M87ExperienceComposerEngine();
       const exp = await composer.composeFromTopic({ topic: "Catalyst Activation Energy" });
       const destMp4 = path.join(tmpDir, "viral_concept.mp4");
+      // Python renderer needs numpy+Pillow; skip explicitly when the
+      // environment lacks them (CI), run for real when present.
+      const numpySkip = pythonNumpySkipReason();
+      if (numpySkip) return t.skip(numpySkip);
       const ok = await renderViralMotionVideoOnly({
         experience: exp,
         sceneSnapshots: null,
@@ -202,7 +206,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 36 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", () => {
+  it("All 36 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", (t) => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
       "concept_map",
@@ -366,6 +370,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "            assert max(d1, d2) > 0.25, f'{dt} sc={sc_i} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
       "print('OK_ALL_ARCHETYPES')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /OK_ALL_ARCHETYPES/);
   });
@@ -386,7 +394,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(desc, /Monty Hall|cửa|2\/3|50\/50/i, `Expected authentic Monty Hall TikTok caption, got: ${desc}`);
   });
 
-  it("CATALOG-WIDE GUARDRAIL (66/66): zero English cover titles, zero M31 TikTok caption hijacks, and zero Pillow .notdef tofu glyphs", async () => {
+  it("CATALOG-WIDE GUARDRAIL (66/66): zero English cover titles, zero M31 TikTok caption hijacks, and zero Pillow .notdef tofu glyphs", async (t) => {
     const composer = new M87ExperienceComposerEngine();
     const titleIssues: string[] = [];
     const captionIssues: string[] = [];
@@ -457,6 +465,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert not bad, f'Tofu glyphs found in {k}: {bad}'",
       "print('OK_ZERO_TOFU_GLYPHS')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const tofuOut = execFileSync(resolvePythonInterpreter(), ["-c", tofuCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
     assert.match(tofuOut, /OK_ZERO_TOFU_GLYPHS/);
   });
@@ -547,7 +559,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     }
   });
 
-  it("CATALOG-WIDE ZERO-TRUNCATION TYPOGRAPHY GUARDRAIL (66/66): zero purpose/hook/title/stage-footer overflows at 9:16 content_w=929, and zero card/pill/KEY overflows", async () => {
+  it("CATALOG-WIDE ZERO-TRUNCATION TYPOGRAPHY GUARDRAIL (66/66): zero purpose/hook/title/stage-footer overflows at 9:16 content_w=929, and zero card/pill/KEY overflows", async (t) => {
     const composer = new M87ExperienceComposerEngine();
     const purposes: Array<{ topic: string; sceneIdx: number; purpose: string }> = [];
     const hooks: Array<{ topic: string; lines: string[] }> = [];
@@ -632,6 +644,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert not over, 'Typography overflows: ' + '; '.join(over[:10])",
       "print('OK_ZERO_TRUNCATION_66')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], {
       cwd: process.cwd(),
       input: JSON.stringify({ purposes, hooks, titles, curated: curatedPayload }),
@@ -641,7 +657,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(out, /OK_ZERO_TRUNCATION_66/);
   });
 
-  it("CLASSIC STAGE MOTION GUARDRAIL (31 stages x 3 scenes x 9:16 & 16:9 = 186 renders): zero crashes and zero frozen/static frames", () => {
+  it("CLASSIC STAGE MOTION GUARDRAIL (31 stages x 3 scenes x 9:16 & 16:9 = 186 renders): zero crashes and zero frozen/static frames", (t) => {
     const pyCheck = [
       "import sys, numpy as np",
       "sys.path.insert(0, 'src/m89')",
@@ -702,6 +718,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert not failures, 'Classic stage motion failures: ' + '; '.join(failures[:10])",
       "print('OK_ALL_186_CLASSIC_STAGES')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 60_000 });
     assert.match(out, /OK_ALL_186_CLASSIC_STAGES/);
   });
@@ -778,7 +798,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     }
   });
 
-  it("KNAPSACK DP SCIENTIFIC ACCURACY, ATOMIC BIG-O HIGHLIGHTING & DP_TABLE BACKTRACKING REGRESSION", async () => {
+  it("KNAPSACK DP SCIENTIFIC ACCURACY, ATOMIC BIG-O HIGHLIGHTING & DP_TABLE BACKTRACKING REGRESSION", async (t) => {
     const composer = new M87ExperienceComposerEngine();
     const exp = await composer.composeFromTopic({ topic: "Dynamic Programming Knapsack" });
     assert.equal(exp.scenes.length, 3);
@@ -832,11 +852,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert diff > 0.25, f'dp_table stages {a} vs {b} must visually progress (diff={diff:.3f})'",
       "print('DP_TABLE_AND_HIGHLIGHT_OK')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
     assert.ok(out.includes("DP_TABLE_AND_HIGHLIGHT_OK"), `Unexpected Python QA output: ${out}`);
   });
 
-  it("DOPPLER PHYSICS ACCURACY & DOPPLER_RINGS WAVEFRONT REGRESSION: correct ∓ sign, no 'chứng minh Big Bang' redshift overclaim, 2D wavefronts + Mach cone + blue/red shift, no orphan caption word", async () => {
+  it("DOPPLER PHYSICS ACCURACY & DOPPLER_RINGS WAVEFRONT REGRESSION: correct ∓ sign, no 'chứng minh Big Bang' redshift overclaim, 2D wavefronts + Mach cone + blue/red shift, no orphan caption word", async (t) => {
     const composer = new M87ExperienceComposerEngine();
     const exp = await composer.composeFromTopic({ topic: "Doppler Effect Sound Waves" });
     assert.equal(exp.scenes.length, 3);
@@ -890,11 +914,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert len(lines) == 1 or len(lines[-1].split()) >= 2, f'Orphan single-word caption line: {lines}'",
       "print('DOPPLER_RINGS_OK')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /DOPPLER_RINGS_OK/);
   });
 
-  it("CATALOG-WIDE DOMAIN BADGE GUARDRAIL (66/66) & CONSISTENT HASHING 3-SCENE RING_HASH REGRESSION", async () => {
+  it("CATALOG-WIDE DOMAIN BADGE GUARDRAIL (66/66) & CONSISTENT HASHING 3-SCENE RING_HASH REGRESSION", async (t) => {
     const badgeMismatches: string[] = [];
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {
       const th = resolveDomainTheme(entry.domain, entry.topic, "vi");
@@ -935,11 +963,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert diff > 0.35, f'ring_hash scenes {a} vs {b} must visually progress (diff={diff:.3f})'",
       "print('RING_HASH_3SCENE_OK')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
     assert.match(out, /RING_HASH_3SCENE_OK/);
   });
 
-  it("BATCH 7-ARCHETYPE 3-SCENE PROGRESSION GUARDRAIL: airflow_foil, bell_curve, clusters, loss_valley, grid_kernel, crypto_exchange & molecular_rotor progress visually across all 3 scenes", () => {
+  it("BATCH 7-ARCHETYPE 3-SCENE PROGRESSION GUARDRAIL: airflow_foil, bell_curve, clusters, loss_valley, grid_kernel, crypto_exchange & molecular_rotor progress visually across all 3 scenes", (t) => {
     const rendererPath = path.resolve(process.cwd(), "src", "m89", "viralMotionRenderer.py");
     const pyScript = [
       "import importlib.util, numpy as np",
@@ -961,11 +993,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    assert d01 > 0.20 and d12 > 0.20 and d02 > 0.20, f'{dt} scenes not distinct: d01={d01:.3f} d12={d12:.3f} d02={d02:.3f}'",
       "print('ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
     assert.match(out, /ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK/);
   });
 
-  it("REGRESSION m811_job_1796986771019_1b23b0: Superconductivity 3-scene meissner_levitation progression, continuous motion, clean Tc typography & non-orphan Vietnamese wrap", () => {
+  it("REGRESSION m811_job_1796986771019_1b23b0: Superconductivity 3-scene meissner_levitation progression, continuous motion, clean Tc typography & non-orphan Vietnamese wrap", (t) => {
     const spec = findCuratedStemSpec("Superconductivity Zero Resistance");
     assert.ok(spec, "Expected superconductivity curated STEM spec");
     const blob = [spec!.keyFormula, ...spec!.scenes.map((s) => `${s.title} ${s.purpose} ${s.script} ${s.cards.join(" ")}`)].join(" | ");
@@ -1004,6 +1040,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "assert len(lines) == 2 and not lines[0].endswith('tới') and len(lines[1].split()) >= 3, f'Bad orphan/compound wrap: {lines}'",
       "print('SUPERCONDUCTIVITY_REGRESSION_OK')",
     ].join("\n");
+    // Python renderer needs numpy+Pillow; skip explicitly when the
+    // environment lacks them (CI), run for real when present.
+    const numpySkip = pythonNumpySkipReason();
+    if (numpySkip) return t.skip(numpySkip);
     const out = execFileSync(resolvePythonInterpreter(), ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
     assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
   });

@@ -63,13 +63,27 @@ describe("text overlay wrap and QA", () => {
     assert.equal(lines.join(" "), "1.000.000 số. Chỉ 20 lần đoán.");
   });
 
+  it("auto-fits canonical-length hooks by shrinking font instead of failing QA", () => {
+    // 8-word Vietnamese hook: overflows 2 lines at 72px, fits at auto-fit size.
+    const cue = {
+      fromSec: 0,
+      toSec: 2,
+      text: "Thuật toán loại bỏ một nửa khoảng tìm kiếm mỗi lần đoán",
+      role: "hook" as const,
+    };
+    const box = layoutOverlayCue(cue, W, H);
+    assert.equal(box.overflow, false);
+    assert.ok(box.fontSize < 72 && box.fontSize >= 44, `auto-fit font ${box.fontSize}`);
+    assert.deepEqual(validateOverlayCues([cue], { width: W, height: H, durationSec: 24 }), []);
+  });
+
   it("flags overflow instead of truncating silently", () => {
     const issues = validateOverlayCues(
       [
         {
           fromSec: 0,
           toSec: 2,
-          text: "Đây là một câu hook dài quá mức cho phép hiển thị trên màn hình điện thoại dọc",
+          text: "Đây là một câu hook dài quá mức cho phép hiển thị trên màn hình điện thoại dọc kể cả khi đã thu nhỏ phông chữ xuống mức tối thiểu còn đọc được",
           role: "hook",
         },
       ],

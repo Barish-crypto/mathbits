@@ -117,10 +117,31 @@ const UNICODE_REPLACEMENTS: Record<string, string> = {
 };
 
 export function resolveFontPath(kind: "bold" | "regular" | "mono"): string | null {
+  // Windows first (native host), then Linux families with Vietnamese
+  // diacritics. Without the Linux candidates every drawtext was silently
+  // dropped on CI/Docker, leaving header/badge/caption boxes empty.
   const candidates: Record<typeof kind, string[]> = {
-    bold: ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf"],
-    regular: ["C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"],
-    mono: ["C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/cour.ttf"],
+    bold: [
+      "C:/Windows/Fonts/segoeuib.ttf",
+      "C:/Windows/Fonts/arialbd.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ],
+    regular: [
+      "C:/Windows/Fonts/segoeui.ttf",
+      "C:/Windows/Fonts/arial.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ],
+    mono: [
+      "C:/Windows/Fonts/consola.ttf",
+      "C:/Windows/Fonts/cour.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    ],
   };
   for (const p of candidates[kind]) {
     if (fs.existsSync(p)) return p;
