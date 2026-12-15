@@ -1076,11 +1076,14 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(blob, /≈\s*50 kg ATP/);
   });
 
-  it("VIRAL FORMATS STATIC AUDIT (40 topics: 17 myth + 11 quiz + 12 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
+  it("VIRAL FORMATS STATIC AUDIT (39 topics: 16 myth + 11 quiz + 12 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");
     const numberSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "surprising_number");
-    assert.equal(mythSpecs.length, 17, "Expected 17 myth_vs_fact curated STEM specs");
+    // 16, not 17: duplicate heat_loss_head_myth (old concept_map copy) removed;
+    // the body_heat spec is the single entry. Registry ids must stay unique.
+    assert.equal(new Set(CURATED_STEM_REGISTRY.map((s) => s.id)).size, CURATED_STEM_REGISTRY.length, "curated registry ids must be unique");
+    assert.equal(mythSpecs.length, 16, "Expected 16 myth_vs_fact curated STEM specs");
     assert.equal(quizSpecs.length, 11, "Expected 11 quiz_reveal curated STEM specs");
     assert.equal(numberSpecs.length, 12, "Expected 12 surprising_number curated STEM specs");
     const viralSpecs = [...mythSpecs, ...quizSpecs, ...numberSpecs];
