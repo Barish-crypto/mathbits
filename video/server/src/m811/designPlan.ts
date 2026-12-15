@@ -52,6 +52,95 @@ export interface DesignPlanOverlayText {
 
 export type DesignPlanEyePath = SceneEyePath;
 
+/**
+ * Khung hình động (Abigail 2026-12-15 tối, ca dơi): bố cục luân phiên theo
+ * beat và sự kiện hình thật trong cảnh — element/label/mũi tên/sóng/cột/
+ * nút xuất hiện-biến đổi-highlight mỗi ~1.2-2s, renderer thực thi, không
+ * một khung cứng + panel tĩnh suốt video.
+ */
+export type SceneLayoutMode =
+  | "mechanism_full"
+  | "comparison_split"
+  | "step_build"
+  | "zoom_callout";
+
+export const SCENE_LAYOUT_MODES: SceneLayoutMode[] = [
+  "mechanism_full",
+  "comparison_split",
+  "step_build",
+  "zoom_callout",
+];
+
+export type SceneVisualEventKind =
+  | "reveal"
+  | "label"
+  | "arrow"
+  | "wave"
+  | "bar"
+  | "node"
+  | "highlight"
+  | "zoom"
+  | "transform";
+
+export interface SceneVisualEvent {
+  /** Giây tính từ đầu cảnh. */
+  atSec: number;
+  kind: SceneVisualEventKind;
+  /** Nhãn ngắn truy về claim/caption của cảnh, hiện khi sự kiện xảy ra. */
+  label: string;
+}
+
+/** Bố cục cảnh: luân phiên 4 mode, hai cảnh kề nhau không cùng bố cục. */
+export function layoutModeForScene(sceneIndex: number): SceneLayoutMode {
+  return SCENE_LAYOUT_MODES[Math.abs(sceneIndex) % SCENE_LAYOUT_MODES.length]!;
+}
+
+const EVENT_KINDS_BY_GRAMMAR: Record<VisualGrammar, SceneVisualEventKind[]> = {
+  flow: ["reveal", "wave", "arrow", "highlight", "transform"],
+  ratio_area: ["reveal", "bar", "label", "bar", "highlight"],
+  comparison: ["reveal", "bar", "arrow", "highlight", "label"],
+  transformation: ["reveal", "transform", "highlight", "label", "zoom"],
+  cycle: ["reveal", "node", "arrow", "highlight", "transform"],
+  force_motion: ["reveal", "arrow", "transform", "highlight", "zoom"],
+  structure: ["reveal", "node", "node", "highlight", "zoom"],
+  algorithm: ["reveal", "highlight", "arrow", "transform", "label"],
+  timeline: ["reveal", "node", "label", "highlight", "zoom"],
+};
+
+/**
+ * Sự kiện hình trong một cảnh: nhịp 1.2-2s, nhãn lấy từ cụm caption/claim
+ * của chính cảnh (không bịa dữ kiện), loại sự kiện theo grammar cơ chế.
+ */
+export function buildSceneVisualEvents(input: {
+  spanSec: number;
+  grammar: VisualGrammar;
+  labels: string[];
+  layoutMode?: SceneLayoutMode;
+}): SceneVisualEvent[] {
+  const span = Math.max(0.5, input.spanSec);
+  const count = Math.max(2, Math.min(16, Math.ceil(span / 1.8)));
+  const kinds = EVENT_KINDS_BY_GRAMMAR[input.grammar] ?? EVENT_KINDS_BY_GRAMMAR.flow;
+  const cleanLabels = input.labels.map((l) => shorten(l.replace(/[.;:]$/, ""), 6)).filter(Boolean);
+  const events: SceneVisualEvent[] = [];
+  for (let i = 0; i < count; i++) {
+    events.push({
+      atSec: i === 0 ? 0.2 : round2((span * i) / count),
+      kind: input.layoutMode === "zoom_callout" && i === count - 1 ? "zoom" : kinds[i % kinds.length]!,
+      label: cleanLabels[i % Math.max(1, cleanLabels.length)] ?? "",
+    });
+  }
+  return events;
+}
+
+/** Khoảng trống sự kiện hình dài nhất trong cảnh (giây). */
+export function maxVisualEventGapSec(spanSec: number, events: SceneVisualEvent[] | undefined): number {
+  if (!events || events.length === 0) return spanSec;
+  const times = [0, ...events.map((e) => e.atSec).sort((a, b) => a - b), spanSec];
+  let gap = 0;
+  for (let i = 1; i < times.length; i++) gap = Math.max(gap, times[i]! - times[i - 1]!);
+  return Number(gap.toFixed(2));
+}
+
 export interface DesignPlanScene {
   sceneIndex: number;
   startSec: number;
@@ -66,6 +155,10 @@ export interface DesignPlanScene {
     grammar: VisualGrammar;
     /** Nhãn số kèm đối tượng + đơn vị + mốc (vd "Đô la 56,70% · 2026Q2"). */
     labels: string[];
+    /** Bố cục cảnh luân phiên theo beat, renderer đổi composition thật. */
+    layoutMode?: SceneLayoutMode;
+    /** Sự kiện hình trong cảnh (nhịp ~1.2-2s), renderer thực thi reveal. */
+    events?: SceneVisualEvent[];
   };
   narration: string | null;
   captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: DesignPlanEyePath["captionAnchor"]; highlight?: string }>;
@@ -931,7 +1024,17 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     if (i === sceneBounds.length - 2) return payoffText;
     const b = i - 1;
     const claim = claimsCycle[b % Math.max(1, claimsCycle.length)] ?? coreClaim;
-    const claimText = shorten(firstSentence(claimDisplayText(claim)), 20);
+    // Ít claim hơn số cảnh: mỗi lần quay lại claim phải đào một mệnh đề
+    // khác của chính claim đó (sub-beat thật), không phát lại nguyên câu
+    // claim với khung dẫn khác như vòng lặp 3 beat ca dơi.
+    const claimClauses = claimDisplayText(claim)
+      .split(/(?<=[.!?;:])\s+|,\s+(?=(?:và|nhưng|nên|vì|khi|để|mà)\s)/)
+      .map((c) => c.trim().replace(/[.;:]$/, ""))
+      .filter((c) => words(c).length >= 4);
+    const claimRound = Math.floor(b / Math.max(1, claimsCycle.length));
+    const claimText = claimClauses.length > 1
+      ? shorten(claimClauses[claimRound % claimClauses.length]!, 20)
+      : shorten(firstSentence(claimDisplayText(claim)), 20);
     const frames = [
       `Hiểu lầm nằm ở chỗ nhìn sai đối tượng cần đếm. ${claimText}.`,
       `Cơ chế bắt đầu từ nguyên nhân trực tiếp này. ${claimText}.`,
@@ -1026,6 +1129,16 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         onScreenText: overlayTexts.map((o) => o.text),
         grammar: sceneGrammar,
         labels: sceneLabels,
+        layoutMode: layoutModeForScene(i),
+        events: buildSceneVisualEvents({
+          spanSec: span,
+          grammar: sceneGrammar,
+          layoutMode: layoutModeForScene(i),
+          labels: [
+            ...sceneLabels,
+            ...(captionChunks.length ? captionChunks : [sceneObjectives[i]!]),
+          ],
+        }),
       },
       narration,
       captionCues: captionChunks.map((text, ci) => ({
@@ -1341,9 +1454,9 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (cue.text.length > 52) {
         errors.push(`scene ${scene.sceneIndex}: caption cue vượt 2 dòng x 26 ký tự`);
       }
-      if (words(cue.text).length > 5) {
+      if (words(cue.text).length > 8) {
         errors.push(
-          `scene ${scene.sceneIndex}: caption cue ${words(cue.text).length} từ — karaoke cụm 2-4 từ, không câu dài đứng yên: "${cue.text}"`
+          `scene ${scene.sceneIndex}: caption cue ${words(cue.text).length} từ — caption cụm nghĩa 4-7 từ đổi nhịp thường xuyên, không câu dài đứng yên: "${cue.text}"`
         );
       }
       if (cue.endSec > plan.durationTargetSec + 0.01) {
@@ -1377,6 +1490,37 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     const timelineCount = plan.scenes.filter((sc) => sc.visual.grammar === "timeline").length;
     if (timelineCount > Math.ceil(plan.scenes.length / 3)) {
       errors.push(`timeline chấm tròn chiếm ${timelineCount}/${plan.scenes.length} cảnh — timeline chỉ cho mốc lịch sử thật`);
+    }
+  }
+  // Khung hình động (ca dơi 2026-12-15): bố cục luân phiên >=3 mode và
+  // sự kiện hình mỗi <=2.2s trong cảnh — khung cứng/panel tĩnh bị chặn
+  // ngay ở planner, không đợi render xong mới phát hiện.
+  if (plan.scenes.length >= 6) {
+    const layouts = new Set(plan.scenes.map((sc) => sc.visual.layoutMode).filter(Boolean));
+    if (layouts.size < 3) {
+      errors.push(`STATIC_LAYOUT: chỉ ${layouts.size} bố cục (${[...layouts].join(",") || "thiếu"}) cho ${plan.scenes.length} cảnh — cần >=3 mode luân phiên theo beat`);
+    }
+    let sameRun = 1;
+    for (let i = 1; i < plan.scenes.length; i++) {
+      sameRun = plan.scenes[i]!.visual.layoutMode &&
+        plan.scenes[i]!.visual.layoutMode === plan.scenes[i - 1]!.visual.layoutMode
+        ? sameRun + 1 : 1;
+      if (sameRun > 2) {
+        errors.push(`STATIC_LAYOUT: bố cục ${plan.scenes[i]!.visual.layoutMode} đứng yên ${sameRun} cảnh liên tiếp`);
+        break;
+      }
+    }
+  }
+  for (const scene of plan.scenes) {
+    const span = scene.endSec - scene.startSec;
+    if (span >= 3.5) {
+      const gap = maxVisualEventGapSec(span, scene.visual.events);
+      if (gap > 2.2) {
+        errors.push(`LOW_VISUAL_EVENT_DENSITY: scene ${scene.sceneIndex} (${span.toFixed(1)}s) có khoảng trống sự kiện hình ${gap}s > 2.2s — chữ/hình phải xuất hiện-thay đổi mỗi ~1.2-2s`);
+      }
+      if ((scene.visual.events ?? []).some((e) => !e.label.trim())) {
+        errors.push(`scene ${scene.sceneIndex}: sự kiện hình thiếu nhãn truy về claim`);
+      }
     }
   }
   // Cấm lặp cảnh (ca Birthday 3 cảnh gốc lặp 5 vòng thành 15): hash nội

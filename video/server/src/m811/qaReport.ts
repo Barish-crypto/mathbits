@@ -15,7 +15,15 @@
  * executable/canonical/sourced). Lỗi học thuật/bản quyền/nội dung sai
  * là không-sửa-được: báo fail trung thực, không vá ở tầng render.
  */
-import { auditOnScreenText, sanitizeOnScreenText, type DesignPlan } from "./designPlan.js";
+import {
+  auditOnScreenText,
+  sanitizeOnScreenText,
+  buildSceneVisualEvents,
+  layoutModeForScene,
+  maxVisualEventGapSec,
+  SCENE_LAYOUT_MODES,
+  type DesignPlan,
+} from "./designPlan.js";
 import type { TopicBrief } from "./topicBrief.js";
 import type { UnifiedVerificationReport } from "./unifiedContentVerifier.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
@@ -23,7 +31,7 @@ import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 import type { SubtitleTimingInfo } from "./subtitleTiming.js";
 import type { OcrEvidenceResult } from "./ocrEvidence.js";
-import { expandCaptionCuesToKaraoke } from "../m89/videoLocalization.js";
+import { expandCaptionCuesToKaraoke, auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
 import { nextVisualGrammar } from "../m89/visualGrammar.js";
 import { numbersIn } from "./numbers.js";
 
@@ -626,14 +634,14 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         "designPlan.scenes[].captionCues", true, "caption_timing",
         "designPlan.scenes[].captionCues");
     }
-    // Caption karaoke (hướng video mẫu π): cụm >5 từ là câu dài đứng yên
+    // Caption cụm nghĩa: cụm >8 từ là câu dài đứng yên
     // che nhịp đọc; milestone hiện >2.5s che chủ thể. Cả hai sửa được.
     const longCaptionChunks = plan.scenes.flatMap((scene) =>
       scene.captionCues
-        .filter((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 5)
+        .filter((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 8)
         .map((c) => `scene ${scene.sceneIndex}: "${c.text}"`)
     );
-    b.check("text", "caption_karaoke_chunks", "Caption karaoke cụm 2-4 từ",
+    b.check("text", "caption_karaoke_chunks", "Caption cụm nghĩa 4-7 từ",
       longCaptionChunks.length === 0 ? "PASS" : "FAIL", 2,
       longCaptionChunks.length === 0
         ? "caption cues đều cụm ngắn đồng bộ"
@@ -653,6 +661,63 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Mốc số hiện quá 2.5s che chủ thể: "${plan.overlayCues[longMilestoneIdx]!.text}"`,
         `designPlan.overlayCues[${longMilestoneIdx}]`, true, "overlay_text",
         `designPlan.overlayCues[${longMilestoneIdx}].text`);
+    }
+    // Khung hình động (ca dơi 2026-12-15): chặn publish khi bố cục tĩnh,
+    // sự kiện hình thưa, panel/nhãn generic không liên quan claim, hoặc
+    // caption cắt giữa cụm ghép — repair đổi layout/grammar/sub-beat/
+    // rechunk, không hạ gate.
+    {
+      const layouts = new Set(plan.scenes.map((sc) => sc.visual.layoutMode).filter(Boolean));
+      const staticLayout = plan.scenes.length >= 6 && layouts.size < 3;
+      b.check("visual", "layout_diversity", "Bố cục luân phiên theo beat (>=3 mode)",
+        staticLayout ? "FAIL" : "PASS", 2,
+        `${layouts.size} layout cho ${plan.scenes.length} cảnh: ${[...layouts].join(",") || "thiếu"}`,
+        "design_plan", true);
+      if (staticLayout) {
+        b.issue("visual", "error", "STATIC_LAYOUT",
+          `Khung cứng: chỉ ${layouts.size} bố cục cho ${plan.scenes.length} cảnh — cần luân phiên mechanism_full/comparison_split/step_build/zoom_callout`,
+          "designPlan.scenes[].visual.layoutMode", true, "visual_grammar", "designPlan.scenes");
+      }
+      const sparse = plan.scenes
+        .map((sc) => ({ sc, gap: maxVisualEventGapSec(sc.endSec - sc.startSec, sc.visual.events) }))
+        .filter(({ sc, gap }) => sc.endSec - sc.startSec >= 3.5 && gap > 2.2);
+      b.check("visual", "visual_event_density", "Sự kiện hình/chữ mỗi <=2.2s trong cảnh",
+        sparse.length === 0 ? "PASS" : "FAIL", 2,
+        sparse.length === 0 ? "mọi cảnh có reveal/label/arrow/wave theo nhịp"
+          : sparse.map(({ sc, gap }) => `scene ${sc.sceneIndex} trống ${gap}s`).join("; "),
+        "design_plan", true);
+      if (sparse.length > 0) {
+        b.issue("visual", "error", "LOW_VISUAL_EVENT_DENSITY",
+          `Cảnh tĩnh quá lâu: ${sparse.map(({ sc, gap }) => `scene ${sc.sceneIndex} (${gap}s không sự kiện)`).join(", ")} — thêm sub-beat reveal/label/highlight mỗi ~1.2-2s`,
+          "designPlan.scenes[].visual.events", true, "visual_grammar", "designPlan.scenes");
+      }
+      // Nhãn/panel generic không liên quan: thuật ngữ hệ mô phỏng khác
+      // (di truyền/phân tử) xuất hiện trên hình mà claim/chủ đề không có.
+      const briefText = `${brief?.normalizedTopic ?? ""} ${brief?.rawTopic ?? ""} ${(brief?.claims ?? []).map((c) => c.text).join(" ")}`.toLowerCase();
+      const GENERIC_PANELS: Array<[RegExp, RegExp, string]> = [
+        [/thế hệ|thích nghi|chuỗi gen|fitness/i, /genetic|di truyền|tiến hóa|evolution/, "panel thuật toán di truyền"],
+        [/cấu trúc phân tử|liên kết động/i, /phân tử|molecule|nguyên tử|atom|hóa học|chemistry/, "header phân tử"],
+        [/thang ph|obitan/i, /ph|obitan|orbital|axit|acid|hóa học|chemistry/, "panel pH/obitan"],
+      ];
+      const onScreen = plan.scenes.flatMap((sc) => [
+        ...sc.visual.onScreenText, ...sc.visual.labels,
+        ...(sc.visual.events ?? []).map((e) => e.label),
+      ]);
+      const irrelevant = GENERIC_PANELS.filter(([labelRe, topicRe]) =>
+        onScreen.some((t) => labelRe.test(t)) && !topicRe.test(briefText));
+      if (irrelevant.length > 0) {
+        b.issue("visual", "error", "IRRELEVANT_GENERIC_LABEL",
+          `Nhãn/panel không liên quan claim: ${irrelevant.map((x) => x[2]).join(", ")} — mọi chữ/số trên màn hình phải phục vụ claim của cảnh`,
+          "designPlan.scenes[].visual", true, "visual_grammar", "designPlan.scenes");
+      }
+      const compoundAudit = auditVietnameseSubtitleCues(
+        plan.scenes.flatMap((sc) => sc.captionCues)
+      );
+      if (!compoundAudit.passed) {
+        b.issue("text", "error", "CAPTION_FRAGMENT",
+          `Caption cắt giữa cụm ghép tiếng Việt: ${compoundAudit.splitPairs.join(", ")} — rechunk theo cụm nghĩa`,
+          "designPlan.scenes[].captionCues", true, "caption_timing", "designPlan.scenes[].captionCues");
+      }
     }
     const layoutTruncated = visual?.layoutQa?.truncatedCount ?? null;
     if (layoutTruncated != null) {
@@ -990,7 +1055,16 @@ export function planRepairActions(
     });
   };
 
+  const seenRepairKinds = new Set<string>();
   for (const issue of report.issues.filter((i) => i.autoRepairable && i.repairKind)) {
+    // Một kind repair áp một lần: nhiều issue cùng kind (static layout +
+    // event thưa + nhãn generic) không được xoay layout/grammar chồng
+    // nhau tới mức quay về trạng thái cũ.
+    if (issue.repairKind === "visual_grammar" || issue.repairKind === "caption_timing" ||
+        issue.repairKind === "progression_rewrite" || issue.repairKind === "eye_path") {
+      if (seenRepairKinds.has(issue.repairKind)) continue;
+      seenRepairKinds.add(issue.repairKind);
+    }
     switch (issue.repairKind) {
       case "overlay_text":
       case "label_fix": {
@@ -1264,9 +1338,26 @@ export function applyRepairActions(
     } else if (action.kind === "visual_grammar" || action.kind === "eye_path") {
       if (action.kind === "visual_grammar") {
         next.visualGrammar = nextVisualGrammar(next.visualGrammar);
-        for (const scene of next.scenes) {
+        next.scenes.forEach((scene, i) => {
           scene.visual.grammar = nextVisualGrammar(scene.visual.grammar);
-        }
+          // Đổi bố cục luân phiên + sinh lại sự kiện hình theo nhịp và
+          // gỡ nhãn panel generic không liên quan claim.
+          void SCENE_LAYOUT_MODES;
+          scene.visual.layoutMode = layoutModeForScene(i + 1);
+          const genericLabel = /thế hệ|thích nghi|chuỗi gen|fitness|cấu trúc phân tử|liên kết động/i;
+          scene.visual.labels = scene.visual.labels.filter((l) => !genericLabel.test(l));
+          scene.visual.onScreenText = scene.visual.onScreenText.filter((l) => !genericLabel.test(l));
+          scene.visual.events = buildSceneVisualEvents({
+            spanSec: Math.max(0.5, scene.endSec - scene.startSec),
+            grammar: scene.visual.grammar,
+            layoutMode: scene.visual.layoutMode,
+            labels: [
+              ...scene.visual.labels,
+              ...scene.captionCues.map((c) => c.text),
+              scene.objective,
+            ],
+          });
+        });
       }
       // Đổi thật đường mắt: lật focal qua trục dọc + dịch dọc luân phiên,
       // caption anchor sang phía đối diện — re-render sẽ dẫn mắt khác hẳn.
@@ -1305,6 +1396,14 @@ export function applyRepairActions(
           scene.objective = `${beat.charAt(0).toUpperCase() + beat.slice(1)} của cơ chế`;
           if (scene.narration) scene.narration = `Tiếp theo, ${beat} làm rõ thêm cơ chế. ${scene.narration}`;
           scene.visual.description = `${scene.visual.description} Hình riêng cho ${beat}.`;
+          scene.visual.layoutMode = layoutModeForScene(i + 1);
+          scene.visual.grammar = nextVisualGrammar(scene.visual.grammar);
+          scene.visual.events = buildSceneVisualEvents({
+            spanSec: Math.max(0.5, scene.endSec - scene.startSec),
+            grammar: scene.visual.grammar,
+            layoutMode: scene.visual.layoutMode,
+            labels: [beat, ...scene.captionCues.map((c) => c.text), scene.objective],
+          });
           changed = true;
         }
         seen.add([scene.objective, scene.narration ?? "", scene.captionCues.map((c) => c.text).join(" ")].join("|").toLowerCase());

@@ -21,6 +21,10 @@ Luật cứng rút từ lỗi live COFER: (1) grammar chọn **từng cảnh the
 
 Mặc định 90s/15 cảnh, hook nghịch lý có số + payoff sớm, nội dung sâu hook/hiểu lầm/cơ chế từng bước/ví dụ/giới hạn/payoff/A-B, caption cụm ngắn keyword highlight, kết thử thách số từ claim verified, tối đa 3 hashtag đúng chủ đề, series P1/P2.
 
+## Khung hình động (Abigail 2026-12-15 tối, ca dơi)
+
+Video dơi 85s cứng nhắc: 3 beat curated quay vòng 5 lần, panel gen/phân tử không liên quan, caption vỡ cụm, renderer Python crash ở cảnh ≥4 (`body_sense` index tuple 3 phần tử) nên rơi xuống fallback lavfi tĩnh. Chuẩn từ vòng này: (1) mỗi cảnh có **sub-beat sự kiện hình** (`scene.visual.events`: reveal/label/arrow/wave/bar/node/highlight/zoom, nhịp ~1.2–2s, nhãn truy về claim) và **bố cục luân phiên ≥3 mode** (`mechanism_full`/`comparison_split`/`step_build`/`zoom_callout`) — renderer Python + fallback lavfi đều thực thi, metadata suông không đủ; (2) beat curated tiến triển theo đoạn cảnh (`curatedBeatForScene`), không `sceneIndex % 3`; ít claim thì đào mệnh đề/sub-beat khác, không loop; (3) mọi chữ/số/panel trên màn hình phục vụ claim của cảnh — metric mô phỏng không liên quan chủ đề bị gỡ, số fallback bịa trong grammar bị cấm; (4) caption **cụm nghĩa 4–7 từ**, không cắt cụm ghép tiếng Việt (bổ sung/hoạt động/vật thể/sinh học…); (5) QA chặn publish `STATIC_LAYOUT`/`LOW_VISUAL_EVENT_DENSITY`/`IRRELEVANT_GENERIC_LABEL`/`SCENE_REPEATED`/caption fragment, repair đổi layout/grammar/thêm sub-beat/rechunk, không hạ gate. Chủ đề dơi có sân khấu echolocation thật: mắt → phát sóng → chạm vật cản/con mồi → echo về → đo khoảng cách/hình dạng.
+
 ## Philosophy
 
 Agents are modular workflow steps with typed I/O — not long-lived independent LLM processes. The free path uses **9 pipeline agents** (`AGENT_CATALOG` / `expectedAgentCount() === 9`). CharacterDesigner / VoiceEditor / Publisher stay **outside** the default spine (OAuth dry-run / unit tests only).

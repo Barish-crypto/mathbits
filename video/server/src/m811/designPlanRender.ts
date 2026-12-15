@@ -34,6 +34,10 @@ export interface DesignPlanRenderBinding {
   visualGrammar?: string;
   visualGrammars: string[];
   visualLabels: string[][];
+  /** Bố cục từng cảnh luân phiên theo beat (khung hình động). */
+  visualLayouts: string[];
+  /** Sự kiện hình từng cảnh renderer thực thi reveal mỗi ~1.2-2s. */
+  visualEvents: Array<Array<{ atSec: number; kind: string; label: string }>>;
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
   /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
@@ -126,6 +130,8 @@ export function buildDesignPlanRenderBinding(
     visualGrammar: plan.visualGrammar,
     visualGrammars: plan.scenes.map((s) => s.visual.grammar),
     visualLabels: plan.scenes.map((s) => [...s.visual.labels]),
+    visualLayouts: plan.scenes.map((s) => s.visual.layoutMode ?? "mechanism_full"),
+    visualEvents: plan.scenes.map((s) => (s.visual.events ?? []).map((e) => ({ ...e }))),
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
@@ -167,6 +173,8 @@ export function designPlanExportOptions(
   | "visualGrammar"
   | "visualGrammars"
   | "visualLabels"
+  | "visualLayouts"
+  | "visualEvents"
   | "textOverlay"
   | "renderBinding"
   | "loudnessTargetLufs"
@@ -181,6 +189,8 @@ export function designPlanExportOptions(
     ...(binding.visualGrammar ? { visualGrammar: binding.visualGrammar } : {}),
     visualGrammars: binding.visualGrammars,
     visualLabels: binding.visualLabels,
+    visualLayouts: binding.visualLayouts,
+    visualEvents: binding.visualEvents,
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
     renderBinding: binding.renderBinding,
     loudnessTargetLufs: binding.loudnessTargetLufs,
