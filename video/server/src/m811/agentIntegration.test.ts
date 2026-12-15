@@ -928,7 +928,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(built.length >= 3);
       assert.match(built[0].topic, /Không trọng lực trên ISS\? SAI!/i);
       assert.equal(built[0].metadata.contentFormat, "myth_vs_fact");
-      assert.ok(built[0].confidence >= 0.9);
+      // Issue #4: bỏ confidence hằng số 0.95 — điểm tính từ scoreBreakdown,
+      // không evidence thì không được thổi lên >=0.9.
+      assert.ok(built[0].confidence > 0 && built[0].confidence < 0.9);
+      assert.ok(built[0].metadata.scoreBreakdown);
 
       const hunter = new TrendHunterAgent();
       const myth = await hunter.execute(

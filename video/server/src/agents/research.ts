@@ -8,6 +8,7 @@ import {
 } from "../prompts/productionPrompts.js";
 import { gateResearchOutput } from "../prompts/promptQualityGates.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { adaptResearchClaims } from "../m811/trendResearchGate.js";
 
 export interface ResearchInput {
   topic: string;
@@ -40,9 +41,14 @@ export function buildCuratedViralResearchClaims(topic: string): ResearchClaim[] 
     seen.add(key);
     out.push({
       claim: clean,
-      verified: true,
+      // curated_stem là nhãn nội bộ, không phải citation → cấm verified (issue #4).
+      verified: false,
       confidence,
       sources: [`curated_stem:${curated.id}`],
+      sourceUrl: null,
+      doi: null,
+      support: "unsupported",
+      verifiability: "unverifiable",
     });
   };
   if (curated.hookNarration) push(curated.hookNarration, 0.92);
@@ -120,11 +126,21 @@ export function refineResearchClaims(rawClaims: ResearchClaim[], topic: string):
       Math.max(0.15, Math.min(0.98, baseConf * (0.85 + 0.2 * relevance))).toFixed(3)
     );
     const sources = Array.isArray(c.sources) && c.sources.length ? [...new Set(c.sources.map(String))] : ["local_niche_bank"];
+    // Gate issue #4: verified chỉ khi sourceUrl/DOI truy được; freellm/
+    // curated_stem/local_niche_bank tự khai verified đều bị hạ.
+    const gated = adaptResearchClaims([{
+      text: clean, sources, sourceUrl: c.sourceUrl ?? null, doi: c.doi ?? null,
+      support: c.support, claimedVerified: c.verified,
+    }]).claims[0]!;
     out.push({
       claim: clean,
-      verified: c.verified !== false && adjustedConf >= 0.5,
+      verified: gated.verified,
       confidence: adjustedConf,
       sources,
+      sourceUrl: gated.sourceUrl,
+      doi: gated.doi,
+      support: gated.support,
+      verifiability: gated.verifiability,
     });
   }
 
@@ -183,7 +199,7 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
           ...curatedViral,
           ...parsed.claims.map((c) => ({
             claim: String(c.claim || "").trim() || input.topic,
-            verified: c.verified !== false,
+            verified: false, // LLM tự khai không tính; refine gate theo sourceUrl/DOI
             confidence:
               typeof c.confidence === "number" && Number.isFinite(c.confidence)
                 ? Math.max(0, Math.min(1, c.confidence))
@@ -229,7 +245,7 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
     const facts = nicheSpokenFacts(topic, input.language);
     const rawClaims: ResearchClaim[] = facts.slice(0, 4).map((claim, i) => ({
       claim,
-      verified: true,
+      verified: false, // local_niche_bank không phải citation (issue #4)
       confidence: 0.76 - i * 0.02,
       sources: ["local_niche_bank"],
     }));

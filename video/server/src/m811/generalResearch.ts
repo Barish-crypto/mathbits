@@ -123,7 +123,7 @@ export function classifyGeneralDomain(topic: string): { domain: string; subdomai
   const rules: Array<[string, string, RegExp]> = [
     // Kinh tế trước khoa học: từ mơ hồ ("bien dong", "mang luoi", "toan cau",
     // "phan tram") từng kéo chủ đề đô la sang geography/mathematics/chemistry.
-    ["economics", "economics", /\b(do la|dollar|du tru ngoai hoi|ngoai hoi|ty gia|ty trong|lam phat|kinh te|thi truong|cung cau|tien te|ngan hang|co phieu|trai phieu|lai suat|inflation|econom|market|supply|demand|money|exchange rate|reserve currency|central bank|gdp|recession)/],
+    ["economics", "economics", /\b(cofer|imf|quy tien te|ngan hang the gioi|world bank|stablecoin|no cong|public debt|do la|dollar|usd|du tru ngoai hoi|ngoai hoi|foreign exchange reserves?|currency composition|ty gia|ty trong|lam phat|kinh te|thi truong tai chinh|thi truong|cung cau|tien te|ngan hang|co phieu|trai phieu|chung khoan|lai suat|inflation|econom|finance|tai chinh|market|supply|demand|money|exchange rate|reserve currency|central bank|gdp|recession)/],
     ["physics", "mechanics", /\b(luc|chuyen dong|van toc|gia toc|trong luc|newton|nang luong|song am|song dien|quang hoc|dien tu|nhiet|ap suat|bau troi|anh sang|tan xa|force|motion|gravity|energy|wave|optics|thermo|rayleigh|scattering)/],
     ["astronomy", "planetary", /\b(trai dat|mat troi|mat trang|hanh tinh|vu tru|ngoi sao|thien van|nam nhuan|earth|sun|moon|planet|universe|star|orbit)/],
     ["biology", "life_science", /\b(dna|gen|te bao|quang hop|tien hoa|vi khuan|virus|protein|co the|bo nao|trai tim|mach mau|cell|gene|evolution|photosynthesis|brain)/],

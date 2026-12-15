@@ -383,6 +383,9 @@ Mix niche + broad tags. No spam.`;
       chemistry: vi
         ? ["#hoahoc", "#khoahoc", "#kienthuc", "#hocnhanh"]
         : ["#chemistry", "#science", "#stem", "#learnontiktok"],
+      economics: vi
+        ? ["#kinhte", "#taichinh", "#dola", "#hocnhanh"]
+        : ["#economics", "#finance", "#dollar", "#learnontiktok"],
       general: vi
         ? ["#kienthuc", "#shorts", "#tiktokvietnam", "#hocnhanh"]
         : ["#tips", "#shorts", "#fyp", "#learnontiktok"],

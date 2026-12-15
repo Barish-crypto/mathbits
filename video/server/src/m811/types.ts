@@ -19,6 +19,7 @@ import type { DesignPlanRenderBinding } from "./designPlanRender.js";
 import type { OcrEvidenceResult } from "./ocrEvidence.js";
 import type { VideoScorecard } from "./videoQualityScorecard.js";
 import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
+import type { RankedTrendCandidate, ResearchGateResult } from "./trendResearchGate.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -124,6 +125,11 @@ export interface M811TopicSelectionRecord {
   trendingClaimed: false;
   candidatesEvaluated: M811TopicCandidateEvaluation[];
   selectedAt: string;
+  /** Issue #4: TrendHunter rankedCandidates TRƯỚC selection (nguồn sự thật truy vết). */
+  trendRanking?: RankedTrendCandidate[];
+  /** Candidate Trend mà selectedTopic/angle truy vết tới (source/evidence hiện trên job). */
+  selectedTrend?: RankedTrendCandidate | null;
+  selectedAngle?: string | null;
 }
 
 export interface M811DomainVerificationCheck {
@@ -239,6 +245,8 @@ export interface M811AutonomousJob {
   /** TopicBrief contract built in RESEARCHING (Autonomous Universal Education Creator). */
   topicBrief?: TopicBrief | null;
   topicBriefValidation?: TopicBriefValidation | null;
+  /** Issue #4: Research adapter gate chạy TRƯỚC validateTopicBrief; claim+sourceUrl/DOI hiện trên job. */
+  researchGate?: ResearchGateResult | null;
   /** General-topic research có nguồn thật (lát cắt 5), khi đã chạy. */
   generalResearch?: GeneralResearchResult | null;
   /** Tóm tắt gói GHI (ghi-topic-package.v1) khi CREATE nhận ghiPackage; job cũ không có field này. */

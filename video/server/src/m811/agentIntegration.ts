@@ -44,6 +44,13 @@ import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedSt
 import { resolveVisualAtomsEnabled } from "../m89/viralMotionBridge.js";
 import { loadLearnedRules } from "./dynamicQaLearner.js";
 import { resolveM811AudioMode } from "./topicAndResearch.js";
+import {
+  adaptResearchClaims,
+  isNonCitationSource,
+  type RankedTrendCandidate,
+  type ResearchGateResult,
+  type TrendCandidateInput,
+} from "./trendResearchGate.js";
 import { runScientificFactCheck, type StatPillInput, type UnifiedVerificationIssue } from "./unifiedContentVerifier.js";
 
 export interface ContentFormatPromptGuidance {
@@ -388,6 +395,8 @@ export class M811AgentSession {
   private managerPlan: string[] = [];
   private managerSceneBudget: number | undefined;
   private lastTrends: TrendItem[] = [];
+  private lastRankedCandidates: RankedTrendCandidate[] = [];
+  private lastResearchGate: ResearchGateResult | null = null;
   private lastResearchClaims: ResearchClaim[] = [];
   private lastScript: Script | null = null;
   private lastStoryboard: Storyboard | null = null;
@@ -492,12 +501,21 @@ export class M811AgentSession {
     }
   }
 
-  async runTrendHunter(params: { topic: string; language: string; preferViralFormats?: boolean }): Promise<void> {
+  async runTrendHunter(params: {
+    topic: string;
+    language: string;
+    preferViralFormats?: boolean;
+    /** Issue #4: pool + producedTopics để xếp hạng TRƯỚC selection. */
+    candidatePool?: TrendCandidateInput[];
+    producedTopics?: Array<{ topic: string; normalizedTopic?: string; domain?: string }>;
+  }): Promise<RankedTrendCandidate[]> {
     const contentFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.trendHunter.execute(
       {
         topic: params.topic,
         language: params.language,
+        candidatePool: params.candidatePool,
+        producedTopics: params.producedTopics,
         contentFormat,
         preferViralFormats:
           params.preferViralFormats === true ||
@@ -508,13 +526,22 @@ export class M811AgentSession {
       this.ctx
     );
     const data = this.recordResult("trend_hunter", "SELECTING_TOPIC", res, (d) => {
-      const top = d.trends[0]?.topic ?? params.topic;
-      return `trends=${d.trends.length}, top="${top.slice(0, 60)}"`;
+      const top = d.rankedCandidates?.[0];
+      return top
+        ? `rankedCandidates=${d.rankedCandidates.length}, top="${top.topic.slice(0, 60)}" source=${top.source} score=${top.score}`
+        : `trends=${d.trends.length}`;
     });
     if (data?.trends) this.lastTrends = data.trends;
+    this.lastRankedCandidates = data?.rankedCandidates ?? [];
+    return this.lastRankedCandidates;
   }
 
-  async runResearch(params: { topic: string; language: string }): Promise<{ claims: string[]; summary: string } | null> {
+  async runResearch(params: { topic: string; language: string }): Promise<{
+    claims: string[];
+    summary: string;
+    /** Issue #4: claim đã qua adapter gate, dùng TRƯỚC validateTopicBrief. */
+    researchGate: ResearchGateResult;
+  } | null> {
     const curatedFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.research.execute(
       {
@@ -531,9 +558,22 @@ export class M811AgentSession {
     });
     if (!data) return null;
     this.lastResearchClaims = data.claims;
+    const researchGate = adaptResearchClaims(
+      data.claims.map((c, i) => ({
+        claimId: `research_claim_${i + 1}`,
+        text: c.claim,
+        sources: c.sources,
+        sourceUrl: c.sourceUrl ?? null,
+        doi: c.doi ?? null,
+        support: c.support,
+        claimedVerified: c.verified,
+      }))
+    );
+    this.lastResearchGate = researchGate;
     return {
-      claims: data.claims.filter((c) => c.verified).map((c) => c.claim).filter(Boolean),
+      claims: researchGate.claims.filter((c) => c.verified).map((c) => c.text).filter(Boolean),
       summary: data.summary,
+      researchGate,
     };
   }
 
@@ -756,13 +796,22 @@ export class M811AgentSession {
     // 3. Research claims grounded & deduplicated
     const verifiedClaims = this.lastResearchClaims.filter((c) => c.verified);
     const uniqueClaimCount = new Set(this.lastResearchClaims.map((c) => c.claim.toLowerCase())).size;
-    const researchValid = verifiedClaims.length > 0 && uniqueClaimCount === this.lastResearchClaims.length;
+    // Issue #4: grounded = không claim nào verified bằng nhãn nội bộ và
+    // mọi claim có trạng thái verifiability rõ; verified=0 là trung thực
+    // khi chưa có citation, không phải lỗi tự phong.
+    const bannedVerified = verifiedClaims.filter((c) =>
+      c.sources.every((src) => isNonCitationSource(src)) && !c.sourceUrl && !c.doi
+    );
+    const researchValid =
+      this.lastResearchClaims.length > 0 &&
+      bannedVerified.length === 0 &&
+      uniqueClaimCount === this.lastResearchClaims.length;
     checks.push({
       checkId: "research_claims_grounded",
       passed: researchValid,
       details: researchValid
         ? `${verifiedClaims.length}/${this.lastResearchClaims.length} verified unique claims`
-        : `verified=${verifiedClaims.length}, unique=${uniqueClaimCount}/${this.lastResearchClaims.length}`,
+        : `verified=${verifiedClaims.length}, bannedVerified=${bannedVerified.length}, unique=${uniqueClaimCount}/${this.lastResearchClaims.length}`,
     });
 
     // 4. Script & Storyboard coherence + duration integrity
