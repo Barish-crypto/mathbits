@@ -432,6 +432,9 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     /(tối đa\s+)?(\d[\d.,]*\s*(?:lần đoán|lần|bước|giây|phần trăm|%|ngày|năm))/i
   );
   if (m) {
+    // Payoff số phải kèm đối tượng/mốc, không số trần "56,70%".
+    const labeled = labeledNumbers(claimDisplayText(coreClaim))[0];
+    if (labeled && /[A-Za-zÀ-ỹ]/.test(labeled.replace(/\d[\d.,]*\s*%?/g, "")) && numbersTraceable(labeled, brief, coreClaim)) return `${labeled}.`;
     const isMax = Boolean(m[1]) || /tối đa/i.test(coreClaim.text);
     const phrase = `${isMax ? "Tối đa " : ""}${m[2]}`.trim();
     const payoff = `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
@@ -522,8 +525,9 @@ export function labeledNumbers(claimText: string): string[] {
   const text = String(claimText || "");
   const out: string[] = [];
   const entities = ["đô la", "euro", "vàng", "dự trữ ngoại hối", "tỷ trọng đô la", "ngân hàng trung ương"];
-  for (const m of text.matchAll(/(\d[\d.,]*\s*(?:%|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ)?)/g)) {
+  for (const m of text.matchAll(/(?<![\dQ])(\d[\d.,]*\s*(?:%|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ)?)/g)) {
     const num = m[1]!.trim();
+    if (/^(19|20)\d{2}$/.test(num)) continue; // năm trần không phải số liệu
     if (!/%|điểm|tấn|tỷ|triệu/.test(num) && !/\d[.,]\d/.test(num)) continue;
     const before = text.slice(Math.max(0, m.index! - 60), m.index!).toLowerCase();
     const after = text.slice(m.index! + num.length, m.index! + num.length + 64);
@@ -975,7 +979,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     // áp chót, phần còn lại chia cho các scene thân bài.
     const narrationForScene = (): string | null => {
       if (format !== "C_explainer_voice") return null;
-      if (requestedScenes >= 6) return progressionNarration[i] ?? null;
+      if (requestedScenes >= 5) return progressionNarration[i] ?? null;
       if (narrationSentences.length === 0) return null;
       const n = narrationSentences.length;
       if (requestedScenes === 4) {

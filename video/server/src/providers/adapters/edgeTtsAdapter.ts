@@ -1,4 +1,4 @@
-import { spawn, execFile } from "node:child_process";
+import { spawn, spawnSync, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +23,8 @@ export interface EdgeTtsResult {
 
 /** Per-invocation text budget — longer scripts are chunked + concatenated. */
 export const EDGE_TTS_CHUNK_CHARS = 1200;
+/** Timeout mỗi chunk edge-tts: endpoint treo không được treo cả job. */
+export const EDGE_TTS_CHUNK_TIMEOUT_MS = 90_000;
 
 /** Prefer Vietnamese neural voice for vi scripts. */
 export function pickEdgeVoice(language: string, voiceOverride?: string): string {
@@ -75,9 +77,39 @@ export function splitTextForEdgeTts(text: string, maxChars = EDGE_TTS_CHUNK_CHAR
   return chunks;
 }
 
+/**
+ * Python có edge_tts không phải lúc nào cũng là `python` (Windows Store
+ * stub / venv khác). Probe các ứng viên một lần, cache lại; env
+ * EDGE_TTS_PYTHON thắng tuyệt đối. Không ứng viên nào import được thì
+ * trả ứng viên đầu để lỗi gốc hiện rõ trong fallbackReason.
+ */
+let cachedEdgePython: string | null = null;
+export function resolveEdgeTtsPython(): string {
+  if (cachedEdgePython) return cachedEdgePython;
+  const explicit = process.env.EDGE_TTS_PYTHON?.trim();
+  const candidates = explicit ? [explicit] : ["python", "python3", "py"];
+  for (const candidate of candidates) {
+    try {
+      const probe = spawnSync(candidate, ["-c", "import edge_tts"], {
+        encoding: "utf8",
+        timeout: 15_000,
+        windowsHide: true,
+      });
+      if (probe.status === 0) {
+        cachedEdgePython = candidate;
+        return candidate;
+      }
+    } catch {
+      /* thử ứng viên kế */
+    }
+  }
+  cachedEdgePython = candidates[0]!;
+  return cachedEdgePython;
+}
+
 export async function edgeTtsHealth(): Promise<{ ok: boolean; error?: string }> {
   return new Promise((resolve) => {
-    const child = spawn("python", ["-c", "import edge_tts; print('ok')"], {
+    const child = spawn(resolveEdgeTtsPython(), ["-c", "import edge_tts; print('ok')"], {
       windowsHide: true,
     });
     let err = "";
@@ -95,7 +127,7 @@ export async function edgeTtsHealth(): Promise<{ ok: boolean; error?: string }> 
 export async function listVietnameseEdgeVoices(): Promise<string[]> {
   return new Promise((resolve) => {
     const child = spawn(
-      "python",
+      resolveEdgeTtsPython(),
       [
         "-c",
         "import asyncio,edge_tts; print(','.join(v['ShortName'] for v in asyncio.run(edge_tts.list_voices()) if v['Locale'].startswith('vi')))",
@@ -142,16 +174,21 @@ async function synthesizeOneChunk(
         outPath,
       ];
       if (withSubs && vttPath) args.push("--write-subtitles", vttPath);
-      const child = spawn("python", args, {
+      const child = spawn(resolveEdgeTtsPython(), args, {
         windowsHide: true,
         env: { ...process.env, PYTHONIOENCODING: "utf-8" },
       });
       let stderr = "";
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error(`edge-tts timeout ${EDGE_TTS_CHUNK_TIMEOUT_MS}ms (endpoint không đáp)`));
+      }, EDGE_TTS_CHUNK_TIMEOUT_MS);
       child.stderr.on("data", (d) => {
         stderr += String(d);
       });
-      child.on("error", reject);
+      child.on("error", (e) => { clearTimeout(timer); reject(e); });
       child.on("close", (code) => {
+        clearTimeout(timer);
         if (code === 0 && fs.existsSync(outPath) && fs.statSync(outPath).size > 100) {
           resolve();
         } else {

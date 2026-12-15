@@ -82,6 +82,7 @@ import {
   adaptGhiPackageToTopicBrief,
   ghiPackageFingerprint,
   parseGhiTopicPackage,
+  resolveGhiBrandName,
 } from "./ghiTopicAdapter.js";
 import { localizeSourcedClaims } from "./claimLocalization.js";
 import {
@@ -1693,6 +1694,7 @@ export class M811AutonomousCreatorService {
                                         // DesignPlan binding lái audio/timing/
                                         // narration/caption/overlay (lát 4).
                                         ...designPlanExportOptions(designBinding),
+                                        brandName: normalizedCreateOptions.ghiPackage ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage) : undefined,
                                         acknowledgeWarnings: true,
                                         _testTtsUnavailable: opts._testTtsUnavailable === true,
                                       },
@@ -2025,6 +2027,7 @@ export class M811AutonomousCreatorService {
                       locale: agentLanguage === "en" ? "en" : "vi",
                       excludeMusicTracks: recentMusicTracks,
                       ...designPlanExportOptions(designBinding),
+                      brandName: normalizedCreateOptions.ghiPackage ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage) : undefined,
                       acknowledgeWarnings: true,
                     },
                   });
@@ -2343,6 +2346,7 @@ export class M811AutonomousCreatorService {
                   locale: agentLanguage === "en" ? "en" : "vi",
                   excludeMusicTracks: recentMusicTracks,
                   ...designPlanExportOptions(repairedBinding),
+                  brandName: normalizedCreateOptions.ghiPackage ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage) : undefined,
                   acknowledgeWarnings: true,
                 },
               });

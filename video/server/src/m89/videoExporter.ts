@@ -31,6 +31,7 @@ export {
 } from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
+import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -946,20 +947,37 @@ export async function renderExperienceToMp4(params: {
                             fallbackReason = "EDGE_TTS_EMPTY_OUTPUT";
                           }
                         } catch (ttsErr) {
-                          if (audioMode === "voice_only") {
-                            throw new Error(
-                              `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: ${ttsErr instanceof Error ? ttsErr.message : String(ttsErr)}`
+                          // Edge unavailable (endpoint/IP/package) -> giọng
+                          // thật Windows SAPI cùng interface, không fake.
+                          const edgeMsg = ttsErr instanceof Error ? ttsErr.message : String(ttsErr);
+                          try {
+                            const sapiRes = await windowsSapiSynthesize(voiceText, candidateVoicePath, locale);
+                            if (fs.existsSync(sapiRes.localPath) && fs.statSync(sapiRes.localPath).size > 512) {
+                              voicePath = sapiRes.localPath;
+                              voiceUsed = true;
+                              voiceAvailable = true;
+                              fallbackReason = `EDGE_TTS_UNAVAILABLE_SAPI_USED:${edgeMsg.slice(0, 160)}`;
+                              console.warn("[m89] Edge TTS unavailable; Windows SAPI voice used:", edgeMsg);
+                            } else {
+                              throw new Error("Windows SAPI produced an empty voiceover");
+                            }
+                          } catch (sapiErr) {
+                            const sapiMsg = sapiErr instanceof Error ? sapiErr.message : String(sapiErr);
+                            if (audioMode === "voice_only") {
+                              throw new Error(
+                                `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}`
+                              );
+                            }
+                            console.warn(
+                              "[m89] Edge TTS + Windows SAPI unavailable; falling back cleanly to music_only:",
+                              edgeMsg, "|", sapiMsg
                             );
+                            voicePath = null;
+                            voiceUsed = false;
+                            voiceAvailable = false;
+                            effectiveAudioMode = "music_only";
+                            fallbackReason = `EDGE_TTS_UNAVAILABLE:${edgeMsg.slice(0, 200)}|SAPI:${sapiMsg.slice(0, 200)}`;
                           }
-                          console.warn(
-                            "[m89] Edge TTS unavailable; falling back cleanly to music_only:",
-                            ttsErr instanceof Error ? ttsErr.message : String(ttsErr)
-                          );
-                          voicePath = null;
-                          voiceUsed = false;
-                          voiceAvailable = false;
-                          effectiveAudioMode = "music_only";
-                          fallbackReason = "EDGE_TTS_UNAVAILABLE";
                         }
                       }
                     }

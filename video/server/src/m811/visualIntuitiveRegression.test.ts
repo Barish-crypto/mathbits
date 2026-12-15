@@ -5,7 +5,8 @@ import { resolveDomainTheme } from "../m89/motionGraphics.js";
 import { splitKaraokeCaptionChunks } from "../m89/videoLocalization.js";
 import { chooseVisualGrammar } from "../m89/visualGrammar.js";
 import { buildDesignPlan, labeledNumbers, validateDesignPlan } from "./designPlan.js";
-import { adaptGhiPackageToTopicBrief, GHI_COFER_EXAMPLE_PACKAGE } from "./ghiTopicAdapter.js";
+import { adaptGhiPackageToTopicBrief, GHI_COFER_EXAMPLE_PACKAGE, resolveGhiBrandName } from "./ghiTopicAdapter.js";
+import { getBrandPack } from "../content/brands/registry.js";
 
 /**
  * Hồi quy lỗi live COFER 2026-12-15 (Abigail: "bỏ cái đường mắt đi thay
@@ -81,5 +82,43 @@ describe("visual intuitive regression (COFER live)", () => {
     const labels = plan!.scenes.flatMap((s) => s.visual.labels);
     assert.ok(labels.some((l) => /56,70%/.test(l)), labels.join(" | "));
     assert.ok(plan!.payoff.atSec <= 80, `payoff ${plan!.payoff.atSec}`);
+  });
+
+  it("GHI package defaults to Sóng Ngầm Kinh Tế brand, package brand wins", () => {
+    assert.equal(resolveGhiBrandName(GHI_COFER_EXAMPLE_PACKAGE), "Sóng Ngầm Kinh Tế");
+    assert.equal(
+      resolveGhiBrandName({ brand: { name: "Kênh Khác" } }),
+      "Kênh Khác"
+    );
+    const pack = getBrandPack("song-ngam-kinh-te");
+    assert.equal(pack?.displayName, "Sóng Ngầm Kinh Tế");
+    assert.ok(pack!.niches.some((n) => n.id === "macro-reserves"));
+  });
+
+  it("standard 32s/5-scene COFER package: plan valid, payoff early, no planning text", () => {
+    const pkg32 = { ...GHI_COFER_EXAMPLE_PACKAGE, durationTargetSec: 32, sceneCount: 5 };
+    const { topicBrief, createRequest } = adaptGhiPackageToTopicBrief(pkg32, {
+      jobId: "job_cofer_32",
+      rawTopic: pkg32.topic,
+    });
+    assert.equal(createRequest.durationTargetSec, 32);
+    assert.equal(createRequest.sceneCount, 5);
+    const truth = buildM810SemanticTruth(pkg32.topic, "vi");
+    const plan = buildDesignPlan({
+      brief: topicBrief,
+      semanticTruth: truth,
+      durationTargetSec: 32,
+      sceneCount: 5,
+      formatOverride: "C_explainer_voice",
+      audioMode: "voice_and_music",
+    });
+    assert.ok(plan);
+    assert.equal(plan!.scenes.length, 5);
+    assert.ok(plan!.payoff.atSec <= 22, `payoff ${plan!.payoff.atSec}`);
+    const v = validateDesignPlan(plan!, topicBrief);
+    assert.equal(v.valid, true, v.errors.join("\n"));
+    const onScreen = plan!.scenes.flatMap((s) => [s.objective, ...s.visual.onScreenText]).join("\n");
+    assert.ok(!/thân bài cảnh|chứng minh bằng|claim truy/i.test(onScreen), onScreen);
+    assert.ok(plan!.scenes.some((s) => s.visual.grammar === "ratio_area"));
   });
 });

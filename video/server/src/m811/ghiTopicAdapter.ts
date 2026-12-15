@@ -25,6 +25,14 @@ import {
 
 export const GHI_TOPIC_PACKAGE_SCHEMA_VERSION = "ghi-topic-package.v1" as const;
 
+/** Brand mặc định cho gói GHI (kênh ẩn danh của Abigail/Thảo). */
+export const GHI_DEFAULT_BRAND = { id: "song-ngam-kinh-te", name: "Sóng Ngầm Kinh Tế" } as const;
+
+export function resolveGhiBrandName(pkg: Pick<GhiTopicPackage, "brand">): string {
+  const name = pkg.brand?.name?.trim();
+  return name || GHI_DEFAULT_BRAND.name;
+}
+
 export type GhiClaimKind = "fact" | "inference" | "hypothesis" | "counterevidence";
 export type GhiSourceKind = "primary" | "secondary";
 
@@ -89,6 +97,8 @@ export interface GhiTopicPackage {
   claims: GhiTopicClaim[];
   sources: GhiTopicSource[];
   falsifiers: GhiTopicFalsifier[];
+  /** Brand kênh đóng dấu video; mặc định Sóng Ngầm Kinh Tế cho gói GHI. */
+  brand?: { id?: string; name?: string };
   limitations?: string[];
   misconceptions?: string[];
   counterevidence?: string[];

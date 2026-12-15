@@ -3,8 +3,9 @@
  */
 import type { BrandHookStyle, ChannelBrandPack } from "./types.js";
 import { XAM_NHUNG_CO_TAM, pickXamNicheTopic } from "./xamNhungCoTam.js";
+import { SONG_NGAM_KINH_TE } from "./songNgamKinhTe.js";
 
-const BRANDS: ChannelBrandPack[] = [XAM_NHUNG_CO_TAM];
+const BRANDS: ChannelBrandPack[] = [XAM_NHUNG_CO_TAM, SONG_NGAM_KINH_TE];
 
 export type BrandSummary = Pick<
   ChannelBrandPack,
