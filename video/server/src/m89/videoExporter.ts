@@ -32,6 +32,7 @@ export {
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
+import { piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -963,20 +964,39 @@ export async function renderExperienceToMp4(params: {
                             }
                           } catch (sapiErr) {
                             const sapiMsg = sapiErr instanceof Error ? sapiErr.message : String(sapiErr);
-                            if (audioMode === "voice_only") {
-                              throw new Error(
-                                `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}`
+                            // SAPI chỉ có trên Windows + cần voice vi-VN cài sẵn.
+                            // Piper offline là fallback cuối: giọng vi thật trên
+                            // mọi OS, timing proportional_estimate nói thật.
+                            try {
+                              const piperRes = await piperTtsSynthesize(voiceText, candidateVoicePath, locale, {
+                                ratePercent: resolveViralTtsRatePercent(viralFormatForAudio),
+                              });
+                              if (fs.existsSync(piperRes.localPath) && fs.statSync(piperRes.localPath).size > 512) {
+                                voicePath = piperRes.localPath;
+                                voiceUsed = true;
+                                voiceAvailable = true;
+                                fallbackReason = `EDGE_TTS_UNAVAILABLE_PIPER_USED:${edgeMsg.slice(0, 120)}|SAPI:${sapiMsg.slice(0, 120)}`;
+                                console.warn("[m89] Edge TTS + SAPI unavailable; Piper offline voice used:", edgeMsg, "|", sapiMsg);
+                              } else {
+                                throw new Error("Piper TTS produced an empty voiceover");
+                              }
+                            } catch (piperErr) {
+                              const piperMsg = piperErr instanceof Error ? piperErr.message : String(piperErr);
+                              if (audioMode === "voice_only") {
+                                throw new Error(
+                                  `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}; piper=${piperMsg}`
+                                );
+                              }
+                              console.warn(
+                                "[m89] Edge TTS + Windows SAPI + Piper unavailable; falling back cleanly to music_only:",
+                                edgeMsg, "|", sapiMsg, "|", piperMsg
                               );
+                              voicePath = null;
+                              voiceUsed = false;
+                              voiceAvailable = false;
+                              effectiveAudioMode = "music_only";
+                              fallbackReason = `EDGE_TTS_UNAVAILABLE:${edgeMsg.slice(0, 160)}|SAPI:${sapiMsg.slice(0, 160)}|PIPER:${piperMsg.slice(0, 160)}`;
                             }
-                            console.warn(
-                              "[m89] Edge TTS + Windows SAPI unavailable; falling back cleanly to music_only:",
-                              edgeMsg, "|", sapiMsg
-                            );
-                            voicePath = null;
-                            voiceUsed = false;
-                            voiceAvailable = false;
-                            effectiveAudioMode = "music_only";
-                            fallbackReason = `EDGE_TTS_UNAVAILABLE:${edgeMsg.slice(0, 200)}|SAPI:${sapiMsg.slice(0, 200)}`;
                           }
                         }
                       }
