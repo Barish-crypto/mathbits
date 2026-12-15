@@ -7,7 +7,8 @@
  * Model KHÔNG commit vào repo (27–61MB); tải một lần:
  *   pip install piper-tts
  *   python -m piper.download_voices --download-dir <dir> vi_VN-vivos-x_low
- * rồi trỏ PIPER_MODEL_DIR (hoặc PIPER_VOICE_MODEL) tới thư mục/file model.
+ * Backend tự tải model về thư mục data mặc định khi cần giọng;
+ * PIPER_MODEL_DIR / PIPER_VOICE_MODEL chỉ là override tuỳ chọn.
  *
  * Giọng đọc của Vương là giọng NAM (Abigail đã setup: Muse voice nam
  * trầm/chậm, MathBits EDGE_TTS_VOICE_VI_MALE=vi-VN-NamMinhNeural), nên
@@ -57,6 +58,7 @@ export function piperModelCandidates(
   if (env.PIPER_MODEL_DIR) out.push(path.join(env.PIPER_MODEL_DIR, `${voiceId}.onnx`));
   out.push(path.join(cwd, "data", "voices", "piper", `${voiceId}.onnx`));
   out.push(path.join(cwd, "..", "data", "voices", "piper", `${voiceId}.onnx`));
+  out.push(path.join(defaultPiperModelDir(env, cwd), `${voiceId}.onnx`));
   out.push(path.join(cwd, "voices", `${voiceId}.onnx`));
   return [...new Set(out)];
 }
@@ -99,6 +101,10 @@ export async function piperTtsSynthesize(
 ): Promise<PiperTtsResult> {
   const clean = String(text || "").replace(/\s+/g, " ").trim();
   if (clean.length < 4) throw new Error("piper-tts: empty text");
+  // Tự provisioning trước khi đọc: thiếu binary/model thì tự tải/cài,
+  // không bắt Abigail đặt PIPER_MODEL_DIR tay.
+  const provisioned = await ensurePiperProvisioned();
+  if (provisioned.state !== "ready") throw new Error(provisioned.detail);
   const { modelPath, voiceId } = resolvePiperModel(process.env, process.cwd(), language);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const tmpDir = path.join(path.dirname(outPath), `.piper_tts_${Date.now()}`);
@@ -166,5 +172,168 @@ export async function piperTtsSynthesize(
     } catch {
       /* ignore */
     }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tự provisioning (Abigail 2026-12-15: không làm thủ công nữa —       */
+/* Abigail chỉ mở MO-DASHBOARD và bấm CREATE). Backend tự kiểm tra    */
+/* binary + model ở thư mục data mặc định, thiếu thì tự tải/cài từ    */
+/* nguồn chính thức với retry có giới hạn. PIPER_MODEL_DIR /          */
+/* PIPER_VOICE_MODEL chỉ còn là override tuỳ chọn. Model binary       */
+/* không commit vào repo.                                             */
+/* ------------------------------------------------------------------ */
+
+export type PiperProvisionState = "ready" | "downloading" | "missing" | "error";
+
+export interface PiperProvisionStatus {
+  state: PiperProvisionState;
+  voiceId: string;
+  speakerId: number;
+  modelPath?: string;
+  modelDir: string;
+  binaryReady: boolean;
+  detail: string;
+}
+
+export interface PiperProvisionDeps {
+  fetchImpl?: typeof fetch;
+  runCommand?: (command: string, args: string[]) => Promise<void>;
+  maxAttempts?: number;
+}
+
+/** Nguồn chính thức của model Piper (rhasspy/piper-voices trên Hugging Face). */
+export function piperModelUrls(voiceId: string): { onnx: string; json: string } {
+  const m = /^([a-z]+)_([A-Z]+)-(.+)-([^-]+)$/.exec(voiceId);
+  if (!m) throw new Error(`piper-tts: voice id không hợp lệ: ${voiceId}`);
+  const [, family, region, name, quality] = m;
+  const base =
+    `https://huggingface.co/rhasspy/piper-voices/resolve/main/` +
+    `${family}/${family}_${region}/${name}/${quality}/${voiceId}`;
+  return { onnx: `${base}.onnx?download=true`, json: `${base}.onnx.json?download=true` };
+}
+
+/** Thư mục data mặc định chứa model, không bắt Abigail đặt tay. */
+export function defaultPiperModelDir(
+  env: NodeJS.ProcessEnv = process.env,
+  cwd: string = process.cwd()
+): string {
+  if (env.PIPER_MODEL_DIR) return env.PIPER_MODEL_DIR;
+  if (env.PIPER_VOICE_MODEL) return path.dirname(env.PIPER_VOICE_MODEL);
+  // Backend chạy từ video/server -> server/data; launcher chạy từ video/ -> server/data.
+  const base = path.basename(cwd) === "server" ? cwd : path.join(cwd, "server");
+  return path.join(base, "data", "voices", "piper");
+}
+
+function modelFilesReady(modelPath: string): boolean {
+  try {
+    return (
+      fs.statSync(modelPath).size > 1_000_000 &&
+      fs.statSync(`${modelPath}.json`).size > 100
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function defaultRunCommand(command: string, args: string[]): Promise<void> {
+  await execFileAsync(command, args, { timeout: 300_000, windowsHide: true });
+}
+
+async function piperBinaryReady(
+  env: NodeJS.ProcessEnv,
+  runCommand: NonNullable<PiperProvisionDeps["runCommand"]>
+): Promise<boolean> {
+  if (env.PIPER_TTS_BIN) return fs.existsSync(env.PIPER_TTS_BIN);
+  const python = env.PIPER_PYTHON || env.EDGE_TTS_PYTHON || "python";
+  try {
+    await runCommand(python, ["-c", "import piper"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let provisioningInFlight: Promise<PiperProvisionStatus> | null = null;
+
+/**
+ * Bảo đảm Piper sẵn sàng: kiểm tra binary + model, thiếu thì tự cài
+ * `piper-tts` (pip, nguồn PyPI chính thức) và tự tải model, retry tối đa
+ * `maxAttempts` lần (mặc định 2). Không throw — trả trạng thái để tầng
+ * trên quyết định fail sớm kèm lý do.
+ */
+export async function ensurePiperProvisioned(
+  env: NodeJS.ProcessEnv = process.env,
+  cwd: string = process.cwd(),
+  deps: PiperProvisionDeps = {}
+): Promise<PiperProvisionStatus> {
+  if (provisioningInFlight) return provisioningInFlight;
+  provisioningInFlight = (async (): Promise<PiperProvisionStatus> => {
+    const voiceId = env.PIPER_VOICE_ID || PIPER_DEFAULT_VOICE_VI;
+    const speakerId = resolvePiperSpeakerId(env);
+    const modelDir = defaultPiperModelDir(env, cwd);
+    const modelPath = env.PIPER_VOICE_MODEL || path.join(modelDir, `${voiceId}.onnx`);
+    const fetchImpl = deps.fetchImpl || fetch;
+    const runCommand = deps.runCommand || defaultRunCommand;
+    const maxAttempts = Math.max(1, Math.min(3, deps.maxAttempts ?? 2));
+    const autoProvision = env.PIPER_AUTO_PROVISION !== "0";
+
+    let binaryReady = await piperBinaryReady(env, runCommand);
+    let lastError = "";
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        if (!binaryReady) {
+          if (!autoProvision) {
+            return { state: "missing", voiceId, speakerId, modelDir, binaryReady, detail: "piper-tts chưa cài và PIPER_AUTO_PROVISION=0" };
+          }
+          const python = env.PIPER_PYTHON || env.EDGE_TTS_PYTHON || "python";
+          logger.info("piper-tts auto-install", { attempt });
+          await runCommand(python, ["-m", "pip", "install", "--user", "piper-tts"]);
+          binaryReady = await piperBinaryReady(env, runCommand);
+          if (!binaryReady) throw new Error("cài piper-tts xong vẫn không import được");
+        }
+        if (!modelFilesReady(modelPath)) {
+          if (!autoProvision) {
+            return { state: "missing", voiceId, speakerId, modelDir, binaryReady, detail: `thiếu model ${voiceId} và PIPER_AUTO_PROVISION=0` };
+          }
+          logger.info("piper-tts auto-download model", { attempt, voiceId, modelDir });
+          fs.mkdirSync(modelDir, { recursive: true });
+          const urls = piperModelUrls(voiceId);
+          for (const [url, dest] of [
+            [urls.onnx, modelPath],
+            [urls.json, `${modelPath}.json`],
+          ] as const) {
+            if (fs.existsSync(dest) && fs.statSync(dest).size > 100) continue;
+            const res = await fetchImpl(url);
+            if (!res.ok) throw new Error(`tải model HTTP ${res.status}: ${url}`);
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length < 100) throw new Error(`tải model rỗng: ${url}`);
+            const tmp = `${dest}.part`;
+            fs.writeFileSync(tmp, buf);
+            fs.renameSync(tmp, dest);
+          }
+        }
+        if (binaryReady && modelFilesReady(modelPath)) {
+          return {
+            state: "ready", voiceId, speakerId, modelPath, modelDir, binaryReady,
+            detail: `Piper sẵn sàng: ${voiceId}#speaker${speakerId}`,
+          };
+        }
+        throw new Error("model/binary vẫn chưa đủ sau provisioning");
+      } catch (e) {
+        lastError = e instanceof Error ? e.message : String(e);
+        logger.warn("piper-tts provisioning attempt failed", { attempt, error: lastError });
+      }
+    }
+    return {
+      state: "error", voiceId, speakerId, modelDir, binaryReady,
+      detail: `Piper provisioning lỗi sau ${maxAttempts} lần: ${lastError}`,
+    };
+  })();
+  try {
+    return await provisioningInFlight;
+  } finally {
+    provisioningInFlight = null;
   }
 }

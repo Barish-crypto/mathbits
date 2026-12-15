@@ -32,7 +32,7 @@ export {
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
-import { piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
+import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -887,6 +887,12 @@ export async function renderExperienceToMp4(params: {
     };
 
     if (options.includeAudio !== false) {
+      // Preflight giọng (Abigail: không làm thủ công): job cần giọng thì
+      // tự provisioning Piper trước render; edge/SAPI vẫn được thử sau.
+      if (audioMode === "voice_and_music" || audioMode === "voice_only") {
+        const piperStatus = await ensurePiperProvisioned();
+        console.warn("[m89] voice preflight piper:", piperStatus.state, piperStatus.detail);
+      }
       const rawVideoOnlyPath = path.join(tempDir, "video_only_raw.mp4");
       await buildVideoOnlyWithTransitions(rawVideoOnlyPath);
       const videoOnlyPath =
@@ -930,22 +936,11 @@ export async function renderExperienceToMp4(params: {
                   if (audioMode === "voice_and_music" || audioMode === "voice_only") {
                     if (simulateTtsUnavailable) {
                       // Test-only deterministic path: never call an external TTS service.
-                      if (audioMode === "voice_only") {
-                        throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but TTS was simulated as unavailable");
-                      }
-                      effectiveAudioMode = "music_only";
-                      fallbackReason = "EDGE_TTS_UNAVAILABLE";
-                      voicePath = null;
-                      voiceUsed = false;
-                      voiceAvailable = false;
+                      throw new Error("AUDIO_MODE_UNSATISFIABLE: voice requested but TTS was simulated as unavailable (không lặng lẽ music_only)");
                     } else {
                       const voiceText = buildSceneVoiceoverText(experience, locale, options.narrationText);
                       if (voiceText.length < 4) {
-                        if (audioMode === "voice_only") {
-                          throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but no narration text was available");
-                        }
-                        effectiveAudioMode = "music_only";
-                        fallbackReason = "NO_NARRATION_TEXT";
+                        throw new Error("AUDIO_MODE_UNSATISFIABLE: voice requested but no narration text was available (không lặng lẽ music_only)");
                       } else {
                         const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
                         try {
@@ -957,11 +952,9 @@ export async function renderExperienceToMp4(params: {
                             voicePath = ttsRes.localPath;
                             voiceUsed = true;
                             voiceAvailable = true;
-                          } else if (audioMode === "voice_only") {
-                            throw new Error("Edge TTS produced an empty voiceover");
                           } else {
-                            effectiveAudioMode = "music_only";
-                            fallbackReason = "EDGE_TTS_EMPTY_OUTPUT";
+                            // Rỗng cũng là hỏng tầng edge: ném để SAPI/Piper cứu.
+                            throw new Error("Edge TTS produced an empty voiceover");
                           }
                         } catch (ttsErr) {
                           // Edge unavailable (endpoint/IP/package) -> giọng
@@ -998,20 +991,11 @@ export async function renderExperienceToMp4(params: {
                               }
                             } catch (piperErr) {
                               const piperMsg = piperErr instanceof Error ? piperErr.message : String(piperErr);
-                              if (audioMode === "voice_only") {
-                                throw new Error(
-                                  `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}; piper=${piperMsg}`
-                                );
-                              }
-                              console.warn(
-                                "[m89] Edge TTS + Windows SAPI + Piper unavailable; falling back cleanly to music_only:",
-                                edgeMsg, "|", sapiMsg, "|", piperMsg
+                              // Job cần giọng mà cả ba tầng hỏng: fail sớm rõ
+                              // lý do từng tầng, không lặng lẽ music_only.
+                              throw new Error(
+                                `AUDIO_MODE_UNSATISFIABLE: voice requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}; piper=${piperMsg}`
                               );
-                              voicePath = null;
-                              voiceUsed = false;
-                              voiceAvailable = false;
-                              effectiveAudioMode = "music_only";
-                              fallbackReason = `EDGE_TTS_UNAVAILABLE:${edgeMsg.slice(0, 160)}|SAPI:${sapiMsg.slice(0, 160)}|PIPER:${piperMsg.slice(0, 160)}`;
                             }
                           }
                         }

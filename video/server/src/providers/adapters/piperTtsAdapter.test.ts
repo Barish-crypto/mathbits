@@ -28,11 +28,12 @@ describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
   it("never fakes voice when the model is missing: throws with download hint", async () => {
     const prev = { ...process.env };
     process.env.PIPER_MODEL_DIR = path.join(os.tmpdir(), "piper-model-khong-ton-tai");
+    process.env.PIPER_AUTO_PROVISION = "0";
     delete process.env.PIPER_VOICE_MODEL;
     try {
       await assert.rejects(
         () => piperTtsSynthesize("Đô la chiếm 56,70% dự trữ.", "/tmp/piper-test.mp3", "vi"),
-        /download_voices/
+        /PIPER_AUTO_PROVISION=0/
       );
     } finally {
       process.env = prev;
@@ -76,5 +77,77 @@ describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
     );
     assert.equal(candidates[0], "/models/custom.onnx");
     assert.equal(candidates[1], path.join("/models", "vi_VN-vivos-x_low.onnx"));
+  });
+});
+
+import { defaultPiperModelDir, ensurePiperProvisioned, piperModelUrls } from "./piperTtsAdapter.js";
+
+describe("piper tự provisioning (không làm thủ công)", () => {
+  it("URL model là nguồn chính thức rhasspy/piper-voices", () => {
+    const urls = piperModelUrls("vi_VN-vivos-x_low");
+    assert.match(urls.onnx, /huggingface\.co\/rhasspy\/piper-voices\/.*vi\/vi_VN\/vivos\/x_low\/vi_VN-vivos-x_low\.onnx/);
+    assert.match(urls.json, /\.onnx\.json/);
+  });
+
+  it("thư mục data mặc định không cần PIPER_MODEL_DIR", () => {
+    assert.equal(
+      defaultPiperModelDir({}, "/srv/video/server"),
+      path.join("/srv/video/server", "data", "voices", "piper")
+    );
+    assert.equal(
+      defaultPiperModelDir({}, "/srv/video"),
+      path.join("/srv/video", "server", "data", "voices", "piper")
+    );
+    assert.equal(defaultPiperModelDir({ PIPER_MODEL_DIR: "/custom" }, "/srv"), "/custom");
+  });
+
+  it("thiếu model thì tự tải đủ .onnx + .onnx.json vào data mặc định", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "piper-provision-"));
+    try {
+      const fetched: string[] = [];
+      const status = await ensurePiperProvisioned(
+        { PIPER_MODEL_DIR: dir },
+        "/tmp",
+        {
+          runCommand: async () => {},
+          fetchImpl: (async (url: string) => {
+            fetched.push(String(url));
+            const size = String(url).includes(".json") ? 500 : 2_000_000;
+            return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(size) };
+          }) as unknown as typeof fetch,
+        }
+      );
+      assert.equal(status.state, "ready");
+      assert.equal(status.speakerId, 55);
+      assert.equal(fetched.length, 2);
+      assert.ok(fs.existsSync(path.join(dir, "vi_VN-vivos-x_low.onnx")));
+      assert.ok(fs.existsSync(path.join(dir, "vi_VN-vivos-x_low.onnx.json")));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("tải lỗi thì retry có giới hạn rồi báo error rõ lý do", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "piper-provision-fail-"));
+    try {
+      let calls = 0;
+      const status = await ensurePiperProvisioned(
+        { PIPER_MODEL_DIR: dir },
+        "/tmp",
+        {
+          maxAttempts: 2,
+          runCommand: async () => {},
+          fetchImpl: (async () => {
+            calls++;
+            return { ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) };
+          }) as unknown as typeof fetch,
+        }
+      );
+      assert.equal(status.state, "error");
+      assert.match(status.detail, /503/);
+      assert.equal(calls, 2);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
