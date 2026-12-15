@@ -32,7 +32,7 @@ describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
   it("resolves a model only when both .onnx and .onnx.json exist", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "piper-model-"));
     try {
-      const model = path.join(dir, "vi_VN-25hours_single-low.onnx");
+      const model = path.join(dir, "vi_VN-vivos-x_low.onnx");
       fs.writeFileSync(model, "x");
       assert.throws(
         () => resolvePiperModel({ PIPER_MODEL_DIR: dir }, "/tmp", "vi"),
@@ -41,7 +41,7 @@ describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
       fs.writeFileSync(`${model}.json`, "{}");
       const resolved = resolvePiperModel({ PIPER_MODEL_DIR: dir }, "/tmp", "vi");
       assert.equal(resolved.modelPath, model);
-      assert.equal(resolved.voiceId, "vi_VN-25hours_single-low");
+      assert.equal(resolved.voiceId, "vi_VN-vivos-x_low");
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -58,9 +58,9 @@ describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
     const candidates = piperModelCandidates(
       { PIPER_VOICE_MODEL: "/models/custom.onnx", PIPER_MODEL_DIR: "/models" },
       "/srv",
-      "vi_VN-25hours_single-low"
+      "vi_VN-vivos-x_low"
     );
     assert.equal(candidates[0], "/models/custom.onnx");
-    assert.equal(candidates[1], path.join("/models", "vi_VN-25hours_single-low.onnx"));
+    assert.equal(candidates[1], path.join("/models", "vi_VN-vivos-x_low.onnx"));
   });
 });

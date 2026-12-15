@@ -6,12 +6,16 @@
  * Không fake voice: thiếu binary/model thì throw rõ kèm lệnh cài/tải.
  * Model KHÔNG commit vào repo (27–61MB); tải một lần:
  *   pip install piper-tts
- *   python -m piper.download_voices --download-dir <dir> vi_VN-25hours_single-low
+ *   python -m piper.download_voices --download-dir <dir> vi_VN-vivos-x_low
  * rồi trỏ PIPER_MODEL_DIR (hoặc PIPER_VOICE_MODEL) tới thư mục/file model.
  *
- * Đã verify ngoài repo (Linux, 2026-12-15): vi_VN-25hours_single-low đọc
- * câu đô la/dự trữ ngoại hối ra WAV 7,31s, mean -14,5dB, -14,23 LUFS;
- * vi_VN-vivos-x_low ra 7,79s, -16,03 LUFS. Timing từ Piper là
+ * Giọng đọc của Vương là giọng NAM (Abigail đã setup: Muse voice nam
+ * trầm/chậm, MathBits EDGE_TTS_VOICE_VI_MALE=vi-VN-NamMinhNeural), nên
+ * Piper mặc định cũng phải nam: vi_VN-vivos-x_low speaker 55
+ * (VIVOSDEV10, median F0 đo được ~124Hz). Bản 25hours_single là giọng
+ * nữ (~227Hz) — không dùng làm mặc định cho Vương.
+ * Đã verify ngoài repo (Linux, 2026-12-15): speaker 55 đọc câu đô la/
+ * dự trữ ngoại hối ra MP3 7,34s, mean -20,9dB trước loudnorm. Timing là
  * proportional_estimate (không có word boundary thật như edge-tts VTT).
  */
 import { spawn, execFile } from "node:child_process";
@@ -31,7 +35,9 @@ export interface PiperTtsResult {
   timingSource: "proportional_estimate";
 }
 
-export const PIPER_DEFAULT_VOICE_VI = "vi_VN-25hours_single-low";
+export const PIPER_DEFAULT_VOICE_VI = "vi_VN-vivos-x_low";
+/** Speaker nam trầm trong model vivos (VIVOSDEV10). */
+export const PIPER_DEFAULT_SPEAKER_ID = 55;
 const PIPER_TIMEOUT_MS = 180_000;
 
 /** Thư mục model ứng viên, theo thứ tự ưu tiên. Thuần để test được. */
@@ -97,8 +103,10 @@ export async function piperTtsSynthesize(
 
   const bin = process.env.PIPER_TTS_BIN;
   const python = process.env.PIPER_PYTHON || process.env.EDGE_TTS_PYTHON || "python";
+  const speakerId = Number.parseInt(process.env.PIPER_SPEAKER_ID || "", 10);
   const args = [
     "-m", modelPath,
+    "-s", String(Number.isFinite(speakerId) ? speakerId : PIPER_DEFAULT_SPEAKER_ID),
     "-i", textPath,
     "-f", wavPath,
     "--length-scale", String(piperLengthScale(opts?.ratePercent)),
