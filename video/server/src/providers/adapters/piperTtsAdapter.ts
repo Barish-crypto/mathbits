@@ -38,6 +38,12 @@ export interface PiperTtsResult {
 export const PIPER_DEFAULT_VOICE_VI = "vi_VN-vivos-x_low";
 /** Speaker nam trầm trong model vivos (VIVOSDEV10). */
 export const PIPER_DEFAULT_SPEAKER_ID = 55;
+
+/** Speaker Piper hiệu lực; env ghi đè phải là số nguyên không âm. */
+export function resolvePiperSpeakerId(env: NodeJS.ProcessEnv = process.env): number {
+  const parsed = Number.parseInt(env.PIPER_SPEAKER_ID || "", 10);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : PIPER_DEFAULT_SPEAKER_ID;
+}
 const PIPER_TIMEOUT_MS = 180_000;
 
 /** Thư mục model ứng viên, theo thứ tự ưu tiên. Thuần để test được. */
@@ -103,10 +109,10 @@ export async function piperTtsSynthesize(
 
   const bin = process.env.PIPER_TTS_BIN;
   const python = process.env.PIPER_PYTHON || process.env.EDGE_TTS_PYTHON || "python";
-  const speakerId = Number.parseInt(process.env.PIPER_SPEAKER_ID || "", 10);
+  const speakerId = resolvePiperSpeakerId();
   const args = [
     "-m", modelPath,
-    "-s", String(Number.isFinite(speakerId) ? speakerId : PIPER_DEFAULT_SPEAKER_ID),
+    "-s", String(speakerId),
     "-i", textPath,
     "-f", wavPath,
     "--length-scale", String(piperLengthScale(opts?.ratePercent)),
@@ -145,12 +151,13 @@ export async function piperTtsSynthesize(
     if (!fs.existsSync(outPath) || fs.statSync(outPath).size <= 512) {
       throw new Error("piper-tts: produced empty mp3");
     }
-    logger.info("piper-tts ok", { outPath, voice: voiceId, bytes: fs.statSync(outPath).size });
+    const voice = `${voiceId}#speaker${speakerId}`;
+    logger.info("piper-tts ok", { outPath, voice, bytes: fs.statSync(outPath).size });
     return {
       localPath: outPath,
       provider: "piper_tts",
       mode: "real",
-      voice: voiceId,
+      voice,
       timingSource: "proportional_estimate",
     };
   } finally {

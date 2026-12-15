@@ -4,13 +4,27 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  PIPER_DEFAULT_SPEAKER_ID,
+  PIPER_DEFAULT_VOICE_VI,
   piperLengthScale,
   piperModelCandidates,
   piperTtsSynthesize,
   resolvePiperModel,
+  resolvePiperSpeakerId,
 } from "./piperTtsAdapter.js";
 
 describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
+  it("locks Vương's default Piper voice to the male vivos speaker 55", () => {
+    // Abigail setup giọng nam cho Vương; 25hours_single là giọng nữ
+    // (~227Hz) và từng bị chọn nhầm làm mặc định ngày 2026-12-15.
+    assert.equal(PIPER_DEFAULT_VOICE_VI, "vi_VN-vivos-x_low");
+    assert.notEqual(PIPER_DEFAULT_VOICE_VI, "vi_VN-25hours_single-low");
+    assert.equal(PIPER_DEFAULT_SPEAKER_ID, 55);
+    assert.equal(resolvePiperSpeakerId({}), 55);
+    assert.equal(resolvePiperSpeakerId({ PIPER_SPEAKER_ID: "khong-phai-so" }), 55);
+    assert.equal(resolvePiperSpeakerId({ PIPER_SPEAKER_ID: "-1" }), 55);
+  });
+
   it("never fakes voice when the model is missing: throws with download hint", async () => {
     const prev = { ...process.env };
     process.env.PIPER_MODEL_DIR = path.join(os.tmpdir(), "piper-model-khong-ton-tai");

@@ -975,7 +975,7 @@ export async function renderExperienceToMp4(params: {
                                 voicePath = piperRes.localPath;
                                 voiceUsed = true;
                                 voiceAvailable = true;
-                                fallbackReason = `EDGE_TTS_UNAVAILABLE_PIPER_USED:${edgeMsg.slice(0, 120)}|SAPI:${sapiMsg.slice(0, 120)}`;
+                                fallbackReason = `EDGE_TTS_UNAVAILABLE_PIPER_USED:${edgeMsg.slice(0, 120)}|SAPI:${sapiMsg.slice(0, 120)}|PIPER_VOICE=${piperRes.voice}`;
                                 console.warn("[m89] Edge TTS + SAPI unavailable; Piper offline voice used:", edgeMsg, "|", sapiMsg);
                               } else {
                                 throw new Error("Piper TTS produced an empty voiceover");
