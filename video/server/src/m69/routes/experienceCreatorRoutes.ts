@@ -728,6 +728,9 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
     const topic =
       typeof b.topic === "string" && b.topic.trim() ? b.topic.trim().slice(0, 200) : undefined;
+    // Gói GHI (ghi-topic-package.v1): topic fallback từ gói khi body không
+    // có topic; validate fail-loud ở createOptions/trigger.
+    const ghiPackage = b.ghiPackage !== undefined ? b.ghiPackage : undefined;
     const rawAudioMode = b.audioMode;
         const preferViralFormats = typeof b.preferViralFormats === "boolean" ? b.preferViralFormats : undefined;
         try {
@@ -746,22 +749,30 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
               ? { allowTopicRepeat: b.allowTopicRepeat as boolean | string | null }
               : {}),
             ...(b.textOverlay !== undefined ? { textOverlay: b.textOverlay } : {}),
+            ...(ghiPackage !== undefined ? { ghiPackage } : {}),
           });
           const svc = getSharedM811AutonomousCreator();
           const result = await svc.triggerAutonomousCreate({
             tenantId: user.id,
             ownerId: user.id,
             idempotencyKey: idempKey,
-            topic,
+            topic: topic ?? options.ghiPackage?.topic,
+            ...(ghiPackage !== undefined ? { ghiPackage } : {}),
             async: b.sync === true ? false : true,
             produceVideo: b.produceVideo === false ? false : true,
             audioMode: options.audioMode,
             preferViralFormats: options.preferViralFormats,
             allowTopicRepeat: options.allowTopicRepeat,
             textOverlay: options.textOverlay,
-            durationTargetSec: options.durationTargetSec,
-            language: options.language,
-            sceneCount: options.sceneCount,
+            durationTargetSec: b.durationTargetSec !== undefined
+              ? options.durationTargetSec
+              : ghiPackage !== undefined ? undefined : options.durationTargetSec,
+            language: b.language !== undefined
+              ? options.language
+              : ghiPackage !== undefined ? undefined : options.language,
+            sceneCount: b.sceneCount !== undefined
+              ? options.sceneCount
+              : ghiPackage !== undefined ? undefined : options.sceneCount,
           });
           // Echo Create pool defaults so /create can refresh Valid 9:16 CREATE pills without waiting on status poll.
           const createDefaults = svc.getStatus(user.id).createDefaults;
@@ -774,7 +785,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
           const msg = err instanceof Error ? err.message : "Valid 9:16 CREATE failed";
           const code = /TOPIC_POOL_EXHAUSTED/i.test(msg)
         ? "TOPIC_POOL_EXHAUSTED"
-        : /M811_(?:INVALID|SCENE_DURATION)/.test(msg)
+        : /M811_(?:INVALID|SCENE_DURATION)|GHI_PACKAGE_INVALID/.test(msg)
           ? "VALIDATION_ERROR"
           : "INTERNAL_ERROR";
           let createDefaults: unknown;

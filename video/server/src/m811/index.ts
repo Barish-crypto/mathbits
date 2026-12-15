@@ -12,6 +12,7 @@ export * from "./singularityEngine.js";
 export * from "./qaReport.js";
 export * from "./generalResearch.js";
 export * from "./topicBrief.js";
+export * from "./ghiTopicAdapter.js";
 export * from "./designPlanRender.js";
 export * from "./ocrEvidence.js";
 export * from "./formatMetrics.js";

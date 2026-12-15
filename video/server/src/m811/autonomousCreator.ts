@@ -78,6 +78,11 @@ import {
 import { M811AgentSession } from "./agentIntegration.js";
 import { normalizeM811CreateOptions, type M811AudioMode, type M811Language } from "./createOptions.js";
 import { buildTopicBrief, detectTopicTrapDowngrade, validateTopicBrief } from "./topicBrief.js";
+import {
+  adaptGhiPackageToTopicBrief,
+  ghiPackageFingerprint,
+  parseGhiTopicPackage,
+} from "./ghiTopicAdapter.js";
 import { localizeSourcedClaims } from "./claimLocalization.js";
 import {
   conductGeneralResearch,
@@ -292,6 +297,8 @@ export function idempotencyFingerprint(opts: M811TriggerOptions): string {
     allowTopicRepeat: opts.allowTopicRepeat ?? null,
     produceVideo: opts.produceVideo ?? null,
     textOverlay: opts.textOverlay ?? null,
+    // Gói GHI khác nội dung = request khác, dù topic/options giống hệt.
+    ghiPackage: opts.ghiPackage !== undefined ? ghiPackageFingerprint(opts.ghiPackage) : null,
   };
   return crypto.createHash("sha256").update(JSON.stringify(stable)).digest("hex");
 }
@@ -681,10 +688,24 @@ export class M811AutonomousCreatorService {
    * Acquires an atomic per-tenant CREATE lock, enforces idempotency and duplicate-click protection,
    * and executes the entire 15-state Valid 9:16 CREATE pipeline.
    */
-  async triggerAutonomousCreate(opts: M811TriggerOptions): Promise<M811TriggerResult> {
-    const tenantId = opts.tenantId;
-    const ownerId = opts.ownerId;
-    const idempKey = opts.idempotencyKey?.trim() || null;
+  async triggerAutonomousCreate(optsIn: M811TriggerOptions): Promise<M811TriggerResult> {
+    const tenantId = optsIn.tenantId;
+    const ownerId = optsIn.ownerId;
+    const idempKey = optsIn.idempotencyKey?.trim() || null;
+    // Gói GHI validate TRƯỚC khi tạo job/trừ credit/idempotency replay:
+    // gói sai dừng ngay với GHI_PACKAGE_INVALID. Topic trống lấy từ gói;
+    // topic tường minh khác topic của gói là bait-switch bằng chứng, chặn.
+    let opts = optsIn;
+    if (optsIn.ghiPackage !== undefined) {
+      const ghiPkg = parseGhiTopicPackage(optsIn.ghiPackage);
+      const explicitTopic = optsIn.topic?.trim();
+      if (explicitTopic && explicitTopic !== ghiPkg.topic) {
+        throw new Error(
+          `GHI_PACKAGE_INVALID: topic tường minh "${explicitTopic}" khác topic trong gói GHI "${ghiPkg.topic}"; bỏ topic để dùng topic của gói`
+        );
+      }
+      opts = { ...optsIn, topic: explicitTopic || ghiPkg.topic };
+    }
 
     // 1. Idempotency replay (tenant-scoped): cùng key + cùng fingerprint
     // trong TTL -> replay; cùng key khác topic/options -> xung đột rõ
@@ -733,6 +754,7 @@ export class M811AutonomousCreatorService {
     const now = new Date().toISOString();
     const jobId = `m811_job_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
     const normalizedCreateOptions = normalizeM811CreateOptions(opts);
+    const ghiPkg = normalizedCreateOptions.ghiPackage;
         // Seed Create audio before topic select so viral-first UI never flashes "Music Only".
         const preferViralFormatsSeed =
           normalizedCreateOptions.preferViralFormats ??
@@ -758,7 +780,19 @@ export class M811AutonomousCreatorService {
       state: "IDLE",
       outcome: null,
       stateHistory: [],
-      warnings: [],
+      warnings: ghiPkg
+        ? [`GHI_PACKAGE: ${ghiPkg.packageId} schema=${ghiPkg.schemaVersion} vintage=${ghiPkg.dataVintage} claims=${ghiPkg.claims.length} sources=${ghiPkg.sources.length} falsifiers=${ghiPkg.falsifiers.length}`]
+        : [],
+      ghiPackageSummary: ghiPkg
+        ? {
+            packageId: ghiPkg.packageId,
+            schemaVersion: ghiPkg.schemaVersion,
+            dataVintage: ghiPkg.dataVintage,
+            claimCount: ghiPkg.claims.length,
+            sourceCount: ghiPkg.sources.length,
+            falsifierCount: ghiPkg.falsifiers.length,
+          }
+        : null,
       topicSelection: null,
       research: null,
       topicBrief: null,
@@ -866,11 +900,14 @@ export class M811AutonomousCreatorService {
     );
 
     const retryOpts: M811TriggerOptions = {
+          // Giữ nguyên requestOptions gốc (gồm ghiPackage) để retry không
+          // rơi mất gói GHI/options sản xuất.
+          ...(job.requestOptions ?? {}),
           tenantId,
           ownerId: job.ownerId,
           async: opts?.async ?? job.requestOptions?.async ?? false,
           produceVideo: opts?.produceVideo ?? job.requestOptions?.produceVideo ?? true,
-          _testForceTopic: job.topicSelection?.selectedTopic,
+          _testForceTopic: job.topicSelection?.selectedTopic ?? job.requestOptions?.topic,
         };
 
     const runPromise = this.executeJobLifecycle(job, retryOpts, { skipRenderCredit: true }).finally(() => {
@@ -1104,22 +1141,48 @@ export class M811AutonomousCreatorService {
       // TopicBrief gate (Autonomous Universal Education Creator, lát 1):
       // hiểu đúng trước khi thiết kế; claim thiếu bằng chứng bị chặn/hạ cấp
       // trung thực ngay ở RESEARCHING, không đi tiếp mù.
-      let topicBrief = buildTopicBrief({
-        jobId: job.jobId,
-        selection,
-        research,
-        semanticTruth: canonicalSemantic,
-        p1Semantic: job.p1SemanticUnderstanding ?? null,
-        p1SemanticValid: Boolean(job.p1SemanticValid),
-        language: agentLanguage,
-      });
-      let topicBriefValidation = validateTopicBrief(topicBrief);
+      // Gói GHI: adapter map thẳng vào TopicBrief sourced_research, bỏ qua
+      // buildTopicBrief/generalResearch — NHƯNG chủ đề bẫy vẫn bị chặn như
+      // thường, gói GHI không phải đường lách evidence gate.
+      const ghiPackage = normalizedCreateOptions.ghiPackage;
+      const trapDowngrade = detectTopicTrapDowngrade(selection.selectedTopic);
+      let topicBrief;
+      let topicBriefValidation;
+      if (ghiPackage && trapDowngrade === null) {
+        const adapted = adaptGhiPackageToTopicBrief(ghiPackage, {
+          jobId: job.jobId,
+          rawTopic: selection.selectedTopic,
+        });
+        topicBrief = adapted.topicBrief;
+        topicBriefValidation = adapted.validation;
+        job.warnings.push(...adapted.warnings);
+        if (job.ghiPackageSummary) {
+          job.ghiPackageSummary = { ...job.ghiPackageSummary, validationGate: adapted.validation.gate };
+        }
+      } else {
+        if (ghiPackage && trapDowngrade !== null) {
+          job.warnings.push(
+            `GHI_PACKAGE: chủ đề thuộc diện bẫy (${trapDowngrade}) — không dùng adapter GHI, giữ cổng chặn/hỏi lại như thường`
+          );
+        }
+        topicBrief = buildTopicBrief({
+          jobId: job.jobId,
+          selection,
+          research,
+          semanticTruth: canonicalSemantic,
+          p1Semantic: job.p1SemanticUnderstanding ?? null,
+          p1SemanticValid: Boolean(job.p1SemanticValid),
+          language: agentLanguage,
+        });
+        topicBriefValidation = validateTopicBrief(topicBrief);
+      }
       // Lát cắt 5: chủ đề general ngoài curated/executable bị refuse vì thiếu
       // bằng chứng (không phải chủ đề bẫy) → research có nguồn thật
       // (OpenAlex/Crossref/local, free-only) rồi dựng lại TopicBrief.
       // Đủ bằng chứng → sourced_research/explainer_only đi tiếp Format C;
       // thiếu/mâu thuẫn → giữ refuse trung thực, không hạ chuẩn gate.
       if (
+        !ghiPackage &&
         topicBriefValidation.gate === "blocked" &&
         topicBrief.coverage.downgrade === "refuse" &&
         detectTopicTrapDowngrade(selection.selectedTopic) === null
