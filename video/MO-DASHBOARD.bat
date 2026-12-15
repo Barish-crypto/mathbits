@@ -163,6 +163,13 @@ if exist "%PROMPTS_CHAT_KEY_FILE%" (
   echo [..] No prompts.chat MCP key file
 )
 
+REM Version handshake: stamp code dang chay de preflight doi chieu git HEAD.
+set "GIT_SHA="
+set "GIT_BRANCH="
+for /f "usebackq delims=" %%I in (`git -C C:\Project rev-parse HEAD 2^>nul`) do set "GIT_SHA=%%I"
+for /f "usebackq delims=" %%I in (`git -C C:\Project rev-parse --abbrev-ref HEAD 2^>nul`) do set "GIT_BRANCH=%%I"
+echo [VERSION] branch=%GIT_BRANCH% sha=%GIT_SHA%
+
 REM Cleanly stop previous MathBits BE/FE windows & node listeners (without killing Cursor)
 :START_BE
 echo [..] Stopping previous MathBits BE/FE windows and stale Node listeners on :%BE_PORT% / :%FE_PORT% ...
@@ -170,8 +177,15 @@ taskkill /FI "WINDOWTITLE eq MathBits-BE*" /T /F >nul 2>nul
 taskkill /FI "WINDOWTITLE eq MathBits-FE*" /T /F >nul 2>nul
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %BE_PORT%,%FE_PORT% -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { $p = Get-Process -Id $_ -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -match '^(node|tsx|cmd)$') { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }" >nul 2>nul
 call :sleep2
+REM Verify ports really free; stale process giu cong = render bang code cu.
+powershell -NoProfile -Command "$busy = Get-NetTCPConnection -LocalPort %BE_PORT%,%FE_PORT% -State Listen -ErrorAction SilentlyContinue | Where-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; $p -and $p.ProcessName -match '^(node|tsx|cmd)$' }; if ($busy) { $busy | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }; Start-Sleep 2; $still = Get-NetTCPConnection -LocalPort %BE_PORT%,%FE_PORT% -State Listen -ErrorAction SilentlyContinue | Where-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; $p -and $p.ProcessName -match '^(node|tsx|cmd)$' }; if ($still) { Write-Host '[ERROR] Cong %BE_PORT%/%FE_PORT% van bi process cu giu:'; $still | Format-Table LocalPort,OwningProcess; exit 1 } }; exit 0"
+if errorlevel 1 (
+  echo [ERROR] Khong giai phong duoc cong backend/dashboard. Dong cua so MathBits-BE/FE cu roi chay lai.
+  pause
+  exit /b 1
+)
 echo [..] Starting %BRAND_NAME% backend on 0.0.0.0:%BE_PORT% (fresh tsx source) ...
-start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set BRAND_NAME=%BRAND_NAME%&& set M89_VIDEO_LOCALE=%M89_VIDEO_LOCALE%&& set M89_DISABLE_VIRAL_ENGINE=%M89_DISABLE_VIRAL_ENGINE%&& set MAINTENANCE_MODE=%MAINTENANCE_MODE%&& set M18_OPS_ENABLED=%M18_OPS_ENABLED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set HOST=0.0.0.0&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
+start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set BRAND_NAME=%BRAND_NAME%&& set M89_VIDEO_LOCALE=%M89_VIDEO_LOCALE%&& set M89_DISABLE_VIRAL_ENGINE=%M89_DISABLE_VIRAL_ENGINE%&& set MAINTENANCE_MODE=%MAINTENANCE_MODE%&& set M18_OPS_ENABLED=%M18_OPS_ENABLED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set HOST=0.0.0.0&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& set GIT_SHA=%GIT_SHA%&& set GIT_BRANCH=%GIT_BRANCH%&& npx --yes tsx src/index.ts"
 
 set /a N=0
 :WAIT_BE
@@ -207,6 +221,11 @@ if defined BE_LAN (
   )
 )
 echo [OK] Backend healthy: %BE_URL%/health
+powershell -NoProfile -Command "try { $h = Invoke-RestMethod -Uri '%BE_URL%/health' -TimeoutSec 5; Write-Host ('[VERSION] backend codeVersion=' + $h.codeVersion + ' branch=' + $h.codeBranch + ' startedAt=' + $h.startedAt); if ('%GIT_SHA%' -and $h.codeVersion -ne '%GIT_SHA%') { Write-Host '[ERROR] Backend dang chay code KHAC git HEAD - process cu giu cong. Restart lai MO-DASHBOARD.'; exit 1 } } catch { Write-Host ('[WARN] Khong doc duoc codeVersion: ' + $_.Exception.Message) }"
+if errorlevel 1 (
+  pause
+  exit /b 1
+)
 set "BACKEND_URL=%BE_URL%"
 if defined BE_LAN set "BACKEND_LAN_URL=%BE_LAN%"
 

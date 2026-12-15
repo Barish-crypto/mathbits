@@ -90,6 +90,8 @@ import {
   type GeneralResearchOptions,
 } from "./generalResearch.js";
 import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
+import { getBuildStamp } from "../security/buildStamp.js";
+import { resolveDomainTheme } from "../m89/motionGraphics.js";
 import {
   buildQaReport,
   runQaRepairLoop,
@@ -784,6 +786,8 @@ export class M811AutonomousCreatorService {
       warnings: ghiPkg
         ? [`GHI_PACKAGE: ${ghiPkg.packageId} schema=${ghiPkg.schemaVersion} vintage=${ghiPkg.dataVintage} claims=${ghiPkg.claims.length} sources=${ghiPkg.sources.length} falsifiers=${ghiPkg.falsifiers.length}`]
         : [],
+      codeVersion: getBuildStamp().codeVersion,
+      codeBranch: getBuildStamp().codeBranch,
       ghiPackageSummary: ghiPkg
         ? {
             packageId: ghiPkg.packageId,
@@ -2265,6 +2269,18 @@ export class M811AutonomousCreatorService {
           },
           durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,
           targetDurationSec: durationTargetSec,
+          acceptance: {
+            domainBadgeLabel: job.topicBrief
+              ? resolveDomainTheme(job.topicBrief.domain, job.topicBrief.topic, agentLanguage === "en" ? "en" : "vi").badge
+              : null,
+            brandName: normalizedCreateOptions.ghiPackage
+              ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage)
+              : null,
+            isGhiPackage: Boolean(normalizedCreateOptions.ghiPackage),
+            expectedBrandName: normalizedCreateOptions.ghiPackage
+              ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage)
+              : null,
+          },
         });
       if (renderedMp4Path && fs.existsSync(renderedMp4Path)) {
         // Cover từ DesignPlan trước QA để packaging evidence là thật.
@@ -2367,6 +2383,18 @@ export class M811AutonomousCreatorService {
                   safeZoneCompliant: tiktokSafeZoneCompliant,
                   durationSec: durationTargetSec,
                   targetDurationSec: durationTargetSec,
+                  acceptance: {
+                    domainBadgeLabel: job.topicBrief
+                      ? resolveDomainTheme(job.topicBrief.domain, job.topicBrief.topic, agentLanguage === "en" ? "en" : "vi").badge
+                      : null,
+                    brandName: normalizedCreateOptions.ghiPackage
+                      ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage)
+                      : null,
+                    isGhiPackage: Boolean(normalizedCreateOptions.ghiPackage),
+                    expectedBrandName: normalizedCreateOptions.ghiPackage
+                      ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage)
+                      : null,
+                  },
                 });
               }
               for (const art of repairedExport.artifacts) {

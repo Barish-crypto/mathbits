@@ -242,6 +242,9 @@ export interface M811AutonomousJob {
   /** General-topic research có nguồn thật (lát cắt 5), khi đã chạy. */
   generalResearch?: GeneralResearchResult | null;
   /** Tóm tắt gói GHI (ghi-topic-package.v1) khi CREATE nhận ghiPackage; job cũ không có field này. */
+  /** SHA/branch của code backend lúc tạo job — truy vết render bằng code nào. */
+  codeVersion?: string | null;
+  codeBranch?: string | null;
   ghiPackageSummary?: {
     packageId: string;
     schemaVersion: string;

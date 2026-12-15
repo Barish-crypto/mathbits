@@ -8,6 +8,9 @@ export interface HealthStatus {
   details: string;
   /** Package + git tip so FE can detect stale BE after route adds. */
   version: string;
+  /** SHA code đang chạy (đóng dấu lúc start) — preflight đối chiếu với git HEAD. */
+  codeVersion: string | null;
+  codeBranch: string | null;
   commit: string | null;
   commitShort: string | null;
   branch: string | null;
@@ -38,6 +41,8 @@ export function checkHealth(): HealthStatus {
     database: dbStatus,
     details,
     version: build.version,
+    codeVersion: build.codeVersion,
+    codeBranch: build.codeBranch,
     commit: build.commit,
     commitShort: build.commitShort,
     branch: build.branch,

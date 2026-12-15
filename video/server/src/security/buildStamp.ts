@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 
 export interface BuildStamp {
   version: string;
+  /** SHA của code process này đang chạy, đóng dấu lúc start (không đọc lại git sau checkout). */
+  codeVersion: string | null;
+  codeBranch: string | null;
   commit: string | null;
   commitShort: string | null;
   branch: string | null;
@@ -19,6 +22,7 @@ export interface BuildStamp {
 const STARTED_AT = new Date().toISOString();
 
 let cached: BuildStamp | null = null;
+let capturedAtLoad: BuildStamp | null = null;
 
 function readPackageVersion(): string {
   try {
@@ -55,10 +59,9 @@ function resolveRepoRoot(): string {
   return projectRoot;
 }
 
-export function getBuildStamp(force = false): BuildStamp {
-  if (cached && !force) return cached;
-
+function captureBuildStamp(): BuildStamp {
   const envCommit =
+    process.env.GIT_SHA ||
     process.env.GIT_COMMIT ||
     process.env.BUILD_SHA ||
     process.env.COMMIT_SHA ||
@@ -76,8 +79,10 @@ export function getBuildStamp(force = false): BuildStamp {
     if (porcelain != null) dirty = porcelain.length > 0;
   }
 
-  cached = {
+  return {
     version: readPackageVersion(),
+    codeVersion: commit,
+    codeBranch: branch,
     commit,
     commitShort: commit ? commit.slice(0, 7) : null,
     branch,
@@ -85,10 +90,19 @@ export function getBuildStamp(force = false): BuildStamp {
     node: process.version,
     startedAt: STARTED_AT,
   };
-  return cached;
+}
+
+// Đóng dấu ngay khi module load (= process start). Checkout branch sau đó
+// KHÔNG đổi stamp: process cũ giữ cổng sẽ báo SHA cũ, preflight bắt lệch.
+capturedAtLoad = captureBuildStamp();
+cached = capturedAtLoad;
+
+export function getBuildStamp(_force = false): BuildStamp {
+  return capturedAtLoad ?? captureBuildStamp();
 }
 
 /** Test helper — clear cache between cases. */
 export function resetBuildStampCache(): void {
-  cached = null;
+  capturedAtLoad = captureBuildStamp();
+  cached = capturedAtLoad;
 }

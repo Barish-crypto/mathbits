@@ -205,6 +205,16 @@ export interface BuildQaReportInput {
   } | null;
   durationSec?: number | null;
   targetDurationSec?: number | null;
+  /** Bằng chứng nghiệm thu render thật: nhãn domain + brand đóng trên video. */
+  acceptance?: {
+    /** Nhãn badge domain renderer thực vẽ (vd "KINH TẾ"). */
+    domainBadgeLabel?: string | null;
+    /** Brand/watermark thực đóng trên video. */
+    brandName?: string | null;
+    /** Job từ gói GHI thì brand bắt buộc Sóng Ngầm Kinh Tế (hoặc brand gói khai). */
+    isGhiPackage?: boolean;
+    expectedBrandName?: string | null;
+  } | null;
   now?: Date;
 }
 
@@ -846,6 +856,63 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
   if (input.designPlanValidation && !input.designPlanValidation.valid) {
     for (const e of input.designPlanValidation.errors) {
       b.issue("academic", "error", "DESIGN_PLAN_INVALID", e, "designPlanValidation", false);
+    }
+  }
+
+  // ── Acceptance gates cứng (issue #3): sai là FAIL, không warning ──────
+  // Bắt đúng video lỗi 2026-12-15: nhãn HÓA HỌC trên gói kinh tế, chữ
+  // "Thân bài cảnh/Payoff:" lọt màn hình, watermark MathBits cho gói GHI.
+  const acceptance = input.acceptance ?? null;
+  const EXPECTED_BADGE: Record<string, string[]> = {
+    economics: ["KINH TẾ", "ECONOMICS"], economy: ["KINH TẾ", "ECONOMICS"],
+    macroeconomics: ["KINH TẾ", "ECONOMICS"], finance: ["TÀI CHÍNH", "FINANCE"],
+    financial: ["TÀI CHÍNH", "FINANCE"], chemistry: ["HÓA HỌC", "CHEMISTRY"],
+    biology: ["SINH HỌC", "BIOLOGY"], physics: ["VẬT LÝ", "PHYSICS"],
+    mathematics: ["TOÁN HỌC", "MATHEMATICS"], math: ["TOÁN HỌC", "MATHEMATICS"],
+  };
+  if (brief && acceptance?.domainBadgeLabel) {
+    const expected = EXPECTED_BADGE[brief.domain.toLowerCase().trim()];
+    const badge = acceptance.domainBadgeLabel.trim().toUpperCase();
+    const ok = !expected || expected.includes(badge);
+    b.check("visual", "domain_badge_matches_brief", "Nhãn domain khớp TopicBrief",
+      ok ? "PASS" : "FAIL", 2,
+      `badge="${acceptance.domainBadgeLabel}" domain=${brief.domain}`, "acceptance", true);
+    if (!ok) {
+      b.issue("visual", "critical", "DOMAIN_BADGE_MISMATCH",
+        `Nhãn domain trên màn hình "${acceptance.domainBadgeLabel}" không khớp TopicBrief.domain=${brief.domain} (kỳ vọng ${expected!.join("/")})`,
+        "acceptance.domainBadgeLabel", false);
+    }
+  }
+  const PLANNING_ON_SCREEN = /thân bài cảnh|payoff\s*:|trả đúng lời hứa|hook nghịch lý|chứng minh bằng|claim truy|chủ thể động dẫn mắt|scene \d+\s*[:/]|cảnh \d+\s*:/i;
+  const onScreenTexts: string[] = [];
+  if (plan) {
+    onScreenTexts.push(plan.hook.text, plan.payoff.text);
+    for (const s of plan.scenes) {
+      onScreenTexts.push(s.objective, ...s.visual.onScreenText, ...s.overlayTexts.map((o) => o.text));
+    }
+  }
+  const planningHits = onScreenTexts.filter((x) => x && PLANNING_ON_SCREEN.test(x));
+  if (plan) {
+    b.check("text", "no_planning_text_on_screen", "Không chữ template nội bộ trên màn hình",
+      planningHits.length === 0 ? "PASS" : "FAIL", 2,
+      planningHits.length === 0 ? "on-screen text sạch planning language" : planningHits.slice(0, 3).join(" | "),
+      "acceptance", true);
+    if (planningHits.length > 0) {
+      b.issue("text", "critical", "PLANNING_TEXT_ON_SCREEN",
+        `Chữ template nội bộ lọt lên màn hình: "${planningHits[0]}"`,
+        "designPlan.scenes", false);
+    }
+  }
+  if (acceptance?.isGhiPackage) {
+    const expectedBrand = (acceptance.expectedBrandName || "Sóng Ngầm Kinh Tế").trim();
+    const brandOk = (acceptance.brandName ?? "").trim() === expectedBrand;
+    b.check("packaging", "ghi_brand_matches", "Brand gói GHI đúng Sóng Ngầm Kinh Tế",
+      brandOk ? "PASS" : "FAIL", 2,
+      `brand="${acceptance.brandName ?? "?"}" kỳ vọng "${expectedBrand}"`, "acceptance", true);
+    if (!brandOk) {
+      b.issue("packaging", "critical", "GHI_BRAND_MISMATCH",
+        `Gói GHI nhưng brand trên video là "${acceptance.brandName ?? "?"}" thay vì "${expectedBrand}"`,
+        "acceptance.brandName", false);
     }
   }
 
