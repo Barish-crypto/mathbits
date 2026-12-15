@@ -11,6 +11,7 @@ import {
   normalizeOverlayCues,
   type M89TextOverlayCue,
 } from "../m89/textOverlay.js";
+import { parseGhiTopicPackage, type GhiTopicPackage } from "./ghiTopicAdapter.js";
 
 export type M811AudioMode = "voice_and_music" | "music_only" | "voice_only";
 export type M811Language = "vi" | "en";
@@ -36,6 +37,8 @@ export interface NormalizedM811CreateOptions {
   allowTopicRepeat?: boolean;
   /** Format B timeline text overlay cues burned into the MP4. */
   textOverlay?: M89TextOverlayCue[];
+  /** Gói chủ đề GHI đã parse/validate (ghi-topic-package.v1), khi caller gửi kèm. */
+  ghiPackage?: GhiTopicPackage;
 }
 
 export interface M811CreateOptionInput {
@@ -46,6 +49,8 @@ export interface M811CreateOptionInput {
   preferViralFormats?: boolean | string | null;
   allowTopicRepeat?: boolean | string | null;
   textOverlay?: unknown;
+  /** Gói chủ đề GHI (unknown JSON) — parse/validate fail-loud, cấp defaults language/duration/scene. */
+  ghiPackage?: unknown;
 }
 
 function parseInteger(
@@ -110,19 +115,26 @@ export function parseAudioMode(value: string | null | undefined): M811AudioMode 
  * - invalid values throw; callers/API map the message to a validation error.
  */
 export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): NormalizedM811CreateOptions {
+  // Gói GHI validate trước mọi default: gói sai dừng ngay với
+  // GHI_PACKAGE_INVALID, không tạo job/trừ credit. Caller set tường minh
+  // language/duration/scene vẫn thắng defaults của gói.
+  const ghiPackage = input.ghiPackage !== undefined ? parseGhiTopicPackage(input.ghiPackage) : undefined;
   const durationTargetSec = parseInteger(
     input.durationTargetSec,
     "DURATION_TARGET_SEC",
-    M811_DEFAULT_DURATION_TARGET_SEC,
+    ghiPackage?.durationTargetSec ?? M811_DEFAULT_DURATION_TARGET_SEC,
     M811_MIN_DURATION_TARGET_SEC,
     M811_MAX_DURATION_TARGET_SEC
   );
-  const language = parseLanguage(input.language);
+  const language = input.language === undefined || input.language === null || String(input.language).trim() === ""
+    ? (ghiPackage?.language ?? parseLanguage(input.language))
+    : parseLanguage(input.language);
   const sceneCountExplicit =
-    input.sceneCount !== undefined && input.sceneCount !== null && input.sceneCount !== "";
+    (input.sceneCount !== undefined && input.sceneCount !== null && input.sceneCount !== "") ||
+    ghiPackage?.sceneCount !== undefined;
   // Explicit short duration without explicit scenes must not inherit the
   // 90s/15-scene default and then fail its own constraint (12s/15 scenes).
-  const derivedSceneCount = Math.max(
+  const derivedSceneCount = ghiPackage?.sceneCount ?? Math.max(
     1,
     Math.min(M811_MAX_SCENE_COUNT, Math.round(durationTargetSec / 6)),
   );
@@ -145,7 +157,9 @@ export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): N
     input.textOverlay === undefined ? undefined : normalizeOverlayCues(input.textOverlay);
   return {
     durationTargetSec,
-    durationExplicit: input.durationTargetSec !== undefined && input.durationTargetSec !== null && input.durationTargetSec !== "",
+    durationExplicit:
+      (input.durationTargetSec !== undefined && input.durationTargetSec !== null && input.durationTargetSec !== "") ||
+      ghiPackage?.durationTargetSec !== undefined,
     language,
     sceneCount,
     sceneCountExplicit,
@@ -153,6 +167,7 @@ export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): N
     ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
     ...(allowTopicRepeat !== undefined ? { allowTopicRepeat } : {}),
     ...(textOverlay && textOverlay.length > 0 ? { textOverlay } : {}),
+    ...(ghiPackage ? { ghiPackage } : {}),
   };
 }
 

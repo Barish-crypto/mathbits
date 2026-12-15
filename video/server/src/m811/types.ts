@@ -241,6 +241,16 @@ export interface M811AutonomousJob {
   topicBriefValidation?: TopicBriefValidation | null;
   /** General-topic research có nguồn thật (lát cắt 5), khi đã chạy. */
   generalResearch?: GeneralResearchResult | null;
+  /** Tóm tắt gói GHI (ghi-topic-package.v1) khi CREATE nhận ghiPackage; job cũ không có field này. */
+  ghiPackageSummary?: {
+    packageId: string;
+    schemaVersion: string;
+    dataVintage: string;
+    claimCount: number;
+    sourceCount: number;
+    falsifierCount: number;
+    validationGate?: string;
+  } | null;
   /** Clarification đang chờ/đã trả lời; job giữ nguyên id khi resume. */
   clarification?: {
     question: string;
@@ -366,6 +376,8 @@ export interface M811TriggerOptions {
   idempotencyKey?: string;
   /** Optional explicit user topic; when omitted/blank, Valid 9:16 CREATE zero-config autonomous mode picks the topic */
   topic?: string;
+  /** Gói chủ đề GHI (ghi-topic-package.v1, unknown JSON) — adapter map thẳng vào TopicBrief ở RESEARCHING. */
+  ghiPackage?: unknown;
   /** Audio policy for Valid 9:16 CREATE MP4 (defaults voice_and_music for curated CREATE topics; music_only when explicit/env forces it). */
     audioMode?: string | null;
     /** Requested total MP4 duration in seconds. Defaults to 90 and is validated against sceneCount. */

@@ -85,6 +85,7 @@ UI language: VI/EN via `mathbits.uiLang` (`LangSwitch`). Content language on Cre
 |-------|----------|
 | Orchestrator M8.11 | `server/src/m811/autonomousCreator.ts` |
 | Hiểu đúng | `server/src/m811/topicBrief.ts`, `server/src/m811/generalResearch.ts`, `server/src/m811/claimLocalization.ts` |
+| Gói chủ đề GHI (Thảo) → TopicBrief | `server/src/m811/ghiTopicAdapter.ts` (+ `.test.ts`), schema/payload `docs/GHI_TOPIC_PACKAGE.md` |
 | Tự thiết kế | `server/src/m811/designPlan.ts`, `server/src/m811/designPlanRender.ts` |
 | Compose theo storyboard | `server/src/m810/orchestrator.ts`, `server/src/m87/storyboardAdapter.ts` |
 | Tự xem lại / tự sửa | `server/src/m811/qaReport.ts` |
