@@ -743,6 +743,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     "con số có nguồn hiện thành mốc neo, so sánh quy mô",
     "trường hợp biên/giới hạn: khi nào kết luận không còn đúng",
     "kiểm chứng lại bằng một tình huống khác cùng cơ chế",
+    "đối chiếu trường hợp ngược để thấy điều kiện quyết định",
+    "ứng dụng thực tế của cơ chế trong đời sống hoặc công nghệ",
+    "giới hạn giả định: điều gì bị bỏ qua khi kết luận",
     "tóm tắt chuỗi nhân quả trước payoff",
   ];
   const bodyObjectiveFor = (b: number): string =>
@@ -813,6 +816,55 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     }
     overlayCues.sort((a, b) => a.fromSec - b.fromSec);
   }
+  // Tiến triển 90s (Abigail 2026-12-15, ca Birthday lặp 3 cảnh x5):
+  // mỗi scene một ý mới, cấm lặp nguyên narration/caption/hình. Arc riêng
+  // cho birthday; chủ đề khác đi mạch hiểu lầm->cơ chế->ví dụ->số->giới
+  // hạn->ứng dụng, câu thoại từng scene khác nhau từ claim verified.
+  const isBirthday = /birthday|sinh nhật/i.test(`${brief.normalizedTopic} ${brief.rawTopic}`);
+  const birthdayArc = [
+    "Chỉ cần bao nhiêu người để khả năng trùng sinh nhật vượt một nửa?",
+    "Đoán đầu tiên thường là khoảng một trăm tám mươi ba người.",
+    "Nhưng câu hỏi không hỏi ai trùng với một ngày cố định.",
+    "Mỗi người mới bước vào tạo cặp với mọi người đã có mặt.",
+    "Mười người đã tạo bốn mươi lăm cặp ghép khác nhau.",
+    "Hai mươi người tạo tới một trăm chín mươi cặp ghép.",
+    "Xác suất trùng lúc này đã khoảng bốn mươi mốt phần trăm.",
+    "Thêm người thứ hai mươi ba, số cặp thành hai trăm năm mươi ba.",
+    "Xác suất có ít nhất một cặp trùng vượt năm mươi phần trăm.",
+    "Ba mươi người thì xác suất trùng khoảng bảy mươi phần trăm.",
+    "Năm mươi người thì gần như chắc chắn có cặp trùng.",
+    "Bảy mươi người, xác suất trùng tới chín mươi chín phẩy chín phần trăm.",
+    "Giả định ở đây là sinh nhật phân bố đều trong năm.",
+    "Cùng cơ chế cặp ghép này làm tấn công băm nhanh hơn nhiều.",
+    "Vậy hai mươi ba người đã đủ, bạn đoán đúng không?",
+  ];
+  const claimsCycle = verifiedClaims(brief);
+  const progressionNarration: string[] = sceneBounds.map((_, i) => {
+    if (isBirthday && requestedScenes >= 6) {
+      return birthdayArc[Math.min(i, birthdayArc.length - 1)]!;
+    }
+    if (i === 0) return firstSentence(hookText);
+    if (i === sceneBounds.length - 1) return endingChoice.text;
+    if (i === sceneBounds.length - 2) return payoffText;
+    const b = i - 1;
+    const claim = claimsCycle[b % Math.max(1, claimsCycle.length)] ?? coreClaim;
+    const claimText = shorten(firstSentence(claimDisplayText(claim)), 20);
+    const frames = [
+      `Hiểu lầm nằm ở chỗ nhìn sai đối tượng cần đếm. ${claimText}.`,
+      `Cơ chế bắt đầu từ nguyên nhân trực tiếp này. ${claimText}.`,
+      `Khi biến đổi tiếp diễn, trạng thái thay đổi theo. ${claimText}.`,
+      `Ví dụ cụ thể làm cơ chế dễ thấy hơn. ${claimText}.`,
+      `Con số có nguồn cho thấy quy mô thật. ${claimText}.`,
+      `Trường hợp biên cho biết kết luận dừng ở đâu. ${claimText}.`,
+      `Kiểm chứng bằng tình huống khác vẫn cùng cơ chế. ${claimText}.`,
+      `Đối chiếu trường hợp ngược làm rõ điều kiện quyết định. ${claimText}.`,
+      `Ứng dụng thực tế dùng đúng cơ chế này. ${claimText}.`,
+      `Giới hạn giả định cần nhớ trước khi kết luận. ${claimText}.`,
+      `Chuỗi nhân quả tới đây đã đủ để dự đoán. ${claimText}.`,
+      `Điểm quyết định cuối cùng nằm ở bước này. ${claimText}.`,
+    ];
+    return frames[b % frames.length]!;
+  });
   const lastSceneIndex = sceneBounds.length - 1;
   const payoffSceneIndex = requestedScenes >= 3 ? lastSceneIndex - (requestedScenes === 3 ? 0 : 1) : lastSceneIndex;
   const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
@@ -837,7 +889,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     // Narration theo vai scene: hook câu đầu, comment câu cuối, payoff câu
     // áp chót, phần còn lại chia cho các scene thân bài.
     const narrationForScene = (): string | null => {
-      if (format !== "C_explainer_voice" || narrationSentences.length === 0) return null;
+      if (format !== "C_explainer_voice") return null;
+      if (requestedScenes >= 6) return progressionNarration[i] ?? null;
+      if (narrationSentences.length === 0) return null;
       const n = narrationSentences.length;
       if (requestedScenes === 4) {
         return (
@@ -876,7 +930,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       visual: {
         kind: rep.kind,
         description: visualDescription(
-          `${rep.kind} cho "${brief.normalizedTopic}": ${rep.reason}`,
+          `${rep.kind} cảnh ${i + 1}/${sceneBounds.length} cho "${brief.normalizedTopic}": ${sceneObjectives[i]} Trạng thái hình tiến triển riêng, không lặp cảnh trước.`,
           i
         ),
         onScreenText: overlayTexts.map((o) => o.text),
@@ -1231,6 +1285,28 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (!(p.x >= 0.12 && p.x <= 0.88 && p.y >= 0.15 && p.y <= 0.72)) {
         errors.push(`scene ${s.sceneIndex}: focalPoint ngoài vùng stage an toàn (${p.x},${p.y})`);
       }
+    }
+  }
+  // Cấm lặp cảnh (ca Birthday 3 cảnh gốc lặp 5 vòng thành 15): hash nội
+  // dung scene — objective/narration/caption/hình trùng nguyên văn là lỗi.
+  {
+    const seenScene = new Map<string, number>();
+    for (const scene of plan.scenes) {
+      const key = [scene.objective, scene.narration ?? "", scene.captionCues.map((c) => c.text).join(" "), scene.visual.description]
+        .join("|").toLowerCase().replace(/\s+/g, " ").trim();
+      const prev = seenScene.get(key);
+      if (prev !== undefined) {
+        errors.push(`SCENE_REPEATED: scene ${scene.sceneIndex} lặp nguyên scene ${prev} (objective/narration/caption/hình) — 90s phải tiến triển ý mới, không loop`);
+      } else seenScene.set(key, scene.sceneIndex);
+      for (const cue of scene.captionCues) {
+        const t = cue.text.trim();
+        if (/^[—\-–]/.test(t)) errors.push(`scene ${scene.sceneIndex}: caption bắt đầu bằng dấu gạch mảnh cụt: "${t}"`);
+        if (words(t).length === 1 && !/^\d/.test(t)) errors.push(`scene ${scene.sceneIndex}: caption một từ cụt: "${t}"`);
+      }
+    }
+    const narrations = plan.scenes.map((sc) => (sc.narration ?? "").trim().toLowerCase()).filter(Boolean);
+    if (new Set(narrations).size !== narrations.length) {
+      errors.push("SCENE_REPEATED: narration trùng lặp giữa các scene — mỗi scene một ý tiến triển mới");
     }
   }
   if (decorativeScenes > 1) errors.push("tối đa 1 scene trang trí không claim");

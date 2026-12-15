@@ -1158,6 +1158,8 @@ export function auditCaptionCueFragments(
       out.push(`cue[${i}] bắt đầu bằng mảnh câu viết thường: "${t}"`);
     }
     if (/\|/.test(t)) out.push(`cue[${i}] chứa ký tự phân đoạn "|": "${t}"`);
+    if (/^[—\-–]/.test(t)) out.push(`cue[${i}] bắt đầu bằng dấu gạch mảnh cụt: "${t}"`);
+    if (t.split(/\s+/).length === 1 && !/^\d/.test(t)) out.push(`cue[${i}] một từ cụt: "${t}"`);
   });
   return out;
 }
@@ -1170,7 +1172,7 @@ export function auditCaptionCueFragments(
  * không bịa timing từng từ khi nguồn không có.
  */
 export function splitKaraokeCaptionChunks(text: string, maxWords = 4): string[] {
-  const clean = text.replace(/\s+/g, " ").trim();
+  const clean = text.replace(/\s+[—–-]\s+/g, ", ").replace(/^[—–-]\s*/, "").replace(/\s+/g, " ").trim();
   if (!clean) return [];
   const ws = clean.split(" ");
   if (ws.length <= maxWords) return [clean];
@@ -1186,7 +1188,8 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 4): string[] 
       take > 2 &&
       i + take < ws.length &&
       (isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!) ||
-        DANGLING_VI_ENDINGS.has(ws[i + take - 1]!.toLowerCase().replace(/[,:;.!?]+$/, "")))
+        DANGLING_VI_ENDINGS.has(ws[i + take - 1]!.toLowerCase().replace(/[,:;.!?]+$/, "")) ||
+        /^(và|nhưng|mà|thì|nên|vì|rồi|là)$/i.test(ws[i + take]!.replace(/[,:;.!?]+$/, "")))
     ) {
       take -= 1;
     }

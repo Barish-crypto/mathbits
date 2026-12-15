@@ -50,7 +50,8 @@ export type RepairActionKind =
   | "audio_mix"
   | "hook_rewrite"
   | "eye_path"
-  | "visual_grammar";
+  | "visual_grammar"
+  | "progression_rewrite";
 
 export const QA_RUBRIC: ReadonlyArray<{
   id: QaDimensionId;
@@ -496,6 +497,28 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       b.issue("text", "error", "CAPTION_CUE_OVERLAP",
         `Caption cue "${overlap.text}" bắt đầu ${overlap.startSec}s trước khi cue trước kết thúc — hai cue chồng chữ khi chuyển cảnh`,
         "designPlan.scenes[].captionCues", true, "caption_timing", "designPlan.scenes[].captionCues");
+    }
+    // Lặp cảnh (Birthday 3 cảnh gốc lặp 5 vòng): hash nội dung scene.
+    {
+      const seen = new Map<string, number>();
+      for (const sc of input.designPlan?.scenes ?? []) {
+        const key = [sc.objective, sc.narration ?? "", (sc.captionCues ?? []).map((c) => c.text).join(" "), sc.visual?.description ?? ""]
+          .join("|").toLowerCase().replace(/\s+/g, " ").trim();
+        if (seen.has(key)) {
+          b.issue("rhythm_retention", "error", "SCENE_REPEATED",
+            `Scene ${sc.sceneIndex} lặp nguyên scene ${seen.get(key)} — 90s phải tiến triển ý mới, không loop 3 cảnh gốc`,
+            "designPlan.scenes", true, "progression_rewrite", "designPlan.scenes");
+          break;
+        }
+        seen.set(key, sc.sceneIndex);
+      }
+      const frag = (input.designPlan?.scenes ?? []).flatMap((sc) => sc.captionCues ?? [])
+        .find((c) => /^[—\-–]/.test(c.text.trim()) || (c.text.trim().split(/\s+/).length === 1 && !/^\d/.test(c.text.trim())));
+      if (frag) {
+        b.issue("text", "error", "CAPTION_FRAGMENT",
+          `Caption mảnh cụt: "${frag.text}" — karaoke phải là cụm có nghĩa`,
+          "designPlan.scenes[].captionCues", true, "caption_timing", "designPlan.scenes[].captionCues");
+      }
     }
     if (visual.scenesVisuallyDistinct === false) {
       b.issue("visual", "warning", "SCENES_NOT_DISTINCT",
@@ -1046,6 +1069,11 @@ export function planRepairActions(
           `${nextVisualGrammar(plan.visualGrammar)} (đổi hẳn grammar hình + eyePath, re-render)`);
         break;
       }
+      case "progression_rewrite": {
+        push(issue, "progression_rewrite", "designPlan.scenes",
+          "scene lặp nguyên văn", "viết lại scene trùng thành ý tiến triển mới từ claim/example/limit/application + caption sạch");
+        break;
+      }
       case "eye_path": {
         push(issue, "eye_path", "designPlan.scenes[].eyePath",
           plan.scenes.map((s) => s.eyePath?.focalZone ?? "?").join(">"),
@@ -1245,6 +1273,21 @@ export function applyRepairActions(
       });
       ok = changed;
       reason = changed ? "" : "plan không có eyePath để sửa";
+    } else if (action.kind === "progression_rewrite") {
+      const beats = ["hiểu lầm thường gặp","cơ chế nhân quả bước một","biến đổi trạng thái tiếp theo","ví dụ cụ thể","con số có nguồn và quy mô","trường hợp biên","kiểm chứng tình huống khác","đối chiếu trường hợp ngược","ứng dụng thực tế","giới hạn giả định","chuỗi nhân quả tóm tắt","điểm quyết định cuối"];
+      const seen = new Set<string>(); let changed = false;
+      next.scenes.forEach((scene, i) => {
+        const key = [scene.objective, scene.narration ?? "", scene.captionCues.map((c) => c.text).join(" ")].join("|").toLowerCase();
+        if (seen.has(key) || i > 0 && scene.narration && next.scenes.slice(0, i).some((x) => x.narration === scene.narration)) {
+          const beat = beats[i % beats.length]!;
+          scene.objective = `Thân bài cảnh ${i + 1}: ${beat}; ý tiến triển mới, không lặp cảnh trước.`;
+          if (scene.narration) scene.narration = `Tiếp theo, ${beat} làm rõ thêm cơ chế. ${scene.narration}`;
+          scene.visual.description = `${scene.visual.description} Cảnh ${i + 1}: trạng thái hình riêng cho ${beat}.`;
+          changed = true;
+        }
+        seen.add([scene.objective, scene.narration ?? "", scene.captionCues.map((c) => c.text).join(" ")].join("|").toLowerCase());
+      });
+      ok = changed; reason = changed ? "" : "không có scene trùng để viết lại";
     } else if (action.kind === "audio_mix") {
       const after = Number(action.after);
       if (Number.isFinite(after) && after >= -17 && after <= -11) {

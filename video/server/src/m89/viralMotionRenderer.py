@@ -1720,14 +1720,17 @@ def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
     sáng vàng để mắt bám. Cảnh 3: 70 người -> 99.9%."""
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
-    scene = int(scene_idx) % 3
+    scene = int(scene_idx)
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 14, 34), outline=(40, 60, 90), width=2)
     gold = (250, 204, 21); cyan = (56, 189, 248); pink = (244, 114, 182)
     green = (52, 211, 153); white = (241, 245, 249)
     cols = [cyan, pink, green, (251, 146, 60), (167, 139, 250)]
     prog = max(0.0, min(1.0, t_norm))
-    total = 70 if scene == 2 else 23
-    shown = max(2, int(round(2 + (total - 2) * prog))) if scene > 0 else max(2, int(round(2 + 21 * prog)))
+    # Tiến triển 15 cảnh: số người leo 2->10->20->23->30->50->70, không lặp 3 cảnh.
+    targets = [2, 5, 8, 10, 14, 18, 20, 22, 23, 30, 40, 50, 60, 70, 70]
+    total = targets[min(scene, len(targets) - 1)]
+    prev_total = targets[max(0, min(scene, len(targets) - 1) - 1)] if scene > 0 else 2
+    shown = max(2, int(round(prev_total + (total - prev_total) * prog)))
     # lưới người: vòng tròn quanh tâm, người mới nhất sáng vàng
     cx, cy = dx0 + dw // 2, dy0 + int(dh * 0.42)
     R = int(min(dw, dh) * 0.34)
@@ -1753,10 +1756,11 @@ def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
         is_new = i == shown - 1
         is_match = shown >= 12 and i in (3, 10)
         r = 26 if is_new or is_match else 19
-        draw.ellipse([px - r, py - r, px + r, py + r],
-                     fill=gold if is_match else cols[i % len(cols)],
-                     outline=white, width=3 if is_new else 2)
-        draw.ellipse([px - 7, py - 12, px + 7, py + 2], fill=(242, 199, 168))
+        body = gold if is_match else cols[i % len(cols)]
+        # biểu tượng người: đầu + vai/thân, không chấm tròn generic
+        draw.ellipse([px - 9, py - r, px + 9, py - r + 18], fill=(242, 199, 168), outline=white, width=2)
+        draw.pieslice([px - r, py - 4, px + r, py + r + 14], start=180, end=360, fill=body, outline=white, width=3 if is_new else 2)
+        draw.rounded_rectangle([px - r, py + 8, px + r, py + r], radius=8, fill=body, outline=white, width=2)
     # đếm người + cặp + xác suất thật theo n hiện tại
     pairs = shown * (shown - 1) // 2
     p_no = 1.0
@@ -1779,10 +1783,14 @@ def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
     draw.text((half_x - 24, bar_y - 48), "50%", font=fonts["bold_xs"], fill=white)
     draw.text((bar_x0, bar_y + 46), f"P(trùng) = {prob:.1f}%", font=fonts["bold_sm"],
               fill=gold if prob >= 50 else cyan)
-    labels = ["Đoán 183 người? Hay chỉ 23?",
-              "23 người = 253 cặp → 50.7%",
-              "70 người → 99.9% trùng"]
-    draw.text((dx0 + int(dw * 0.54), dy0 + 40), labels[scene], font=fonts["bold_sm"], fill=white)
+    labels = ["Đoán 183? Hay chỉ 23?", "Người mới tạo cặp mới", "Cặp ghép nhân lên",
+              "10 người = 45 cặp", "Cặp tăng nhanh hơn người", "Đếm mọi cặp ghép",
+              "20 người = 190 cặp", "Sắp chạm một nửa", "23 người = 253 cặp",
+              "30 người: khoảng 70%", "Xác suất leo dốc", "50 người: gần chắc chắn",
+              "Càng đông càng dễ trùng", "70 người: 99.9%", "23 người đã đủ!"]
+    phase = labels[min(scene, len(labels) - 1)]
+    draw.rounded_rectangle([dx0 + 24, dy0 + 132, dx0 + 24 + 430, dy0 + 182], radius=12, fill=(8, 12, 28), outline=cyan, width=2)
+    draw.text((dx0 + 42, dy0 + 144), phase, font=fonts["bold_sm"], fill=white)
 
 def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
     """Cụm cảnh cơ chế cho 30 chủ đề curated từng là concept_map (2026-12-15):
@@ -1790,7 +1798,7 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
     material_state. Chủ thể động dẫn mắt, nhãn ngắn từ cards của chính cảnh."""
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1-dx0), max(80, dy1-dy0)
-    scene = int(scene_idx) % 3
+    scene = int(scene_idx)
     prog = 0.5 - 0.5*math.cos(min(1.0, max(0.0, t_norm))*math.pi)
     draw.rounded_rectangle([dx0,dy0,dx1,dy1], radius=16, fill=(10,16,34), outline=(40,60,90), width=2)
     for i in range(60):
@@ -1905,7 +1913,7 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
     nhãn ngắn từ cards — không hộp chữ concept-map tĩnh."""
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
-    scene = int(scene_idx) % 3
+    scene = int(scene_idx)
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
     for i in range(46):
         px = dx0 + 14 + int(((i * 173) % 97) / 97 * max(40, dw - 28))
@@ -1916,8 +1924,8 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
     cols = [gold, cyan, green, orange, pink]
     # điểm hút theo eyePath plan (mặc định quét trái->phải->trái theo cảnh)
     fp = (eye or {}).get("focalPoint") if isinstance(eye, dict) else None
-    fx = float(fp.get("x", 0.5)) if isinstance(fp, dict) else (0.28, 0.72, 0.42)[scene]
-    fy = float(fp.get("y", 0.4)) if isinstance(fp, dict) else (0.32, 0.38, 0.52)[scene]
+    fx = float(fp.get("x", 0.5)) if isinstance(fp, dict) else (0.28, 0.72, 0.42, 0.62, 0.34)[scene % 5]
+    fy = float(fp.get("y", 0.4)) if isinstance(fp, dict) else (0.32, 0.38, 0.52, 0.30, 0.58)[scene % 5]
     focal_x = dx0 + int(dw * min(0.86, max(0.14, fx)))
     focal_y = dy0 + int(dh * min(0.72, max(0.16, fy)))
     prog = 0.5 - 0.5 * math.cos(min(1.0, max(0.0, t_norm)) * math.pi)
