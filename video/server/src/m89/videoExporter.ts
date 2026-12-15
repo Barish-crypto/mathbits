@@ -547,6 +547,8 @@ export async function renderExperienceToMp4(params: {
               locale,
               brandName: options.brandName,
               visualGrammar: options.visualGrammar,
+              visualGrammars: options.visualGrammars,
+              visualLabels: options.visualLabels,
               eyePath: options.eyePath,
               tempDir,
               destVideoPath: viralVideoPath,

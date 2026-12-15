@@ -1907,7 +1907,7 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
     if center_label: label(dx0+22,dy1-52,center_label,white)
 
 
-def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar, cards, center_label, eye):
+def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar, cards, center_label, eye, labels=None):
     """Cảnh động tổng quát theo visual grammar (mọi chủ đề generic):
     chủ thể/hạt/dòng/biến đổi thật, điểm hút di chuyển theo eyePath plan,
     nhãn ngắn từ cards — không hộp chữ concept-map tĩnh."""
@@ -1947,22 +1947,69 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
             draw.ellipse([px - r, py - r, px + r, py + r], fill=cols[i % len(cols)])
     cy = dy0 + int(dh * 0.46)
     if grammar == "ratio_area":
-        # thanh tỉ lệ/diện tích lớn dần + hạt giá bay lên (inflation, %)
-        base_y = dy1 - int(dh * 0.16)
-        hot = min(range(5), key=lambda i: abs((0.10 + i * 0.17 + 0.055) - fx))
-        for i in range(5):
-            bx = dx0 + int(dw * (0.10 + i * 0.17))
-            bh = int(dh * (0.16 + i * 0.10) * (0.35 + 0.65 * prog) * (1.25 if i == hot else 0.8))
-            draw.rounded_rectangle([bx, base_y - bh, bx + int(dw * 0.11), base_y], radius=10, fill=gold if i == hot else (51, 65, 85))
-        particles(focal_x, base_y - int(dh * 0.55), 16, int(dw * 0.12), -int(dh * 0.22))
+        # Cột/khối tỷ lệ đúng số claim: chiều cao cột tỉ lệ với giá trị,
+        # nhãn kèm đối tượng + đơn vị + mốc (Đô la 56,70% · 2026Q2).
+        vals = []
+        for lab in (labels or []):
+            m = re.search(r"(\d[\d.,]*)", str(lab))
+            if m:
+                try:
+                    vals.append((str(lab), float(m.group(1).replace(".", "").replace(",", ".")) if m.group(1).count(",") == 1 and len(m.group(1).split(",")[-1]) == 2 else float(m.group(1).replace(",", "."))))
+                except ValueError:
+                    pass
+        if len(vals) < 2:
+            vals = [("Phần chính", 56.7), ("Phần còn lại", 43.3)] if not vals else vals + [("Còn lại", max(1.0, 100.0 - vals[0][1]))]
+        vals = vals[:4]
+        base_y = dy1 - int(dh * 0.18)
+        top_y = dy0 + int(dh * 0.22)
+        vmax = max(v for _, v in vals) or 1.0
+        slot = dw // max(1, len(vals))
+        for i, (lab, v) in enumerate(vals):
+            bx = dx0 + i * slot + int(slot * 0.18)
+            bw = int(slot * 0.64)
+            bh = int((base_y - top_y) * (v / vmax) * (0.25 + 0.75 * prog))
+            col = gold if i == 0 else cols[i % len(cols)]
+            draw.rounded_rectangle([bx, base_y - bh, bx + bw, base_y], radius=12, fill=col, outline=white, width=3)
+            # nhãn trên đầu cột, cắt gọn vừa slot
+            txt = lab if len(lab) <= 24 else lab[:24].rsplit(" ", 1)[0]
+            bb = draw.textbbox((0, 0), txt, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
+            tx = max(dx0 + 8, min(bx + bw // 2 - tw // 2, dx1 - tw - 8))
+            draw.rounded_rectangle([tx - 8, base_y - bh - 52, tx + tw + 8, base_y - bh - 14], radius=10, fill=(8, 12, 28), outline=col, width=2)
+            draw.text((tx, base_y - bh - 46), txt, font=fonts["bold_xs"], fill=white)
+        draw.line([(dx0 + 30, base_y), (dx1 - 30, base_y)], fill=white, width=5)
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
     elif grammar == "comparison":
-        # hai chủ thể A/B đổi kích thước ngược nhau
-        for i, (cxr, grow) in enumerate(((max(0.18, fx - 0.24), prog), (min(0.82, fx + 0.24), 1 - prog))):
-            cx = dx0 + int(dw * cxr); r = int(min(dw, dh) * (0.13 + 0.10 * grow))
-            draw.ellipse([cx - r, focal_y - r, cx + r, focal_y + r], fill=cols[i], outline=white, width=3)
-            draw.text((cx - 12, focal_y - 18), "A" if i == 0 else "B", font=fonts["bold_sm"], fill=(8, 12, 28))
-        draw.line([(focal_x - int(dw * 0.07), focal_y), (focal_x + int(dw * 0.07), focal_y)], fill=gold, width=7)
+        # Hai khối so sánh đúng tỷ lệ số claim, nhãn đối tượng rõ ràng.
+        vals = []
+        for lab in (labels or []):
+            m = re.search(r"(\d[\d.,]*)", str(lab))
+            if m:
+                try:
+                    vals.append((str(lab), float(m.group(1).replace(".", "").replace(",", ".")) if "," in m.group(1) else float(m.group(1))))
+                except ValueError:
+                    pass
+        if len(vals) < 2:
+            vals = [("Trước", 58.62), ("Sau", 56.52)]
+        vals = vals[:2]
+        vmax = max(v for _, v in vals) or 1.0
+        base_y = dy1 - int(dh * 0.18)
+        for i, (lab, v) in enumerate(vals):
+            cx = dx0 + int(dw * (0.28 if i == 0 else 0.72))
+            bw = int(dw * 0.30)
+            bh = int(dh * 0.52 * (v / vmax) * (0.3 + 0.7 * prog))
+            col = gold if i == 0 else cyan
+            draw.rounded_rectangle([cx - bw // 2, base_y - bh, cx + bw // 2, base_y], radius=14, fill=col, outline=white, width=3)
+            txt = lab if len(lab) <= 26 else lab[:26].rsplit(" ", 1)[0]
+            bb = draw.textbbox((0, 0), txt, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
+            tx = max(dx0 + 8, min(cx - tw // 2, dx1 - tw - 8))
+            draw.rounded_rectangle([tx - 8, base_y - bh - 52, tx + tw + 8, base_y - bh - 14], radius=10, fill=(8, 12, 28), outline=col, width=2)
+            draw.text((tx, base_y - bh - 46), txt, font=fonts["bold_xs"], fill=white)
+        draw.line([(dx0 + 30, base_y), (dx1 - 30, base_y)], fill=white, width=5)
+        # mũi tên trượt từ khối trái sang phải: cơ chế mòn/chuyển dịch
+        ax0, ax1 = dx0 + int(dw * 0.40), dx0 + int(dw * 0.60)
+        ay = dy0 + int(dh * 0.24)
+        draw.line([(ax0, ay), (ax0 + int((ax1 - ax0) * prog), ay)], fill=pink, width=9)
+        draw.polygon([(ax0 + int((ax1 - ax0) * prog), ay), (ax0 + int((ax1 - ax0) * prog) - 26, ay - 15), (ax0 + int((ax1 - ax0) * prog) - 26, ay + 15)], fill=pink)
         label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, cyan)
     elif grammar == "transformation":
         # chủ thể biến trạng thái: tròn -> vuông, đổi màu, hạt thoát ra
@@ -1993,12 +2040,27 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
         draw.polygon([(ox - r - 8, oy), (ox - r - 34, oy - 16), (ox - r - 34, oy + 16)], fill=gold)
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
     elif grammar == "structure":
-        # lớp cấu trúc tách ra rồi ghép lại
-        cx = focal_x
-        for i in range(4):
-            off = int((i - 1.5) * dh * 0.13 * (0.4 + 0.9 * prog))
-            wdt = int(dw * (0.62 - i * 0.09))
-            draw.rounded_rectangle([cx - wdt // 2, focal_y + off - 26, cx + wdt // 2, focal_y + off + 26], radius=16, fill=cols[i], outline=white, width=2)
+        # Mạng nút kết nối (khóa mạng lưới): nút trung tâm lớn nối nhiều
+        # nút vệ tinh, xung chạy dọc dây nối — thấy vì sao khó thay thế.
+        cx, cyy = dx0 + dw // 2, dy0 + int(dh * 0.46)
+        sats = []
+        for i in range(7):
+            a = i * 2 * math.pi / 7 + 0.4
+            sx = int(cx + dw * 0.36 * math.cos(a)); sy = int(cyy + dh * 0.30 * math.sin(a))
+            sats.append((sx, sy))
+            draw.line([(cx, cyy), (sx, sy)], fill=(100, 160, 200), width=5)
+            f = ((i / 7) + t * 0.6) % 1.0
+            px, py = int(cx + (sx - cx) * f), int(cyy + (sy - cyy) * f)
+            draw.ellipse([px - 10, py - 10, px + 10, py + 10], fill=gold)
+        for i, (sx, sy) in enumerate(sats):
+            r = 34 + int(6 * math.sin(t * 2.4 + i))
+            draw.ellipse([sx - r, sy - r, sx + r, sy + r], fill=cols[i % len(cols)], outline=white, width=3)
+        R = int(min(dw, dh) * 0.17)
+        draw.ellipse([cx - R, cyy - R, cx + R, cyy + R], fill=gold, outline=white, width=4)
+        hub = (labels[0] if labels else center_label) or "Trung tâm"
+        hub = hub if len(hub) <= 22 else hub[:22].rsplit(" ", 1)[0]
+        bb = draw.textbbox((0, 0), hub, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
+        draw.text((cx - tw // 2, cyy - 14), hub, font=fonts["bold_xs"], fill=(8, 12, 28))
         label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, cyan)
     elif grammar == "algorithm":
         # thanh dữ liệu + khung tìm kiếm thu hẹp (binary search/sort generic)
@@ -2033,10 +2095,8 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
         for lane in (-0.16, 0.0, 0.16):
             particles(sx + (50 if tx > sx else -50), cy + int(dh * lane), 10, tx - sx - (110 if tx > sx else -110), int((focal_y - cy) * 0.6 - dh * lane * 0.6), spread=26)
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
-    # vòng điểm hút theo eyePath: mắt được dẫn tới đúng vùng cơ chế
-    pulse = int(44 + 12 * math.sin(t * 3.2))
-    draw.ellipse([focal_x - pulse, focal_y - pulse, focal_x + pulse, focal_y + pulse], outline=gold, width=7)
-    draw.ellipse([focal_x - 20, focal_y - 20, focal_x + 20, focal_y + 20], fill=gold, outline=white, width=3)
+    # Không vòng điểm hút/đường mắt nữa (Abigail 2026-12-15): hình trực
+    # quan tự kể cơ chế, không trang trí dẫn mắt.
     if center_label:
         label(dx1 - int(dw * 0.42), dy1 - 52, center_label, white)
 
@@ -4392,7 +4452,7 @@ def draw_concept_stage(
         _draw_generic_grammar_stage(
             draw, diag_box, t, t_norm, scene_idx, fonts,
             str(meta.get("visualGrammar") or "flow"), cards, concept_center,
-            meta.get("eyePath"),
+            meta.get("eyePath"), meta.get("visualLabels") or [],
         )
     elif diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
         _draw_stem_diagram(draw, diag_box, diagram_type, t, t_norm, scene_idx, accent, fonts,

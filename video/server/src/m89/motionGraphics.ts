@@ -57,7 +57,8 @@ export type VisualDomainKind =
   | "physics"
   | "cryptography"
   | "ai"
-  | "biology";
+  | "biology"
+  | "economics";
 
 export interface DomainTheme {
   kind: VisualDomainKind;
@@ -223,6 +224,24 @@ export function resolveDomainTheme(
   const dom = domain.toLowerCase().trim();
   const t = topic.toLowerCase();
   const d = `${domain} ${topic}`.toLowerCase();
+  // Kinh tế/tài chính thắng mọi regex khoa học mơ hồ: chủ đề đô la/dự trữ
+  // chứa "phần trăm" từng bị \bph\b khớp thành HÓA HỌC (live COFER).
+  if (
+    /^(economics|economy|finance|financial|macroeconomics|kinh tế|tài chính)$/.test(dom) ||
+    /đô la|dự trữ ngoại hối|tỷ trọng|tỷ giá|ngân hàng trung ương|lạm phát|lãi suất|kinh tế|tài chính|foreign reserves|exchange rate|central bank|inflation/.test(t)
+  ) {
+    const badgeKey: VisualDomainBadgeKey = dom === "finance" || dom === "financial" ? "finance" : "economics";
+    return {
+      kind: "economics",
+      badgeKey,
+      badge: resolveDomainBadgeLabel(badgeKey, locale),
+      gradStart: "0x071a12",
+      gradEnd: "0x123524",
+      accent: "f59e0b",
+      accentAlt: "34d399",
+      cardBg: "0x0c1f16",
+    };
+  }
   const isNonCryptoHashAlgo =
     dom === "algorithms" && !/bitcoin|sha-?256|blockchain|cipher|rsa|aes|elliptic|diffie|zero[- ]knowledge|merkle/.test(t);
   if (!isNonCryptoHashAlgo && /crypto|bitcoin|sha-?256|blockchain|cipher|rsa|aes|mật mã|cryptographic\s*hash|hàm\s*băm/.test(d)) {
@@ -314,8 +333,8 @@ export function resolveDomainTheme(
           cardBg: "0x0b1a2e",
         };
   }
-  if (isChemDomain || /biology|chemistry|dna|cell|molecule|atom|bohr|\bph\b|acid|genetics|enzyme|protein|sinh học|hóa học|nguyên tử|quang hợp/.test(d)) {
-    const isChem = isChemDomain || /chemistry|molecule|atom|bohr|\bph\b|acid|hóa học|nguyên tử|phản ứng/.test(d);
+  if (isChemDomain || /biology|chemistry|dna|cell|molecule|atom|bohr|thang\s*ph|ph\s*(?:scale|=|level)|acid|genetics|enzyme|protein|sinh học|hóa học|nguyên tử|quang hợp/.test(d)) {
+    const isChem = isChemDomain || /chemistry|molecule|atom|bohr|thang\s*ph|ph\s*(?:scale|=|level)|acid|hóa học|nguyên tử|phản ứng/.test(d);
     const badgeKey: VisualDomainBadgeKey = isChem ? "chemistry" : "biology";
     return isChem
       ? {

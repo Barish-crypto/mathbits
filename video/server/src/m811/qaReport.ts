@@ -470,24 +470,24 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
           "visualFrameQa.stageOccupancyFraction", true, "visual_grammar", "designPlan.visualGrammar");
       }
     }
-    // Đường mắt đo thật: tâm chuyển động phải dịch qua >=3 vùng,
-    // pathLength>=0.35 (chuẩn hoá khung) khi >=3 scene. Tĩnh = sửa được
-    // bằng cách đổi focal/chuyển cảnh trong plan rồi re-render.
+    // Abigail 2026-12-15 bỏ nguyên tắc đường mắt: tâm chuyển động chỉ còn
+    // là tín hiệu tham khảo (warning), không chặn QA. Chuẩn chặn là hình
+    // trực quan đúng cơ chế + stage chiếm khung (VISUAL_NOT_VIVID trên).
     if (visual.eyePath && visual.eyePath.pathLength !== null) {
       const requiredZones = visual.eyePath.sceneCentroids.length >= 6 ? 3 : 2;
       const eyeOk = visual.eyePath.pathLength >= 0.35 && (visual.eyePath.distinctZones ?? 0) >= requiredZones;
-      b.check("visual", "eye_movement_path", "Đường mắt chuyển động qua nhiều vùng",
-        eyeOk ? "PASS" : "FAIL", 2,
+      b.check("visual", "eye_movement_path", "Tâm chuyển động (tham khảo, không chặn)",
+        eyeOk ? "PASS" : "UNAVAILABLE", 0,
         `pathLength=${visual.eyePath.pathLength}, distinctZones=${visual.eyePath.distinctZones}, centroids=${JSON.stringify(visual.eyePath.sceneCentroids)}`,
         "visual_frame_qa.eyePath");
       if (!eyeOk) {
-        b.issue("visual", "error", "EYE_PATH_STATIC",
-          `Tâm chuyển động đứng yên: pathLength=${visual.eyePath.pathLength} (<0.35) hoặc distinctZones=${visual.eyePath.distinctZones} (<${requiredZones}) — mắt người xem không được dẫn đi theo cơ chế`,
+        b.issue("visual", "warning", "EYE_PATH_STATIC",
+          `Tâm chuyển động ít dịch chuyển (pathLength=${visual.eyePath.pathLength}, distinctZones=${visual.eyePath.distinctZones}) — chỉ tham khảo từ khi bỏ đường mắt, kiểm tra hình trực quan có đúng cơ chế không`,
           "visualFrameQa.eyePath", true, "visual_grammar", "designPlan.visualGrammar");
       }
     } else {
-      b.check("visual", "eye_movement_path", "Đường mắt chuyển động qua nhiều vùng",
-        "UNAVAILABLE", 2, "Chưa đo được tâm chuyển động trên MP4", "visual_frame_qa.eyePath");
+      b.check("visual", "eye_movement_path", "Tâm chuyển động (tham khảo, không chặn)",
+        "UNAVAILABLE", 0, "Chưa đo được tâm chuyển động trên MP4", "visual_frame_qa.eyePath");
     }
     // Caption chồng cue (ca thật mất nhiệt: chữ vàng chồng/méo khi chuyển
     // cue) — audit timing plan, repair caption_timing clamp không chồng.
@@ -1264,6 +1264,9 @@ export function applyRepairActions(
     } else if (action.kind === "visual_grammar" || action.kind === "eye_path") {
       if (action.kind === "visual_grammar") {
         next.visualGrammar = nextVisualGrammar(next.visualGrammar);
+        for (const scene of next.scenes) {
+          scene.visual.grammar = nextVisualGrammar(scene.visual.grammar);
+        }
       }
       // Đổi thật đường mắt: lật focal qua trục dọc + dịch dọc luân phiên,
       // caption anchor sang phía đối diện — re-render sẽ dẫn mắt khác hẳn.
@@ -1299,9 +1302,9 @@ export function applyRepairActions(
         const key = [scene.objective, scene.narration ?? "", scene.captionCues.map((c) => c.text).join(" ")].join("|").toLowerCase();
         if (seen.has(key) || i > 0 && scene.narration && next.scenes.slice(0, i).some((x) => x.narration === scene.narration)) {
           const beat = beats[i % beats.length]!;
-          scene.objective = `Thân bài cảnh ${i + 1}: ${beat}; ý tiến triển mới, không lặp cảnh trước.`;
+          scene.objective = `${beat.charAt(0).toUpperCase() + beat.slice(1)} của cơ chế`;
           if (scene.narration) scene.narration = `Tiếp theo, ${beat} làm rõ thêm cơ chế. ${scene.narration}`;
-          scene.visual.description = `${scene.visual.description} Cảnh ${i + 1}: trạng thái hình riêng cho ${beat}.`;
+          scene.visual.description = `${scene.visual.description} Hình riêng cho ${beat}.`;
           changed = true;
         }
         seen.add([scene.objective, scene.narration ?? "", scene.captionCues.map((c) => c.text).join(" ")].join("|").toLowerCase());

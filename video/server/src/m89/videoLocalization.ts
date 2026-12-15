@@ -32,6 +32,8 @@ export type VisualDomainBadgeKey =
   | "mathematics"
   | "algorithms"
   | "computer_science"
+  | "economics"
+  | "finance"
   | "science";
 
 const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, string>> = {
@@ -45,6 +47,8 @@ const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, stri
     mathematics: "TOÁN HỌC",
     algorithms: "THUẬT TOÁN",
     computer_science: "KHOA HỌC MÁY TÍNH",
+    economics: "KINH TẾ",
+    finance: "TÀI CHÍNH",
     science: "KHOA HỌC",
   },
   en: {
@@ -57,6 +61,8 @@ const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, stri
     mathematics: "MATHEMATICS",
     algorithms: "ALGORITHMS",
     computer_science: "COMPUTER SCIENCE",
+    economics: "ECONOMICS",
+    finance: "FINANCE",
     science: "SCIENCE",
   },
 };
@@ -1033,6 +1039,12 @@ const VI_COMPOUND_PAIRS = new Set([
   "kết tụ", "kết hợp", "tái kết", "hạt giống", "giãn nở", "dịch chuyển", "bất đẳng",
   "sương mù", "hạt nhân", "tiểu hành", "hạt photon", "khí hydro", "thiên hà",
   "big bang",
+  // Kinh tế/tài chính: không cắt giữa cụm danh từ (lỗi live COFER:
+  // "La chiếm", "Trữ ngoại hối" vì thiếu các cụm này).
+  "đô la", "dự trữ", "ngoại hối", "tỷ trọng", "tỉ trọng", "phần trăm",
+  "tỷ giá", "ngân hàng", "trung ương", "toàn cầu", "mạng lưới",
+  "điểm phần", "hằng tỷ", "định giá", "khóa mạng", "xói mòn",
+  "lãi suất", "lạm phát", "tăng trưởng", "thị trường", "chứng khoán",
 ]);
 
 /** Normalize approximate-prefix glyphs for on-screen pills (tilde reads as minus in bold UI fonts). */
@@ -1183,6 +1195,15 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 4): string[] 
     let take = Math.min(maxWords, remaining);
     // Tránh cụm cuối 1 từ: rút 1 từ từ cụm này cho cụm sau thành 2.
     if (remaining - take === 1 && take > 2) take -= 1;
+    // Cụm ghép vắt qua biên: nới thêm 1 từ để giữ trọn cụm danh từ
+    // (tối đa maxWords+1) thay vì cắt cụt thành mảnh "La chiếm".
+    if (
+      i + take < ws.length &&
+      isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!) &&
+      remaining - take !== 1
+    ) {
+      take += 1;
+    }
     // Không cắt giữa cụm từ ghép / sau từ treo: lùi biên khi còn >=2 từ.
     while (
       take > 2 &&

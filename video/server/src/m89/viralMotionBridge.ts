@@ -554,6 +554,8 @@ export async function renderViralMotionVideoOnly(params: {
   locale?: M89VideoLocale;
   brandName?: string;
   visualGrammar?: string;
+  visualGrammars?: string[];
+  visualLabels?: string[][];
   eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
   tempDir: string;
   destVideoPath: string;
@@ -691,11 +693,18 @@ export async function renderViralMotionVideoOnly(params: {
         statPills = pillTriplet;
       } else {
         const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
-        statPills = [
-          ["LĨNH VỰC", theme.badge],
-          ["CHỦ ĐỀ", shortTopicLabel],
-          ["TRỌNG TÂM", focusLabel.slice(0, 22)],
-        ];
+        const sceneLabels = params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [];
+        statPills = sceneLabels.length >= 2
+          ? [
+              ["LĨNH VỰC", theme.badge],
+              ["SỐ LIỆU", sceneLabels[0]!.slice(0, 26)],
+              ["ĐỐI CHIẾU", sceneLabels[1]!.slice(0, 26)],
+            ]
+          : [
+              ["LĨNH VỰC", theme.badge],
+              ["CHỦ ĐỀ", shortTopicLabel],
+              ["TRỌNG TÂM", focusLabel.slice(0, 22)],
+            ];
       }
     }
 
@@ -731,7 +740,14 @@ export async function renderViralMotionVideoOnly(params: {
       diagramType: resolveCuratedDiagramType(curatedStem),
       // Grammar tổng quát: generic concept_map render cảnh động theo cơ chế,
       // không hộp chữ tĩnh; eyePath plan lái vị trí điểm hút từng scene.
-      visualGrammar: params.visualGrammar ?? chooseVisualGrammar(`${experience.topic} ${experience.title} ${conceptCards.join(" ")}`),
+      // Grammar từng cảnh theo claim từ DesignPlan; không có plan thì suy
+      // từ nội dung cảnh, không một grammar cho mọi cảnh.
+      visualGrammar:
+        params.visualGrammars?.[Math.min(i, Math.max(0, (params.visualGrammars?.length ?? 1) - 1))] ??
+        params.visualGrammar ??
+        chooseVisualGrammar(`${experience.topic} ${loc.title} ${loc.purpose} ${conceptCards.join(" ")}`),
+      visualLabels:
+        params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [],
       eyePath: params.eyePath?.[Math.min(i, Math.max(0, (params.eyePath?.length ?? 1) - 1))] ?? null,
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
       // Centre label for the generic concept_map archetype (topic name, never invented data)

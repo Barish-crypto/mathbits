@@ -757,13 +757,8 @@ export async function runVisualFrameQa(params: {
         `Visual Frame QA: Stage gần như trống, hình không chiếm khung (stageOccupancyFraction=${parsed.stageOccupancyFraction})`
       );
     }
-    const requiredZones = scenes >= 6 ? 3 : 2;
-    if (scenes >= 3 && parsed.eyePath && parsed.eyePath.pathLength !== null &&
-        (parsed.eyePath.pathLength < 0.35 || (parsed.eyePath.distinctZones ?? 0) < requiredZones)) {
-      warnings.push(
-        `Visual Frame QA: Đường mắt tĩnh — tâm chuyển động chỉ đi pathLength=${parsed.eyePath.pathLength}, distinctZones=${parsed.eyePath.distinctZones} (cần >=0.35 và >=${requiredZones} vùng)`
-      );
-    }
+    // Bỏ nguyên tắc đường mắt (Abigail 2026-12-15): không cảnh báo tâm
+    // chuyển động nữa; chuẩn là hình trực quan chiếm khung đúng cơ chế.
     if (layoutQa && layoutQa.truncatedCount > 0) {
       const samplePreview = layoutQa.truncatedSamples.slice(0, 3).join(" | ");
       warnings.push(

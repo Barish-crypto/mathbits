@@ -19,7 +19,7 @@ import {
   type M89TextOverlayCue,
 } from "../m89/textOverlay.js";
 import type { EyeFocalZone, EyeMotionKind, SceneEyePath } from "../m89/types.js";
-import { chooseVisualGrammar, type VisualGrammar } from "../m89/visualGrammar.js";
+import { chooseSceneVisualGrammar, chooseVisualGrammar, type VisualGrammar } from "../m89/visualGrammar.js";
 export type { VisualGrammar };
 export type { EyeFocalZone, EyeMotionKind };
 import type {
@@ -58,7 +58,15 @@ export interface DesignPlanScene {
   endSec: number;
   objective: string;
   claimIds: string[];
-  visual: { kind: DesignPlanRepresentation; description: string; onScreenText: string[] };
+  visual: {
+    kind: DesignPlanRepresentation;
+    description: string;
+    onScreenText: string[];
+    /** Grammar hình trực quan của riêng cảnh này theo cơ chế claim. */
+    grammar: VisualGrammar;
+    /** Nhãn số kèm đối tượng + đơn vị + mốc (vd "Đô la 56,70% · 2026Q2"). */
+    labels: string[];
+  };
   narration: string | null;
   captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: DesignPlanEyePath["captionAnchor"]; highlight?: string }>;
   eyePath: DesignPlanEyePath;
@@ -73,7 +81,7 @@ export interface DesignPlan {
   topicBriefRef: string;
   format: DesignPlanFormat;
   representation: DesignPlanRepresentation;
-  /** Grammar hình theo cơ chế: generic/sourced/explainer cũng có cảnh động dẫn mắt. */
+  /** Grammar hình trực quan chủ đạo; từng cảnh có grammar riêng theo claim. */
   visualGrammar?: VisualGrammar;
   rendererBinding: { engine: string; modelId: string | null; fallbackEngine: string | null };
   durationTargetSec: number;
@@ -505,6 +513,33 @@ function deriveCommentPrompt(brief: TopicBrief, coreClaim: TopicBriefClaim): str
   return "Ví dụ nào bạn muốn xem tiếp theo?";
 }
 
+/**
+ * Số trên màn hình phải kèm đối tượng + đơn vị + mốc thời gian đúng claim:
+ * "Đô la 56,70% · 2026Q2", "Euro 20,60%", không số trần ghép sai ngữ cảnh
+ * (lỗi live: "Giảm từ 57,18%" rồi "Chiếm 20,60%" không rõ của ai).
+ */
+export function labeledNumbers(claimText: string): string[] {
+  const text = String(claimText || "");
+  const out: string[] = [];
+  const entities = ["đô la", "euro", "vàng", "dự trữ ngoại hối", "tỷ trọng đô la", "ngân hàng trung ương"];
+  for (const m of text.matchAll(/(\d[\d.,]*\s*(?:%|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ)?)/g)) {
+    const num = m[1]!.trim();
+    if (!/%|điểm|tấn|tỷ|triệu/.test(num) && !/\d[.,]\d/.test(num)) continue;
+    const before = text.slice(Math.max(0, m.index! - 60), m.index!).toLowerCase();
+    const after = text.slice(m.index! + num.length, m.index! + num.length + 64);
+    const subjects = ["đô la", "euro", "vàng"];
+    const entity =
+      subjects.filter((e) => before.includes(e)).sort((a, b) => before.lastIndexOf(b) - before.lastIndexOf(a))[0] ??
+      entities.filter((e) => before.includes(e)).sort((a, b) => before.lastIndexOf(b) - before.lastIndexOf(a))[0];
+    const when = after.match(/ở\s+(\d{4}Q\d|\d{4})/)?.[1] ?? before.match(/(\d{4}Q\d|năm\s+\d{4})/)?.[1];
+    const label = [entity ? entity.charAt(0).toUpperCase() + entity.slice(1) : null, num, when ? `· ${when}` : null]
+      .filter(Boolean).join(" ");
+    if (label && !out.includes(label)) out.push(label);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 function chunkCaption(text: string): string[] {
   // Caption karaoke cụm 2-4 từ (hướng video mẫu π): nhịp đọc đồng bộ thay
   // câu dài đứng yên; timing chia đều theo cụm trong scene ở dưới.
@@ -531,15 +566,23 @@ function deriveMilestones(
     /(\d[\d.,]*\s*(?:cạnh|năm|lần|bước|giây|ngày|%|GHz|eV|km\/h|chữ số|phần trăm))|(năm\s+\d{3,4})|(\d+[.,]\d{2}(?!\d)|\d+[.,]\d{4,})/gi;
   for (const claim of verifiedClaims(brief)) {
     const text = claimDisplayText(claim);
+    for (const labeled of labeledNumbers(text)) {
+      const key = labeled.toLowerCase();
+      if (seen.has(key) || words(labeled).length > 6) continue;
+      seen.add(key);
+      found.push({ text: labeled, claimId: claim.claimId });
+      if (found.length >= 2) break;
+    }
+    if (found.length >= 2) break;
     for (const m of text.matchAll(pattern)) {
       const milestone = sanitizeOnScreenText(m[0]).replace(/\s+/g, " ").trim();
       const key = milestone.toLowerCase();
       if (!milestone || seen.has(key) || words(milestone).length > 4) continue;
       seen.add(key);
       found.push({ text: milestone, claimId: claim.claimId });
-      if (found.length >= 3) break;
+      if (found.length >= 2) break;
     }
-    if (found.length >= 3) break;
+    if (found.length >= 2) break;
   }
   // Rải mốc trong thân bài, tránh chồng label cue; mỗi mốc 2s.
   const out: Array<{ text: string; claimId: string; atSec: number; durationSec: number }> = [];
@@ -691,8 +734,6 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     lines: [payoffText, anchorBadge ? `Mốc nhớ: ${anchorBadge.text}` : shorten(displayObjective, 8)],
     claimIds: [coreClaim.claimId],
   };
-  const mustShow = verifiedClaims(brief).filter((c) => c.mustShowOnScreen);
-  const bodyClaimIds = (mustShow.length ? mustShow : [coreClaim]).map((c) => c.claimId);
   const creative = input.p1Creative ?? null;
   const visualDescription = (fallback: string, sceneIndex: number): string => {
     const dir = creative?.sceneDirections[sceneIndex];
@@ -748,25 +789,36 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   const requestedScenes = Number.isInteger(input.sceneCount)
     ? Math.max(1, Math.min(24, input.sceneCount!))
     : Math.max(6, Math.min(18, Math.round(duration / 6)));
-  const depthBeats = [
-    "nêu hiểu lầm thường gặp và vì sao nó nghe hợp lý",
-    "cơ chế nhân quả bước 1: nguyên nhân trực tiếp, chủ thể động dẫn mắt",
-    "cơ chế nhân quả bước 2: biến đổi trạng thái theo claim verified",
-    "ví dụ cụ thể đời thường gắn đúng cơ chế, không ví von sai lệch",
-    "con số có nguồn hiện thành mốc neo, so sánh quy mô",
-    "trường hợp biên/giới hạn: khi nào kết luận không còn đúng",
-    "kiểm chứng lại bằng một tình huống khác cùng cơ chế",
-    "đối chiếu trường hợp ngược để thấy điều kiện quyết định",
-    "ứng dụng thực tế của cơ chế trong đời sống hoặc công nghệ",
-    "giới hạn giả định: điều gì bị bỏ qua khi kết luận",
-    "tóm tắt chuỗi nhân quả trước payoff",
+  // Headline cảnh là chữ NGƯỜI XEM đọc trên màn hình — suy từ claim của
+  // cảnh, tuyệt đối không phải planning language ("Thân bài cảnh 1: nêu
+  // hiểu lầm...", lỗi live COFER 2026-12-15 lọt nguyên lên khung hình).
+  const sceneClaimFor = (b: number) => {
+    const cycle = verifiedClaims(brief);
+    return cycle[b % Math.max(1, cycle.length)] ?? coreClaim;
+  };
+  const headlineForClaim = (claim: TopicBriefClaim, fallback: string): string => {
+    const text = shorten(firstSentence(claimDisplayText(claim)), 9).replace(/[.;:]$/, "");
+    return text && auditOnScreenText(text, brief.language).length === 0 ? text : fallback;
+  };
+  const viewerBeats = [
+    "Hiểu lầm thường gặp",
+    "Cơ chế nhân quả",
+    "Biến đổi tiếp theo",
+    "Ví dụ cụ thể",
+    "Con số có nguồn",
+    "Giới hạn cần nhớ",
+    "Kiểm chứng lại",
+    "Trường hợp ngược",
+    "Ứng dụng thực tế",
+    "Điều kiện quyết định",
+    "Chuỗi nhân quả",
   ];
   const bodyObjectiveFor = (b: number): string =>
-    `Thân bài cảnh ${b + 1}: ${depthBeats[b % depthBeats.length]}; chứng minh bằng ${rep.kind}, chừa khoảng trống viết dần công thức, claim truy về TopicBrief.`;
+    `${viewerBeats[b % viewerBeats.length]}: ${headlineForClaim(sceneClaimFor(b), shorten(displayObjective, 9))}`;
   const bodyObjective = bodyObjectiveFor(0);
-  const hookObjective = `Hook nghịch lý có số + payoff sớm "${payoffText}" ngay frame đầu, anchor badge cố định góc trên-phải, không intro/định nghĩa.`;
-  const payoffObjective = `Payoff: trả đúng lời hứa của hook — ${payoffText}`;
-  const commentObjective = "Dừng đoán trước đáp án, kết chọn A/B + khung cuối bảng tóm tắt để lưu, series P1 loop sang P2.";
+  const hookObjective = shorten(firstSentence(hookText), 10).replace(/[?.!]$/, "");
+  const payoffObjective = shorten(firstSentence(payoffText), 10).replace(/[.]$/, "");
+  const commentObjective = "Bạn đoán sao? Chọn A hay B nhé";
   let sceneBounds: Array<[number, number]>;
   let sceneObjectives: string[];
   let sceneRoles: Array<Array<"hook" | "label" | "payoff" | "comment_prompt">>;
@@ -953,20 +1005,27 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     };
     const narration = narrationForScene();
     const captionChunks = narration ? chunkCaption(narration) : [];
+    const sceneClaim = i === 0 || i >= payoffSceneIndex ? coreClaim : sceneClaimFor(i - 1);
+    const sceneGrammar = chooseSceneVisualGrammar(
+      claimDisplayText(sceneClaim), i, brief.normalizedTopic
+    );
+    const sceneLabels = labeledNumbers(claimDisplayText(sceneClaim));
     const span = Math.max(0.5, endSec - startSec);
     return {
       sceneIndex: i,
       startSec: round2(startSec),
       endSec: round2(endSec),
       objective: sceneObjectives[i]!,
-      claimIds: i > 0 && i < payoffSceneIndex ? bodyClaimIds : [coreClaim.claimId],
+      claimIds: [sceneClaim.claimId],
       visual: {
         kind: rep.kind,
         description: visualDescription(
-          `${rep.kind} cảnh ${i + 1}/${sceneBounds.length} cho "${brief.normalizedTopic}": ${sceneObjectives[i]} Trạng thái hình tiến triển riêng, không lặp cảnh trước.`,
+          `Hình trực quan ${sceneGrammar} cho "${brief.normalizedTopic}": ${sceneLabels.join(" · ") || sceneObjectives[i]}`,
           i
         ),
         onScreenText: overlayTexts.map((o) => o.text),
+        grammar: sceneGrammar,
+        labels: sceneLabels,
       },
       narration,
       captionCues: captionChunks.map((text, ci) => ({
@@ -1124,8 +1183,8 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (cue.toSec - cue.fromSec > 2.5) {
         errors.push("overlay milestone hiện quá 2.5s — mốc số chỉ nhấn ngắn hạn, không che chủ thể");
       }
-      if (words(cue.text).length > 4 || !/\d/.test(cue.text)) {
-        errors.push(`overlay milestone phải là số/năm + đơn vị ngắn: "${cue.text}"`);
+      if (words(cue.text).length > 6 || !/\d/.test(cue.text)) {
+        errors.push(`overlay milestone phải là số kèm đối tượng/đơn vị/mốc ngắn: "${cue.text}"`);
       }
     }
   }
@@ -1292,32 +1351,32 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       }
     });
   }
-  // Đường mắt là nguyên tắc cốt lõi: plan mà mọi scene cùng một điểm hút
-  // hoặc không có chuyển động dẫn mắt thì bị chặn, không render tĩnh giữa khung.
-  const eyeScenes = plan.scenes.filter((s) => s.eyePath);
-  if (eyeScenes.length !== plan.scenes.length) {
-    errors.push("mọi scene phải có eyePath (điểm hút mắt + chuyển động dẫn mắt)");
-  } else if (plan.scenes.length >= 3) {
-    const zones = new Set(plan.scenes.map((s) => s.eyePath.focalZone));
-    if (zones.size < 3) {
-      errors.push(`đường mắt chỉ qua ${zones.size} vùng hút — cần >=3 vùng khác nhau, không đứng giữa khung`);
+  // Hình trực quan theo cơ chế (Abigail 2026-12-15 bỏ đường mắt): mỗi
+  // cảnh phải có grammar riêng, không timeline chấm tròn cho mọi cảnh,
+  // và chữ trên màn hình cấm planning language nội bộ.
+  const PLANNING_TEXT = /thân bài cảnh|chứng minh bằng|claim truy|chủ thể động dẫn mắt|chừa khoảng trống|hook nghịch lý|payoff sớm|anchor badge|scene \d+\/|cảnh \d+:/i;
+  for (const scene of plan.scenes) {
+    if (!scene.visual.grammar) {
+      errors.push(`scene ${scene.sceneIndex}: thiếu visual.grammar hình trực quan theo cơ chế`);
     }
-    const travel = eyePathTravel(plan.scenes);
-    if (travel < 0.8) {
-      errors.push(`đường mắt quá ngắn (travel=${travel} < 0.8): mắt người xem không được dẫn chuyển động đủ`);
-    }
-    for (let i = 1; i < plan.scenes.length; i++) {
-      const a = plan.scenes[i - 1]!.eyePath, b = plan.scenes[i]!.eyePath;
-      if (a.focalZone === b.focalZone && Math.hypot(b.focalPoint.x - a.focalPoint.x, b.focalPoint.y - a.focalPoint.y) < 0.15) {
-        errors.push(`scene ${i - 1}->${i}: điểm hút mắt đứng yên cùng vùng ${a.focalZone}`);
+    for (const text of [scene.objective, ...scene.visual.onScreenText]) {
+      if (PLANNING_TEXT.test(text)) {
+        errors.push(`scene ${scene.sceneIndex}: planning text nội bộ lọt lên màn hình: "${text}"`);
       }
     }
-    for (const s of plan.scenes) {
-      if (!s.eyePath.rationale.trim()) errors.push(`scene ${s.sceneIndex}: eyePath thiếu rationale gắn claim`);
-      const p = s.eyePath.focalPoint;
-      if (!(p.x >= 0.12 && p.x <= 0.88 && p.y >= 0.15 && p.y <= 0.72)) {
-        errors.push(`scene ${s.sceneIndex}: focalPoint ngoài vùng stage an toàn (${p.x},${p.y})`);
-      }
+  }
+  if (
+    plan.scenes.length >= 6 &&
+    plan.representation !== "algorithm_board" &&
+    plan.representation !== "domain_simulation"
+  ) {
+    const grammars = new Set(plan.scenes.map((sc) => sc.visual.grammar));
+    if (grammars.size < 3) {
+      errors.push(`hình trực quan chỉ có ${grammars.size} grammar (${[...grammars].join(",")}) — mỗi cảnh một hình theo cơ chế, cần >=3`);
+    }
+    const timelineCount = plan.scenes.filter((sc) => sc.visual.grammar === "timeline").length;
+    if (timelineCount > Math.ceil(plan.scenes.length / 3)) {
+      errors.push(`timeline chấm tròn chiếm ${timelineCount}/${plan.scenes.length} cảnh — timeline chỉ cho mốc lịch sử thật`);
     }
   }
   // Cấm lặp cảnh (ca Birthday 3 cảnh gốc lặp 5 vòng thành 15): hash nội

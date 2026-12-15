@@ -83,6 +83,10 @@ export interface M89ExportOptions {
   eyePath?: SceneEyePath[];
   /** Visual grammar theo loại cơ chế (mọi chủ đề generic đều có cảnh động). */
   visualGrammar?: string;
+  /** Grammar hình trực quan từng cảnh theo claim (ưu tiên hơn visualGrammar đơn). */
+  visualGrammars?: string[];
+  /** Nhãn số kèm đối tượng/đơn vị/mốc từng cảnh cho renderer vẽ cột có nhãn. */
+  visualLabels?: string[][];
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair

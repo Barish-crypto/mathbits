@@ -36,7 +36,7 @@ describe("90s mặc định + nội dung sâu + cụm cảnh curated", () => {
     assert.equal(plan.scenes.length, 15);
     for (const s of plan.scenes) assert.ok(s.endSec - s.startSec <= 8, `scene ${s.sceneIndex} quá dài`);
     const objectives = plan.scenes.map((s) => s.objective).join(" ");
-    for (const beat of ["hiểu lầm", "cơ chế nhân quả", "ví dụ cụ thể", "con số có nguồn", "giới hạn", "Payoff"])
+    for (const beat of ["Hiểu lầm", "Cơ chế nhân quả", "Ví dụ cụ thể", "Con số có nguồn", "Giới hạn"])
       assert.ok(objectives.includes(beat), `thiếu nhịp ${beat}`);
     assert.equal(validateDesignPlan(plan, b).gate, "proceed");
   });

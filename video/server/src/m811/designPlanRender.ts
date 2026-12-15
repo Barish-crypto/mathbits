@@ -32,6 +32,8 @@ export interface DesignPlanRenderBinding {
   /** Đường mắt từng scene lái render/QA (nguyên tắc cốt lõi 2026-12-15). */
   eyePath: DesignPlan["scenes"][number]["eyePath"][];
   visualGrammar?: string;
+  visualGrammars: string[];
+  visualLabels: string[][];
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
   /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
@@ -101,7 +103,7 @@ export function buildDesignPlanRenderBinding(
     );
   }
   notes.push(
-    `Đường mắt: ${plan.scenes.map((s) => s.eyePath?.focalZone ?? "center").join(" -> ")} (focal/motion từng scene, caption anchor đối diện)`
+    `Hình trực quan từng cảnh: ${plan.scenes.map((s) => s.visual.grammar).join(" -> ")} (grammar theo cơ chế claim, nhãn số kèm đối tượng)`
   );
   notes.push(
     "M8.10 compose nhận storyboard directive: scene count/timing/representation từ plan lái scene thật qua adapter M8.7 (gộp/tách scene nguồn, giữ model binding); exporter vẫn nhận sceneDurationsSec cùng profile"
@@ -122,6 +124,8 @@ export function buildDesignPlanRenderBinding(
     // đã tự render headline/pills/caption. Overlay tường minh vẫn thắng.
     eyePath: plan.scenes.map((s) => s.eyePath).filter(Boolean),
     visualGrammar: plan.visualGrammar,
+    visualGrammars: plan.scenes.map((s) => s.visual.grammar),
+    visualLabels: plan.scenes.map((s) => [...s.visual.labels]),
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
@@ -161,6 +165,8 @@ export function designPlanExportOptions(
   | "captionCues"
   | "eyePath"
   | "visualGrammar"
+  | "visualGrammars"
+  | "visualLabels"
   | "textOverlay"
   | "renderBinding"
   | "loudnessTargetLufs"
@@ -173,6 +179,8 @@ export function designPlanExportOptions(
     ...(binding.captionCues.length > 0 ? { captionCues: binding.captionCues } : {}),
     ...(binding.eyePath.length > 0 ? { eyePath: binding.eyePath } : {}),
     ...(binding.visualGrammar ? { visualGrammar: binding.visualGrammar } : {}),
+    visualGrammars: binding.visualGrammars,
+    visualLabels: binding.visualLabels,
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
     renderBinding: binding.renderBinding,
     loudnessTargetLufs: binding.loudnessTargetLufs,

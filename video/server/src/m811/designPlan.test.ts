@@ -115,7 +115,7 @@ describe("DesignPlan golden topics", () => {
     // Không hook/payoff/comment chữ lớn giữa khung (Abigail 2026-12-14):
     // overlay plan chỉ giữ nhãn ngắn + mốc số verified ngắn hạn (hướng
     // video mẫu π 2026-12-15), hook/payoff ở cover/caption.
-    assert.deepEqual(plan!.overlayCues.map((c) => c.role), ["milestone", "label"]);
+    assert.deepEqual(plan!.overlayCues.map((c) => c.role), ["milestone", "label", "milestone"]);
     assert.ok(plan!.overlayCues.find((c) => c.role === "label")!.text.includes("một nửa"));
     assert.ok(plan!.milestones!.length >= 1);
     assert.ok(plan!.milestones!.every((m) => m.durationSec <= 2.5));
