@@ -27,7 +27,7 @@ export interface ViralComposeProfile {
   contentFormat: CuratedContentFormat;
   audioMode: "voice_and_music";
   targetDurationSec: number;
-  sceneCount: 3;
+  sceneCount: number;
   sfxBeats: [ViralSfxBeat, ViralSfxBeat, ViralSfxBeat];
   aspectRatio: "9:16";
   duckBgm: true;
@@ -46,7 +46,7 @@ export function resolveViralComposeProfile(params: {
   const durationTargetSec = resolveViralDurationTargetSec(
     typeof params.durationTargetSec === "number" && Number.isFinite(params.durationTargetSec)
       ? params.durationTargetSec
-      : 18,
+      : 90,
     format
   );
   // Format-specific beat arc so exporters/SFX profiles stay distinct across viral types.
@@ -60,7 +60,7 @@ export function resolveViralComposeProfile(params: {
     contentFormat: format!,
     audioMode: "voice_and_music",
     targetDurationSec: durationTargetSec,
-    sceneCount: 3,
+    sceneCount: params.sceneCount ?? Math.max(3, Math.min(18, Math.round(durationTargetSec / 6))),
     sfxBeats,
     aspectRatio: "9:16",
     duckBgm: true,
@@ -104,7 +104,6 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
       topic: input.topic,
       contentFormat: input.contentFormat,
       durationTargetSec: input.durationTargetSec,
-      sceneCount: input.assets?.length,
     });
     if (composeProfile) {
       ctx.logger("info", "VideoGeneratorAgent viral compose profile", {
@@ -149,8 +148,8 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
 
     const sceneCount = composeProfile?.sceneCount ?? Math.max(1, input.assets.length);
     const assets =
-      composeProfile && input.assets.length !== 3
-        ? Array.from({ length: 3 }, (_, i) => {
+      composeProfile && input.assets.length !== sceneCount
+        ? Array.from({ length: sceneCount }, (_, i) => {
             const existing = input.assets[i];
             return (
               existing || {

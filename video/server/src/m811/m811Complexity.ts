@@ -207,11 +207,12 @@ export function evaluateContentVisualQualityGates(
       severity: "high",
     });
 
-    const threeBeat = (input.sceneCount ?? 0) === 3;
+    const expectedScenes = Math.max(3, Math.min(18, Math.round((input.durationTargetSec ?? 90) / 6)));
+    const threeBeat = Math.abs((input.sceneCount ?? 0) - expectedScenes) <= 2;
     const durOk =
       typeof input.durationTargetSec === "number" &&
-      input.durationTargetSec >= 12 &&
-      input.durationTargetSec <= 22;
+      input.durationTargetSec >= 8 &&
+      input.durationTargetSec <= 120;
     gates.push({
       checkId: "cv_viral_3beat",
       passed: threeBeat && durOk,

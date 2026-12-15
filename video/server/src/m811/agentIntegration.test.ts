@@ -807,8 +807,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     });
     assert.ok(profile);
     assert.equal(profile!.audioMode, "voice_and_music");
-    assert.equal(profile!.sceneCount, 3);
-    assert.equal(profile!.targetDurationSec, 18);
+    // 90s mặc định: explicit 30s thắng, không khóa viral 3 cảnh/18s nữa
+    assert.equal(profile!.sceneCount, 5);
+    assert.equal(profile!.targetDurationSec, 30);
     assert.equal(profile!.aspectRatio, "9:16");
     assert.equal(profile!.sfxBeats.length, 3);
     assert.deepEqual(profile!.sfxBeats, ["whoosh", "impact", "ding"]);
@@ -843,7 +844,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(res.data!.composeProfile!.contentFormat, "quiz_reveal");
     assert.equal(res.data!.composeProfile!.audioMode, "voice_and_music");
     assert.deepEqual(res.data!.composeProfile!.sfxBeats, ["whoosh", "reveal", "ding"]);
-    assert.equal(res.data!.clips.length, 3);
+    assert.equal(res.data!.clips.length, 5); // 30s explicit -> 5 cảnh, không khóa 3
     assert.ok(res.data!.clips.every((c) => c.provider === "mock_viral_compose"));
   });
 
@@ -1260,8 +1261,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         { jobId: "j-sb-inf", workflowId: "w-sb-inf", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
       );
       assert.equal(inferred.success, true);
-      assert.equal(inferred.data!.storyboard.scenes.length, 3);
-      assert.equal(inferred.data!.storyboard.totalDurationSec, 18);
+      assert.equal(inferred.data!.storyboard.scenes.length, 5);
+      assert.equal(inferred.data!.storyboard.totalDurationSec, 30);
 
       const quiz = await agent.execute(
         {

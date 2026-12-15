@@ -766,15 +766,18 @@ export class M811AgentSession {
     const curatedSpec = findCuratedStemSpec(this.topic);
     const viralFormat = curatedSpec?.contentFormat;
     if (isViralContentFormat(viralFormat)) {
-      const threeBeat = sbScenes.length === 3;
-      const budgetOk = this.managerSceneBudget === undefined || this.managerSceneBudget === 3;
-      const durOk = this.durationTargetSec >= 12 && this.durationTargetSec <= 22;
+      // 90s mặc định (2026-12-15): viral quiz/myth không còn khóa 3 cảnh/18s;
+      // số cảnh kỳ vọng ~duration/6 (90s -> 15), explicit duration vẫn thắng.
+      const expectedScenes = Math.max(3, Math.min(18, Math.round(this.durationTargetSec / 6)));
+      const threeBeat = Math.abs(sbScenes.length - expectedScenes) <= 2;
+      const budgetOk = this.managerSceneBudget === undefined || Math.abs(this.managerSceneBudget - expectedScenes) <= 2;
+      const durOk = this.durationTargetSec >= 8 && this.durationTargetSec <= 120;
       const passed = threeBeat && budgetOk && durOk;
       checks.push({
         checkId: "viral_3beat_board",
         passed,
         details: passed
-          ? `format=${viralFormat} scenes=3 duration=${this.durationTargetSec}s`
+          ? `format=${viralFormat} scenes=${sbScenes.length} duration=${this.durationTargetSec}s`
           : `viral_3beat_fail format=${viralFormat} scenes=${sbScenes.length} budget=${this.managerSceneBudget ?? "n/a"} duration=${this.durationTargetSec}s`,
       });
 

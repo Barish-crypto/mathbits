@@ -694,8 +694,8 @@ export async function runVisualFrameQa(params: {
     };
   }
 
-  const dur = Math.max(2, params.durationSec || 18);
-  const scenes = Math.max(1, params.sceneCount || 3);
+  const dur = Math.max(2, params.durationSec || 90);
+  const scenes = Math.max(1, params.sceneCount || 15);
   const sceneDur = dur / scenes;
 
   // Sample the opening after a short fade-in window so intentional 0.32s fade-ins are not

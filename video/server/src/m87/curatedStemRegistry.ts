@@ -54,6 +54,8 @@ export type CuratedDiagramType =
   | "pulsar_beam"
   | "vein_skin"
   | "body_heat"
+  | "mirror_reflection"
+  | "birthday_pairs"
   | "orbit_gravity"
   | "pressure_phase"
   | "wave_medium"
@@ -138,7 +140,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   microwave_radiation_myth: "wave_medium",
   vacuum_fall_quiz: "orbit_gravity",
   paper_fold_moon_quiz: "scale_pairs",
-  birthday_paradox_quiz: "scale_pairs",
+  birthday_paradox_quiz: "birthday_pairs",
   hot_water_freeze_quiz: "pressure_phase",
   sound_in_space_quiz: "wave_medium",
 };
@@ -1733,7 +1735,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /birthday\s*paradox|tr[uù]ng\s*sinh\s*nh[aậ]t.*23|ngh[iị]ch\s*l[yý]\s*sinh\s*nh[aậ]t/i,
     domain: "mathematics",
     contentFormat: "quiz_reveal",
-    diagramType: "scale_pairs",
+    diagramType: "birthday_pairs",
     viralHookLines: ["Bao nhiêu người để 50% trùng", "sinh nhật? 183 hay chỉ 23 người?!"],
     hookNarration: "Mấy người để trùng sinh nhật?",
     keyFormula: "KEY: P(trùng) = 1 - (365/365)·(364/365)...(343/365) ≈ 50.7%  |  C(23,2) = 253 cặp",
@@ -1827,7 +1829,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       /mirror\s*(?:left|right|flip)|g[uươ]ng\s*[dđ][aả]o|left[\s-]*right\s*flip|tr[aá]i[\s-]*ph[aả]i.*g[uươ]ng/i,
     domain: "physics",
     contentFormat: "quiz_reveal",
-    diagramType: "wave_medium",
+    diagramType: "mirror_reflection",
     viralHookLines: ["Gương đảo trái–phải?", "Hay đảo trước–sau?"],
     hookNarration: "Gương đảo trái-phải?",
     keyFormula:

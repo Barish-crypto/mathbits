@@ -1615,6 +1615,175 @@ def _draw_body_heat_stage(draw, box, t, t_norm, scene_idx, fonts):
         draw.text((dx0 + 22, dy1 - 44), "Mũ + găng giữ ấm đúng chỗ hở", font=fonts["bold_sm"], fill=(167, 243, 208))
 
 
+
+def _draw_mirror_stage(draw, box, t, t_norm, scene_idx, fonts):
+    """Gương đảo trái-phải? Cảnh gương thật: người giơ tay phải + chữ trước
+    gương, trục dọc gương ở giữa, ảnh đối xứng đảo trái-phải, đầu vẫn trên
+    (trên-dưới giữ nguyên), mũi tên trước-sau z->-z xuyên trục. Điểm hút
+    vàng chạy qua trục gương đổi phía từng cảnh để mắt bám theo."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    scene = int(scene_idx) % 3
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(9, 15, 32), outline=(40, 60, 90), width=2)
+    axis_x = dx0 + int(dw * (0.46, 0.54, 0.50)[scene])
+    # mặt gương: dải sáng dọc + vệt chéo chạy
+    draw.rounded_rectangle([axis_x - 14, dy0 + 18, axis_x + 14, dy1 - 54], radius=10,
+                           fill=(56, 89, 135), outline=(165, 220, 255), width=3)
+    for i in range(5):
+        yy = dy0 + 40 + int((i * 0.23 % 1.0) * max(60, dh - 140))
+        draw.line([(axis_x - 10, yy), (axis_x + 10, yy - 34)], fill=(190, 235, 255), width=4)
+    draw.text((axis_x - 34, dy0 + 24), "GƯƠNG", font=fonts["bold_xs"], fill=(190, 235, 255))
+    skin = (242, 199, 168); shirt = (37, 99, 235); shirt_m = (14, 116, 144)
+    gold = (250, 204, 21); rose = (244, 63, 94); mint = (52, 211, 153)
+    head_r = max(30, int(dh * 0.11)); head_cy = dy0 + int(dh * 0.30)
+    hip_y = dy0 + int(dh * 0.68); foot_y = dy1 - int(dh * 0.10)
+    def person(cx, mirror, active=True):
+        # mirror=True: ảnh trong gương, tay giơ xuất hiện phía đối diện
+        col = (shirt_m if mirror else shirt) if active else (38, 52, 78)
+        torso_w = max(44, int(dw * 0.13))
+        leg_w = max(16, int(dw * 0.045))
+        draw.rounded_rectangle([cx - leg_w - 6, hip_y, cx - 3, foot_y], radius=10, fill=(30, 41, 59))
+        draw.rounded_rectangle([cx + 3, hip_y, cx + leg_w + 6, foot_y], radius=10, fill=(30, 41, 59))
+        draw.rounded_rectangle([cx - torso_w, head_cy + head_r, cx + torso_w, hip_y + 10], radius=22, fill=col)
+        draw.ellipse([cx - head_r, head_cy - head_r, cx + head_r, head_cy + head_r],
+                     fill=skin, outline=(190, 130, 100), width=3)
+        # tóc trên đầu cả hai phía: trên-dưới không đảo
+        draw.pieslice([cx - head_r, head_cy - head_r - 4, cx + head_r, head_cy + head_r // 2],
+                      start=180, end=360, fill=(60, 40, 25))
+        draw.ellipse([cx - 11, head_cy - 4, cx - 3, head_cy + 4], fill=(30, 30, 40))
+        draw.ellipse([cx + 3, head_cy - 4, cx + 11, head_cy + 4], fill=(30, 30, 40))
+        # tay giơ cao: người thật giơ tay phía gương; ảnh giơ tay phía ngược lại
+        wave = int(16 * math.sin(t * 4.0)) if active else 0
+        side = -1 if mirror else 1
+        hand = (cx + side * int(dw * 0.20), head_cy - head_r - 26 + wave)
+        draw.line([(cx + side * torso_w, head_cy + head_r + 16), hand], fill=col, width=max(14, int(dw * 0.04)))
+        draw.ellipse([hand[0] - 17, hand[1] - 17, hand[0] + 17, hand[1] + 17],
+                     fill=skin, outline=gold, width=4)
+        # tay còn lại xuôi xuống
+        draw.line([(cx - side * torso_w, head_cy + head_r + 16),
+                   (cx - side * int(dw * 0.17), hip_y - 6)], fill=col, width=max(14, int(dw * 0.04)))
+        return hand
+    # Mỗi cảnh một phía chủ động sáng/động, phía kia mờ/tĩnh: đối xứng hoàn
+    # hảo làm tâm chuyển động triệt tiêu ở trục (eye path tĩnh đo thật).
+    active_left = scene != 1
+    left_cx = dx0 + int(dw * (0.24 if active_left else 0.30))
+    right_cx = dx0 + int(dw * (0.70 if active_left else 0.76))
+    spot_cx = left_cx if active_left else right_cx
+    for rr in range(190, 40, -30):
+        draw.ellipse([spot_cx - rr, head_cy - rr, spot_cx + rr, head_cy + rr],
+                     outline=(30, 58, 96), width=10)
+    hand_real = person(left_cx, False, active_left)
+    hand_mirror = person(right_cx, True, not active_left)
+    # chữ trước gương vs chữ ngược trong gương (vẽ nét tay, không font ngược)
+    def letter_r(cx, cy, mirror, col):
+        sgn = -1 if mirror else 1
+        draw.line([(cx, cy - 42), (cx, cy + 42)], fill=col, width=9)
+        draw.arc([min(cx, cx + sgn * 44), cy - 42, max(cx, cx + sgn * 44), cy + 2],
+                 start=270 if sgn > 0 else 90, end=90 if sgn > 0 else 270, fill=col, width=9)
+        draw.line([(cx, cy), (cx + sgn * 40, cy + 42)], fill=col, width=9)
+    letter_r(dx0 + int(dw * 0.13), dy0 + int(dh * 0.52), False, gold)
+    letter_r(dx0 + int(dw * 0.87), dy0 + int(dh * 0.52), True, rose)
+    # mũi tên trên-dưới giữ nguyên hai phía
+    for cx in (left_cx, right_cx):
+        ay = head_cy - head_r - 58
+        draw.line([(cx, ay + 26), (cx, ay)], fill=mint, width=5)
+        draw.polygon([(cx - 9, ay + 12), (cx + 9, ay + 12), (cx, ay - 6)], fill=mint)
+    draw.text((dx0 + 20, dy0 + int(dh * 0.13)), "đầu vẫn trên", font=fonts["bold_xs"], fill=mint)
+    # điểm hút vàng chạy qua trục gương: cảnh 0 trái->gương, 1 gương->phải, 2 phải->trái vòng lại
+    prog = (t_norm % 1.0)
+    if scene == 0:
+        fx = hand_real[0] + (axis_x - hand_real[0]) * prog; fy = hand_real[1]
+    elif scene == 1:
+        fx = axis_x + (hand_mirror[0] - axis_x) * prog; fy = hand_mirror[1]
+    else:
+        fx = hand_mirror[0] + (hand_real[0] - hand_mirror[0]) * prog
+        fy = hand_mirror[1] + int(math.sin(prog * math.pi) * -dh * 0.10)
+    pulse = 30 + int(8 * math.sin(t * 6.0))
+    draw.ellipse([fx - pulse, fy - pulse, fx + pulse, fy + pulse], outline=gold, width=6)
+    draw.ellipse([fx - 13, fy - 13, fx + 13, fy + 13], fill=gold)
+    # tia sáng tới/phản xạ i=r quanh trục
+    src = (left_cx, dy0 + int(dh * 0.16)); hit = (axis_x, dy0 + int(dh * 0.34))
+    dst = (right_cx, dy0 + int(dh * 0.16))
+    draw.line([src, hit], fill=gold, width=4); draw.line([hit, dst], fill=rose, width=4)
+    draw.text((dx0 + int(dw * 0.30), dy0 + int(dh * 0.17)), "i", font=fonts["bold_sm"], fill=gold)
+    draw.text((dx0 + int(dw * 0.66), dy0 + int(dh * 0.17)), "r", font=fonts["bold_sm"], fill=rose)
+    labels = ["Tay phải giơ lên — ảnh như tay trái?",
+              "Đảo TRƯỚC-SAU: z → -z qua trục gương",
+              "Trái/phải là do bạn quay người khớp ảnh"]
+    draw.text((dx0 + 22, dy1 - 44), labels[scene], font=fonts["bold_sm"],
+              fill=(226, 232, 240) if scene != 1 else gold)
+
+
+def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
+    """Nghịch lý sinh nhật kể bằng hình: 23 người bước vào từng người một,
+    cặp nối nhân lên C(n,2)=253, thanh xác suất leo tới 50.7%, cặp trùng
+    sáng vàng để mắt bám. Cảnh 3: 70 người -> 99.9%."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    scene = int(scene_idx) % 3
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 14, 34), outline=(40, 60, 90), width=2)
+    gold = (250, 204, 21); cyan = (56, 189, 248); pink = (244, 114, 182)
+    green = (52, 211, 153); white = (241, 245, 249)
+    cols = [cyan, pink, green, (251, 146, 60), (167, 139, 250)]
+    prog = max(0.0, min(1.0, t_norm))
+    total = 70 if scene == 2 else 23
+    shown = max(2, int(round(2 + (total - 2) * prog))) if scene > 0 else max(2, int(round(2 + 21 * prog)))
+    # lưới người: vòng tròn quanh tâm, người mới nhất sáng vàng
+    cx, cy = dx0 + dw // 2, dy0 + int(dh * 0.42)
+    R = int(min(dw, dh) * 0.34)
+    pts = []
+    for i in range(shown):
+        a = i * 2.399963  # góc vàng: phân bố đều, không chồng
+        rr = R * (0.35 + 0.65 * ((i % 8) / 7.0))
+        px = int(cx + rr * math.cos(a) * 1.15); py = int(cy + rr * math.sin(a) * 0.82)
+        pts.append((px, py))
+    # đường nối cặp: quét từ người mới nhất tới mọi người trước (cặp mới sinh)
+    newest = pts[-1]
+    for i, pt in enumerate(pts[:-1]):
+        if i % 2 == 0 or shown <= 23:
+            draw.line([newest, pt], fill=(70, 90, 140), width=2)
+    # cặp trùng: hai người cố định nối vàng dày + vòng hút
+    if shown >= 12:
+        a_pt, b_pt = pts[3], pts[10]
+        draw.line([a_pt, b_pt], fill=gold, width=7)
+        for pt in (a_pt, b_pt):
+            pulse = 34 + int(7 * math.sin(t * 6.0))
+            draw.ellipse([pt[0] - pulse, pt[1] - pulse, pt[0] + pulse, pt[1] + pulse], outline=gold, width=6)
+    for i, (px, py) in enumerate(pts):
+        is_new = i == shown - 1
+        is_match = shown >= 12 and i in (3, 10)
+        r = 26 if is_new or is_match else 19
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=gold if is_match else cols[i % len(cols)],
+                     outline=white, width=3 if is_new else 2)
+        draw.ellipse([px - 7, py - 12, px + 7, py + 2], fill=(242, 199, 168))
+    # đếm người + cặp + xác suất thật theo n hiện tại
+    pairs = shown * (shown - 1) // 2
+    p_no = 1.0
+    for k in range(shown):
+        p_no *= (365 - k) / 365.0
+    prob = (1.0 - p_no) * 100.0
+    draw.rounded_rectangle([dx0 + 24, dy0 + 22, dx0 + int(dw * 0.52), dy0 + 118],
+                           radius=16, fill=(8, 12, 28), outline=gold, width=3)
+    draw.text((dx0 + 42, dy0 + 34), f"{shown} người", font=fonts["bold_md"], fill=white)
+    draw.text((dx0 + 42, dy0 + 78), f"{pairs} cặp ghép", font=fonts["bold_sm"], fill=gold)
+    # thanh xác suất leo theo từng người bước vào
+    bar_x0, bar_x1 = dx0 + 40, dx1 - 40
+    bar_y = dy1 - int(dh * 0.16)
+    draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 34], radius=14, fill=(30, 41, 59))
+    fill_w = int((bar_x1 - bar_x0) * min(1.0, prob / 100.0))
+    draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + fill_w, bar_y + 34], radius=14,
+                           fill=gold if prob >= 50 else cyan)
+    half_x = bar_x0 + (bar_x1 - bar_x0) // 2
+    draw.line([(half_x, bar_y - 14), (half_x, bar_y + 48)], fill=white, width=4)
+    draw.text((half_x - 24, bar_y - 48), "50%", font=fonts["bold_xs"], fill=white)
+    draw.text((bar_x0, bar_y + 46), f"P(trùng) = {prob:.1f}%", font=fonts["bold_sm"],
+              fill=gold if prob >= 50 else cyan)
+    labels = ["Đoán 183 người? Hay chỉ 23?",
+              "23 người = 253 cặp → 50.7%",
+              "70 người → 99.9% trùng"]
+    draw.text((dx0 + int(dw * 0.54), dy0 + 40), labels[scene], font=fonts["bold_sm"], fill=white)
+
 def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
     """Cụm cảnh cơ chế cho 30 chủ đề curated từng là concept_map (2026-12-15):
     orbit_gravity / pressure_phase / wave_medium / body_sense / scale_pairs /
@@ -1894,6 +2063,12 @@ def _draw_stem_diagram(
         return
     if diagram_type == "body_heat":
         _draw_body_heat_stage(draw, box, t, t_norm, scene_idx, fonts)
+        return
+    if diagram_type == "mirror_reflection":
+        _draw_mirror_stage(draw, box, t, t_norm, scene_idx, fonts)
+        return
+    if diagram_type == "birthday_pairs":
+        _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts)
         return
     if diagram_type in ("orbit_gravity","pressure_phase","wave_medium","body_sense","scale_pairs","material_state"):
         _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, diagram_type, concept_nodes or [], concept_center)
@@ -4133,7 +4308,7 @@ def draw_concept_stage(
     # skip the bottom numbered list and expand the diagram to fill the full stage height.
     _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
     diagram_reuses_card_text = (
-        diagram_type in ("vein_skin", "body_heat", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state")
+        diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state")
         or scene_role == 1
         or scene_role == 2
         or diagram_type == "concept_map"
@@ -4209,7 +4384,7 @@ def draw_concept_stage(
             str(meta.get("visualGrammar") or "flow"), cards, concept_center,
             meta.get("eyePath"),
         )
-    elif diagram_type in ("vein_skin", "body_heat", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
+    elif diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
         _draw_stem_diagram(draw, diag_box, diagram_type, t, t_norm, scene_idx, accent, fonts,
                            concept_nodes=cards, concept_center=concept_center)
     elif scene_role == 1:

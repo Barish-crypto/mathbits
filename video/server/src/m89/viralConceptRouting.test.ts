@@ -247,6 +247,8 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "pulsar_beam",
       "vein_skin",
       "body_heat",
+      "mirror_reflection",
+      "birthday_pairs",
       "orbit_gravity",
       "pressure_phase",
       "wave_medium",
@@ -1101,7 +1103,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.ok(issSpec, "Expected iss_microgravity_myth curated spec");
     assert.equal(issSpec!.id, "iss_microgravity_myth");
     assert.equal(issSpec!.contentFormat, "myth_vs_fact");
-    assert.equal(resolveCuratedDiagramType(issSpec), "concept_map");
+    assert.equal(resolveCuratedDiagramType(issSpec), "orbit_gravity"); // 90s cluster upgrade: no curated concept_map left
     assert.equal(resolveViralVisualMode("ISS Microgravity Myth", "ISS Microgravity Myth", "astronomy").visualMode, "concept");
 
     const hookLines = getViralHookLines("ISS Microgravity Myth", "ISS Microgravity Myth", "vi");

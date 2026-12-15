@@ -479,7 +479,7 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       if (!eyeOk) {
         b.issue("visual", "error", "EYE_PATH_STATIC",
           `Tâm chuyển động đứng yên: pathLength=${visual.eyePath.pathLength} (<0.35) hoặc distinctZones=${visual.eyePath.distinctZones} (<${requiredZones}) — mắt người xem không được dẫn đi theo cơ chế`,
-          "visualFrameQa.eyePath", true, "eye_path", "designPlan.scenes[].eyePath");
+          "visualFrameQa.eyePath", true, "visual_grammar", "designPlan.visualGrammar");
       }
     } else {
       b.check("visual", "eye_movement_path", "Đường mắt chuyển động qua nhiều vùng",
@@ -874,7 +874,9 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     decisionReason = `Đạt ${overallScore}/100, evidence coverage ${evidenceCoverage}, không critical`;
   } else if (repairable.length > 0) {
     decision = "repair";
-    decisionReason = `${overallScore}/100 dưới ngưỡng hoặc thiếu bằng chứng; có ${repairable.length} lỗi sửa tự động được`;
+    decisionReason = overallScore >= QA_PUBLISH_THRESHOLD
+      ? `${overallScore}/100 đạt điểm nhưng còn ${b.issues.filter((i) => i.severity === "error").length} lỗi error (publishable cần 0 error); có ${repairable.length} lỗi sửa tự động được`
+      : `${overallScore}/100 dưới ngưỡng hoặc thiếu bằng chứng; có ${repairable.length} lỗi sửa tự động được`;
   } else {
     decision = "fail";
     decisionReason = `${overallScore}/100 không đạt ngưỡng và không còn lỗi sửa tự động được`;
@@ -1339,10 +1341,9 @@ export async function runQaRepairLoop(input: {
         scoreAfter: nextReport.overallScore,
       });
     }
+    const errCount = (r: QAReport) => r.issues.filter((i) => i.severity === "critical" || i.severity === "error").length;
     const improved = nextReport.overallScore > bestReport.overallScore ||
-      (nextReport.overallScore === bestReport.overallScore &&
-        nextReport.issues.filter((i) => i.severity === "critical").length <
-          bestReport.issues.filter((i) => i.severity === "critical").length);
+      (nextReport.overallScore === bestReport.overallScore && errCount(nextReport) < errCount(bestReport));
     if (improved) {
       bestPlan = repairedPlan;
       bestReport = nextReport;

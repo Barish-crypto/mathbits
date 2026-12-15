@@ -357,11 +357,11 @@ export interface M811TriggerOptions {
   topic?: string;
   /** Audio policy for Valid 9:16 CREATE MP4 (defaults voice_and_music for curated CREATE topics; music_only when explicit/env forces it). */
     audioMode?: string | null;
-    /** Requested total MP4 duration in seconds. Defaults to 18 and is validated against sceneCount. */
+    /** Requested total MP4 duration in seconds. Defaults to 90 and is validated against sceneCount. */
     durationTargetSec?: number | string | null;
     /** Output language: "vi" (Vietnamese) or "en" (English). Defaults to "vi". */
     language?: string | null;
-    /** Requested scene count. Defaults to 3; validated against durationTargetSec (min 1.5s/scene). */
+    /** Requested scene count. Defaults to 15; validated against durationTargetSec (min 1.5s/scene). */
     sceneCount?: number | string | null;
     /** When true (or M811_PREFER_VIRAL=1), prioritize Valid 9:16 CREATE myth/quiz/number topics in autonomous selection */
     preferViralFormats?: boolean | string | null;
