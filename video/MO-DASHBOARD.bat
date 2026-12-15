@@ -36,7 +36,8 @@ set "COST_MODE=free_only"
 set "AUTO_SEED_DEMO=false"
 set "AUTH_REQUIRED=true"
 set "TEACHER_LIVE=0"
-set "FREE_AUDIO_MODE=music_only"
+set "FREE_AUDIO_MODE=voice"
+set "M811_AUDIO_MODE=voice_and_music"
 set "BRAND_NAME=MathBits"
 set "M89_VIDEO_LOCALE=vi"
 set "M89_DISABLE_VIRAL_ENGINE=0"
@@ -63,7 +64,7 @@ echo ========================================
 echo  %BRAND_NAME% - M8.11 Autonomous Creator Studio (1080p 60fps)
 echo  FE (Create Studio): %FE_URL%
 echo  BE bind: 0.0.0.0:%BE_PORT%
-echo  Brand: %BRAND_NAME% ^| Locale: %M89_VIDEO_LOCALE% ^| Audio: %FREE_AUDIO_MODE% (no voice)
+echo  Brand: %BRAND_NAME% ^| Locale: %M89_VIDEO_LOCALE% ^| Audio: CREATE mac dinh co giong Vuong (voice_and_music, Piper speaker 55)
 echo  Maintenance Mode: %MAINTENANCE_MODE%
 echo  BE loopback probe: %BE_LOCAL%/health  (Cursor may own :%BE_PORT%/:3001)
 if defined BE_LAN (
@@ -185,7 +186,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [..] Starting %BRAND_NAME% backend on 0.0.0.0:%BE_PORT% (fresh tsx source) ...
-start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set BRAND_NAME=%BRAND_NAME%&& set M89_VIDEO_LOCALE=%M89_VIDEO_LOCALE%&& set M89_DISABLE_VIRAL_ENGINE=%M89_DISABLE_VIRAL_ENGINE%&& set MAINTENANCE_MODE=%MAINTENANCE_MODE%&& set M18_OPS_ENABLED=%M18_OPS_ENABLED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set HOST=0.0.0.0&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& set GIT_SHA=%GIT_SHA%&& set GIT_BRANCH=%GIT_BRANCH%&& npx --yes tsx src/index.ts"
+start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set M811_AUDIO_MODE=%M811_AUDIO_MODE%&& set BRAND_NAME=%BRAND_NAME%&& set M89_VIDEO_LOCALE=%M89_VIDEO_LOCALE%&& set M89_DISABLE_VIRAL_ENGINE=%M89_DISABLE_VIRAL_ENGINE%&& set MAINTENANCE_MODE=%MAINTENANCE_MODE%&& set M18_OPS_ENABLED=%M18_OPS_ENABLED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set HOST=0.0.0.0&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& set GIT_SHA=%GIT_SHA%&& set GIT_BRANCH=%GIT_BRANCH%&& npx --yes tsx src/index.ts"
 
 set /a N=0
 :WAIT_BE
@@ -226,6 +227,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+powershell -NoProfile -Command "try { $h = Invoke-RestMethod -Uri '%BE_URL%/health' -TimeoutSec 5; Write-Host ('[VOICE] CREATE mac dinh: ' + $h.voice.defaultAudioMode + ' | Piper ' + $h.voice.piper.voiceId + ' speaker ' + $h.voice.piper.speakerId + ' modelReady=' + $h.voice.piper.modelReady); if (-not $h.voice.piper.modelReady) { Write-Host ('[VOICE] Piper model chua san sang: ' + $h.voice.piper.detail) } } catch { Write-Host ('[WARN] Khong doc duoc trang thai giong: ' + $_.Exception.Message) }"
 set "BACKEND_URL=%BE_URL%"
 if defined BE_LAN set "BACKEND_LAN_URL=%BE_LAN%"
 

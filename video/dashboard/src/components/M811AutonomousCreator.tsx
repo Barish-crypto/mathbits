@@ -328,6 +328,18 @@ interface M811AutonomousJob {
     succeededCount: number;
     allCatalogAgentsExecuted: boolean;
     workflowId?: string;
+    records?: Array<{
+      agentId: string;
+      className: string;
+      stage: string;
+      m811Stage: string;
+      role: string;
+      success: boolean;
+      durationMs: number;
+      retries: number;
+      outputSummary: string;
+      error?: string;
+    }>;
     storyboardSceneCount?: number;
     scriptPreview?: {
       hook: string;
@@ -528,14 +540,31 @@ function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
   }
 }
 
+
+const M811_NINE_AGENTS: ReadonlyArray<{
+  id: string;
+  label: string;
+  job: string;
+  states: M811JobState[];
+}> = [
+  { id: "manager", label: "1 · Manager", job: "Lập kế hoạch, chia ngân sách cảnh", states: ["QUEUED", "SELECTING_TOPIC"] },
+  { id: "trend_hunter", label: "2 · TrendHunter", job: "Tìm góc viral, hook", states: ["SELECTING_TOPIC"] },
+  { id: "research", label: "3 · Research", job: "Claim kèm nguồn, kiểm chứng", states: ["RESEARCHING"] },
+  { id: "scriptwriter", label: "4 · Scriptwriter", job: "Kịch bản đọc, hook/payoff", states: ["PLANNING"] },
+  { id: "storyboard", label: "5 · Storyboard", job: "Chia cảnh, nhịp hình/chữ", states: ["PLANNING"] },
+  { id: "visual_generator", label: "6 · VisualGenerator", job: "Hình trực quan theo cơ chế", states: ["GENERATING"] },
+  { id: "video_generator", label: "7 · VideoGenerator", job: "Render MP4, giọng, caption", states: ["COMPOSING", "RENDERING", "EXPORTING"] },
+  { id: "qa_inspector", label: "8 · QAInspector", job: "Chấm QA, chặn lỗi, tự sửa", states: ["VALIDATING", "REPAIRING"] },
+  { id: "growth_optimizer", label: "9 · GrowthOptimizer", job: "Cover, caption, hashtag", states: ["SAVING"] },
+];
+
 /**
  * M8.11 — Zero-Configuration One-Click Valid 9:16 CREATE UI
  *
  * STRICT ONE-BUTTON CONTRACT:
  *   - Exactly ONE <button> element rendered: "CREATE"
  *     (ngoại lệ duy nhất: form clarification khi job AWAITING_CLARIFICATION)
- *   - Zero <input>, <textarea>, <select>, or manual configuration forms
- *     ngoài form clarification nói trên
+ *   - Một ô nhập chủ đề tuỳ chọn (trống = hệ tự chọn); không form cấu hình thủ công
  *   - Zero secondary creation/export/render/publish/retry buttons
  *   - Informational-only status, stage progress, Valid result preview, error details, and history
  */
@@ -543,6 +572,10 @@ export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
   const [revenueStatus, setRevenueStatus] = useState<M811RevenueStatus | null>(null);
   const [singularityStatus, setSingularityStatus] = useState<M811SingularityStatus | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<{
+    defaultAudioMode?: string;
+    piper?: { voiceId?: string; speakerId?: number; modelReady?: boolean; detail?: string };
+  } | null>(null);
   const [currentJob, setCurrentJob] = useState<M811AutonomousJob | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -551,6 +584,7 @@ export function M811AutonomousCreator() {
   );
   const [elapsedSec, setElapsedSec] = useState(0);
   const [clarificationAnswer, setClarificationAnswer] = useState("");
+  const [topicInput, setTopicInput] = useState("");
   const [submittingClarification, setSubmittingClarification] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
   const pollInFlightRef = useRef(false);
@@ -574,6 +608,14 @@ export function M811AutonomousCreator() {
       if (json.success && json.data) setSingularityStatus(json.data);
     } catch {
       // Singularity strip is informational — never block CREATE.
+    }
+    try {
+      const res = await fetch("/api/v1/voice/status", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return;
+      const json = (await res.json()) as { success?: boolean; data?: typeof voiceStatus };
+      if (json.success && json.data) setVoiceStatus(json.data);
+    } catch {
+      // Voice strip is informational — never block CREATE.
     }
   }, []);
 
@@ -779,7 +821,10 @@ export function M811AutonomousCreator() {
           "Content-Type": "application/json",
           "Idempotency-Key": idempotencyKey,
         },
-        body: "{}",
+        body: JSON.stringify({
+          audioMode: "voice_and_music",
+          ...(topicInput.trim() ? { topic: topicInput.trim() } : {}),
+        }),
       });
       let json: {
         success?: boolean;
@@ -859,7 +904,7 @@ export function M811AutonomousCreator() {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [isMaintenance, isRunning, loadStatus, loadingStatus, submitting]);
+  }, [isMaintenance, isRunning, loadStatus, loadingStatus, submitting, topicInput]);
 
   // Real elapsed timer while a job is running (anchored to job.createdAt)
   useEffect(() => {
@@ -953,22 +998,20 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-eyebrow"
             className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400"
           >
-            MathBits Valid 9:16 CREATE · M8.11 one-button
+            MathBits · 9 agent tự làm video học thuật
           </p>
           <h1
             data-testid="m811-create-hero-title"
             className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white"
           >
-            Valid 9:16 CREATE
+            Một nút. Một video hoàn chỉnh.
           </h1>
           <p
             data-testid="m811-create-hero-copy"
             className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90"
           >
-            Click once. CREATE picks a Valid 9:16 CREATE topic (myth, quiz, or surprising number), researches
-            and verifies CREATE facts, runs real scientific models, validates with CREATE M8.8, CREATE
-            self-repairs safe defects, then produces a Valid 9:16 CREATE MP4 with CREATE Voice + Music by
-            default.
+            Nhập chủ đề của bạn hoặc để trống cho hệ tự chọn. 9 agent tự nghiên cứu, viết kịch bản,
+            dựng hình động, đọc giọng thật, kiểm tra và tự sửa — rồi trả MP4 dọc kèm cover, caption và báo cáo QA.
           </p>
           <div
             data-testid="m811-revenue-strip"
@@ -1129,6 +1172,44 @@ export function M811AutonomousCreator() {
               )}
             </div>
           </div>
+        </div>
+
+
+        <div className="mx-auto max-w-2xl text-left">
+          <label htmlFor="m811-topic-input" className="text-xs font-semibold text-slate-200">
+            Chủ đề video (để trống = hệ tự chọn chủ đề viral)
+          </label>
+          <input
+            id="m811-topic-input"
+            data-testid="m811-topic-input"
+            type="text"
+            value={topicInput}
+            onChange={(e) => setTopicInput(e.target.value)}
+            disabled={submitting || isRunning || isMaintenance}
+            maxLength={200}
+            placeholder="Ví dụ: Vì sao dơi không hề mù?"
+            className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
+          />
+        </div>
+
+        <div
+          data-testid="m811-voice-card"
+          className="mx-auto max-w-2xl rounded-xl border border-slate-800/90 bg-slate-950/50 px-4 py-3 text-xs"
+        >
+          <span className="font-semibold text-slate-200">Giọng CREATE mặc định: </span>
+          <span className="text-slate-300">
+            {voiceStatus?.defaultAudioMode || "voice_and_music"} · Piper{" "}
+            {voiceStatus?.piper?.voiceId || "vi_VN-vivos-x_low"} speaker{" "}
+            {voiceStatus?.piper?.speakerId ?? 55} · model{" "}
+            {voiceStatus
+              ? voiceStatus.piper?.modelReady
+                ? "sẵn sàng"
+                : "chưa sẵn sàng"
+              : "đang kiểm tra…"}
+          </span>
+          {voiceStatus && !voiceStatus.piper?.modelReady && voiceStatus.piper?.detail && (
+            <p className="mt-1 text-[10px] text-amber-300">{voiceStatus.piper.detail}</p>
+          )}
         </div>
 
         {isMaintenance && (
@@ -2342,6 +2423,74 @@ export function M811AutonomousCreator() {
                     )}
                   </div>
                 )}
+
+
+                <div
+                  data-testid="m811-agent-board"
+                  className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-sky-300">9 agent đang làm việc</span>
+                    <span className="text-[11px] text-slate-400">
+                      {currentJob.agentExecution
+                        ? `${currentJob.agentExecution.succeededCount}/${currentJob.agentExecution.totalCatalogAgents} xong`
+                        : "chưa bắt đầu"}
+                    </span>
+                  </div>
+                  <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                    {M811_NINE_AGENTS.map((agent) => {
+                      const rec = currentJob.agentExecution?.records?.find(
+                        (r) => r.agentId === agent.id
+                      );
+                      const running =
+                        !rec &&
+                        ACTIVE_STATES.has(currentJob.state) &&
+                        agent.states.includes(currentJob.state);
+                      const status = rec
+                        ? rec.success
+                          ? "xong"
+                          : "lỗi"
+                        : running
+                          ? "đang chạy"
+                          : currentJob.state === "COMPLETED"
+                            ? "không chạy"
+                            : "chờ";
+                      return (
+                        <li
+                          key={agent.id}
+                          data-testid={`m811-agent-${agent.id}`}
+                          className="rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-medium text-slate-100">{agent.label}</span>
+                            <span
+                              className={
+                                status === "xong"
+                                  ? "text-[10px] font-semibold text-emerald-300"
+                                  : status === "lỗi"
+                                    ? "text-[10px] font-semibold text-rose-300"
+                                    : status === "đang chạy"
+                                      ? "text-[10px] font-semibold text-cyan-300"
+                                      : "text-[10px] text-slate-500"
+                              }
+                            >
+                              {status}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                            {rec?.error || rec?.outputSummary || agent.job}
+                          </p>
+                          {rec && (
+                            <p className="mt-0.5 text-[10px] text-slate-500">
+                              {(rec.durationMs / 1000).toFixed(1)}s
+                              {rec.retries > 0 ? ` · thử lại ${rec.retries}` : ""}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
 
                 {currentJob.agentExecution && (
                   <div

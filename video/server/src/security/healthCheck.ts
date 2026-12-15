@@ -1,5 +1,10 @@
 import { getDb } from "../db/index.js";
 import { getBuildStamp, type BuildStamp } from "./buildStamp.js";
+import {
+  PIPER_DEFAULT_SPEAKER_ID,
+  PIPER_DEFAULT_VOICE_VI,
+  resolvePiperModel,
+} from "../providers/adapters/piperTtsAdapter.js";
 
 export interface HealthStatus {
   status: "healthy" | "degraded" | "unhealthy";
@@ -18,6 +23,54 @@ export interface HealthStatus {
   node: string;
   startedAt: string;
   build: BuildStamp;
+  /** Trạng thái giọng edge/SAPI/Piper — nhìn một cái là biết, không cần script ngoài. */
+  voice: VoiceHealthSnapshot;
+}
+
+export interface VoiceHealthSnapshot {
+  /** CREATE mặc định có giọng; music_only chỉ khi chọn rõ. */
+  defaultAudioMode: "voice_and_music";
+  piper: {
+    voiceId: string;
+    speakerId: number;
+    modelReady: boolean;
+    detail: string;
+  };
+  windowsSapi: { platform: string; detail: string };
+  edgeTts: { detail: string };
+}
+
+/**
+ * Chỉ hiển thị trạng thái tầng voice báo ra (integrator surfacing) —
+ * không provisioning/TTS logic ở đây, phần đó thuộc lane Vương.
+ */
+export function voiceHealthSnapshot(): VoiceHealthSnapshot {
+  let modelReady = false;
+  let detail = "";
+  try {
+    const { modelPath } = resolvePiperModel();
+    modelReady = true;
+    detail = `model sẵn sàng: ${modelPath}`;
+  } catch (e) {
+    detail = e instanceof Error ? e.message : String(e);
+  }
+  return {
+    defaultAudioMode: "voice_and_music",
+    piper: {
+      voiceId: PIPER_DEFAULT_VOICE_VI,
+      speakerId: PIPER_DEFAULT_SPEAKER_ID,
+      modelReady,
+      detail,
+    },
+    windowsSapi: {
+      platform: process.platform,
+      detail:
+        process.platform === "win32"
+          ? "SAPI là tầng fallback thứ hai khi CREATE tổng hợp giọng"
+          : "SAPI chỉ có trên Windows",
+    },
+    edgeTts: { detail: "edge-tts là tầng đầu; hỏng thì SAPI/Piper cứu, job ghi fallbackReason" },
+  };
 }
 
 export function checkHealth(): HealthStatus {
@@ -50,5 +103,6 @@ export function checkHealth(): HealthStatus {
     node: build.node,
     startedAt: build.startedAt,
     build,
+    voice: voiceHealthSnapshot(),
   };
 }

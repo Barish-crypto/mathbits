@@ -122,6 +122,13 @@ export class ApiRouter {
         return;
       }
 
+      // Trạng thái giọng tầng voice báo ra (chỉ hiển thị ở tầng
+      // integrator; logic giọng thuộc lane Vương).
+      if (path === "/api/v1/voice/status" && method === "GET") {
+        res.json({ success: true, data: checkHealth().voice });
+        return;
+      }
+
       // M6.9: Unified versioned platform API (/api/v1/*)
       if (path === "/api/v1" || path.startsWith("/api/v1/")) {
         const { handleM69V1Request } = await import("../m69/index.js");

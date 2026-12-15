@@ -38,9 +38,10 @@ import type { M811AudioMode } from "./createOptions.js";
 import { parseAudioMode } from "./createOptions.js";
 
 /**
- * Default audio path for M8.11 renders:
- * explicit opt > env > Valid 9:16 CREATE topic (myth/quiz/number) → voice_and_music > music_only.
- * VOICE_ONLY is explicit-only; it never falls back to music.
+ * Default audio path for M8.11 renders (Abigail 2026-12-15: bấm CREATE
+ * là phải có giọng Vương): explicit opt > env > voice_and_music.
+ * music_only chỉ khi người dùng/env chọn rõ; không còn đường mặc định
+ * nào ra music_only lặng lẽ. VOICE_ONLY là explicit-only.
  */
 export function resolveM811AudioMode(params: {
   explicit?: string | null;
@@ -53,12 +54,9 @@ export function resolveM811AudioMode(params: {
   if (explicit) return explicit;
   const envMode = parseAudioMode(params.envAudioMode ?? process.env.M811_AUDIO_MODE ?? "");
   if (envMode) return envMode;
-  if (params.topic) {
-    const format = findCuratedStemSpec(params.topic)?.contentFormat;
-    if (isViralContentFormat(format)) return "voice_and_music";
-  }
-  if (params.preferViralFormats === true) return "voice_and_music";
-  return "music_only";
+  void params.topic;
+  void params.preferViralFormats;
+  return "voice_and_music";
 }
 
 /**
