@@ -64,7 +64,9 @@ describe("piper offline TTS fallback (issue #3, Vương Voice)", () => {
 
   it("maps edge-tts ratePercent to piper length-scale (slower = longer)", () => {
     assert.equal(piperLengthScale(0), 1);
-    assert.ok(piperLengthScale(-12) > 1);
+    // Khóa nhịp nam bình tĩnh -12% của explainer/COFER (Abigail chốt
+    // 2026-12-15): Piper phải dài ra đúng hệ số 1,136, không nhanh lại.
+    assert.equal(piperLengthScale(-12), 1.136);
     assert.ok(piperLengthScale(10) < 1);
     assert.equal(piperLengthScale(undefined), 1);
   });

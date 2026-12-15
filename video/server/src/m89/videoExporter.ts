@@ -249,13 +249,20 @@ export function resolveViralTransitionSfxProfile(contentFormat?: CuratedContentF
   return { freqs: [520, 880, 660, 740], volume: 0.28 };
 }
 
-/** Slightly faster Edge TTS for viral STEM shorts (TikTok pacing); explainer stays calmer. */
+/**
+ * Nhịp giọng nam bình tĩnh Abigail chốt 2026-12-15 cho explainer/COFER:
+ * chậm hơn 12% so với nhịp gốc (mẫu COFER speaker 55: 12,50s -> 13,81s).
+ * Format viral giữ nhịp nhanh riêng; không áp -12% lên hook/quiz.
+ */
+export const CALM_EXPLAINER_TTS_RATE_PERCENT = -12;
+
+/** Viral STEM shorts đọc nhanh; explainer/COFER đọc nam bình tĩnh -12%. */
 export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat): number {
   if (contentFormat === "quiz_reveal") return 20; // punchy bet/reveal VO
   if (contentFormat === "surprising_number") return 18;
   if (contentFormat === "myth_vs_fact") return 16; // clearer myth-bust diction
   if (isViralContentFormat(contentFormat)) return 18;
-  return 12;
+  return CALM_EXPLAINER_TTS_RATE_PERCENT;
 }
 
 /** Duck BGM under voice — viral formats sit quieter so hooks stay intelligible. */
