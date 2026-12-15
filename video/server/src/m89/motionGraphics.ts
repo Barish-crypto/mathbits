@@ -545,6 +545,10 @@ export interface SceneFilterGraphInput {
     p1Channels?: Partial<Record<"camera" | "lighting" | "medium", boolean>>;
     /** EyePath DesignPlan của scene này (mọi chủ đề); vắng thì fallback tự suy theo sceneIndex. */
     eyePath?: SceneEyePath;
+    /** Bố cục cảnh từ DesignPlan: fallback cũng đổi composition theo beat. */
+    visualLayout?: string;
+    /** Sự kiện hình/nhãn reveal theo nhịp trong cảnh (atSec từ đầu cảnh). */
+    visualEvents?: Array<{ atSec: number; kind: string; label: string }>;
   }
 
 export interface SceneFilterGraphResult {
@@ -722,17 +726,53 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   });
   if (purposeDt) filters.push(purposeDt);
 
-  const localizedMetrics: Array<[string, string]> = metrics
-    .slice(0, 4)
-    .map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(v, locale)]);
+  // Panel số liệu phải phục vụ claim của cảnh (ca dơi: panel thuật toán
+  // di truyền THẾ HỆ/THÍCH NGHI/CHUỖI GEN hiện trên video dơi vì metrics
+  // mô phỏng không liên quan chủ đề). Metric mô phỏng chỉ hiện khi chủ
+  // đề thật sự thuộc hệ mô phỏng đó; còn lại dùng trọng tâm của cảnh.
+  const topicProbe = `${experience.topic} ${experience.title}`.toLowerCase();
+  const metricRelevant = (key: string): boolean => {
+    const k = key.toLowerCase().replace(/[^a-z]/g, "");
+    if (/generation|bestfitness|averagefitness|bestbits|fitness/.test(k)) {
+      return /genetic|di truyền|tiến hóa|evolution/.test(topicProbe);
+    }
+    if (/nonce|hash|leadingzeros|avalanche/.test(k)) {
+      return /bitcoin|sha|hash|băm|blockchain|crypto/.test(topicProbe);
+    }
+    if (/epoch|mseloss|yhat|zout/.test(k)) {
+      return /neural|neuron|nơ-ron|machine learning|học máy|gradient/.test(topicProbe);
+    }
+    if (/level|scenes/.test(k)) return false;
+    return true;
+  };
+  const relevantMetrics = metrics.filter(([k]) => metricRelevant(k)).slice(0, 4);
+  const localizedMetrics: Array<[string, string]> = (relevantMetrics.length >= 2
+    ? relevantMetrics
+    : [
+        ["TRỌNG TÂM", localizedScene.title.replace(/^\d+\.\s*/, "").slice(0, 34)],
+        ["CƠ CHẾ", localizedScene.purpose.slice(0, 34)],
+        ...(input.visualEvents?.[0]?.label
+          ? [["SỰ KIỆN", input.visualEvents[0].label.slice(0, 34)] as [string, string]]
+          : []),
+      ]
+  ).map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(v, locale)]);
 
   const stageTop = purposeY + Math.round(purposeSize * 1.48);
   const captionTop = Math.round(height * (isPortrait ? 0.675 : 0.80));
   const captionH = Math.round(height * (isPortrait ? 0.095 : 0.11));
   const captionW = isPortrait ? safeContentW : contentW;
 
+  // Bố cục luân phiên theo beat ngay cả ở fallback lavfi: chiều cao stage
+  // + vị trí panel đổi theo layoutMode của plan (hoặc xoay theo cảnh).
+  const layoutMode = input.visualLayout ??
+    ["mechanism_full", "comparison_split", "step_build", "zoom_callout"][sceneIndex % 4]!;
   if (isPortrait) {
-    const stageH = Math.max(220, Math.round(height * 0.325));
+    const stageH = Math.max(220, Math.round(height * (
+      layoutMode === "zoom_callout" ? 0.37
+      : layoutMode === "comparison_split" ? 0.29
+      : layoutMode === "step_build" ? 0.30
+      : 0.325
+    )));
     filters.push(
       ...buildDomainCenterpiece({
         ctx,
@@ -888,6 +928,39 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
       ? localizedScene.subtitleCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text }))
       : [{ startSec: 0, endSec: sceneDurationSec, text: purposeText || localizedScene.title }]
   );
+
+  // Nhãn sự kiện hình reveal theo nhịp ~1.5s trong cảnh (chữ/hình xuất
+  // hiện-thay đổi thường xuyên, không khung cứng suốt cảnh).
+  {
+    const events = (input.visualEvents?.length
+      ? input.visualEvents
+      : cues.slice(0, 5).map((c) => ({ atSec: c.startSec, kind: "label", label: c.text }))
+    ).filter((e) => e.label.trim());
+    const chipY = Math.max(stageTop + 8, captionTop - Math.round(height * 0.038));
+    events.slice(0, 6).forEach((ev, ei) => {
+      const start = Math.max(0, Math.min(sceneDurationSec - 0.2, ev.atSec));
+      const end = ei + 1 < events.length
+        ? Math.min(sceneDurationSec, Math.max(start + 0.4, events[ei + 1]!.atSec))
+        : sceneDurationSec;
+      const chipText = ev.label.replace(/\s+/g, " ").trim().slice(0, 42);
+      const chipW = Math.min(safeContentW, Math.max(180, chipText.length * 13 + 36));
+      const chipX = layoutMode === "comparison_split" ? padX + safeContentW - chipW : padX;
+      filters.push(
+        `drawbox=x=${chipX}:y=${chipY}:w=${chipW}:h=44:color=0x0f172a@0.92:t=fill:enable='between(t,${start.toFixed(2)},${end.toFixed(2)})'`
+      );
+      filters.push(
+        `drawbox=x=${chipX}:y=${chipY}:w=5:h=44:color=0xfacc15@0.98:t=fill:enable='between(t,${start.toFixed(2)},${end.toFixed(2)})'`
+      );
+      const chipDt = drawTextFilter(ctx, fontBold, chipText, {
+        x: chipX + 16,
+        y: chipY + 9,
+        fontsize: 24,
+        fontcolor: "0xffffff",
+        enable: `between(t,${start.toFixed(2)},${end.toFixed(2)})`,
+      });
+      if (chipDt) filters.push(chipDt);
+    });
+  }
 
   const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.30 : 0.32)));
   const maxCapChars = isPortrait ? 30 : 72;

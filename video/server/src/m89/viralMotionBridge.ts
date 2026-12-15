@@ -99,6 +99,7 @@ import {
   localizeViralStatPillValue,
   resolveCuratedSceneKeyLine,
   expandCaptionCuesToKaraoke,
+  curatedBeatForScene,
   type M89VideoLocale,
 } from "./videoLocalization.js";
 
@@ -556,6 +557,8 @@ export async function renderViralMotionVideoOnly(params: {
   visualGrammar?: string;
   visualGrammars?: string[];
   visualLabels?: string[][];
+  visualLayouts?: string[];
+  visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
   eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
   tempDir: string;
   destVideoPath: string;
@@ -644,7 +647,11 @@ export async function renderViralMotionVideoOnly(params: {
     }
     // For data-driven concept scenes, build topic-grounded pills & cards instead of generic boilerplate.
     const curatedStem = findCuratedStemSpec(`${experience.topic} ${experience.title}`);
-    const curatedScene = curatedStem?.scenes[i % 3];
+    // Beat curated tiến triển theo đoạn cảnh, không i%3 quay vòng (ca dơi).
+    const curatedBeat = curatedStem
+      ? curatedBeatForScene(i, experience.scenes.length, curatedStem.scenes.length)
+      : null;
+    const curatedScene = curatedStem && curatedBeat ? curatedStem.scenes[curatedBeat.beat] : undefined;
     const cleanConcepts = (scene.conceptsCovered ?? [])
       .map((c) => String(c || "").trim())
       .filter(
@@ -659,7 +666,10 @@ export async function renderViralMotionVideoOnly(params: {
       localizedTopic.length <= 26
         ? localizedTopic
         : localizedTopic.slice(0, 26).replace(/\s+\S*$/, "").trim() || localizedTopic.slice(0, 26);
-    const conceptCards: string[] = curatedScene ? [...curatedScene.cards] : [];
+    const conceptCards: string[] = curatedScene
+      ? curatedScene.cards.map((_, ci) =>
+          curatedScene.cards[(ci + (curatedBeat?.subBeat ?? 0)) % curatedScene.cards.length]!)
+      : [];
     if (!curatedScene) {
       if (i === 0 && hookFull) conceptCards.push(hookFull);
       for (const c of cleanConcepts) {
@@ -694,17 +704,16 @@ export async function renderViralMotionVideoOnly(params: {
       } else {
         const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
         const sceneLabels = params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [];
+        // Pill phải phục vụ claim của cảnh: nhãn số có đối tượng hoặc
+        // card trọng tâm của chính cảnh, không panel generic đứng yên.
         statPills = sceneLabels.length >= 2
           ? [
-              ["LĨNH VỰC", theme.badge],
               ["SỐ LIỆU", sceneLabels[0]!.slice(0, 26)],
               ["ĐỐI CHIẾU", sceneLabels[1]!.slice(0, 26)],
-            ]
-          : [
-              ["LĨNH VỰC", theme.badge],
-              ["CHỦ ĐỀ", shortTopicLabel],
               ["TRỌNG TÂM", focusLabel.slice(0, 22)],
-            ];
+            ]
+          : conceptCards.slice(0, 3).map((card, ci) =>
+              ["BƯỚC " + (ci + 1), card.slice(0, 26)] as [string, string]);
       }
     }
 
@@ -748,6 +757,18 @@ export async function renderViralMotionVideoOnly(params: {
         chooseVisualGrammar(`${experience.topic} ${loc.title} ${loc.purpose} ${conceptCards.join(" ")}`),
       visualLabels:
         params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [],
+      // Bố cục + sự kiện hình từ DesignPlan; thiếu plan thì luân phiên
+      // layout theo cảnh và suy sự kiện từ caption cues của chính cảnh.
+      layoutMode:
+        params.visualLayouts?.[Math.min(i, Math.max(0, (params.visualLayouts?.length ?? 1) - 1))] ??
+        ["mechanism_full", "comparison_split", "step_build", "zoom_callout"][i % 4],
+      visualEvents:
+        params.visualEvents?.[Math.min(i, Math.max(0, (params.visualEvents?.length ?? 1) - 1))] ??
+        cues.slice(0, 5).map((c, ci) => ({
+          atSec: Number(Math.max(0, c.startSec).toFixed(2)),
+          kind: ["reveal", "label", "arrow", "highlight", "transform"][ci % 5],
+          label: c.text.split(/\s+/).slice(0, 6).join(" "),
+        })),
       eyePath: params.eyePath?.[Math.min(i, Math.max(0, (params.eyePath?.length ?? 1) - 1))] ?? null,
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
       // Centre label for the generic concept_map archetype (topic name, never invented data)

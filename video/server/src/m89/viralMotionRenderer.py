@@ -1792,6 +1792,122 @@ def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
     draw.rounded_rectangle([dx0 + 24, dy0 + 132, dx0 + 24 + 430, dy0 + 182], radius=12, fill=(8, 12, 28), outline=cyan, width=2)
     draw.text((dx0 + 42, dy0 + 144), phase, font=fonts["bold_sm"], fill=white)
 
+def _draw_echolocation_stage(draw, box, t, t_norm, scene_idx, fonts, cards, center_label):
+    """Cơ chế dơi kể bằng hình (Abigail 2026-12-15): dơi có mắt thật +
+    phát sóng siêu âm -> chạm vật cản/con mồi -> echo quay lại -> suy
+    khoảng cách/hình dạng. Chuỗi sự kiện chạy theo t_norm trong cảnh,
+    pha nhấn đổi theo cảnh (mắt / phát sóng / echo / né vật)."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    scene = int(scene_idx)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(8, 13, 30), outline=(40, 60, 90), width=2)
+    # sao/đêm nền + mặt trăng: bối cảnh đêm, mắt vẫn thấy ánh sáng yếu
+    for i in range(70):
+        px = dx0 + 14 + int(((i * 173) % 97) / 97 * max(40, dw - 28))
+        py = dy0 + 14 + int(((i * 211) % 89) / 89 * max(40, dh - 28))
+        draw.ellipse([px - 2, py - 2, px + 2, py + 2], fill=(90, 120, 170))
+    moon_x, moon_y, moon_r = dx1 - int(dw * 0.13), dy0 + int(dh * 0.16), int(min(dw, dh) * 0.07)
+    draw.ellipse([moon_x - moon_r, moon_y - moon_r, moon_x + moon_r, moon_y + moon_r], fill=(241, 245, 249))
+    draw.ellipse([moon_x - moon_r // 2, moon_y - moon_r, moon_x + moon_r, moon_y + moon_r], fill=(8, 13, 30))
+    gold = (250, 204, 21); cyan = (56, 189, 248); green = (52, 211, 153)
+    orange = (251, 146, 60); pink = (244, 114, 182); white = (241, 245, 249)
+    def label(x, y, txt, col=white):
+        s = str(txt or "").strip()
+        if not s:
+            return
+        if len(s) > 36:
+            s = s[:36].rsplit(" ", 1)[0]
+        bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
+        x = max(dx0 + 10, min(x, dx1 - tw - 26))
+        draw.rounded_rectangle([x - 8, y - 6, x + tw + 8, y + 30], radius=10, fill=(8, 12, 28), outline=col, width=2)
+        draw.text((x, y), s, font=fonts["bold_xs"], fill=col)
+    # Dơi bên trái, bay dập cánh; vị trí dọc đổi theo cảnh để khung đổi.
+    bat_x = dx0 + int(dw * 0.26)
+    bat_y = dy0 + int(dh * (0.40, 0.52, 0.34, 0.46)[scene % 4]) + int(math.sin(t * 3.2) * 10)
+    flap = math.sin(t * 9.0) * 0.45
+    body_r = int(min(dw, dh) * 0.11)
+    for side in (-1, 1):
+        wing_tip_x = bat_x + side * int(dw * 0.20)
+        wing_tip_y = bat_y - int(dh * (0.10 + 0.10 * flap))
+        wing_mid_x = bat_x + side * int(dw * 0.12)
+        wing_mid_y = bat_y + int(dh * 0.06)
+        draw.polygon([(bat_x, bat_y), (wing_tip_x, wing_tip_y),
+                      (wing_mid_x, wing_mid_y + int(dh * 0.05)),
+                      (bat_x + side * int(dw * 0.05), bat_y + int(dh * 0.10))],
+                     fill=(71, 55, 110), outline=(167, 139, 250))
+    draw.ellipse([bat_x - body_r, bat_y - body_r, bat_x + body_r, bat_y + body_r],
+                 fill=(99, 78, 150), outline=white, width=3)
+    for side in (-1, 1):
+        ear_x = bat_x + side * int(body_r * 0.55)
+        draw.polygon([(ear_x - 14, bat_y - body_r + 6), (ear_x + 14, bat_y - body_r + 6),
+                      (ear_x, bat_y - body_r - int(dh * 0.07))], fill=(99, 78, 150), outline=white)
+    # Mắt thật: sáng rõ, nhãn "mắt vẫn hoạt động" ở pha đầu/cuối chuỗi.
+    eye_x, eye_y = bat_x + int(body_r * 0.38), bat_y - int(body_r * 0.18)
+    draw.ellipse([eye_x - 13, eye_y - 13, eye_x + 13, eye_y + 13], fill=white)
+    draw.ellipse([eye_x - 6, eye_y - 6, eye_x + 6, eye_y + 6], fill=(15, 23, 42))
+    # Vật cản (cành cây) + con mồi (bướm đêm) bên phải.
+    obs_x = dx0 + int(dw * 0.78)
+    draw.line([(obs_x, dy1 - int(dh * 0.10)), (obs_x - int(dw * 0.05), dy0 + int(dh * 0.30))], fill=(120, 84, 50), width=16)
+    draw.line([(obs_x - int(dw * 0.03), dy0 + int(dh * 0.44)), (obs_x + int(dw * 0.09), dy0 + int(dh * 0.30))], fill=(120, 84, 50), width=10)
+    for i in range(6):
+        lx = obs_x - int(dw * 0.06) + int(((i * 53) % 7) / 7 * dw * 0.16)
+        ly = dy0 + int(dh * (0.24 + (i % 3) * 0.07))
+        draw.ellipse([lx - 26, ly - 16, lx + 26, ly + 16], fill=(22, 101, 52), outline=green, width=2)
+    moth_x = dx0 + int(dw * 0.62) + int(math.sin(t * 2.6) * 16)
+    moth_y = dy0 + int(dh * 0.62) + int(math.cos(t * 3.1) * 14)
+    for side in (-1, 1):
+        draw.ellipse([moth_x + side * 8 - 30, moth_y - 20, moth_x + side * 8 + 30, moth_y + 20],
+                     fill=(251, 191, 36), outline=white, width=2)
+    draw.ellipse([moth_x - 10, moth_y - 22, moth_x + 10, moth_y + 22], fill=(146, 64, 14))
+    # Chuỗi cơ chế theo t_norm: 0 mắt -> 1 phát sóng -> 2 chạm đích ->
+    # 3 echo quay lại -> 4 suy khoảng cách/hình dạng + né vật.
+    phase = min(4, int(max(0.0, min(0.999, t_norm)) * 5))
+    mouth_x, mouth_y = bat_x + body_r, bat_y + int(body_r * 0.25)
+    if phase >= 1:
+        # Sóng phát: vòng cung lan từ miệng tới vật cản/con mồi.
+        for i in range(4):
+            f = ((i / 4) + t * 0.9) % 1.0
+            r = int(30 + f * dw * 0.42)
+            alpha_col = cyan if phase < 3 else (30, 80, 110)
+            draw.arc([mouth_x - r, mouth_y - r, mouth_x + r, mouth_y + r],
+                     start=-42, end=42, fill=alpha_col, width=7)
+        label(mouth_x + 12, mouth_y + int(dh * 0.17), "Phát sóng siêu âm", cyan)
+    if phase >= 2:
+        # Điểm chạm sáng trên vật cản + con mồi.
+        for (hx, hy) in [(obs_x - int(dw * 0.03), dy0 + int(dh * 0.42)), (moth_x, moth_y)]:
+            pr = 20 + int(7 * math.sin(t * 7))
+            draw.ellipse([hx - pr, hy - pr, hx + pr, hy + pr], outline=gold, width=5)
+            draw.ellipse([hx - 7, hy - 7, hx + 7, hy + 7], fill=gold)
+        label(obs_x - int(dw * 0.24), dy0 + int(dh * 0.07), "Chạm vật cản / con mồi", gold)
+    if phase >= 3:
+        # Echo quay lại tai dơi: cung sóng ngược + hạt chạy về.
+        for i in range(3):
+            f = ((i / 3) + t * 0.9) % 1.0
+            r = int(dw * 0.44 * (1 - f) + 26)
+            draw.arc([mouth_x - r, mouth_y - r, mouth_x + r, mouth_y + r],
+                     start=-36, end=36, fill=green, width=6)
+        for i in range(6):
+            f = ((i / 6) + t * 0.8) % 1.0
+            px = int(obs_x - (obs_x - bat_x) * f)
+            py = int(bat_y + math.sin(f * 9) * 22)
+            draw.ellipse([px - 8, py - 8, px + 8, py + 8], fill=green)
+        label(bat_x - int(dw * 0.14), dy0 + int(dh * 0.07), "Echo dội lại tai", green)
+    if phase >= 4:
+        # Suy khoảng cách: thước đo dơi<->vật + nhãn hình dạng.
+        meas_y = dy1 - int(dh * 0.14)
+        draw.line([(bat_x, meas_y), (obs_x, meas_y)], fill=pink, width=6)
+        for mx in (bat_x, obs_x):
+            draw.line([(mx, meas_y - 18), (mx, meas_y + 18)], fill=pink, width=6)
+        label((bat_x + obs_x) // 2 - int(dw * 0.16), meas_y + 14,
+              "Đo khoảng cách + hình dạng", pink)
+    if phase == 0 or phase >= 4:
+        label(bat_x - int(dw * 0.16), bat_y + int(dh * 0.16), "Mắt vẫn hoạt động", orange)
+    card = cards[scene % len(cards)] if cards else center_label
+    label(dx0 + 22, dy0 + 20, card, gold)
+    if center_label:
+        label(dx0 + 22, dy1 - 52, center_label, white)
+
+
 def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
     """Cụm cảnh cơ chế cho 30 chủ đề curated từng là concept_map (2026-12-15):
     orbit_gravity / pressure_phase / wave_medium / body_sense / scale_pairs /
@@ -1816,6 +1932,10 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
         draw.rounded_rectangle([x-8,y-6,x+tw+8,y+30],radius=10,fill=(8,12,28),outline=col,width=2)
         draw.text((x,y),s,font=fonts["bold_xs"],fill=col)
     card = cards[scene % len(cards)] if cards else center_label
+    _probe = " ".join([str(center_label or "")] + [str(c) for c in (cards or [])]).lower()
+    if kind == "body_sense" and any(k in _probe for k in ("dơi", "echolocation", "siêu âm", "sonar")):
+        _draw_echolocation_stage(draw, box, t, t_norm, scene_idx, fonts, cards, center_label)
+        return
     if kind=="orbit_gravity":
         # Trái Đất nghiêng trục + vật quay quanh: mắt bám vật trên quỹ đạo
         R=int(min(dw,dh)*0.34); er=int(min(dw,dh)*0.16)
@@ -1859,7 +1979,7 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
             draw.line([(dx0+int(dw*0.55),dy0+int(dh*0.18)),(dx0+int(dw*0.68),dy1-int(dh*0.18))],fill=(248,113,113),width=8)
     elif kind=="body_sense":
         # Đầu/cơ quan cảm giác + tín hiệu chạy theo dây thần kinh đổi phía
-        hx=dx0+int(dw*(0.30,0.62,0.38)[scene]); hr=int(min(dw,dh)*0.20)
+        hx=dx0+int(dw*(0.30,0.62,0.38)[scene % 3]); hr=int(min(dw,dh)*0.20)
         draw.ellipse([hx-hr,cy-hr,hx+hr,cy+hr],fill=(242,199,168),outline=white,width=3)
         draw.ellipse([hx-hr//3-10,cy-16,hx-hr//3+10,cy+4],fill=(30,30,40))
         draw.ellipse([hx+hr//3-10,cy-16,hx+hr//3+10,cy+4],fill=(30,30,40))
@@ -1877,7 +1997,7 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
                 draw.ellipse([px-8,py-8,px+8,py+8],fill=cyan if lane<0 else green)
     elif kind=="scale_pairs":
         # Nhân đôi / cặp nối: số điểm nhân lên, đường nối cặp quét qua
-        n=[6,12,24][scene]
+        n=[6,12,24][scene % 3]
         pts=[]
         for i in range(n):
             a=i*2.399; rr=int(min(dw,dh)*(0.10+0.30*((i%9)/9)))
@@ -1958,7 +2078,13 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
                 except ValueError:
                     pass
         if len(vals) < 2:
-            vals = [("Phần chính", 56.7), ("Phần còn lại", 43.3)] if not vals else vals + [("Còn lại", max(1.0, 100.0 - vals[0][1]))]
+            # Không số claim thì không bịa số: khối định tính nhãn từ cards.
+            card_labels = [c for c in (cards or []) if c][:2] or ["Phần chính", "Phần còn lại"]
+            if not vals:
+                vals = [(card_labels[0], 0.68), (card_labels[1] if len(card_labels) > 1 else "Phần còn lại", 0.44)]
+            else:
+                v0 = vals[0][1]
+                vals = [(vals[0][0], v0), ("Còn lại", max(1.0, 100.0 - v0) if v0 > 1 else max(0.1, 1.0 - v0))]
         vals = vals[:4]
         base_y = dy1 - int(dh * 0.18)
         top_y = dy0 + int(dh * 0.22)
@@ -1989,7 +2115,8 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
                 except ValueError:
                     pass
         if len(vals) < 2:
-            vals = [("Trước", 58.62), ("Sau", 56.52)]
+            card_labels = [c for c in (cards or []) if c][:2] or ["Trước", "Sau"]
+            vals = [(card_labels[0], 0.72), (card_labels[1] if len(card_labels) > 1 else "Sau", 0.5)]
         vals = vals[:2]
         vmax = max(v for _, v in vals) or 1.0
         base_y = dy1 - int(dh * 0.18)
@@ -4299,6 +4426,85 @@ def _draw_stem_diagram(
     draw.text((dx1 - 198, dy0 + 15), f"{cur_lbl[0]} -> {cur_code} ({len(cur_code)} bit)", font=fonts["mono_xs"], fill=mint)
 
 
+def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
+    """Bố cục luân phiên theo beat (khung hình động 2026-12-15): trả box
+    trong cho diagram + vẽ chrome riêng từng mode — comparison_split có
+    panel bước bên phải, step_build có dải bước dưới, zoom_callout có
+    vòng phóng + callout. Nhãn sự kiện reveal dần theo thời gian cảnh."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = dx1 - dx0, dy1 - dy0
+    gold = (250, 204, 21); cyan = (56, 189, 248); green = (52, 211, 153)
+    white = (241, 245, 249); muted = (148, 163, 184)
+    evs = [e for e in (events or []) if isinstance(e, dict)]
+    t_local = max(0.0, min(1.0, t_norm)) * max(0.5, float(dur or 6))
+    active = -1
+    for i, e in enumerate(evs):
+        if float(e.get("atSec", 0)) <= t_local:
+            active = i
+    def chip(x, y, txt, col, filled=False):
+        s = str(txt or "").strip()
+        if not s:
+            return 0
+        if len(s) > 30:
+            s = s[:30].rsplit(" ", 1)[0]
+        bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
+        draw.rounded_rectangle([x, y, x + tw + 20, y + 38], radius=10,
+                               fill=col if filled else (8, 12, 28), outline=col, width=2)
+        draw.text((x + 10, y + 6), s, font=fonts["bold_xs"],
+                  fill=(8, 12, 28) if filled else white)
+        return tw + 20
+    if layout == "comparison_split" and evs:
+        split_x = dx0 + int(dw * 0.60)
+        draw.line([(split_x, dy0 + 14), (split_x, dy1 - 14)], fill=cyan, width=4)
+        draw.text((split_x + 16, dy0 + 16), "TỪNG BƯỚC", font=fonts["mono_sm"], fill=cyan)
+        y = dy0 + 58
+        for i, e in enumerate(evs[:6]):
+            if i > active:
+                draw.rounded_rectangle([split_x + 16, y, dx1 - 16, y + 44], radius=10,
+                                       outline=(51, 65, 85), width=2)
+                draw.text((split_x + 28, y + 10), f"{i + 1}. …", font=fonts["bold_xs"], fill=muted)
+            else:
+                col = gold if i == active else green
+                draw.rounded_rectangle([split_x + 16, y, dx1 - 16, y + 44], radius=10,
+                                       fill=(15, 23, 42), outline=col, width=3 if i == active else 2)
+                lbl = str(e.get("label") or "")[:26]
+                draw.text((split_x + 28, y + 10), f"{i + 1}. {lbl}", font=fonts["bold_xs"],
+                          fill=white if i == active else muted)
+            y += 56
+            if y > dy1 - 60:
+                break
+        return (dx0, dy0, split_x - 12, dy1)
+    if layout == "step_build" and evs:
+        strip_h = 64
+        strip_y = dy1 - strip_h
+        n = min(6, len(evs))
+        slot = dw // max(1, n)
+        for i in range(n):
+            x = dx0 + i * slot + 6
+            col = gold if i == active else (green if i < active else (51, 65, 85))
+            draw.rounded_rectangle([x, strip_y, x + slot - 12, strip_y + 48], radius=12,
+                                   fill=(15, 23, 42) if i <= active else (10, 16, 34),
+                                   outline=col, width=3 if i == active else 2)
+            draw.ellipse([x + 10, strip_y + 12, x + 34, strip_y + 36], fill=col)
+            draw.text((x + 17, strip_y + 14), str(i + 1), font=fonts["mono_sm"], fill=(8, 12, 28))
+            if i <= active:
+                lbl = str(evs[i].get("label") or "")[:16]
+                draw.text((x + 42, strip_y + 13), lbl, font=fonts["bold_xs"], fill=white)
+        return (dx0, dy0, dx1, strip_y - 12)
+    if layout == "zoom_callout" and evs and active >= 0:
+        # Vòng phóng quanh vùng trọng tâm + callout nhãn sự kiện hiện tại.
+        cx, cy = dx0 + int(dw * 0.62), dy0 + int(dh * 0.40)
+        r = int(min(dw, dh) * (0.20 + 0.05 * math.sin(t_local * 2.4)))
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=gold, width=6)
+        draw.line([(cx + int(r * 0.7), cy + int(r * 0.7)), (cx + r + 46, cy + r + 46)], fill=gold, width=8)
+        chip(dx0 + 18, dy1 - 56, str(evs[active].get("label") or ""), gold, filled=True)
+        return box
+    # mechanism_full: chip sự kiện hiện tại ở góc dưới, đổi mỗi ~1.5s.
+    if evs and active >= 0:
+        chip(dx0 + 18, dy1 - 56, str(evs[active].get("label") or ""), cyan)
+    return box
+
+
 def draw_concept_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
@@ -4317,13 +4523,13 @@ def draw_concept_stage(
     raw_cards = meta.get("conceptCards") or []
     cards: List[str] = [str(c).strip() for c in raw_cards if str(c).strip()][:3]
     if not cards:
-        cards = [
-            f"1. Cơ chế nền tảng (Cảnh {int(scene_idx) + 1})",
-            "2. Quy luật & mối liên hệ cốt lõi",
-            "3. Ứng dụng thực tế trong khoa học",
-        ]
+        # Không card generic bịa: lấy nhãn sự kiện/claim của chính cảnh.
+        cards = [str(e.get("label")) for e in (meta.get("visualEvents") or [])
+                 if isinstance(e, dict) and str(e.get("label") or "").strip()][:3]
+    if not cards:
+        cards = [str(meta.get("conceptCenter") or meta.get("title") or "Cơ chế của cảnh")]
     while len(cards) < 3:
-        cards.append(f"Bước {len(cards) + 1}: Phân tích khái niệm")
+        cards.append(cards[len(cards) % len(cards)])
 
     diagram_type = str(meta.get("diagramType") or "concept_map")
 
@@ -4448,15 +4654,27 @@ def draw_concept_stage(
                 draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
                 concept_nodes=cards, concept_center=concept_center,
             )
-    elif diagram_type == "concept_map":
-        _draw_generic_grammar_stage(
-            draw, diag_box, t, t_norm, scene_idx, fonts,
-            str(meta.get("visualGrammar") or "flow"), cards, concept_center,
-            meta.get("eyePath"), meta.get("visualLabels") or [],
-        )
-    elif diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
-        _draw_stem_diagram(draw, diag_box, diagram_type, t, t_norm, scene_idx, accent, fonts,
-                           concept_nodes=cards, concept_center=concept_center)
+    elif diagram_type == "concept_map" or diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
+        # Khung hình động: bố cục luân phiên + sự kiện reveal theo nhịp.
+        _layout = str(meta.get("layoutMode") or "mechanism_full")
+        _events = meta.get("visualEvents") or []
+        _dur = float(meta.get("durationSec") or 6)
+        _inner = diag_box
+        if _events and _layout == "comparison_split":
+            _inner = (diag_box[0], diag_box[1], diag_box[0] + int((diag_box[2] - diag_box[0]) * 0.60) - 12, diag_box[3])
+        elif _events and _layout == "step_build":
+            _inner = (diag_box[0], diag_box[1], diag_box[2], diag_box[3] - 76)
+        if diagram_type == "concept_map":
+            _draw_generic_grammar_stage(
+                draw, _inner, t, t_norm, scene_idx, fonts,
+                str(meta.get("visualGrammar") or "flow"), cards, concept_center,
+                meta.get("eyePath"), meta.get("visualLabels") or [],
+            )
+        else:
+            _draw_stem_diagram(draw, _inner, diagram_type, t, t_norm, scene_idx, accent, fonts,
+                               concept_nodes=cards, concept_center=concept_center)
+        if _events:
+            _layout_inner_box(draw, diag_box, _layout, _events, t_norm, _dur, fonts)
     elif scene_role == 1:
         _draw_process_flow(draw, diag_box, t, cards, fonts, t_norm=t_norm)
     elif scene_role == 2 and diagram_type != "concept_map":
@@ -10343,36 +10561,37 @@ def main() -> None:
         top_y = int(h * (0.040 if is_portrait else 0.038))
         pill_h = int(50 * scale)
         badge_col = accent
+        _beat = min(2, int(s_idx * 3 / max(1, len(scenes))))
         if content_format == "myth_vs_fact":
-            if s_idx == 0:
-                if t_local < 1.4:
+            if _beat == 0:
+                if s_idx == 0 and t_local < 1.4:
                     badge_txt = f"  LẦM TƯỞNG  |  {s_idx + 1}/{len(scenes)}  "
                     badge_col = (248, 113, 113)
                 else:
                     badge_txt = f"  SỰ THẬT  |  {s_idx + 1}/{len(scenes)}  "
                     badge_col = (52, 211, 153)
-            elif s_idx == 1:
+            elif _beat == 1:
                 badge_txt = f"  CHỨNG MINH  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = (56, 189, 248)
             else:
                 badge_txt = f"  HỆ QUẢ  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = (52, 211, 153)
         elif content_format == "quiz_reveal":
-            if s_idx == 0:
+            if _beat == 0:
                 rem_s = max(0.0, 2.0 - t_local)
                 badge_txt = f"  THỬ THÁCH {rem_s:.1f}s  |  {s_idx + 1}/{len(scenes)}  " if rem_s > 0.05 else f"  ĐOÁN XONG CHƯA?  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = (250, 204, 21)
-            elif s_idx == 1:
+            elif _beat == 1:
                 badge_txt = f"  ĐÁP ÁN  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = (52, 211, 153)
             else:
                 badge_txt = f"  QUY LUẬT  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = accent
         elif content_format == "surprising_number":
-            if s_idx == 0:
+            if _beat == 0:
                 badge_txt = f"  CON SỐ SỐC  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = (251, 146, 60)
-            elif s_idx == 1:
+            elif _beat == 1:
                 badge_txt = f"  CƠ CHẾ  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = (56, 189, 248)
             else:

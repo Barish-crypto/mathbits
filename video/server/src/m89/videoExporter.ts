@@ -550,6 +550,8 @@ export async function renderExperienceToMp4(params: {
               visualGrammar: options.visualGrammar,
               visualGrammars: options.visualGrammars,
               visualLabels: options.visualLabels,
+              visualLayouts: options.visualLayouts,
+              visualEvents: options.visualEvents,
               eyePath: options.eyePath,
               tempDir,
               destVideoPath: viralVideoPath,
@@ -581,6 +583,16 @@ export async function renderExperienceToMp4(params: {
         const planEye = options.eyePath?.length
           ? options.eyePath[Math.min(options.eyePath.length - 1, Math.floor((i / Math.max(1, experience.scenes.length)) * options.eyePath.length))]
           : undefined;
+        // Layout/events plan resample cùng tỉ lệ: fallback lavfi cũng phải
+        // đổi bố cục + reveal nhãn theo nhịp, không khung cứng.
+        const planSceneIdx = (len: number) =>
+          Math.min(len - 1, Math.floor((i / Math.max(1, experience.scenes.length)) * len));
+        const planLayout = options.visualLayouts?.length
+          ? options.visualLayouts[planSceneIdx(options.visualLayouts.length)]
+          : undefined;
+        const planEvents = options.visualEvents?.length
+          ? options.visualEvents[planSceneIdx(options.visualEvents.length)]
+          : undefined;
         const sceneMetrics: Array<[string, string]> = snap
           ? Object.entries(snap.outputs)
               .slice(0, 4)
@@ -604,6 +616,8 @@ export async function renderExperienceToMp4(params: {
                   textfileDir,
                   simulationSnapshot: snap,
                   eyePath: planEye,
+                  visualLayout: planLayout,
+                  visualEvents: planEvents,
                 });
                 if (!safeZoneLayout.tiktokSafeZoneCompliant) {
                   allSafeZoneCompliant = false;
@@ -694,6 +708,8 @@ export async function renderExperienceToMp4(params: {
                     textfileDir: path.join(tempDir, `fallback_dt_${i}`),
                     simulationSnapshot: snap,
                     eyePath: planEye,
+                    visualLayout: planLayout,
+                    visualEvents: planEvents,
                     p1Channels: { camera: false, lighting: false, medium: false },
                   });
                   // Rebuild the fallback args explicitly: keep the input, insert -vf,

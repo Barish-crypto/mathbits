@@ -1020,6 +1020,40 @@ const DANGLING_VI_ENDINGS = new Set([
   "tí",
   "kính",
   "giúp",
+  // Đầu cụm ghép sinh học: caption không được kết thúc ở các từ này
+  // (ca dơi: "chúng bổ / Sung", "Mắt vẫn hoạt / Động").
+  "bổ",
+  "hoạt",
+  "vật",
+  "sinh",
+  "siêu",
+  "thị",
+  "thành",
+  "khoảng",
+  "hình",
+  "bóng",
+  "ánh",
+  "định",
+  "săn",
+  "côn",
+  "kiểm",
+  "hoàn",
+  "thực",
+  "cơ",
+  "lầm",
+  "chứng",
+  "ứng",
+  "giới",
+  "trường",
+  "điều",
+  "nhân",
+  "biến",
+  "quá",
+  "nguyên",
+  "ảnh",
+  "tác",
+  "khả",
+  "đặc",
 ]);
 
 /**
@@ -1045,6 +1079,17 @@ const VI_COMPOUND_PAIRS = new Set([
   "tỷ giá", "ngân hàng", "trung ương", "toàn cầu", "mạng lưới",
   "điểm phần", "hằng tỷ", "định giá", "khóa mạng", "xói mòn",
   "lãi suất", "lạm phát", "tăng trưởng", "thị trường", "chứng khoán",
+  // Sinh học/cảm giác + cụm động từ thường (lỗi live dơi 2026-12-15:
+  // "bổ / Sung", "hoạt / Động", "vật / Thể", "sinh / Học").
+  "bổ sung", "hoạt động", "vật thể", "sinh học", "siêu âm", "thị giác",
+  "thành ngữ", "khoảng cách", "hình dạng", "con mồi", "vật cản", "bóng tối",
+  "ánh sáng", "định hướng", "săn mồi", "côn trùng", "nông nghiệp",
+  "kiểm soát", "bản đồ", "dội lại", "phát sóng", "nghe echo", "ăn quả",
+  "ăn côn", "hoàn toàn", "thực tế", "cơ chế", "hệ quả", "lầm tưởng",
+  "sự thật", "chứng minh", "kiểm chứng", "ứng dụng", "giới hạn",
+  "trường hợp", "điều kiện", "nhân quả", "biến đổi", "trạng thái",
+  "quá trình", "kết quả", "nguyên nhân", "ảnh hưởng", "tác động",
+  "khả năng", "đặc biệt", "thông thường", "chủ yếu", "hầu hết",
 ]);
 
 /** Normalize approximate-prefix glyphs for on-screen pills (tilde reads as minus in bold UI fonts). */
@@ -1177,43 +1222,53 @@ export function auditCaptionCueFragments(
 }
 
 /**
- * Caption karaoke theo hướng video mẫu Abigail gửi 2026-12-15: cụm 2-4 từ
- * hiện đồng bộ tạo nhịp đọc, thay câu caption dài đứng yên. Không cắt giữa
- * cụm từ tiếng Việt / không kết thúc bằng từ treo; cụm cuối 1 từ được gộp
- * vào cụm trước khi còn chỗ. Timing chia theo tỉ lệ số từ trong cue gốc —
- * không bịa timing từng từ khi nguồn không có.
+ * Caption theo cụm nghĩa (Abigail 2026-12-15 tối, ca dơi): cụm đầy 4-7 từ
+ * đọc được trọn ý, đổi nhịp thường xuyên, KHÔNG cắt giữa cụm ghép tiếng
+ * Việt ("bổ sung", "hoạt động", "vật thể", "sinh học") và không để mảnh
+ * 1-2 từ đứng riêng. Ưu tiên cắt ở dấu câu mệnh đề (, ; :) trong cửa sổ,
+ * sau đó mới tới biên từ an toàn gần mục tiêu nhất. Timing chia theo tỉ lệ
+ * số từ trong cue gốc — không bịa timing từng từ khi nguồn không có.
  */
-export function splitKaraokeCaptionChunks(text: string, maxWords = 4): string[] {
+export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] {
   const clean = text.replace(/\s+[—–-]\s+/g, ", ").replace(/^[—–-]\s*/, "").replace(/\s+/g, " ").trim();
   if (!clean) return [];
   const ws = clean.split(" ");
-  if (ws.length <= maxWords) return [clean];
+  const cap = Math.max(4, maxWords);
+  if (ws.length <= cap && clean.length <= 52) return [clean];
+  const target = Math.min(6, cap);
   const chunks: string[] = [];
   let i = 0;
   while (i < ws.length) {
     const remaining = ws.length - i;
-    let take = Math.min(maxWords, remaining);
-    // Tránh cụm cuối 1 từ: rút 1 từ từ cụm này cho cụm sau thành 2.
-    if (remaining - take === 1 && take > 2) take -= 1;
-    // Cụm ghép vắt qua biên: nới thêm 1 từ để giữ trọn cụm danh từ
-    // (tối đa maxWords+1) thay vì cắt cụt thành mảnh "La chiếm".
-    if (
-      i + take < ws.length &&
-      isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!) &&
-      remaining - take !== 1
-    ) {
-      take += 1;
+    if (remaining <= cap + 1 && ws.slice(i).join(" ").length <= 52) {
+      // Phần còn lại vừa một cụm đầy (nới 1 từ) thay vì tách mảnh cuối.
+      chunks.push(ws.slice(i).join(" "));
+      break;
     }
-    // Không cắt giữa cụm từ ghép / sau từ treo: lùi biên khi còn >=2 từ.
-    while (
-      take > 2 &&
-      i + take < ws.length &&
-      (isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!) ||
-        DANGLING_VI_ENDINGS.has(ws[i + take - 1]!.toLowerCase().replace(/[,:;.!?]+$/, "")) ||
-        /^(và|nhưng|mà|thì|nên|vì|rồi|là)$/i.test(ws[i + take]!.replace(/[,:;.!?]+$/, "")))
-    ) {
-      take -= 1;
+    // Chọn biên cắt tốt nhất trong [4..cap]: điểm cao khi cắt sau dấu
+    // mệnh đề, phạt nặng khi cắt giữa cụm ghép/từ treo/đầu nối.
+    let bestTake = target;
+    let bestScore = -Infinity;
+    for (let take = 4; take <= cap; take++) {
+      const left = ws[i + take - 1]!;
+      const right = ws[i + take]!;
+      let score = -Math.abs(take - target);
+      // Trần ký tự 2 dòng caption: cụm đầy nhưng không tràn khung.
+      const chunkChars = ws.slice(i, i + take).join(" ").length;
+      if (chunkChars > 48) score -= (chunkChars - 48) * 2;
+      if (/[,;:]$/.test(left)) score += 3;
+      if (/[.!?]$/.test(left)) score += 5;
+      if (isSplitInsideViCompound(left, right)) score -= 100;
+      if (DANGLING_VI_ENDINGS.has(left.toLowerCase().replace(/[,:;.!?]+$/, ""))) score -= 50;
+      if (/^(và|nhưng|mà|thì|nên|vì|rồi|là|để|khi|với)$/i.test(right.replace(/[,:;.!?]+$/, ""))) score -= 20;
+      // Không để phần còn lại thành mảnh 1-3 từ.
+      const rest = remaining - take;
+      if (rest > 0 && rest < 4) score -= 60;
+      if (score > bestScore) { bestScore = score; bestTake = take; }
     }
+    // Biên vẫn vướng cụm ghép (mọi lựa chọn đều xấu): nới qua cụm ghép.
+    let take = bestTake;
+    while (i + take < ws.length && isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!)) take += 1;
     chunks.push(ws.slice(i, i + take).join(" "));
     i += take;
   }
@@ -1370,6 +1425,82 @@ export interface LocalizedSceneContent {
   subtitleCues: M87SubtitleCueRecord[];
 }
 
+/**
+ * Beat curated tiến triển theo tổng số cảnh (Abigail 2026-12-15, ca dơi):
+ * 15 cảnh từ 3 beat curated phải đi 1→2→3 theo đoạn (5 cảnh/beat, mỗi
+ * cảnh một sub-beat), TUYỆT ĐỐI không `sceneIndex % 3` quay vòng
+ * 1→2→3→1→2→3 năm lần như video lỗi.
+ */
+export function curatedBeatForScene(
+  sceneIndex: number,
+  totalScenes: number,
+  beatCount: number
+): { beat: number; subBeat: number; subBeatCount: number } {
+  const beats = Math.max(1, beatCount);
+  const total = Math.max(1, totalScenes);
+  const idx = Math.max(0, Math.min(total - 1, sceneIndex));
+  const beat = Math.min(beats - 1, Math.floor((idx * beats) / total));
+  const beatStart = Math.ceil((beat * total) / beats);
+  const beatEnd = Math.ceil(((beat + 1) * total) / beats);
+  return {
+    beat,
+    subBeat: Math.max(0, idx - beatStart),
+    subBeatCount: Math.max(1, beatEnd - beatStart),
+  };
+}
+
+/** Chia script curated thành mệnh đề để rải cho các sub-beat trong beat. */
+export function splitScriptClauses(script: string): string[] {
+  const parts = String(script || "")
+    .split(/(?<=[.!?])\s+|\s+—\s+|(?<=[;:])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out: string[] = [];
+  for (const part of parts) {
+    if (part.split(/\s+/).length <= 14) { out.push(part); continue; }
+    // Mệnh đề dài: tách ở dấu phẩy thành hai nửa cân bằng.
+    const words = part.split(/\s+/);
+    let splitAt = -1;
+    for (let i = 5; i < words.length - 4; i++) {
+      if (/,$/.test(words[i]!)) { splitAt = i + 1; break; }
+    }
+    if (splitAt > 0) {
+      out.push(words.slice(0, splitAt).join(" "), words.slice(splitAt).join(" "));
+    } else {
+      out.push(part);
+    }
+  }
+  return out.length ? out : [String(script || "").trim()].filter(Boolean);
+}
+
+/**
+ * Script cho một sub-beat: mỗi cảnh trong beat nhận mệnh đề riêng; cảnh
+ * cuối beat nhận phần kết. Không cảnh nào lặp nguyên script của cảnh khác.
+ */
+export function curatedSubBeatScript(
+  script: string,
+  subBeat: number,
+  subBeatCount: number,
+  focusCard?: string
+): string {
+  const clauses = splitScriptClauses(script);
+  if (subBeatCount <= 1 || clauses.length <= 1) {
+    return subBeat === 0 || !focusCard ? script : `${focusCard}. ${clauses[clauses.length - 1]}`;
+  }
+  if (clauses.length >= subBeatCount) {
+    const start = Math.floor((subBeat * clauses.length) / subBeatCount);
+    const end = Math.max(start + 1, Math.floor(((subBeat + 1) * clauses.length) / subBeatCount));
+    return clauses.slice(start, end).join(" ");
+  }
+  // Ít mệnh đề hơn số cảnh: cảnh đầu mở beat, các cảnh sau đào sâu bằng
+  // card trọng tâm riêng + mệnh đề chốt, không phát lại nguyên văn.
+  if (subBeat === 0) return clauses.join(" ");
+  // Tổ hợp card trọng tâm x mệnh đề xoay vòng: mỗi sub-beat một script
+  // riêng, không hai cảnh nào phát lại cùng một đoạn.
+  const clause = clauses[subBeat % clauses.length]!;
+  return focusCard ? `${focusCard}. ${clause}` : clause;
+}
+
 export function localizeSceneContent(
   scene: M87ComposedScene,
   experience: M87ComposedExperience,
@@ -1397,51 +1528,51 @@ export function localizeSceneContent(
   const topicProbe = `${experience.topic} ${experience.title}`.toLowerCase();
   const domainFallbackKey =
     /\brsa\b|public\s*key|asymmetric\s*encrypt|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicProbe)
-      ? (["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"][sceneIndex % 3] ?? null)
+      ? (["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
       : /chaos\s*theory|butterfly\s*effect|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(topicProbe)
-        ? (["chaos_butterfly_sensitivity", "chaos_lorenz_attractor", "chaos_lyapunov_horizon"][sceneIndex % 3] ?? null)
+        ? (["chaos_butterfly_sensitivity", "chaos_lorenz_attractor", "chaos_lyapunov_horizon"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
         : /game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|lý thuyết trò chơi|ly thuyet tro choi|tù nhân/.test(topicProbe)
-      ? (["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"][sceneIndex % 3] ?? null)
+      ? (["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
       : /double\s*slit|two\s*slit|hai khe|khe kép|khe kep/.test(topicProbe)
-        ? (["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"][sceneIndex % 3] ?? null)
+        ? (["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
         : /transformer|self-?attention|neural\s*attention|chú ý|chu y/.test(topicProbe)
-          ? (["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"][sceneIndex % 3] ?? null)
+          ? (["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
           : /fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicProbe)
-      ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][sceneIndex % 3] ?? null)
+      ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
       : /action\s*potential|neuron\s*action|xung\s*thần\s*kinh|điện\s*thế\s*hoạt\s*động/.test(topicProbe)
-        ? (["action_potential_resting", "action_potential_depolarization", "action_potential_myelin"][sceneIndex % 3] ?? null)
+        ? (["action_potential_resting", "action_potential_depolarization", "action_potential_myelin"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
       : /crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicProbe)
-        ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][sceneIndex % 3] ?? null)
+        ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
         : /entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(topicProbe)
-          ? (["qe_spooky_pair", "qe_bell_inequality", "qe_no_ftl_limit"][sceneIndex % 3] ?? null)
+          ? (["qe_spooky_pair", "qe_bell_inequality", "qe_no_ftl_limit"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
           : /bayes|bayesian|xác suất có điều kiện|định lý bayes/.test(topicProbe)
-      ? (["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"][sceneIndex % 3] ?? null)
+      ? (["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
       : /black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(topicProbe)
-        ? (["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"][sceneIndex % 3] ?? null)
+        ? (["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
         : /pagerank|page\s*rank|xếp hạng trang/.test(topicProbe)
-          ? (["pr_link_votes", "pr_damping_surfer", "pr_power_iteration"][sceneIndex % 3] ?? null)
+          ? (["pr_link_votes", "pr_damping_surfer", "pr_power_iteration"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
           : /\bdna\b|adn|double helix|nhân đôi dna/.test(topicProbe)
-            ? (["dna_helix_pairing", "dna_strand_separation", "dna_interactive_translation"][sceneIndex % 3] ?? null)
+            ? (["dna_helix_pairing", "dna_strand_separation", "dna_interactive_translation"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
             : /dijkstra/.test(topicProbe)
-              ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][sceneIndex % 3] ?? null)
+              ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
               : /fourier/.test(topicProbe)
-                ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][sceneIndex % 3] ?? null)
+                ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                 : /ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(topicProbe)
-                  ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][sceneIndex % 3] ?? null)
+                  ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                   : /pendulum|con lắc/.test(topicProbe)
-                    ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][sceneIndex % 3] ?? null)
+                    ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                     : /photosynthesis|quang hợp/.test(topicProbe)
-                      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][sceneIndex % 3] ?? null)
+                      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                       : /genetic\s*algorithm|di truyền/.test(topicProbe)
-                        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
+                        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                         : /newton|cơ học newton/.test(topicProbe)
-                          ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
+                          ? (["newton_first_law", "newton_second_law", "newton_third_law"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                           : isChemistryOrbitalTopic(topicProbe)
-                            ? (["chem_atomic_orbitals", "chem_molecular_bonding", "chem_orbital_hybridization"][sceneIndex % 3] ?? null)
+                            ? (["chem_atomic_orbitals", "chem_molecular_bonding", "chem_orbital_hybridization"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                             : /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(topicProbe)
-                              ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
+                              ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                               : !isChemistryOrbitalTopic(topicProbe) && /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
-                                ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
+                                ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
                                 : null;
   const curatedByKey = findCuratedStemSceneByKey(key ?? undefined);
   const exactTplKey = key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null;
@@ -1458,10 +1589,23 @@ export function localizeSceneContent(
     purpose = curatedByKey.scene.purpose;
     localizedScript = curatedByKey.scene.script;
   } else if (curatedByTopic) {
-    const scSpec = curatedByTopic.scenes[sceneIndex % 3]!;
-    title = scSpec.title;
-    purpose = scSpec.purpose;
-    localizedScript = scSpec.script;
+    // Beat tiến triển 1->2->3 theo đoạn cảnh + sub-beat riêng từng cảnh:
+    // không quay vòng 3 beat năm lần ở video 15 cảnh (ca dơi 2026-12-15).
+    const { beat, subBeat, subBeatCount } = curatedBeatForScene(
+      sceneIndex, experience.scenes.length, curatedByTopic.scenes.length
+    );
+    const scSpec = curatedByTopic.scenes[beat]!;
+    // Sub-beat vượt số card: trọng tâm lấy từ mệnh đề script của chính
+    // beat, không quay lại card đầu trong cùng đoạn.
+    const focusCard = subBeat < scSpec.cards.length
+      ? scSpec.cards[subBeat]
+      : splitScriptClauses(scSpec.script)[subBeat % Math.max(1, splitScriptClauses(scSpec.script).length)]
+          ?.split(/\s+/).slice(0, 7).join(" ").replace(/[.!?;:]$/, "");
+    title = subBeatCount > 1 && focusCard
+      ? `${scSpec.title.replace(/^\d+\.\s*/, "")} — ${focusCard}`
+      : scSpec.title;
+    purpose = focusCard ?? scSpec.purpose;
+    localizedScript = curatedSubBeatScript(scSpec.script, subBeat, subBeatCount, focusCard);
   } else if (key === "gen_concept_intro" || /^1\.\s*Core Concepts of/i.test(scene.title)) {
     title = `1. Khái niệm cốt lõi: ${shortTopic}`;
     purpose = `Giới thiệu cơ chế nền tảng của ${shortTopic} gắn với mô hình tính toán thực.`;

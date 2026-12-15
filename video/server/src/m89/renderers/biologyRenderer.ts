@@ -192,7 +192,17 @@ export const biologyCenterpieceRenderer: DomainCenterpieceRenderer = {
       return f;
     }
 
-    const header = theme.badgeKey === "chemistry" ? cp.chemistryHeader : cp.biologyHeader;
+    // Header phải đúng cơ chế của chủ đề (ca dơi: "CẤU TRÚC PHÂN TỬ |
+    // LIÊN KẾT ĐỘNG" hiện trên video echolocation). Chỉ chủ đề phân tử/
+    // hóa học mới dùng header phân tử; còn lại header cơ chế sinh học.
+    const topicProbe = `${r.experience.topic} ${r.experience.title}`.toLowerCase();
+    const isEcholocation = /dơi|echolocation|siêu âm|sonar|bat/.test(topicProbe);
+    const isMolecular = /phân tử|molecule|nguyên tử|atom|hóa học|chemistry|dna|protein|enzyme/.test(topicProbe);
+    const header = theme.badgeKey === "chemistry" || isMolecular
+      ? (theme.badgeKey === "chemistry" ? cp.chemistryHeader : cp.biologyHeader)
+      : isEcholocation
+        ? "ECHOLOCATION | PHÁT SÓNG → ECHO → KHOẢNG CÁCH"
+        : "CƠ CHẾ SINH HỌC | QUAN SÁT & KIỂM CHỨNG";
     const lbl = drawText(fontMono, header, {
       x: innerX,
       y: stage.y + Math.round(stage.h * 0.045),
@@ -204,6 +214,36 @@ export const biologyCenterpieceRenderer: DomainCenterpieceRenderer = {
     const cx = stage.x + Math.round(stage.w * 0.5);
     const cy = innerY + Math.round(innerH * 0.52);
     const rad = Math.round(Math.min(innerW, innerH) * 0.34);
+
+    if (isEcholocation) {
+      // Dơi (khối thân + cánh) phát sóng: vòng sóng lan dần theo thời
+      // gian cảnh tới vật cản bên phải, hạt echo chạy ngược về.
+      const batX = innerX + Math.round(innerW * 0.24);
+      const batY = cy;
+      f.push(`drawbox=x=${batX - 26}:y=${batY - 26}:w=52:h=52:color=0x634e96@0.98:t=fill`);
+      f.push(`drawbox=x=${batX - 110}:y='${batY - 34}+floor(18*sin(2*PI*t*1.8))':w=84:h=20:color=0x47376e@0.95:t=fill`);
+      f.push(`drawbox=x=${batX + 26}:y='${batY - 34}-floor(18*sin(2*PI*t*1.8))':w=84:h=20:color=0x47376e@0.95:t=fill`);
+      f.push(`drawbox=x=${batX + 8}:y=${batY - 14}:w=12:h=12:color=0xffffff@0.98:t=fill`);
+      const obsX = innerX + Math.round(innerW * 0.82);
+      f.push(`drawbox=x=${obsX}:y=${innerY + 20}:w=18:h=${innerH - 40}:color=0x785432@0.95:t=fill`);
+      for (let ring = 0; ring < 4; ring++) {
+        const phase = (ring / 4).toFixed(2);
+        f.push(
+          `drawbox=x='${batX + 30}+floor(${Math.max(60, obsX - batX - 60)}*mod(t*0.45+${phase},1))':y=${batY - 44}:w=6:h=88:color=0x38bdf8@0.9:t=fill`
+        );
+        f.push(
+          `drawbox=x='${obsX - 12}-floor(${Math.max(60, obsX - batX - 60)}*mod(t*0.45+${phase},1))':y=${batY + 30}:w=14:h=14:color=0x34d399@0.95:t=fill`
+        );
+      }
+      const echoLbl = drawText(fontMono, "PHÁT SÓNG → CHẠM VẬT → ECHO VỀ", {
+        x: innerX,
+        y: innerY + innerH - 24,
+        fontsize: labelSize,
+        fontcolor: `0x${theme.accentAlt}`,
+      });
+      if (echoLbl) f.push(echoLbl);
+      return f;
+    }
 
     f.push(`drawbox=x=${cx - 18}:y=${cy - 18}:w=36:h=36:color=0x${theme.accent}@0.88:t=fill`);
     for (let k = 0; k < 6; k++) {

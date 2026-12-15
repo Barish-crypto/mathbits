@@ -87,6 +87,10 @@ export interface M89ExportOptions {
   visualGrammars?: string[];
   /** Nhãn số kèm đối tượng/đơn vị/mốc từng cảnh cho renderer vẽ cột có nhãn. */
   visualLabels?: string[][];
+  /** Bố cục từng cảnh luân phiên theo beat (mechanism_full/comparison_split/step_build/zoom_callout). */
+  visualLayouts?: string[];
+  /** Sự kiện hình từng cảnh (atSec từ đầu cảnh) renderer thực thi reveal mỗi ~1.2-2s. */
+  visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair
