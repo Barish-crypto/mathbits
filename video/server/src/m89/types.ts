@@ -33,6 +33,21 @@ export type M89VideoLocaleOption = "vi" | "en";
 export type { M89TextOverlayCue, M89TextOverlayRole } from "./textOverlay.js";
 import type { M89TextOverlayCue } from "./textOverlay.js";
 
+/** Đường mắt một scene — type dùng chung M8.11 DesignPlan <-> M8.9 render. */
+export type EyeFocalZone =
+  | "upper_left" | "upper_right" | "center_left" | "center"
+  | "center_right" | "lower_left" | "lower_right";
+export type EyeMotionKind =
+  | "sweep" | "narrow" | "split_merge" | "flow" | "orbit" | "converge" | "scan";
+export interface SceneEyePath {
+  focalZone: EyeFocalZone;
+  focalPoint: { x: number; y: number };
+  motionKind: EyeMotionKind;
+  motionDirection: "left_to_right" | "right_to_left" | "top_to_bottom" | "bottom_to_top" | "inward" | "arc";
+  captionAnchor: "lower_left" | "lower_center" | "lower_right";
+  rationale: string;
+}
+
 export interface M89ExportOptions {
   aspectRatio?: M89VideoAspectRatio;
   width?: number;
@@ -64,6 +79,10 @@ export interface M89ExportOptions {
   narrationText?: string;
   /** DesignPlan caption cues (Format C). Overrides experience-derived SRT cues. */
   captionCues?: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
+  /** DesignPlan eyePath từng scene (mọi chủ đề): focal/motion/caption anchor lái render fallback. */
+  eyePath?: SceneEyePath[];
+  /** Visual grammar theo loại cơ chế (mọi chủ đề generic đều có cảnh động). */
+  visualGrammar?: string;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair

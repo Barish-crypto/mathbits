@@ -543,6 +543,8 @@ export async function renderExperienceToMp4(params: {
               bitrateKbps,
               locale,
               brandName: options.brandName,
+              visualGrammar: options.visualGrammar,
+              eyePath: options.eyePath,
               tempDir,
               destVideoPath: viralVideoPath,
               timeoutMs,
@@ -567,6 +569,10 @@ export async function renderExperienceToMp4(params: {
         const segPath = path.join(tempDir, `scene_${i}.mp4`);
 
         const snap = sceneSnapshots?.[i];
+        // EyePath plan (mọi chủ đề) resample theo tỉ lệ scene khi số scene compose khác plan.
+        const planEye = options.eyePath?.length
+          ? options.eyePath[Math.min(options.eyePath.length - 1, Math.floor((i / Math.max(1, experience.scenes.length)) * options.eyePath.length))]
+          : undefined;
         const sceneMetrics: Array<[string, string]> = snap
           ? Object.entries(snap.outputs)
               .slice(0, 4)
@@ -589,6 +595,7 @@ export async function renderExperienceToMp4(params: {
                   locale,
                   textfileDir,
                   simulationSnapshot: snap,
+                  eyePath: planEye,
                 });
                 if (!safeZoneLayout.tiktokSafeZoneCompliant) {
                   allSafeZoneCompliant = false;
@@ -678,6 +685,7 @@ export async function renderExperienceToMp4(params: {
                     locale,
                     textfileDir: path.join(tempDir, `fallback_dt_${i}`),
                     simulationSnapshot: snap,
+                    eyePath: planEye,
                     p1Channels: { camera: false, lighting: false, medium: false },
                   });
                   // Rebuild the fallback args explicitly: keep the input, insert -vf,

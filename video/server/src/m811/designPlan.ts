@@ -18,6 +18,10 @@ import {
   buildFormatBOverlayCues,
   type M89TextOverlayCue,
 } from "../m89/textOverlay.js";
+import type { EyeFocalZone, EyeMotionKind, SceneEyePath } from "../m89/types.js";
+import { chooseVisualGrammar, type VisualGrammar } from "../m89/visualGrammar.js";
+export type { VisualGrammar };
+export type { EyeFocalZone, EyeMotionKind };
 import type {
   TopicBrief,
   TopicBriefClaim,
@@ -44,25 +48,7 @@ export interface DesignPlanOverlayText {
   claimId: string | null;
 }
 
-export type EyeFocalZone =
-  | "upper_left" | "upper_right" | "center_left" | "center"
-  | "center_right" | "lower_left" | "lower_right";
-export type EyeMotionKind =
-  | "sweep" | "narrow" | "split_merge" | "flow" | "orbit" | "converge" | "scan";
-/**
- * Đường mắt của một scene (nguyên tắc cốt lõi Abigail 2026-12-15): nội dung
- * xoay quanh việc bắt mắt người xem chuyển động theo cơ chế học thuật.
- * focalPoint chuẩn hoá 0..1 trên khung 9:16; captionAnchor ở phía đối diện
- * vùng dưới để caption gần đường mắt mà không che điểm hút.
- */
-export interface DesignPlanEyePath {
-  focalZone: EyeFocalZone;
-  focalPoint: { x: number; y: number };
-  motionKind: EyeMotionKind;
-  motionDirection: "left_to_right" | "right_to_left" | "top_to_bottom" | "bottom_to_top" | "inward" | "arc";
-  captionAnchor: "lower_left" | "lower_center" | "lower_right";
-  rationale: string;
-}
+export type DesignPlanEyePath = SceneEyePath;
 
 export interface DesignPlanScene {
   sceneIndex: number;
@@ -85,6 +71,8 @@ export interface DesignPlan {
   topicBriefRef: string;
   format: DesignPlanFormat;
   representation: DesignPlanRepresentation;
+  /** Grammar hình theo cơ chế: generic/sourced/explainer cũng có cảnh động dẫn mắt. */
+  visualGrammar?: VisualGrammar;
   rendererBinding: { engine: string; modelId: string | null; fallbackEngine: string | null };
   durationTargetSec: number;
   hook: { text: string; visual: string; claimId: string; promise: string };
@@ -916,6 +904,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     topicBriefRef: `${brief.schemaVersion}:${brief.jobId}`,
     format,
     representation: rep.kind,
+    visualGrammar: chooseVisualGrammar(`${brief.normalizedTopic} ${brief.learningObjective} ${brief.claims.map((c) => c.text).join(" ")}`),
     rendererBinding: {
       engine:
         rep.kind === "algorithm_board"
@@ -1234,6 +1223,7 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       warnings.push(`${claim.claimId}: mustShowOnScreen nhưng chưa xuất hiện trong storyboard`);
     }
   }
+  if (!plan.visualGrammar) errors.push("visualGrammar thiếu: mọi chủ đề phải có grammar hình động theo cơ chế, không concept-map hộp chữ tĩnh");
   if (plan.payoff.atSec > plan.durationTargetSec) errors.push("payoff.atSec vượt thời lượng");
   if (plan.anchorBadge) checkPromise("anchorBadge", plan.anchorBadge.text, plan.anchorBadge.claimId, false);
   if (plan.payoffEarly && plan.payoffEarly.atSec > 2) {

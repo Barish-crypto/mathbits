@@ -14,6 +14,7 @@ import path from "node:path";
 import { isAstronomyOrbitalTopic, isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import type { M87ComposedExperience, M87ComposedScene } from "../m87/types.js";
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
+import type { SceneEyePath } from "./types.js";
 import {
   DOMAIN_CENTERPIECE_RENDERERS,
   renderDomainCenterpiece,
@@ -523,6 +524,8 @@ export interface SceneFilterGraphInput {
      * Defaults to all three channels enabled (production behavior unchanged).
      */
     p1Channels?: Partial<Record<"camera" | "lighting" | "medium", boolean>>;
+    /** EyePath DesignPlan của scene này (mọi chủ đề); vắng thì fallback tự suy theo sceneIndex. */
+    eyePath?: SceneEyePath;
   }
 
 export interface SceneFilterGraphResult {
@@ -833,10 +836,19 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   // đổi phía theo scene (trái->phải scene chẵn, phải->trái scene lẻ, kèm
   // dịch dọc) để mắt bám chuyển động cơ chế thay vì đứng giữa khung.
   // Caption anchor lệch phía đối diện điểm hút cuối scene.
-  const eyeLeftToRight = sceneIndex % 2 === 0;
-  const eyeX0 = eyeLeftToRight ? 0.18 : 0.78;
-  const eyeX1 = eyeLeftToRight ? 0.78 : 0.18;
-  const eyeYBase = stageTop + Math.round(sweepH * (sceneIndex % 3 === 0 ? 0.06 : sceneIndex % 3 === 1 ? 0.62 : 0.34));
+  // Plan eyePath (mọi chủ đề generic/explainer/sourced) lái điểm hút:
+  // focalPoint là đích, hướng motion quyết định phía bắt đầu; không có
+  // plan thì giữ hành vi cũ suy theo sceneIndex.
+  const planEye = input.eyePath;
+  const eyeLeftToRight = planEye
+    ? planEye.motionDirection !== "right_to_left"
+    : sceneIndex % 2 === 0;
+  const focalX = planEye ? Math.min(0.86, Math.max(0.10, planEye.focalPoint.x)) : (eyeLeftToRight ? 0.78 : 0.18);
+  const eyeX0 = eyeLeftToRight ? Math.max(0.10, focalX - 0.55) : Math.min(0.86, focalX + 0.55);
+  const eyeX1 = focalX;
+  const eyeYBase = planEye
+    ? Math.max(stageTop, Math.min(stageTop + sweepH - 44, Math.round(height * planEye.focalPoint.y) - 22))
+    : stageTop + Math.round(sweepH * (sceneIndex % 3 === 0 ? 0.06 : sceneIndex % 3 === 1 ? 0.62 : 0.34));
   const eyeTravelW = Math.round(contentW * Math.abs(eyeX1 - eyeX0));
   const eyeStartX = padX + Math.round(contentW * Math.min(eyeX0, eyeX1));
   filters.push(
@@ -881,7 +893,11 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const totalTextH = lines.length * capFontSize + Math.max(0, lines.length - 1) * (lineStep - capFontSize);
     const baseCapY = captionTop + Math.max(12, Math.round((captionH - totalTextH) / 2));
     lines.forEach((line, li) => {
-      const capAnchorShift = Math.round(captionW * (eyeLeftToRight ? -0.10 : 0.10));
+      const capAnchorShift = Math.round(captionW * (
+        planEye
+          ? planEye.captionAnchor === "lower_left" ? -0.10 : planEye.captionAnchor === "lower_right" ? 0.10 : 0
+          : eyeLeftToRight ? -0.10 : 0.10
+      ));
       const dt = drawTextFilter(ctx, fontBold, line, {
         x: `${padX + capAnchorShift}+(${captionW}-text_w)/2`,
         y: baseCapY + li * lineStep,

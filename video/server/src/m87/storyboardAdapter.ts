@@ -17,6 +17,7 @@ import type {
   M87SubtitleCueRecord,
 } from "./types.js";
 import { validateM87Experience } from "./validator.js";
+import type { SceneEyePath } from "../m89/types.js";
 
 export interface StoryboardDirectiveScene {
   sceneIndex: number;
@@ -26,6 +27,8 @@ export interface StoryboardDirectiveScene {
   claimIds: string[];
   onScreenText: string[];
   narration: string | null;
+  /** Đường mắt scene (mọi chủ đề generic/explainer/sourced đều có từ DesignPlan). */
+  eyePath?: SceneEyePath;
 }
 
 export interface StoryboardDirective {

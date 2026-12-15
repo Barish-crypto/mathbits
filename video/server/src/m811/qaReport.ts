@@ -24,6 +24,7 @@ import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 import type { SubtitleTimingInfo } from "./subtitleTiming.js";
 import type { OcrEvidenceResult } from "./ocrEvidence.js";
 import { expandCaptionCuesToKaraoke } from "../m89/videoLocalization.js";
+import { nextVisualGrammar } from "../m89/visualGrammar.js";
 
 export const QA_REPORT_SCHEMA_VERSION = "qa-report.v1" as const;
 export const QA_PUBLISH_THRESHOLD = 85;
@@ -48,7 +49,8 @@ export type RepairActionKind =
   | "label_fix"
   | "audio_mix"
   | "hook_rewrite"
-  | "eye_path";
+  | "eye_path"
+  | "visual_grammar";
 
 export const QA_RUBRIC: ReadonlyArray<{
   id: QaDimensionId;
@@ -460,8 +462,8 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         "visual_frame_qa", true);
       if (!vivid && visual.placeholderMosaic !== true) {
         b.issue("visual", "error", "VISUAL_NOT_VIVID",
-          "Stage trống/tĩnh: hình chưa kể chuyện trực quan, cần mô phỏng/hình minh họa động chiếm khung",
-          "visualFrameQa.stageOccupancyFraction", false);
+          "Stage trống/tĩnh/hộp chữ: hình chưa kể chuyện trực quan, cần cảnh động theo visual grammar chiếm khung",
+          "visualFrameQa.stageOccupancyFraction", true, "visual_grammar", "designPlan.visualGrammar");
       }
     }
     // Đường mắt đo thật: tâm chuyển động phải dịch qua >=3 vùng,
@@ -482,6 +484,18 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     } else {
       b.check("visual", "eye_movement_path", "Đường mắt chuyển động qua nhiều vùng",
         "UNAVAILABLE", 2, "Chưa đo được tâm chuyển động trên MP4", "visual_frame_qa.eyePath");
+    }
+    // Caption chồng cue (ca thật mất nhiệt: chữ vàng chồng/méo khi chuyển
+    // cue) — audit timing plan, repair caption_timing clamp không chồng.
+    const planCues = (input.designPlan?.scenes ?? [])
+      .flatMap((s) => s.captionCues ?? [])
+      .slice()
+      .sort((a, b2) => a.startSec - b2.startSec);
+    const overlap = planCues.find((c, i) => i > 0 && c.startSec < planCues[i - 1]!.endSec - 0.001);
+    if (overlap) {
+      b.issue("text", "error", "CAPTION_CUE_OVERLAP",
+        `Caption cue "${overlap.text}" bắt đầu ${overlap.startSec}s trước khi cue trước kết thúc — hai cue chồng chữ khi chuyển cảnh`,
+        "designPlan.scenes[].captionCues", true, "caption_timing", "designPlan.scenes[].captionCues");
     }
     if (visual.scenesVisuallyDistinct === false) {
       b.issue("visual", "warning", "SCENES_NOT_DISTINCT",
@@ -1024,6 +1038,12 @@ export function planRepairActions(
           String(plan.payoff.atSec), String(limit));
         break;
       }
+      case "visual_grammar": {
+        push(issue, "visual_grammar", "designPlan.visualGrammar",
+          plan.visualGrammar ?? "(thiếu)",
+          `${nextVisualGrammar(plan.visualGrammar)} (đổi hẳn grammar hình + eyePath, re-render)`);
+        break;
+      }
       case "eye_path": {
         push(issue, "eye_path", "designPlan.scenes[].eyePath",
           plan.scenes.map((s) => s.eyePath?.focalZone ?? "?").join(">"),
@@ -1192,7 +1212,10 @@ export function applyRepairActions(
       } else {
         reason = "payoff.atSec đích không hợp lệ";
       }
-    } else if (action.kind === "eye_path") {
+    } else if (action.kind === "visual_grammar" || action.kind === "eye_path") {
+      if (action.kind === "visual_grammar") {
+        next.visualGrammar = nextVisualGrammar(next.visualGrammar);
+      }
       // Đổi thật đường mắt: lật focal qua trục dọc + dịch dọc luân phiên,
       // caption anchor sang phía đối diện — re-render sẽ dẫn mắt khác hẳn.
       const flip: Record<string, string> = {

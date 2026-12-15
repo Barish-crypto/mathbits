@@ -13,6 +13,7 @@ import {
   resolveCuratedVietnameseTitle,
   type CuratedContentFormat,
 } from "../m87/curatedStemRegistry.js";
+import { chooseVisualGrammar } from "./visualGrammar.js";
 
 /** Resolve viral/explainer content format for renderer payload (myth/quiz/number → compact HUD). */
 export function resolveExperienceContentFormat(
@@ -552,6 +553,8 @@ export async function renderViralMotionVideoOnly(params: {
   bitrateKbps: number;
   locale?: M89VideoLocale;
   brandName?: string;
+  visualGrammar?: string;
+  eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
   tempDir: string;
   destVideoPath: string;
   timeoutMs: number;
@@ -725,12 +728,25 @@ export async function renderViralMotionVideoOnly(params: {
       conceptSummary: loc.purpose || hookFull || experience.topic,
       conceptKeyLine,
       diagramType: resolveCuratedDiagramType(curatedStem),
+      // Grammar tổng quát: generic concept_map render cảnh động theo cơ chế,
+      // không hộp chữ tĩnh; eyePath plan lái vị trí điểm hút từng scene.
+      visualGrammar: params.visualGrammar ?? chooseVisualGrammar(`${experience.topic} ${experience.title} ${conceptCards.join(" ")}`),
+      eyePath: params.eyePath?.[Math.min(i, Math.max(0, (params.eyePath?.length ?? 1) - 1))] ?? null,
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
       // Centre label for the generic concept_map archetype (topic name, never invented data)
-      conceptCenter: localizeViralConceptCardLine(
-        resolveCuratedVietnameseTitle(curatedStem) ?? shortTopicLabel,
-        locale
-      ),
+      // Chữ trung tâm concept-map không được là tiếng Anh chưa Việt hóa
+      // (ca thật "Heat Loss Through Head"): không dịch được thì dùng nhãn
+      // Việt trung tính thay vì đốt chữ Anh giữa khung.
+      conceptCenter: (() => {
+        const raw = localizeViralConceptCardLine(
+          resolveCuratedVietnameseTitle(curatedStem) ?? shortTopicLabel,
+          locale
+        );
+        if (locale !== "vi") return raw;
+        const enWords = raw.match(/\b(heat|loss|through|head|body|why|how|what|the|of|and|myth|fact|science)\b/gi) ?? [];
+        const hasVi = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(raw);
+        return enWords.length >= 2 && !hasVi ? "Ý cốt lõi" : raw;
+      })(),
       // Viral Visual Atoms: generate → slice → animate (Scene 1 concept_map hook)
       visualAtoms: resolveVisualAtomsEnabled(
         resolveExperienceContentFormat(experience.topic, experience.title),

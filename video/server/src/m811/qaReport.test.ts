@@ -65,6 +65,7 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
         visual: { kind: "algorithm_board", description: "board", onScreenText: [hookText] },
         narration: null,
         captionCues: [],
+        eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
         overlayTexts: [
           { role: "hook", text: hookText, startSec: 0, endSec: 2, safeZone: "top", claimId: "claim_core" },
         ],
@@ -76,6 +77,7 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
         visual: { kind: "algorithm_board", description: "board", onScreenText: ["20 lần đoán. Hết."] },
         narration: null,
         captionCues: [],
+        eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
         overlayTexts: [
           { role: "payoff", text: "20 lần đoán. Hết.", startSec: 19, endSec: 24, safeZone: "center", claimId: "claim_core" },
         ],

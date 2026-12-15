@@ -206,7 +206,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 37 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", (t) => {
+  it("All 38 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", (t) => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
       "concept_map",
@@ -246,6 +246,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "airflow_foil",
       "pulsar_beam",
       "vein_skin",
+      "body_heat",
     ]);
     const seenDiagramTypes = new Map<CuratedDiagramType, string>();
     for (const spec of CURATED_STEM_REGISTRY) {
@@ -355,7 +356,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'concept_map', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam', 'vein_skin')",
+      "archetypes = ('tree_nodes', 'concept_map', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam', 'vein_skin', 'body_heat')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
       "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",
@@ -1075,11 +1076,11 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(blob, /≈\s*50 kg ATP/);
   });
 
-  it("VIRAL FORMATS STATIC AUDIT (39 topics: 16 myth + 11 quiz + 12 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
+  it("VIRAL FORMATS STATIC AUDIT (40 topics: 17 myth + 11 quiz + 12 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");
     const numberSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "surprising_number");
-    assert.equal(mythSpecs.length, 16, "Expected 16 myth_vs_fact curated STEM specs");
+    assert.equal(mythSpecs.length, 17, "Expected 17 myth_vs_fact curated STEM specs");
     assert.equal(quizSpecs.length, 11, "Expected 11 quiz_reveal curated STEM specs");
     assert.equal(numberSpecs.length, 12, "Expected 12 surprising_number curated STEM specs");
     const viralSpecs = [...mythSpecs, ...quizSpecs, ...numberSpecs];

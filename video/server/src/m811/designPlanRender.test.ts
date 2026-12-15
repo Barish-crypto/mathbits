@@ -41,6 +41,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
         visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
         narration: isC ? "Một triệu số, chỉ hai mươi lần đoán." : null,
         captionCues: isC ? [{ startSec: 0, endSec: 2, text: "Một triệu số, 20 lần đoán" }] : [],
+        eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
         overlayTexts: format === "A_music_only" ? [] : [
           { role: "hook", text: "1.000.000 số. 20 lần đoán.", startSec: 0, endSec: 2, safeZone: "top", claimId: "claim_core" },
         ],
@@ -51,6 +52,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
         visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
         narration: isC ? "Mỗi lần đoán loại bỏ một nửa còn lại." : null,
         captionCues: isC ? [{ startSec: 2, endSec: 6, text: "Mỗi lần đoán loại một nửa" }] : [],
+        eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
         overlayTexts: [], musicCue: null, transition: "cut",
       },
       {
@@ -58,6 +60,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
         visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
         narration: isC ? "Hai mũ hai mươi lớn hơn một triệu." : null,
         captionCues: isC ? [{ startSec: payoffAt, endSec: payoffAt + 2, text: "2^20 > 1.000.000" }] : [],
+        eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
         overlayTexts: format === "A_music_only" ? [] : [
           { role: "payoff", text: "20 lần đoán. Hết.", startSec: payoffAt, endSec: duration - 3, safeZone: "center", claimId: "claim_core" },
         ],
@@ -68,6 +71,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
         visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
         narration: isC ? "Số của bạn cần mấy lần đoán?" : null,
         captionCues: isC ? [{ startSec: duration - 3, endSec: duration, text: "Số của bạn cần mấy lần?" }] : [],
+        eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
         overlayTexts: format === "A_music_only" ? [] : [
           { role: "comment_prompt", text: "Số của bạn cần mấy lần đoán?", startSec: duration - 3, endSec: duration, safeZone: "bottom", claimId: null },
         ],

@@ -1525,6 +1525,227 @@ def _draw_vein_skin_stage(draw, box, t, t_norm, scene_idx, fonts):
         eye_y = int(dy0 + dh * 0.42 + dh * 0.10 * math.sin(eye_fx * math.pi))
         draw.polygon([(eye_x, eye_y - 14), (eye_x + 36, eye_y), (eye_x, eye_y + 14)], fill=(250, 204, 21))
 
+def _draw_body_heat_stage(draw, box, t, t_norm, scene_idx, fonts):
+    """Mất nhiệt qua đầu kể bằng hình: silhouette cơ thể, vùng lộ sáng nóng,
+    hạt nhiệt bay khỏi vùng lộ; mắt bám hạt + vùng lộ đổi vị trí theo cảnh.
+    Cảnh 1 đầu trần (7-10%), cảnh 2 tay/chân/thân lộ, cảnh 3 mũ+găng che."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    scene = int(scene_idx) % 3
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
+    # tuyết nền lấp khoảng trống
+    for i in range(70):
+        px = dx0 + 16 + int(((i * 173) % 97) / 97 * max(40, dw - 32))
+        py = dy0 + 16 + int(((i * 211 + int(t * 30)) % 89) / 89 * max(40, dh - 32))
+        draw.ellipse([px - 3, py - 3, px + 3, py + 3], fill=(70, 100, 140))
+    cx = dx0 + int(dw * (0.32, 0.54, 0.36)[scene])
+    head_r = max(34, int(dh * 0.13))
+    head_cy = dy0 + int(dh * 0.24)
+    neck_y = head_cy + head_r
+    hip_y = dy0 + int(dh * 0.62)
+    foot_y = dy1 - int(dh * 0.08)
+    skin = (242, 199, 168); coat = (37, 99, 235); pants = (30, 41, 59)
+    hot = (248, 113, 22); hot2 = (250, 204, 21)
+    # chân + thân + tay (silhouette áo khoác)
+    leg_w = max(18, int(dw * 0.055))
+    draw.rounded_rectangle([cx - leg_w - 8, hip_y, cx - 4, foot_y], radius=12, fill=pants)
+    draw.rounded_rectangle([cx + 4, hip_y, cx + leg_w + 8, foot_y], radius=12, fill=pants)
+    torso_w = max(52, int(dw * 0.17))
+    draw.rounded_rectangle([cx - torso_w, neck_y, cx + torso_w, hip_y + 14], radius=26, fill=coat)
+    arm_w = max(16, int(dw * 0.045))
+    hand_y = hip_y - int(dh * 0.04)
+    draw.line([(cx - torso_w + 6, neck_y + 22), (cx - torso_w - int(dw * 0.10), hand_y)], fill=coat, width=arm_w)
+    draw.line([(cx + torso_w - 6, neck_y + 22), (cx + torso_w + int(dw * 0.10), hand_y)], fill=coat, width=arm_w)
+    hands = [(cx - torso_w - int(dw * 0.10), hand_y), (cx + torso_w + int(dw * 0.10), hand_y)]
+    feet = [(cx - leg_w // 2 - 6, foot_y), (cx + leg_w // 2 + 6, foot_y)]
+    # đầu
+    draw.ellipse([cx - head_r, head_cy - head_r, cx + head_r, head_cy + head_r], fill=skin, outline=(190, 130, 100), width=3)
+    draw.ellipse([cx - 12, head_cy - 6, cx - 4, head_cy + 2], fill=(30, 30, 40))
+    draw.ellipse([cx + 4, head_cy - 6, cx + 12, head_cy + 2], fill=(30, 30, 40))
+    draw.arc([cx - 16, head_cy + 4, cx + 16, head_cy + 26], start=15, end=165, fill=(160, 80, 60), width=3)
+    def heat_particles(ox, oy, count, spread, rise):
+        for i in range(count):
+            fx = ((i / max(1, count)) + t * 0.45) % 1.0
+            px = int(ox + math.sin(i * 2.7 + t * 3.0) * spread + (fx - 0.5) * spread * 0.6)
+            py = int(oy - fx * rise)
+            r = max(4, int(11 * (1.0 - fx * 0.55)))
+            col = hot2 if i % 3 == 0 else hot
+            draw.ellipse([px - r, py - r, px + r, py + r], fill=col)
+            draw.line([(px, py + r), (px + int(6 * math.sin(t * 4 + i)), py + r + 16)], fill=hot, width=3)
+    if scene == 0:
+        # đầu trần sáng nóng + hạt nhiệt bay lên, badge 7-10%
+        pulse = 0.6 + 0.4 * math.sin(t * 3.0)
+        draw.ellipse([cx - head_r - 10, head_cy - head_r - 10, cx + head_r + 10, head_cy + head_r + 10],
+                     outline=(int(248 * pulse), int(140 * pulse), 30), width=6)
+        heat_particles(cx, head_cy - head_r - 8, 26, head_r * 0.9, dh * 0.20)
+        bx = dx0 + int(dw * 0.62); by = dy0 + int(dh * 0.16)
+        draw.rounded_rectangle([bx, by, dx1 - 24, by + 92], radius=16, fill=(8, 12, 28), outline=hot2, width=3)
+        draw.text((bx + 18, by + 10), "ĐẦU ≈ 7-10%", font=fonts["bold_sm"], fill=hot2)
+        draw.text((bx + 18, by + 48), "diện tích da", font=fonts["bold_xs"], fill=(226, 232, 240))
+        draw.line([(cx + head_r + 14, head_cy - 20), (bx - 8, by + 44)], fill=hot2, width=4)
+        draw.text((dx0 + 22, dy1 - 44), "Không phải 40% cố định", font=fonts["bold_sm"], fill=(252, 165, 165))
+    elif scene == 1:
+        # vùng lộ đổi vị trí: tay, chân, thân — mắt quét theo hạt từng vùng
+        for hx, hy in hands:
+            draw.ellipse([hx - 17, hy - 17, hx + 17, hy + 17], fill=skin, outline=hot, width=4)
+            heat_particles(hx, hy - 18, 12, 26, dh * 0.13)
+        for fx_, fy_ in feet:
+            draw.ellipse([fx_ - 20, fy_ - 12, fx_ + 20, fy_ + 12], fill=skin, outline=hot, width=4)
+            heat_particles(fx_, fy_ - 14, 8, 24, dh * 0.09)
+        # thân lộ một phần: áo mở, vùng ngực sáng
+        draw.rounded_rectangle([cx - torso_w // 2, neck_y + 26, cx + torso_w // 2, hip_y - 10], radius=18, fill=(251, 146, 60))
+        heat_particles(cx, neck_y + 20, 18, torso_w * 0.5, dh * 0.16)
+        draw.text((dx0 + int(dw * 0.56), dy0 + int(dh * 0.20)), "Vùng lộ nào", font=fonts["bold_sm"], fill=hot2)
+        draw.text((dx0 + int(dw * 0.56), dy0 + int(dh * 0.20) + 40), "mất nhiệt vùng đó", font=fonts["bold_sm"], fill=(226, 232, 240))
+        draw.text((dx0 + 22, dy1 - 44), "Mất nhiệt theo diện tích vùng lộ", font=fonts["bold_sm"], fill=(180, 215, 255))
+    else:
+        # mũ + găng che vùng lộ: hạt giảm mạnh
+        draw.pieslice([cx - head_r - 8, head_cy - head_r - 16, cx + head_r + 8, head_cy + head_r - 6],
+                      start=180, end=360, fill=(220, 38, 38))
+        draw.rounded_rectangle([cx - head_r - 16, head_cy - int(head_r * 0.42), cx + head_r + 16, head_cy - int(head_r * 0.42) + 18],
+                               radius=9, fill=(153, 27, 27))
+        draw.ellipse([cx - 13, head_cy - head_r - 30, cx + 13, head_cy - head_r - 4], fill=(248, 250, 252))
+        for hx, hy in hands:
+            draw.ellipse([hx - 20, hy - 20, hx + 20, hy + 20], fill=(220, 38, 38), outline=(153, 27, 27), width=3)
+        heat_particles(cx, head_cy - head_r - 34, 5, head_r * 0.5, dh * 0.10)
+        bx = dx0 + int(dw * 0.60); by = dy0 + int(dh * 0.30)
+        draw.rounded_rectangle([bx, by, dx1 - 24, by + 92], radius=16, fill=(8, 12, 28), outline=(52, 211, 153), width=3)
+        draw.text((bx + 18, by + 10), "CHE VÙNG LỘ", font=fonts["bold_sm"], fill=(52, 211, 153))
+        draw.text((bx + 18, by + 48), "hạt nhiệt giảm", font=fonts["bold_xs"], fill=(226, 232, 240))
+        draw.text((dx0 + 22, dy1 - 44), "Mũ + găng giữ ấm đúng chỗ hở", font=fonts["bold_sm"], fill=(167, 243, 208))
+
+
+def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar, cards, center_label, eye):
+    """Cảnh động tổng quát theo visual grammar (mọi chủ đề generic):
+    chủ thể/hạt/dòng/biến đổi thật, điểm hút di chuyển theo eyePath plan,
+    nhãn ngắn từ cards — không hộp chữ concept-map tĩnh."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    scene = int(scene_idx) % 3
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
+    for i in range(46):
+        px = dx0 + 14 + int(((i * 173) % 97) / 97 * max(40, dw - 28))
+        py = dy0 + 14 + int(((i * 211) % 89) / 89 * max(40, dh - 28))
+        draw.ellipse([px - 2, py - 2, px + 2, py + 2], fill=(46, 68, 102))
+    gold = (250, 204, 21); cyan = (56, 189, 248); green = (52, 211, 153)
+    orange = (251, 146, 60); pink = (244, 114, 182); white = (241, 245, 249)
+    cols = [gold, cyan, green, orange, pink]
+    # điểm hút theo eyePath plan (mặc định quét trái->phải->trái theo cảnh)
+    fp = (eye or {}).get("focalPoint") if isinstance(eye, dict) else None
+    fx = float(fp.get("x", 0.5)) if isinstance(fp, dict) else (0.28, 0.72, 0.42)[scene]
+    fy = float(fp.get("y", 0.4)) if isinstance(fp, dict) else (0.32, 0.38, 0.52)[scene]
+    focal_x = dx0 + int(dw * min(0.86, max(0.14, fx)))
+    focal_y = dy0 + int(dh * min(0.72, max(0.16, fy)))
+    prog = 0.5 - 0.5 * math.cos(min(1.0, max(0.0, t_norm)) * math.pi)
+    def label(x, y, txt, col=white):
+        s = str(txt or "").strip()
+        if not s: return
+        if len(s) > 34: s = s[:34].rsplit(" ", 1)[0]
+        bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"])
+        tw = bb[2] - bb[0]
+        x = max(dx0 + 10, min(x, dx1 - tw - 26))
+        draw.rounded_rectangle([x - 8, y - 6, x + tw + 8, y + 30], radius=10, fill=(8, 12, 28), outline=col, width=2)
+        draw.text((x, y), s, font=fonts["bold_xs"], fill=col)
+    def particles(ox, oy, count, vx, vy, spread=40):
+        for i in range(count):
+            f = ((i / max(1, count)) + t * 0.5) % 1.0
+            px = int(ox + vx * f + math.sin(i * 2.4 + t * 3) * spread * 0.3)
+            py = int(oy + vy * f + math.cos(i * 1.9 + t * 2.4) * spread * 0.35)
+            r = max(4, int(12 * (1 - f * 0.5)))
+            draw.ellipse([px - r, py - r, px + r, py + r], fill=cols[i % len(cols)])
+    cy = dy0 + int(dh * 0.46)
+    if grammar == "ratio_area":
+        # thanh tỉ lệ/diện tích lớn dần + hạt giá bay lên (inflation, %)
+        base_y = dy1 - int(dh * 0.16)
+        for i in range(5):
+            bx = dx0 + int(dw * (0.10 + i * 0.17))
+            bh = int(dh * (0.16 + i * 0.10) * (0.35 + 0.65 * prog))
+            draw.rounded_rectangle([bx, base_y - bh, bx + int(dw * 0.11), base_y], radius=10, fill=cols[i % 5])
+        particles(focal_x, base_y - int(dh * 0.55), 16, int(dw * 0.12), -int(dh * 0.22))
+        label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
+    elif grammar == "comparison":
+        # hai chủ thể A/B đổi kích thước ngược nhau
+        for i, (cxr, grow) in enumerate(((0.30, prog), (0.72, 1 - prog))):
+            cx = dx0 + int(dw * cxr); r = int(min(dw, dh) * (0.13 + 0.10 * grow))
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=cols[i], outline=white, width=3)
+            draw.text((cx - 12, cy - 18), "A" if i == 0 else "B", font=fonts["bold_sm"], fill=(8, 12, 28))
+        draw.line([(dx0 + int(dw * 0.44), cy), (dx0 + int(dw * 0.58), cy)], fill=gold, width=7)
+        label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, cyan)
+    elif grammar == "transformation":
+        # chủ thể biến trạng thái: tròn -> vuông, đổi màu, hạt thoát ra
+        cx = dx0 + int(dw * (0.30 + 0.42 * prog)); r = int(min(dw, dh) * 0.20)
+        col = (int(56 + 195 * prog), int(189 - 60 * prog), int(248 - 190 * prog))
+        if prog < 0.5:
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col, outline=white, width=3)
+        else:
+            draw.rounded_rectangle([cx - r, cy - r, cx + r, cy + r], radius=int(30 * (1 - prog) + 6), fill=col, outline=white, width=3)
+        particles(cx, cy - r, 18, int(dw * 0.10), -int(dh * 0.30))
+        label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, orange)
+    elif grammar == "cycle":
+        cx, cyy = dx0 + dw // 2, cy; R = int(min(dw, dh) * 0.30)
+        draw.ellipse([cx - R, cyy - R, cx + R, cyy + R], outline=cyan, width=5)
+        for i in range(4):
+            a = t * 1.4 + i * math.pi / 2
+            px, py = int(cx + R * math.cos(a)), int(cyy + R * math.sin(a))
+            draw.ellipse([px - 26, py - 26, px + 26, py + 26], fill=cols[i], outline=white, width=3)
+        label(cx - 60, cyy - 16, center_label or "Chu trình", gold)
+    elif grammar == "force_motion":
+        # vật bị lực đẩy trượt qua khung, mũi tên lực dài dần
+        ox = dx0 + int(dw * (0.16 + 0.58 * prog)); oy = cy + int(math.sin(prog * math.pi) * -dh * 0.16)
+        r = int(min(dw, dh) * 0.15)
+        draw.line([(dx0 + 30, dy1 - int(dh * 0.14)), (dx1 - 30, dy1 - int(dh * 0.14))], fill=(100, 116, 139), width=5)
+        draw.ellipse([ox - r, oy - r, ox + r, oy + r], fill=orange, outline=white, width=3)
+        ax = ox - r - int(dw * 0.16 * (0.4 + prog))
+        draw.line([(ax, oy), (ox - r - 8, oy)], fill=gold, width=9)
+        draw.polygon([(ox - r - 8, oy), (ox - r - 34, oy - 16), (ox - r - 34, oy + 16)], fill=gold)
+        label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
+    elif grammar == "structure":
+        # lớp cấu trúc tách ra rồi ghép lại
+        cx = dx0 + dw // 2
+        for i in range(4):
+            off = int((i - 1.5) * dh * 0.13 * (0.4 + 0.9 * prog))
+            wdt = int(dw * (0.62 - i * 0.09))
+            draw.rounded_rectangle([cx - wdt // 2, cy + off - 26, cx + wdt // 2, cy + off + 26], radius=16, fill=cols[i], outline=white, width=2)
+        label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, cyan)
+    elif grammar == "algorithm":
+        # thanh dữ liệu + khung tìm kiếm thu hẹp (binary search/sort generic)
+        n = 12; base_y = dy1 - int(dh * 0.18)
+        shift = (scene - 1) * 2
+        lo = max(0, int(prog * 3) + shift); hi = min(n - 1, n - 1 - int(prog * 3) + shift)
+        for i in range(n):
+            bx = dx0 + int(dw * (0.07 + i * 0.072))
+            bh = int(dh * (0.18 + 0.5 * ((i * 37) % 10) / 10))
+            col = gold if lo <= i <= hi else (51, 65, 85)
+            draw.rounded_rectangle([bx, base_y - bh, bx + int(dw * 0.05), base_y], radius=6, fill=col)
+        mid = (lo + hi) // 2; mx = dx0 + int(dw * (0.07 + mid * 0.072)) + int(dw * 0.025)
+        draw.ellipse([mx - 20, dy0 + int(dh * 0.14), mx + 20, dy0 + int(dh * 0.14) + 40], outline=pink, width=5)
+        draw.line([(mx, dy0 + int(dh * 0.14) + 42), (mx, base_y - int(dh * 0.55))], fill=pink, width=4)
+        label(dx0 + 22, dy0 + 18, cards[scene % len(cards)] if cards else center_label, pink)
+    elif grammar == "timeline":
+        ty = cy
+        draw.line([(dx0 + 40, ty), (dx1 - 40, ty)], fill=cyan, width=6)
+        for i in range(4):
+            mx = dx0 + int(dw * (0.14 + i * 0.24))
+            active = prog * 3 >= i
+            r = 30 if active else 18
+            draw.ellipse([mx - r, ty - r, mx + r, ty + r], fill=gold if active else (51, 65, 85), outline=white, width=3)
+        px = dx0 + int(dw * (0.14 + 0.72 * prog))
+        draw.polygon([(px, ty - 74), (px - 18, ty - 108), (px + 18, ty - 108)], fill=pink)
+        label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, gold)
+    else:  # flow: nguồn -> hạt/dòng -> chủ thể đổi trạng thái
+        sx = dx0 + int(dw * 0.16); tx = dx0 + int(dw * 0.80)
+        draw.ellipse([sx - 64, cy - 64, sx + 64, cy + 64], fill=gold, outline=white, width=3)
+        r = int(min(dw, dh) * (0.19 + 0.05 * math.sin(t * 2.4)))
+        draw.ellipse([tx - r, cy - r, tx + r, cy + r], fill=cyan, outline=white, width=3)
+        for lane in (-0.16, 0.0, 0.16):
+            particles(sx + 50, cy + int(dh * lane), 10, tx - sx - 110, int(-dh * lane * 0.6), spread=26)
+        label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
+    # vòng điểm hút theo eyePath: mắt được dẫn tới đúng vùng cơ chế
+    pulse = int(34 + 10 * math.sin(t * 3.2))
+    draw.ellipse([focal_x - pulse, focal_y - pulse, focal_x + pulse, focal_y + pulse], outline=gold, width=4)
+    if center_label:
+        label(dx1 - int(dw * 0.42), dy1 - 52, center_label, white)
+
 
 def _draw_stem_diagram(
     draw: ImageDraw.ImageDraw,
@@ -1555,6 +1776,9 @@ def _draw_stem_diagram(
 
     if diagram_type == "vein_skin":
         _draw_vein_skin_stage(draw, box, t, t_norm, scene_idx, fonts)
+        return
+    if diagram_type == "body_heat":
+        _draw_body_heat_stage(draw, box, t, t_norm, scene_idx, fonts)
         return
 
     if diagram_type == "unit_circle":
@@ -3791,10 +4015,10 @@ def draw_concept_stage(
     # skip the bottom numbered list and expand the diagram to fill the full stage height.
     _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
     diagram_reuses_card_text = (
-        diagram_type == "vein_skin"
+        diagram_type in ("vein_skin", "body_heat")
         or scene_role == 1
         or scene_role == 2
-        or (scene_role == 0 and diagram_type == "concept_map")
+        or diagram_type == "concept_map"
         or (scene_role == 0 and diagram_type in _SKIP_BOTTOM_DEDICATED_SCENE1)
     )
 
@@ -3816,7 +4040,7 @@ def draw_concept_stage(
         if atoms_flag is not None
         else env_atoms not in ("0", "false", "off")
     )
-    use_visual_atoms_hook = atoms_on and scene_role == 0 and diagram_type == "concept_map" and diagram_type != "vein_skin"
+    use_visual_atoms_hook = False  # grammar stage thay mosaic atoms cho generic
     if use_visual_atoms_hook:
         try:
             raw_alt = meta.get("accentAlt")
@@ -3861,7 +4085,13 @@ def draw_concept_stage(
                 draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
                 concept_nodes=cards, concept_center=concept_center,
             )
-    elif diagram_type == "vein_skin":
+    elif diagram_type == "concept_map":
+        _draw_generic_grammar_stage(
+            draw, diag_box, t, t_norm, scene_idx, fonts,
+            str(meta.get("visualGrammar") or "flow"), cards, concept_center,
+            meta.get("eyePath"),
+        )
+    elif diagram_type in ("vein_skin", "body_heat"):
         _draw_stem_diagram(draw, diag_box, diagram_type, t, t_norm, scene_idx, accent, fonts,
                            concept_nodes=cards, concept_center=concept_center)
     elif scene_role == 1:
@@ -9996,7 +10226,7 @@ def main() -> None:
         cue_prog = t_norm
         for c in cues:
             cs, ce = float(c["startSec"]), float(c["endSec"])
-            if cs <= t_local <= ce + 0.05:
+            if cs <= t_local < ce:
                 active_cue_txt = c["text"]
                 cue_prog = max(0.0, min(1.0, (t_local - cs) / max(0.1, ce - cs)))
                 break

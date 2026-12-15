@@ -53,6 +53,7 @@ export type CuratedDiagramType =
   | "airflow_foil"
   | "pulsar_beam"
   | "vein_skin"
+  | "body_heat"
   | "concept_map";
 
 /**
@@ -2271,6 +2272,39 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Ống nghiệm máu tĩnh mạch: đỏ sẫm rõ ràng",
           "Cua móng ngựa mới dùng hemocyanin xanh đồng",
         ],
+      },
+    ],
+  },
+  {
+    id: "heat_loss_head_myth",
+    match:
+      /heat\s*loss.*head|m[aấ]t\s*nhi[eệ]t.*[dđ][aầ]u|nhi[eệ]t.*qua\s*[dđ][aầ]u|40\s*%.*(?:heat|nhi[eệ]t).*(?:head|[dđ][aầ]u)/i,
+    domain: "biology",
+    contentFormat: "myth_vs_fact",
+    diagramType: "body_heat",
+    viralHookLines: ["Mất 40% nhiệt qua đầu?", "SAI — chỉ khoảng 7-10%!"],
+    hookNarration: "40% nhiệt qua đầu? SAI!",
+    keyFormula:
+      "KEY: Đầu ≈ 7-10% diện tích da | Mất nhiệt theo diện tích vùng lộ",
+    statPills: [["ĐẦU", "≈7-10% da"], ["40%", "Lầm tưởng"], ["CHE VÙNG LỘ", "Giảm mất nhiệt"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: 40% nhiệt thoát qua đầu?",
+        purpose: "Đầu trần sáng nóng nhưng chỉ chiếm khoảng 7-10% diện tích da, không phải 40%.",
+        script: "40% nhiệt qua đầu? SAI! Đầu chỉ chiếm khoảng bảy đến mười phần trăm diện tích da!",
+        cards: ["Đầu ≈ 7-10% diện tích da", "Hạt nhiệt bay khỏi vùng lộ", "Không phải 40% cố định"],
+      },
+      {
+        title: "2. Cơ chế: vùng nào lộ, vùng đó mất nhiệt",
+        purpose: "Mất nhiệt tỉ lệ diện tích vùng lộ: đầu, tay, chân hay thân lộ đều thoát nhiệt tương ứng.",
+        script: "Vùng nào lộ, vùng đó mất nhiệt! Tay, chân hay thân lộ ra đều thoát nhiệt theo diện tích của chúng!",
+        cards: ["Mất nhiệt theo diện tích vùng lộ", "Tay/chân lộ cũng thoát nhiệt", "Thân lộ diện tích lớn mất nhiều hơn"],
+      },
+      {
+        title: "3. Đời thường: mũ và găng che vùng lộ",
+        purpose: "Đội mũ, đeo găng che vùng lộ làm hạt nhiệt giảm rõ rệt.",
+        script: "Đội mũ, đeo găng là che vùng lộ! Hạt nhiệt giảm ngay — giữ ấm đúng chỗ đang hở!",
+        cards: ["Mũ che đầu: hạt nhiệt giảm", "Găng che tay: hạt nhiệt giảm", "Giữ ấm vùng đang lộ"],
       },
     ],
   },

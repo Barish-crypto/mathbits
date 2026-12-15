@@ -31,6 +31,7 @@ export interface DesignPlanRenderBinding {
   captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
   /** Đường mắt từng scene lái render/QA (nguyên tắc cốt lõi 2026-12-15). */
   eyePath: DesignPlan["scenes"][number]["eyePath"][];
+  visualGrammar?: string;
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
   /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
@@ -120,6 +121,7 @@ export function buildDesignPlanRenderBinding(
     // 2026-12-14): chỉ nhãn ngắn + mốc số verified ngắn hạn của plan được render, và tắt hẳn khi board
     // đã tự render headline/pills/caption. Overlay tường minh vẫn thắng.
     eyePath: plan.scenes.map((s) => s.eyePath).filter(Boolean),
+    visualGrammar: plan.visualGrammar,
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
@@ -138,6 +140,7 @@ export function buildDesignPlanRenderBinding(
         claimIds: [...s.claimIds],
         onScreenText: [...s.visual.onScreenText],
         narration: s.narration,
+        eyePath: s.eyePath,
       })),
     },
     coverTitle: plan.cover.title,
@@ -156,6 +159,8 @@ export function designPlanExportOptions(
   | "sceneDurationsSec"
   | "narrationText"
   | "captionCues"
+  | "eyePath"
+  | "visualGrammar"
   | "textOverlay"
   | "renderBinding"
   | "loudnessTargetLufs"
@@ -166,6 +171,8 @@ export function designPlanExportOptions(
     sceneDurationsSec: binding.sceneDurationsSec,
     ...(binding.narrationText ? { narrationText: binding.narrationText } : {}),
     ...(binding.captionCues.length > 0 ? { captionCues: binding.captionCues } : {}),
+    ...(binding.eyePath.length > 0 ? { eyePath: binding.eyePath } : {}),
+    ...(binding.visualGrammar ? { visualGrammar: binding.visualGrammar } : {}),
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
     renderBinding: binding.renderBinding,
     loudnessTargetLufs: binding.loudnessTargetLufs,
