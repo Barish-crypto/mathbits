@@ -1284,7 +1284,10 @@ export function splitViralVietnameseCues(
   for (const ch of chunks) {
     const prev = merged.length > 0 ? merged[merged.length - 1]! : "";
     const prevEndsSentence = /[.!?]$/.test(prev);
-    if (merged.length > 0 && !prevEndsSentence && ch.length < 16 && prev.length + ch.length + 1 <= maxCharsPerCue) {
+    // Cue một từ kiểu "SAI!" là nhịp nhấn có chủ ý nhưng đứng một mình bị
+    // audit chặn là mảnh cụt: gộp vào cue trước (kể cả sau dấu ?) khi còn chỗ.
+    const oneWord = ch.split(/\s+/).length === 1;
+    if (merged.length > 0 && (oneWord || !prevEndsSentence) && ch.length < 16 && prev.length + ch.length + 1 <= maxCharsPerCue) {
       merged[merged.length - 1] = `${prev} ${ch}`;
     } else {
       merged.push(ch);

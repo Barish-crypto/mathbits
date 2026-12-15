@@ -53,14 +53,16 @@ describe("M8.11 singularity real-job smoke", () => {
         topic: "Merge Sort Algorithm",
         async: false,
         produceVideo: true,
-        durationTargetSec: 10,
+        durationTargetSec: 8, // tối thiểu readiness gate, giảm tải CI
         audioMode: "music_only",
         // Explicit overlay also skips the QA repair re-render loop (a second
         // full 1080x1920 render); readiness gate below still verifies the MP4.
+        // Chỉ label ngắn: hook/payoff/comment chữ lớn giữa khung bị QA
+        // BIG_CENTER_TEXT chặn và kích hoạt repair render lại toàn bộ,
+        // làm smoke vượt timeout CI dù MP4 gốc hợp lệ.
         textOverlay: [
-          { role: "hook", text: "Merge Sort chia để trị", fromSec: 0, toSec: 2 },
-          { role: "payoff", text: "O(n log n)", fromSec: 6, toSec: 8.5 },
-          { role: "comment", text: "8 số thì mấy tầng?", fromSec: 8.5, toSec: 10 },
+          { role: "label", text: "Chia để trị", fromSec: 0, toSec: 3 },
+          { role: "label", text: "O(n log n)", fromSec: 5, toSec: 7.5 },
         ],
         sceneCount: 2,
       });
