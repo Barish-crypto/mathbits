@@ -20,6 +20,7 @@
  */
 import { extractJson, freeAgentChat } from "../agents/freeLlmAssist.js";
 import { logger } from "../utils/logger.js";
+import { numbersIn } from "./numbers.js";
 
 export type GeneralResearchProvider = "openalex" | "crossref" | "local_corpus";
 export type GeneralResearchStatus = "sufficient" | "insufficient" | "conflicting" | "unavailable";
@@ -187,10 +188,6 @@ function qualityOf(s: {
   return clamp01(q);
 }
 
-function numbersIn(text: string): string[] {
-  const raw = text.match(/\d+(?:[.,]\d+)?/g) ?? [];
-  return [...new Set(raw.map((n) => n.replace(",", ".")))];
-}
 
 function sentencesOf(text: string): string[] {
   return text
@@ -288,7 +285,7 @@ function extractDeterministicClaims(
           evidenceSourceIds: [source.sourceId],
           support: "single_source",
           confidence: clamp01(0.35 + 0.35 * source.quality + 0.2 * source.relevance),
-          numericValues: numbersIn(sentence),
+          numericValues: [...new Set(numbersIn(sentence))],
         },
       });
     }
@@ -344,7 +341,7 @@ async function synthesizeClaimsWithLlm(
       ? item.evidenceSourceIds.filter((x): x is string => typeof x === "string" && byId.has(x))
       : [];
     if (!text || text.length < 20 || ids.length === 0) continue;
-    const nums = numbersIn(text);
+    const nums = [...new Set(numbersIn(text))];
     const citedText = ids.map((id) => `${byId.get(id)!.title} ${byId.get(id)!.abstract}`).join(" ");
     const citedNumbers = numbersIn(citedText);
     if (nums.some((n) => !citedNumbers.includes(n))) continue;

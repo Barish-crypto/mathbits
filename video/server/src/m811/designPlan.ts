@@ -31,6 +31,8 @@ import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import { claimDisplayText } from "./claimLocalization.js";
 import { splitKaraokeCaptionChunks } from "../m89/videoLocalization.js";
 import { pickWeightedFormat, type M811FormatId } from "./formatMetrics.js";
+import { numbersIn } from "./numbers.js";
+export { numbersIn };
 
 export const DESIGN_PLAN_SCHEMA_VERSION = "design-plan.v1" as const;
 
@@ -279,36 +281,6 @@ function firstSentence(text: string): string {
     return text.slice(0, i + 1).trim();
   }
   return text.trim();
-}
-function normalizeNumberToken(raw: string): string {
-  // Chuẩn hoá thập phân/phân nghìn vi+en về dạng "1234.5": "2,45" và "2.45"
-  // cùng một số; "1.000.000"/"1,000,000" là phân nghìn; "1.000,5" thập phân
-  // sau dấu phẩy. Nhóm 3 chữ số lặp lại là phân nghìn, còn lại là thập phân.
-  const hasDot = raw.includes(".");
-  const hasComma = raw.includes(",");
-  if (hasDot && hasComma) {
-    const decimalSep = raw.lastIndexOf(".") > raw.lastIndexOf(",") ? "." : ",";
-    const thousandsSep = decimalSep === "." ? "," : ".";
-    return raw.split(thousandsSep).join("").replace(decimalSep, ".");
-  }
-  const sep = hasDot ? "." : hasComma ? "," : null;
-  if (!sep) return raw;
-  const parts = raw.split(sep);
-  const isThousands =
-    parts.length > 1 && parts.slice(1).every((p) => p.length === 3);
-  return isThousands ? parts.join("") : `${parts[0]}.${parts.slice(1).join("")}`;
-}
-/** Số trong text, chuẩn hoá để so khớp "1.000.000"/"2,45" với claim gốc. */
-export function numbersIn(text: string): string[] {
-  // Chỉ số hoá học (H2O, CO2) là công thức, không phải claim số lượng:
-  // bỏ token công thức trước khi trích số, kẻo payoff chứa H2O bị chặn vì
-  // số "2" không truy vết được. Số bịa thật vẫn bị validator chặn.
-  const withoutFormulas = text.replace(
-    /\b(?:[A-Z][a-z]?\d*){2,}\b/g,
-    (token) => (/\d/.test(token) ? " " : token)
-  );
-  const found = withoutFormulas.match(/\d+(?:[.,]\d+)*/g) ?? [];
-  return found.map(normalizeNumberToken);
 }
 function formatViNumber(n: number): string {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");

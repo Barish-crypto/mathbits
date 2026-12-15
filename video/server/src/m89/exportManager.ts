@@ -183,6 +183,8 @@ export class M89UniversalExperienceExporter {
     qualityReport?: M88QualityReport;
     /** Optional testing hook to simulate cancellation mid-job */
     simulateCancelAtStage?: "PREPARING" | "RENDERING";
+    /** AbortSignal từ M8.11 (cancel/timeout tổng): giết ffmpeg/python đang render. */
+    signal?: AbortSignal;
   }): Promise<M89ExportJob> {
     const startMs = performance.now();
     const exp =
@@ -269,7 +271,7 @@ export class M89UniversalExperienceExporter {
     fs.mkdirSync(jobDir, { recursive: true });
     job.startedAt = new Date().toISOString();
 
-    const checkCancelled = () => this.cancelFlags.has(jobId);
+    const checkCancelled = () => this.cancelFlags.has(jobId) || Boolean(params.signal?.aborted);
 
     try {
       this.transition(job, "PREPARING", 20, `Preparing ${fmt.displayName} with M8.8 report ${qReport.reportId}`);
@@ -333,6 +335,7 @@ export class M89UniversalExperienceExporter {
           options: validatedOptions,
           recentMusicHistoryPath: path.join(this.exportRootDir, "recent_music_tracks.json"),
           isCancelled: checkCancelled,
+          signal: params.signal,
         });
         this.transition(job, "PACKAGING", 75, "Finalizing rendered MP4, SRT subtitles, and decoded preview frame");
         registerArtifact(videoOut.mp4Path, "video/mp4");

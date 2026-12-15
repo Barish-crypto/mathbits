@@ -258,6 +258,52 @@ export function resolveM811RenderFps(env: NodeJS.ProcessEnv = process.env): numb
   return Math.min(60, Math.max(24, Math.round(raw)));
 }
 
+/**
+ * Lock CREATE + idempotency là SINGLE-INSTANCE: Map trong process + file
+ * jobs trên đĩa của một server. Chạy nhiều instance cùng storeDir thì
+ * không có khoá phân tán — phải đặt sau một instance duy nhất (mô hình
+ * deploy hiện tại: server local của Abigail). Ghi rõ thay vì giả vờ
+ * bền đa-instance.
+ */
+export const M811_LOCK_SCOPE = "single_instance" as const;
+
+export function resolveIdempotencyTtlMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.M811_IDEMPOTENCY_TTL_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 24 * 60 * 60 * 1000;
+}
+export function resolveJobTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.M811_JOB_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 45 * 60 * 1000;
+}
+export function resolveStageTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.M811_STAGE_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 20 * 60 * 1000;
+}
+
+/** Fingerprint topic+options cho idempotency: cùng key khác request là xung đột. */
+export function idempotencyFingerprint(opts: M811TriggerOptions): string {
+  const stable = {
+    topic: (opts.topic ?? "").trim().toLowerCase(),
+    audioMode: opts.audioMode ?? null,
+    durationTargetSec: opts.durationTargetSec ?? null,
+    sceneCount: opts.sceneCount ?? null,
+    language: opts.language ?? null,
+    preferViralFormats: opts.preferViralFormats ?? null,
+    allowTopicRepeat: opts.allowTopicRepeat ?? null,
+    produceVideo: opts.produceVideo ?? null,
+    textOverlay: opts.textOverlay ?? null,
+  };
+  return crypto.createHash("sha256").update(JSON.stringify(stable)).digest("hex");
+}
+
+/** Outcome hiển thị: QA không publishable + có MP4 = qa_failed (vẫn xem được). */
+export function resolveJobOutcome(
+  qaDecision: string | null | undefined,
+  hasMp4: boolean
+): "publishable" | "qa_failed" {
+  return qaDecision && qaDecision !== "publishable" && hasMp4 ? "qa_failed" : "publishable";
+}
+
 export class M811AutonomousCreatorService {
   private readonly storeDir: string;
   private readonly jobsPath: string;
@@ -269,6 +315,8 @@ export class M811AutonomousCreatorService {
   private readonly activeJobByTenant = new Map<string, string>();
   private readonly idempotencyIndex = new Map<string, string>();
   private readonly cancelFlags = new Set<string>();
+  private readonly abortControllers = new Map<string, AbortController>();
+  private readonly abortReasons = new Map<string, "cancel" | "job_timeout" | "stage_timeout">();
   private readonly runningPromises = new Map<string, Promise<M811AutonomousJob>>();
   private readonly generalResearchOptions?: GeneralResearchOptions;
 
@@ -330,7 +378,11 @@ export class M811AutonomousCreatorService {
         }
         this.jobs.set(job.jobId, job);
         if (job.idempotencyKey) {
-          this.idempotencyIndex.set(`${job.tenantId}::${job.idempotencyKey}`, job.jobId);
+          const expired =
+            job.idempotencyExpiresAt && Date.parse(job.idempotencyExpiresAt) <= Date.now();
+          if (!expired) {
+            this.idempotencyIndex.set(`${job.tenantId}::${job.idempotencyKey}`, job.jobId);
+          }
         }
       }
       if (recoveredAny) {
@@ -368,7 +420,18 @@ export class M811AutonomousCreatorService {
   }
 
   private checkCancelled(job: M811AutonomousJob, stageStartedMs: number): boolean {
-    if (!this.cancelFlags.has(job.jobId)) return false;
+    const reason = this.abortReasons.get(job.jobId);
+    if (reason === "job_timeout" || reason === "stage_timeout") {
+      throw Object.assign(
+        new Error(
+          reason === "job_timeout"
+            ? `CREATE job timeout after ${resolveJobTimeoutMs()}ms`
+            : `CREATE stage timeout after ${resolveStageTimeoutMs()}ms at ${job.state}`
+        ),
+        { code: reason === "job_timeout" ? "JOB_TIMEOUT" : "STAGE_TIMEOUT", stage: job.state, recoverable: true }
+      );
+    }
+    if (!this.cancelFlags.has(job.jobId) && !this.abortControllers.get(job.jobId)?.signal.aborted) return false;
     if (job.state !== "CANCELLED" && job.state !== "COMPLETED" && job.state !== "FAILED") {
       this.transition(job, "CANCELLED", stageStartedMs, "Valid 9:16 CREATE cancelled by request");
     }
@@ -427,7 +490,9 @@ export class M811AutonomousCreatorService {
       schemaVersion: M811_SCHEMA_VERSION,
       systemState: activeJob && M811_ACTIVE_STATES.has(activeJob.state) ? "RUNNING" : "IDLE",
       activeJob,
-      totalCompleted: history.filter((j) => j.state === "COMPLETED").length,
+      totalCompleted: history.filter((j) => j.state === "COMPLETED" && j.outcome !== "qa_failed").length,
+      totalQaFailed: history.filter((j) => j.outcome === "qa_failed").length,
+      lockScope: M811_LOCK_SCOPE,
       totalFailed: history.filter((j) => j.state === "FAILED").length,
       totalCancelled: history.filter((j) => j.state === "CANCELLED").length,
       totalJobs: history.length,
@@ -501,6 +566,8 @@ export class M811AutonomousCreatorService {
     }
     if (M811_ACTIVE_STATES.has(job.state)) {
       this.cancelFlags.add(jobId);
+      if (!this.abortReasons.has(jobId)) this.abortReasons.set(jobId, "cancel");
+      this.abortControllers.get(jobId)?.abort();
       if (job.m810JobId) {
         try {
           this.m810.cancelJob(job.m810JobId, { id: tenantId, role: "owner" });
@@ -619,13 +686,33 @@ export class M811AutonomousCreatorService {
     const ownerId = opts.ownerId;
     const idempKey = opts.idempotencyKey?.trim() || null;
 
-    // 1. Idempotency replay protection (scoped strictly to tenant)
+    // 1. Idempotency replay (tenant-scoped): cùng key + cùng fingerprint
+    // trong TTL -> replay; cùng key khác topic/options -> xung đột rõ
+    // ràng; quá TTL -> key tái dùng cho job mới.
+    const fingerprint = idempKey ? idempotencyFingerprint(opts) : null;
     if (idempKey) {
       const existingId = this.idempotencyIndex.get(`${tenantId}::${idempKey}`);
       if (existingId) {
         const existing = this.jobs.get(existingId);
-        if (existing) {
-          return { job: existing, deduplicated: true, reason: "IDEMPOTENCY_REPLAY" };
+        const expired =
+          existing?.idempotencyExpiresAt &&
+          Date.parse(existing.idempotencyExpiresAt) <= Date.now();
+        if (existing && expired) {
+          this.idempotencyIndex.delete(`${tenantId}::${idempKey}`);
+        } else if (existing) {
+          if (
+            existing.idempotencyFingerprint &&
+            fingerprint &&
+            existing.idempotencyFingerprint !== fingerprint
+          ) {
+            throw Object.assign(
+              new Error(
+                "IDEMPOTENCY_CONFLICT: Idempotency-Key đã dùng cho topic/options khác; dùng key mới cho request mới"
+              ),
+              { code: "IDEMPOTENCY_CONFLICT", recoverable: true }
+            );
+          }
+          return { job: existing, deduplicated: true, reason: "IDEMPOTENCY_REPLAY", lockScope: M811_LOCK_SCOPE };
         }
       }
     }
@@ -638,7 +725,7 @@ export class M811AutonomousCreatorService {
         activeJob &&
         (M811_ACTIVE_STATES.has(activeJob.state) || activeJob.state === "AWAITING_CLARIFICATION")
       ) {
-        return { job: activeJob, deduplicated: true, reason: "ACTIVE_LOCK_DEDUP" };
+        return { job: activeJob, deduplicated: true, reason: "ACTIVE_LOCK_DEDUP", lockScope: M811_LOCK_SCOPE };
       }
       this.activeJobByTenant.delete(tenantId);
     }
@@ -664,7 +751,12 @@ export class M811AutonomousCreatorService {
       tenantId,
       ownerId,
       idempotencyKey: idempKey,
+      idempotencyFingerprint: fingerprint,
+      idempotencyExpiresAt: idempKey
+        ? new Date(Date.now() + resolveIdempotencyTtlMs()).toISOString()
+        : null,
       state: "IDLE",
+      outcome: null,
       stateHistory: [],
       warnings: [],
       topicSelection: null,
@@ -735,9 +827,9 @@ export class M811AutonomousCreatorService {
 
     if (opts.async === false) {
       const finished = await runPromise;
-      return { job: finished, deduplicated: false, reason: "CREATED" };
+      return { job: finished, deduplicated: false, reason: "CREATED", lockScope: M811_LOCK_SCOPE };
     }
-    return { job, deduplicated: false, reason: "CREATED" };
+    return { job, deduplicated: false, reason: "CREATED", lockScope: M811_LOCK_SCOPE };
   }
 
   /**
@@ -819,6 +911,38 @@ export class M811AutonomousCreatorService {
 
     const recordStageDur = (name: string, startMs: number) => {
       stageDurations[name] = Number((performance.now() - startMs).toFixed(2));
+    };
+
+    const abortController = new AbortController();
+    this.abortControllers.set(job.jobId, abortController);
+    const jobSignal = abortController.signal;
+    const jobTimer = setTimeout(() => {
+      if (!this.abortReasons.has(job.jobId)) this.abortReasons.set(job.jobId, "job_timeout");
+      abortController.abort();
+    }, resolveJobTimeoutMs());
+    jobTimer.unref?.();
+    let stageTimer: NodeJS.Timeout | undefined;
+    let stageTimerState: string | undefined;
+    const armStageTimer = () => {
+      if (stageTimer) clearTimeout(stageTimer);
+      stageTimerState = job.state;
+      stageTimer = setTimeout(() => {
+        if (!this.abortReasons.has(job.jobId)) this.abortReasons.set(job.jobId, "stage_timeout");
+        abortController.abort();
+      }, resolveStageTimeoutMs());
+      stageTimer.unref?.();
+    };
+    armStageTimer();
+    const stageTimerInterval = setInterval(() => {
+      if (job.state !== stageTimerState) armStageTimer();
+    }, 1000);
+    stageTimerInterval.unref?.();
+    const clearAbortTimers = () => {
+      clearTimeout(jobTimer);
+      if (stageTimer) clearTimeout(stageTimer);
+      clearInterval(stageTimerInterval);
+      this.abortControllers.delete(job.jobId);
+      this.abortReasons.delete(job.jobId);
     };
 
     try {
@@ -1489,6 +1613,7 @@ export class M811AutonomousCreatorService {
                 );
 
                 const mp4Export = await this.m810.exportFromJob({
+                  signal: jobSignal,
                   jobId: job.m810JobId!,
                   actor: { id: job.tenantId, role: "owner" },
                   formatId: "video_mp4",
@@ -1822,6 +1947,7 @@ export class M811AutonomousCreatorService {
                 // 2. Re-render vertical MP4 ONCE (max 1 repair pass) to overwrite renderedMp4Path + subtitles.srt
                 try {
                   const repairedExport = await this.m810.exportFromJob({
+                    signal: jobSignal,
                     jobId: job.m810JobId!,
                     actor: { id: job.tenantId, role: "owner" },
                     formatId: "video_mp4",
@@ -2139,6 +2265,7 @@ export class M811AutonomousCreatorService {
                 ),
               });
               const repairedExport = await this.m810.exportFromJob({
+                signal: jobSignal,
                 jobId: job.m810JobId!,
                 actor: { id: job.tenantId, role: "owner" },
                 formatId: "video_mp4",
@@ -2336,6 +2463,7 @@ export class M811AutonomousCreatorService {
       );
 
       const offlineExport = await this.m810.exportFromJob({
+        signal: jobSignal,
         jobId: job.m810JobId!,
         actor: { id: job.tenantId, role: "owner" },
         formatId: "standalone_offline",
@@ -2734,15 +2862,48 @@ export class M811AutonomousCreatorService {
         estimatedPaidCostUsd: 0,
       };
 
+      // Timeout/cancel bắn trong lúc stage cuối chạy đồng bộ: không được
+      // nuốt thành COMPLETED sạch.
+      if (this.checkCancelled(job, overallStart)) return job;
+      const finalQa = (job.qaReports ?? [])[(job.qaReports ?? []).length - 1];
+      const hasMp4 = collectedArtifacts.some((a) => a.kind === "video_mp4");
+      job.outcome = resolveJobOutcome(finalQa?.decision, hasMp4);
+      if (job.outcome === "qa_failed" && finalQa) {
+        job.warnings.push(
+          "QA_FAILED: video đã render xong nhưng QA " + finalQa.overallScore +
+          "/100 decision=" + finalQa.decision + " — chưa đạt chuẩn đăng, vẫn xem được"
+        );
+      }
+      clearAbortTimers();
       this.transition(
         job,
         "COMPLETED",
         overallStart,
-        `Valid 9:16 CREATE completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
+        job.outcome === "qa_failed"
+          ? "Valid 9:16 CREATE completed with QA FAILED (not publishable) \"" + selection.selectedTopic + "\" — MP4 vẫn xem được"
+          : `Valid 9:16 CREATE completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
       );
       return job;
     } catch (err) {
+      const abortReason = this.abortReasons.get(job.jobId);
+      clearAbortTimers();
+      if (abortReason === "cancel" && job.state !== "CANCELLED" && job.state !== "COMPLETED" && job.state !== "FAILED") {
+        job.outcome = "cancelled";
+        this.transition(job, "CANCELLED", overallStart, "Valid 9:16 CREATE cancelled by request");
+        try {
+          getSharedRevenueMode().refundRenderCredit({ tenantId: job.tenantId, jobId: job.jobId });
+        } catch { /* best-effort */ }
+        return job;
+      }
       const e = err as Error & { code?: string; stage?: M811JobState; recoverable?: boolean };
+      if ((abortReason === "job_timeout" || abortReason === "stage_timeout") && !e.code) {
+        e.code = abortReason === "job_timeout" ? "JOB_TIMEOUT" : "STAGE_TIMEOUT";
+        e.recoverable = true;
+        e.message =
+          abortReason === "job_timeout"
+            ? `CREATE job timeout after ${resolveJobTimeoutMs()}ms`
+            : `CREATE stage timeout after ${resolveStageTimeoutMs()}ms at ${job.state}`;
+      }
       const failStage = e.stage ?? job.state;
             job.error = {
               code: e.code ?? "AUTONOMOUS_EXECUTION_FAILED",
@@ -2796,6 +2957,7 @@ export class M811AutonomousCreatorService {
         estimatedPaidCostUsd: 0,
       };
       if (job.state !== "FAILED" && job.state !== "CANCELLED" && job.state !== "COMPLETED") {
+        job.outcome = "failed";
         this.transition(
           job,
           "FAILED",

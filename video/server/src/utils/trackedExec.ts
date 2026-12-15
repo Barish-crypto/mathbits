@@ -17,16 +17,27 @@ export function currentProcessScope(): string | undefined {
   return scopeStore.getStore();
 }
 
+export function abortError(message = "Operation aborted"): Error {
+  const e = new Error(message);
+  e.name = "AbortError";
+  (e as NodeJS.ErrnoException).code = "ABORT_ERR";
+  return e;
+}
+
 export function trackedExecFile(
   file: string,
   args: string[],
-  opts?: { timeout?: number; maxBuffer?: number; scope?: string }
+  opts?: { timeout?: number; maxBuffer?: number; scope?: string; signal?: AbortSignal }
 ): Promise<TrackedExecResult> {
   const scope = opts?.scope ?? scopeStore.getStore();
   const timeout = opts?.timeout;
   const maxBuffer = opts?.maxBuffer ?? 16 * 1024 * 1024;
 
   return new Promise((resolve, reject) => {
+    if (opts?.signal?.aborted) {
+      reject(abortError(`Aborted before spawn: ${file}`));
+      return;
+    }
     const child = spawn(file, args, {
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
@@ -40,10 +51,23 @@ export function trackedExecFile(
     let stdoutLen = 0;
     let stderrLen = 0;
 
+    const onAbort = () => {
+      try { child.kill("SIGTERM"); } catch { /* ignore */ }
+      // ffmpeg/python con có thể bỏ qua SIGTERM lúc ghi file: ép SIGKILL
+      // sau ân hạn ngắn để cancel/timeout không treo job.
+      const killTimer = setTimeout(() => {
+        try { child.kill("SIGKILL"); } catch { /* ignore */ }
+      }, 3000);
+      killTimer.unref?.();
+      finish(abortError(`Aborted: ${file}`));
+    };
+    opts?.signal?.addEventListener("abort", onAbort, { once: true });
+
     const finish = (err?: Error, code?: number | null) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      opts?.signal?.removeEventListener("abort", onAbort);
       if (err) {
         reject(err);
         return;

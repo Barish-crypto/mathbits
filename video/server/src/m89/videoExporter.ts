@@ -467,12 +467,15 @@ export async function renderExperienceToMp4(params: {
   options: M89ExportOptions;
   recentMusicHistoryPath?: string;
     isCancelled?: () => boolean;
+    /** AbortSignal xuyên suốt ffmpeg/python: cancel/timeout giết tiến trình con. */
+    signal?: AbortSignal;
     /** Test-only failure injection hooks (undefined in production). */
     testHooks?: P1ExportTestHooks;
     /** P1.3 verification mode: "light" (default) or "deep" leave-one-out evidence. */
     p1VerificationMode?: "light" | "deep";
   }): Promise<VideoExportOutput> {
-    const { experience, outputDir, options, recentMusicHistoryPath, isCancelled, testHooks, p1VerificationMode } = params;
+    const { experience, outputDir, options, recentMusicHistoryPath, testHooks, p1VerificationMode, signal } = params;
+    const isCancelled = () => Boolean(signal?.aborted) || Boolean(params.isCancelled?.());
   fs.mkdirSync(outputDir, { recursive: true });
 
   const width = Number(options.width ?? 1920);
@@ -548,9 +551,11 @@ export async function renderExperienceToMp4(params: {
               tempDir,
               destVideoPath: viralVideoPath,
               timeoutMs,
+              signal,
             });
           }
     } catch (viralErr) {
+      if (signal?.aborted) throw viralErr;
       console.warn(
         "[m89] Viral motion engine failed; falling back to FFmpeg lavfi:",
         viralErr instanceof Error ? viralErr.message : String(viralErr)
@@ -663,7 +668,7 @@ export async function renderExperienceToMp4(params: {
                   : baseArgs;
 
                 try {
-                  await trackedExecFile(FFMPEG, args, { timeout: timeoutMs });
+                  await trackedExecFile(FFMPEG, args, { timeout: timeoutMs, signal });
                 } catch (primaryErr) {
                   const primaryMessage = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
                   if (!experience.creativeDirection) throw primaryErr;
@@ -700,7 +705,7 @@ export async function renderExperienceToMp4(params: {
                     ? testHooks.sceneFallbackArgs(fallbackArgsBase, { sceneIndex: i, scenePath: segPath })
                     : fallbackArgsBase;
                   try {
-                    await trackedExecFile(FFMPEG, fallbackArgs, { timeout: timeoutMs });
+                    await trackedExecFile(FFMPEG, fallbackArgs, { timeout: timeoutMs, signal });
                     sceneRenderInfo.push({
                       sceneIndex: i,
                       renderPath: "fallback",
@@ -792,7 +797,7 @@ export async function renderExperienceToMp4(params: {
           "+faststart",
           destVideoPath,
         ],
-        { timeout: timeoutMs }
+        { timeout: timeoutMs, signal }
       );
     };
 
@@ -857,7 +862,7 @@ export async function renderExperienceToMp4(params: {
           "+faststart",
           destPath,
         ],
-        { timeout: timeoutMs }
+        { timeout: timeoutMs, signal }
       );
     };
 
@@ -998,7 +1003,7 @@ export async function renderExperienceToMp4(params: {
             "+faststart",
             mp4Path,
           ],
-          { timeout: timeoutMs }
+          { timeout: timeoutMs, signal }
         );
       } else if (voicePath) {
         const bgmDuck = resolveViralBgmDuckVolume(viralFormat);
@@ -1047,7 +1052,7 @@ export async function renderExperienceToMp4(params: {
             "+faststart",
             mp4Path,
           ],
-          { timeout: timeoutMs }
+          { timeout: timeoutMs, signal }
         );
       } else {
         const audioFilter = `loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
@@ -1080,7 +1085,7 @@ export async function renderExperienceToMp4(params: {
             "+faststart",
             mp4Path,
           ],
-          { timeout: timeoutMs }
+          { timeout: timeoutMs, signal }
         );
       }
       if (audioMode === "voice_only") {
@@ -1143,7 +1148,7 @@ export async function renderExperienceToMp4(params: {
     await trackedExecFile(
       FFMPEG,
       ["-y", "-ss", "0.5", "-i", mp4Path, "-frames:v", "1", framePreviewPath],
-      { timeout: timeoutMs }
+      { timeout: timeoutMs, signal }
     );
 
     const st = fs.statSync(mp4Path);

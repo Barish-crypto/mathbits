@@ -694,6 +694,7 @@ export class M810UniversalExperienceCreator {
     formatId?: M89ExportFormatId;
     profileId?: string;
     options?: M89ExportOptions;
+    signal?: AbortSignal;
   }): Promise<M89ExportJob> {
     const job = this.jobs.get(params.jobId);
     if (!job || !job.experience || !job.qualityReport) {
@@ -706,6 +707,7 @@ export class M810UniversalExperienceCreator {
           qualityReport: job.qualityReport,
           formatId: params.formatId,
           profileId: params.profileId,
+          signal: params.signal,
           options: {
             ...(job.request.options?.durationTargetSec === undefined || job.request.options?.durationTargetSec === null
               ? {}

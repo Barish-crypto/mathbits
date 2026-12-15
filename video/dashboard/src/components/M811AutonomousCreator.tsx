@@ -131,6 +131,7 @@ interface M811ArtifactRecord {
 interface M811AutonomousJob {
   jobId: string;
   state: M811JobState;
+  outcome?: "publishable" | "qa_failed" | "failed" | "cancelled" | null;
   stateHistory: Array<{ from: M811JobState; to: M811JobState; at: string; durationMs: number; detail?: string }>;
   warnings: string[];
   userWarnings?: string[];
@@ -1254,7 +1255,13 @@ export function M811AutonomousCreator() {
                   }`}
                 />
                 <span data-testid="m811-create-ready-hint">
-                  {currentJob?.state === "COMPLETED" ? (
+                  {currentJob?.state === "COMPLETED" && currentJob?.outcome === "qa_failed" ? (
+                    <>
+                      Video xong nhưng QA chưa đạt chuẩn đăng — vẫn xem được, chưa nên đăng
+                      {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
+                      <strong className="text-white">CREATE</strong> for the next CREATE
+                    </>
+                  ) : currentJob?.state === "COMPLETED" ? (
                     <>
                       Valid 9:16 CREATE completed
                       {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
@@ -1605,7 +1612,9 @@ export function M811AutonomousCreator() {
               )}
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  currentJob.state === "COMPLETED"
+                  currentJob.outcome === "qa_failed"
+                    ? "bg-amber-950 text-amber-300 border border-amber-700/60"
+                    : currentJob.state === "COMPLETED"
                     ? "bg-emerald-950 text-emerald-300 border border-emerald-700/60"
                     : currentJob.state === "FAILED" || currentJob.state === "CANCELLED"
                       ? "bg-rose-950 text-rose-300 border border-rose-700/60"
@@ -1613,7 +1622,9 @@ export function M811AutonomousCreator() {
                 }`}
               >
                 Valid 9:16 CREATE ·{" "}
-                {formatCreateJobStateLabel(currentJob.state) || currentJob.state}
+                {currentJob.outcome === "qa_failed"
+                  ? "QA FAILED — chưa đạt chuẩn đăng"
+                  : formatCreateJobStateLabel(currentJob.state) || currentJob.state}
               </span>
             </div>
           </div>
@@ -3615,7 +3626,9 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-job-state"
                               className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
-                                item.state === "COMPLETED"
+                                item.outcome === "qa_failed"
+                                  ? "border-amber-800/70 bg-amber-950/40 text-amber-300"
+                                  : item.state === "COMPLETED"
                                   ? "border-emerald-800/70 bg-emerald-950/40 text-emerald-300"
                                   : item.state === "FAILED" || item.state === "CANCELLED"
                                     ? "border-rose-800/70 bg-rose-950/40 text-rose-300"
@@ -3626,7 +3639,9 @@ export function M811AutonomousCreator() {
                               }`}
                             >
                               Valid 9:16 CREATE ·{" "}
-                              {formatCreateJobStateLabel(item.state) || item.state}
+                              {item.outcome === "qa_failed"
+                                ? "QA FAILED — chưa đạt chuẩn đăng"
+                                : formatCreateJobStateLabel(item.state) || item.state}
                             </span>
                           </div>
                         </div>

@@ -558,6 +558,7 @@ export async function renderViralMotionVideoOnly(params: {
   tempDir: string;
   destVideoPath: string;
   timeoutMs: number;
+  signal?: AbortSignal;
 }): Promise<boolean> {
   const available = await isViralMotionEngineAvailable();
   if (!available) return false;
@@ -785,6 +786,7 @@ export async function renderViralMotionVideoOnly(params: {
   fs.writeFileSync(payloadPath, JSON.stringify(payload), "utf8");
 
   await execFileAsync(resolvePythonInterpreter(), [RENDERER_SCRIPT, payloadPath, destVideoPath], {
+    signal: params.signal,
     timeout: Math.max(timeoutMs, 180_000),
     maxBuffer: 16 * 1024 * 1024,
   });

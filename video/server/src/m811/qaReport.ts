@@ -25,6 +25,7 @@ import type { SubtitleTimingInfo } from "./subtitleTiming.js";
 import type { OcrEvidenceResult } from "./ocrEvidence.js";
 import { expandCaptionCuesToKaraoke } from "../m89/videoLocalization.js";
 import { nextVisualGrammar } from "../m89/visualGrammar.js";
+import { numbersIn } from "./numbers.js";
 
 export const QA_REPORT_SCHEMA_VERSION = "qa-report.v1" as const;
 export const QA_PUBLISH_THRESHOLD = 85;
@@ -214,9 +215,6 @@ const LABEL_MAX_WORDS = 7;
 
 function words(text: string): string[] {
   return text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-}
-function numbersIn(text: string): string[] {
-  return (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/[.,]/g, ""));
 }
 function clampScore(n: number): number {
   return Math.max(0, Math.min(100, Math.round(n)));

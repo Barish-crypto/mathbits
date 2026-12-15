@@ -220,7 +220,18 @@ export interface M811AutonomousJob {
   tenantId: string;
   ownerId: string;
   idempotencyKey: string | null;
+  /** Hash topic+options gắn với idempotencyKey: cùng key khác request = xung đột, không replay nhầm. */
+  idempotencyFingerprint?: string | null;
+  /** Thời điểm idempotencyKey hết hạn replay (TTL); sau đó key được tái dùng cho job mới. */
+  idempotencyExpiresAt?: string | null;
   state: M811JobState;
+  /**
+   * Kết cục hiển thị khi job kết thúc: "publishable" (COMPLETED sạch),
+   * "qa_failed" (có MP4 xem được nhưng QA không publishable — hiển thị
+   * khác COMPLETED sạch, không mất video), "failed"/"cancelled".
+   * State machine giữ COMPLETED để tương thích; outcome là lớp hiển thị.
+   */
+  outcome?: "publishable" | "qa_failed" | "failed" | "cancelled" | null;
   stateHistory: M811StateTransitionEntry[];
   warnings: string[];
   topicSelection: M811TopicSelectionRecord | null;
@@ -395,4 +406,6 @@ export interface M811TriggerResult {
   job: M811AutonomousJob;
   deduplicated: boolean;
   reason: "CREATED" | "ACTIVE_LOCK_DEDUP" | "IDEMPOTENCY_REPLAY";
+  /** Lock CREATE là single-instance (in-process Map + jobs file): xem autonomousCreator. */
+  lockScope?: "single_instance";
 }
