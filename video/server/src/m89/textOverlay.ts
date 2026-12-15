@@ -245,8 +245,12 @@ export function validateOverlayCues(
       if (cue.toSec - cue.fromSec > 2.5) {
         issues.push(`${tag}: milestone hiện quá 2.5s — mốc số chỉ nhấn ngắn hạn`);
       }
-      if (cue.text.trim().split(/\s+/).filter(Boolean).length > 4) {
-        issues.push(`${tag}: milestone vượt 4 từ (chỉ số/năm + đơn vị)`);
+      // Milestone số kèm đối tượng + đơn vị + mốc thời gian (vd
+      // "Đô la 56,70% · 2026Q2" = 5 token) — khớp cổng designPlan (<=6 từ).
+      // Cổng cũ 4 từ làm job GHI 32s fail render TEXT_OVERLAY_QA_FAILED
+      // dù designPlan valid (issue #3 kiểm chứng 2026-12-15).
+      if (cue.text.trim().split(/\s+/).filter(Boolean).length > 6) {
+        issues.push(`${tag}: milestone vượt 6 từ (số + đối tượng/đơn vị/mốc)`);
       }
       if (!/\d/.test(cue.text)) {
         issues.push(`${tag}: milestone phải chứa số/năm verified`);

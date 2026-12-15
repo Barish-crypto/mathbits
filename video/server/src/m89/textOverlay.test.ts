@@ -17,6 +17,13 @@ const W = 1080;
 const H = 1920;
 
 describe("text overlay timeline", () => {
+  it("accepts labeled-number milestone up to 6 words, rejects longer", () => {
+    const ok = [{ role: "milestone" as const, text: "Đô la 56,70% · 2026Q2", fromSec: 3.5, toSec: 5.5 }];
+    assert.deepEqual(validateOverlayCues(ok, { width: W, height: H, durationSec: 32 }), []);
+    const bad = [{ role: "milestone" as const, text: "Đô la chiếm tới 56,70 phần trăm dự trữ", fromSec: 3.5, toSec: 5.5 }];
+    assert.ok(validateOverlayCues(bad, { width: W, height: H, durationSec: 32 }).some((i) => i.includes("vượt 6 từ")));
+  });
+
   it("builds the Format B cue timeline from the experiment spec", () => {
     const cues = buildFormatBOverlayCues({
       hook: "1.000.000 số. Chỉ 20 lần đoán.",
