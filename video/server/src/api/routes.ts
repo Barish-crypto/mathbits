@@ -125,7 +125,11 @@ export class ApiRouter {
       // Trạng thái giọng tầng voice báo ra (chỉ hiển thị ở tầng
       // integrator; logic giọng thuộc lane Vương).
       if (path === "/api/v1/voice/status" && method === "GET") {
-        res.json({ success: true, data: checkHealth().voice });
+        const health = checkHealth();
+        res.json({
+          success: true,
+          data: { ...health.voice, codeVersion: health.codeVersion, codeBranch: health.codeBranch },
+        });
         return;
       }
 

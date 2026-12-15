@@ -227,6 +227,7 @@ interface M811AutonomousJob {
     audioMode?: string;
     requestedAudioMode?: string;
     voiceUsed?: boolean;
+    fallbackReason?: string | null;
     musicTrackTitle?: string | null;
     musicProvider?: string | null;
     narrationTracks: number;
@@ -576,7 +577,11 @@ export function M811AutonomousCreator() {
   const [singularityStatus, setSingularityStatus] = useState<M811SingularityStatus | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<{
     defaultAudioMode?: string;
+    codeVersion?: string | null;
+    codeBranch?: string | null;
     piper?: { voiceId?: string; speakerId?: number; modelReady?: boolean; detail?: string };
+    windowsSapi?: { platform?: string; detail?: string };
+    edgeTts?: { detail?: string };
   } | null>(null);
   const [currentJob, setCurrentJob] = useState<M811AutonomousJob | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -1212,6 +1217,18 @@ export function M811AutonomousCreator() {
           {voiceStatus && !voiceStatus.piper?.modelReady && voiceStatus.piper?.detail && (
             <p className="mt-1 text-[10px] text-amber-300">{voiceStatus.piper.detail}</p>
           )}
+          <p className="mt-1 text-[10px] text-slate-400">
+            Chuỗi giọng: edge-tts → Windows SAPI → Piper offline → nhạc không lời
+            {voiceStatus?.codeVersion
+              ? ` · backend ${voiceStatus.codeBranch ?? ""} ${voiceStatus.codeVersion.slice(0, 8)}`
+              : " · chưa đọc được version backend (kiểm tra backend cũ giữ cổng)"}
+          </p>
+          {currentJob?.audioSubtitleStatus?.fallbackReason && (
+            <p data-testid="m811-voice-fallback-reason" className="mt-1 text-[10px] text-amber-200">
+              Giọng job này: voiceUsed={String(currentJob.audioSubtitleStatus.voiceUsed ?? false)} ·{" "}
+              {currentJob.audioSubtitleStatus.fallbackReason}
+            </p>
+          )}
         </div>
 
         {isMaintenance && (
@@ -1736,6 +1753,82 @@ export function M811AutonomousCreator() {
               );
             })}
           </ol>
+
+              <div
+                data-testid="m811-agent-board"
+                className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-3 text-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-sky-300">9 agent đang làm việc</span>
+                  <span className="text-[11px] text-slate-400">
+                    {currentJob.agentExecution
+                      ? `${currentJob.agentExecution.succeededCount}/${currentJob.agentExecution.totalCatalogAgents} xong`
+                      : "chưa bắt đầu"}
+                  </span>
+                </div>
+                <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                  {M811_NINE_AGENTS.map((agent) => {
+                    const rec = currentJob.agentExecution?.records?.find(
+                      (r) => r.agentId === agent.id
+                    );
+                    const running =
+                      !rec &&
+                      ACTIVE_STATES.has(currentJob.state) &&
+                      agent.states.includes(currentJob.state);
+                    const status = rec
+                      ? rec.success
+                        ? "xong"
+                        : "lỗi"
+                      : running
+                        ? "đang chạy"
+                        : currentJob.state === "COMPLETED"
+                          ? "không chạy"
+                          : "chờ";
+                    return (
+                      <li
+                        key={agent.id}
+                        data-testid={`m811-agent-${agent.id}`}
+                        className="rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-medium text-slate-100">{agent.label}</span>
+                          <span
+                            className={
+                              status === "xong"
+                                ? "text-[10px] font-semibold text-emerald-300"
+                                : status === "lỗi"
+                                  ? "text-[10px] font-semibold text-rose-300"
+                                  : status === "đang chạy"
+                                    ? "text-[10px] font-semibold text-cyan-300"
+                                    : "text-[10px] text-slate-500"
+                            }
+                          >
+                            {status}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                          {rec?.error || rec?.outputSummary || agent.job}
+                        </p>
+                        {rec?.fallbackUsed && (
+                          <p className="mt-0.5 text-[10px] font-medium text-amber-300">
+                            fallback curated/template — chưa phải output live
+                            {rec.gateFailReasons?.length
+                              ? ` · gate: ${rec.gateFailReasons.join(", ")}`
+                              : ""}
+                          </p>
+                        )}
+                        {rec && (
+                          <p className="mt-0.5 text-[10px] text-slate-500">
+                            {(rec.durationMs / 1000).toFixed(1)}s
+                            {rec.retries > 0 ? ` · thử lại ${rec.retries}` : ""}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+
 
           {currentStageDetail && (
             <p
@@ -2426,81 +2519,6 @@ export function M811AutonomousCreator() {
                   </div>
                 )}
 
-
-                <div
-                  data-testid="m811-agent-board"
-                  className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-3 text-sm"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-sky-300">9 agent đang làm việc</span>
-                    <span className="text-[11px] text-slate-400">
-                      {currentJob.agentExecution
-                        ? `${currentJob.agentExecution.succeededCount}/${currentJob.agentExecution.totalCatalogAgents} xong`
-                        : "chưa bắt đầu"}
-                    </span>
-                  </div>
-                  <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-                    {M811_NINE_AGENTS.map((agent) => {
-                      const rec = currentJob.agentExecution?.records?.find(
-                        (r) => r.agentId === agent.id
-                      );
-                      const running =
-                        !rec &&
-                        ACTIVE_STATES.has(currentJob.state) &&
-                        agent.states.includes(currentJob.state);
-                      const status = rec
-                        ? rec.success
-                          ? "xong"
-                          : "lỗi"
-                        : running
-                          ? "đang chạy"
-                          : currentJob.state === "COMPLETED"
-                            ? "không chạy"
-                            : "chờ";
-                      return (
-                        <li
-                          key={agent.id}
-                          data-testid={`m811-agent-${agent.id}`}
-                          className="rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2"
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-medium text-slate-100">{agent.label}</span>
-                            <span
-                              className={
-                                status === "xong"
-                                  ? "text-[10px] font-semibold text-emerald-300"
-                                  : status === "lỗi"
-                                    ? "text-[10px] font-semibold text-rose-300"
-                                    : status === "đang chạy"
-                                      ? "text-[10px] font-semibold text-cyan-300"
-                                      : "text-[10px] text-slate-500"
-                              }
-                            >
-                              {status}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-[10px] leading-snug text-slate-400">
-                            {rec?.error || rec?.outputSummary || agent.job}
-                          </p>
-                          {rec?.fallbackUsed && (
-                            <p className="mt-0.5 text-[10px] font-medium text-amber-300">
-                              fallback curated/template — chưa phải output live
-                              {rec.gateFailReasons?.length
-                                ? ` · gate: ${rec.gateFailReasons.join(", ")}`
-                                : ""}
-                            </p>
-                          )}
-                          {rec && (
-                            <p className="mt-0.5 text-[10px] text-slate-500">
-                              {(rec.durationMs / 1000).toFixed(1)}s
-                              {rec.retries > 0 ? ` · thử lại ${rec.retries}` : ""}
-                            </p>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
 
                 {currentJob.agentExecution && (
                   <div
