@@ -8,13 +8,13 @@
  */
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
 import { RECURSIVE_INTELLIGENCE_GENERATION } from "../agents/selfImproveRails.js";
-import { isValidTopologicalPlan, isViralContentFormat, ManagerAgent } from "../agents/manager.js";
+import { isValidTopologicalPlan, isViralContentFormat, ManagerAgent, type ManagerJobPlan } from "../agents/manager.js";
 import { TrendHunterAgent } from "../agents/trendHunter.js";
 import { ResearchAgent } from "../agents/research.js";
 import { ScriptwriterAgent } from "../agents/scriptwriter.js";
 import { StoryboardAgent } from "../agents/storyboard.js";
 import { VisualGeneratorAgent } from "../agents/visualGenerator.js";
-import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
+import { VideoGeneratorAgent, type RenderReceipt } from "../agents/videoGenerator.js";
 import { buildViralFormatQaChecks, QAInspectorAgent } from "../agents/qaInspector.js";
 import { GrowthOptimizerAgent } from "../agents/growthOptimizer.js";
 import { auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
@@ -266,6 +266,10 @@ export interface M811AgentExecutionSummary {
   };
   storyboardSceneCount?: number;
   growthMetadata?: Metadata;
+  /** JobPlan Manager lập và pipeline đã tiêu thụ (scene budget/retry). */
+  managerJobPlan?: ManagerJobPlan;
+  /** Biên nhận ffprobe của MP4 cuối + lệch kỳ vọng (nếu có). */
+  renderReceipt?: RenderReceipt;
   logicAudit: M811AgentLogicAudit;
 }
 
@@ -387,6 +391,17 @@ export class M811AgentSession {
   private durationTargetSec = 90;
   private managerPlan: string[] = [];
   private managerSceneBudget: number | undefined;
+  private managerJobPlan: ManagerJobPlan | undefined;
+  private renderReceipt: RenderReceipt | undefined;
+
+  /** JobPlan để pipeline tiêu thụ thật (scene budget khi user không ép). */
+  getManagerJobPlan(): ManagerJobPlan | undefined {
+    return this.managerJobPlan;
+  }
+
+  getRenderReceipt(): RenderReceipt | undefined {
+    return this.renderReceipt;
+  }
   private lastTrends: TrendItem[] = [];
   private lastResearchClaims: ResearchClaim[] = [];
   private lastScript: Script | null = null;
@@ -486,6 +501,7 @@ export class M811AgentSession {
       }
       this.managerPlan = data.plan;
       this.managerSceneBudget = data.sceneBudget;
+      this.managerJobPlan = data.jobPlan;
       if (typeof data.durationTargetSec === "number") {
         this.durationTargetSec = data.durationTargetSec;
       }
@@ -717,12 +733,21 @@ export class M811AgentSession {
       },
       this.ctx
     );
-    this.recordResult("video_generator", params.m811Stage, res, (d) => {
+    const vgData = this.recordResult("video_generator", params.m811Stage, res, (d) => {
       const profile = d.composeProfile
         ? `, viral=${d.composeProfile.contentFormat}/${d.composeProfile.audioMode}/${d.composeProfile.targetDurationSec}s`
         : "";
-      return `clips=${d.clips.length}, provider=${d.clips[0]?.provider ?? "unknown"}${profile}`;
+      const receipt = d.renderReceipt
+        ? `, ffprobe=${d.renderReceipt.width ?? "?"}x${d.renderReceipt.height ?? "?"}@${d.renderReceipt.fps ?? "?"}fps/${d.renderReceipt.durationSec?.toFixed(1) ?? "?"}s/audio=${d.renderReceipt.hasAudioStream ? d.renderReceipt.audioCodec ?? "yes" : "none"}${d.renderReceipt.mismatches.length ? `, mismatches=[${d.renderReceipt.mismatches.join(";")}]` : ""}`
+        : "";
+      return `clips=${d.clips.length}, provider=${d.clips[0]?.provider ?? "unknown"}${profile}${receipt}`;
     });
+    if (vgData?.renderReceipt) {
+      this.renderReceipt = vgData.renderReceipt;
+      for (const m of vgData.renderReceipt.mismatches) {
+        this.warnings.push(`RENDER_RECEIPT_MISMATCH: ${m}`);
+      }
+    }
   }
 
   evaluateLogicAudit(includeGrowthCheck = true): M811AgentLogicAudit {
@@ -1070,6 +1095,8 @@ export class M811AgentSession {
         : undefined,
       storyboardSceneCount: this.lastStoryboard?.scenes.length,
       growthMetadata: this.lastGrowthMetadata,
+      managerJobPlan: this.managerJobPlan,
+      renderReceipt: this.renderReceipt,
       logicAudit: this.evaluateLogicAudit(true),
     };
   }

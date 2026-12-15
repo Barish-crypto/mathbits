@@ -360,6 +360,23 @@ interface M811AutonomousJob {
       description?: string;
       hashtags: string[];
     };
+    managerJobPlan?: {
+      sceneBudget: number;
+      durationTargetSec: number;
+      retryPolicy: { maxJobRetries: number };
+      stageOrder: string[];
+    };
+    renderReceipt?: {
+      probed: boolean;
+      durationSec?: number;
+      width?: number;
+      height?: number;
+      fps?: number;
+      videoCodec?: string;
+      audioCodec?: string;
+      hasAudioStream: boolean;
+      mismatches: string[];
+    };
   } | null;
   error: {
     code: string;
@@ -564,12 +581,12 @@ const M811_NINE_AGENTS: ReadonlyArray<{
 /**
  * M8.11 — Zero-Configuration One-Click Valid 9:16 CREATE UI
  *
- * STRICT ONE-BUTTON CONTRACT:
- *   - Exactly ONE <button> element rendered: "CREATE"
- *     (ngoại lệ duy nhất: form clarification khi job AWAITING_CLARIFICATION)
- *   - Một ô nhập chủ đề tuỳ chọn (trống = hệ tự chọn); không form cấu hình thủ công
- *   - Zero secondary creation/export/render/publish/retry buttons
- *   - Informational-only status, stage progress, Valid result preview, error details, and history
+ * PRODUCT CONTRACT (Abigail 2026-12-16, sản phẩm hoàn chỉnh):
+ *   - CREATE là nút chính duy nhất để tạo video; chủ đề tuỳ chọn hoặc dán gói GHI
+ *   - Nút phụ chỉ phục vụ vòng đời job: Huỷ khi đang chạy, Thử lại khi FAILED,
+ *     Copy caption, Mở lại job cũ từ history
+ *   - Debug dump (revenue/singularity/system pills) nằm sau dev toggle,
+ *     mặt chính chỉ còn: nhập chủ đề/GHI → CREATE → 9 agent → kết quả
  */
 export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
@@ -592,6 +609,10 @@ export function M811AutonomousCreator() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [clarificationAnswer, setClarificationAnswer] = useState("");
   const [topicInput, setTopicInput] = useState("");
+  const [ghiInput, setGhiInput] = useState("");
+  const [ghiError, setGhiError] = useState<string | null>(null);
+  const [jobActionBusy, setJobActionBusy] = useState<"cancel" | "retry" | null>(null);
+  const [captionCopied, setCaptionCopied] = useState(false);
   const [submittingClarification, setSubmittingClarification] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
   const pollInFlightRef = useRef(false);
@@ -661,6 +682,80 @@ export function M811AutonomousCreator() {
       setSubmittingClarification(false);
     }
   }, [currentJob, clarificationAnswer, submittingClarification]);
+
+  // Huỷ job đang chạy / thử lại job FAILED — nối API server đã có sẵn
+  // (POST /jobs/:id/cancel|retry), lỗi hiện tiếng người.
+  const runJobAction = useCallback(
+    async (action: "cancel" | "retry", jobId: string) => {
+      if (jobActionBusy) return;
+      setJobActionBusy(action);
+      try {
+        const res = await fetch(
+          `/api/v1/autonomous-creator/jobs/${encodeURIComponent(jobId)}/${action}`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+            signal: AbortSignal.timeout(30000) }
+        );
+        const json = (await res.json().catch(() => ({}))) as {
+          success?: boolean; data?: M811AutonomousJob; error?: { message?: string };
+        };
+        if (!res.ok || !json.success || !json.data) {
+          throw new Error(json.error?.message || `HTTP ${res.status}`);
+        }
+        setCurrentJob(json.data);
+        setSystemNotice({
+          tone: "info",
+          message: action === "cancel"
+            ? "Đã gửi yêu cầu huỷ — job sẽ dừng ở điểm kiểm tra gần nhất."
+            : "Đang thử lại job này (giữ nguyên chủ đề/gói GHI gốc).",
+        });
+      } catch (e) {
+        const raw = e instanceof Error ? e.message : String(e);
+        setSystemNotice({
+          tone: "error",
+          message: /RETRY_LIMIT/.test(raw)
+            ? "Job này đã thử lại đủ số lần cho phép — bấm CREATE để tạo job mới."
+            : /RETRY_NOT_ALLOWED/.test(raw)
+              ? "Chỉ job FAILED mới thử lại được — bấm CREATE để tạo job mới."
+              : /TENANT_LOCK_BUSY/.test(raw)
+                ? "Đang có job khác chạy — chờ job đó xong rồi thử lại."
+                : `${action === "cancel" ? "Huỷ" : "Thử lại"} không thành công: ${raw}`,
+        });
+      } finally {
+        setJobActionBusy(null);
+      }
+    },
+    [jobActionBusy]
+  );
+
+  const copyCaption = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCaptionCopied(true);
+      window.setTimeout(() => setCaptionCopied(false), 2000);
+    } catch {
+      setSystemNotice({ tone: "error", message: "Trình duyệt chặn copy tự động — bôi đen caption rồi Ctrl+C." });
+    }
+  }, []);
+
+  // Mở lại job cũ từ history: nạp full job lên khu kết quả (MP4/cover/caption/QA).
+  const openHistoryJob = useCallback(async (jobId: string) => {
+    try {
+      const res = await fetch(`/api/v1/autonomous-creator/jobs/${encodeURIComponent(jobId)}`, {
+        cache: "no-store", signal: AbortSignal.timeout(15000),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean; data?: M811AutonomousJob; error?: { message?: string };
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error?.message || `HTTP ${res.status}`);
+      }
+      setCurrentJob(json.data);
+      document.querySelector('[data-testid="m811-job-progress"]')
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      setSystemNotice({ tone: "error", message: `Không mở lại được job cũ: ${e instanceof Error ? e.message : String(e)}` });
+    }
+  }, []);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -816,6 +911,22 @@ export function M811AutonomousCreator() {
 
   const handleCreateClick = useCallback(async () => {
     if (submittingRef.current || submitting || isRunning || isMaintenance || loadingStatus) return;
+    // Gói GHI: parse JSON ngay trên UI, lỗi tiếng người trước khi gọi server.
+    let ghiPackage: unknown;
+    if (ghiInput.trim()) {
+      try {
+        ghiPackage = JSON.parse(ghiInput);
+      } catch {
+        setGhiError("Gói GHI chưa phải JSON hợp lệ — kiểm tra dấu ngoặc/dấu phẩy rồi bấm CREATE lại. Chưa tạo job nào.");
+        return;
+      }
+      const pkg = ghiPackage as { schema?: unknown; topic?: unknown };
+      if (!pkg || typeof pkg !== "object" || pkg.schema !== "ghi-topic-package.v1") {
+        setGhiError('Gói GHI phải có "schema": "ghi-topic-package.v1" — gói này thiếu/sai schema nên chưa tạo job.');
+        return;
+      }
+      setGhiError(null);
+    }
     submittingRef.current = true;
     setSubmitting(true);
     setSystemNotice(null);
@@ -831,6 +942,7 @@ export function M811AutonomousCreator() {
         body: JSON.stringify({
           audioMode: "voice_and_music",
           ...(topicInput.trim() ? { topic: topicInput.trim() } : {}),
+          ...(ghiPackage !== undefined ? { ghiPackage } : {}),
         }),
       });
       let json: {
@@ -900,6 +1012,9 @@ export function M811AutonomousCreator() {
       if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
         message =
           "Valid 9:16 CREATE pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
+      } else if (/GHI_PACKAGE_INVALID/.test(raw)) {
+        message = `Gói GHI bị server từ chối: ${raw.replace(/^.*GHI_PACKAGE_INVALID:?\s*/, "")} — sửa gói rồi CREATE lại, chưa trừ credit.`;
+        setGhiError(message);
       } else {
         message = formatCreateHttpNotice({ context: "create", raw }) || raw;
       }
@@ -911,7 +1026,7 @@ export function M811AutonomousCreator() {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [isMaintenance, isRunning, loadStatus, loadingStatus, submitting, topicInput]);
+  }, [ghiInput, isMaintenance, isRunning, loadStatus, loadingStatus, submitting, topicInput]);
 
   // Real elapsed timer while a job is running (anchored to job.createdAt)
   useEffect(() => {
@@ -1020,6 +1135,10 @@ export function M811AutonomousCreator() {
             Nhập chủ đề của bạn hoặc để trống cho hệ tự chọn. 9 agent tự nghiên cứu, viết kịch bản,
             dựng hình động, đọc giọng thật, kiểm tra và tự sửa — rồi trả MP4 dọc kèm cover, caption và báo cáo QA.
           </p>
+          <details data-testid="m811-dev-details" className="mx-auto max-w-3xl text-left">
+            <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-300">
+              Chi tiết kỹ thuật (revenue · singularity) — không cần cho việc tạo video
+            </summary>
           <div
             data-testid="m811-revenue-strip"
             className="mx-auto grid max-w-3xl grid-cols-1 gap-2 text-left sm:grid-cols-2"
@@ -1179,8 +1298,8 @@ export function M811AutonomousCreator() {
               )}
             </div>
           </div>
+          </details>
         </div>
-
 
         <div className="mx-auto max-w-2xl text-left">
           <label htmlFor="m811-topic-input" className="text-xs font-semibold text-slate-200">
@@ -1198,6 +1317,30 @@ export function M811AutonomousCreator() {
             className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
           />
         </div>
+
+        <details data-testid="m811-ghi-details" className="mx-auto max-w-2xl text-left">
+          <summary className="cursor-pointer text-xs font-semibold text-slate-200 hover:text-cyan-200">
+            Hoặc dán gói chủ đề GHI (ghi-topic-package.v1) từ Thảo
+          </summary>
+          <textarea
+            data-testid="m811-ghi-input"
+            value={ghiInput}
+            onChange={(e) => { setGhiInput(e.target.value); setGhiError(null); }}
+            disabled={submitting || isRunning || isMaintenance}
+            rows={6}
+            placeholder='{"schema":"ghi-topic-package.v1","topic":"…","claims":[…]}'
+            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
+          />
+          <p className="mt-1 text-[11px] text-slate-400">
+            Có gói GHI thì chủ đề/claim/nguồn lấy từ gói (ô chủ đề ở trên, nếu điền, vẫn thắng).
+            Gói sai schema/claim thiếu nguồn sẽ bị chặn trước khi tạo job.
+          </p>
+          {ghiError && (
+            <p data-testid="m811-ghi-error" role="alert" className="mt-1.5 rounded-lg border border-rose-700/60 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
+              {ghiError}
+            </p>
+          )}
+        </details>
 
         <div
           data-testid="m811-voice-card"
@@ -1399,7 +1542,11 @@ export function M811AutonomousCreator() {
           </p>
         </div>
 
-        {/* Minimal System Status (informational only) */}
+        {/* Debug pills sau dev toggle — mặt chính không dump số hệ thống */}
+        <details data-testid="m811-system-dev-details" className="text-left">
+          <summary className="cursor-pointer text-center text-[11px] text-slate-500 hover:text-slate-300">
+            Chi tiết hệ thống (tổng job · pool · provider)
+          </summary>
         <div
           data-testid="m811-system-status"
           className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-slate-300"
@@ -1595,6 +1742,8 @@ export function M811AutonomousCreator() {
           </span>
         </div>
 
+        </details>
+
         {systemNotice && (
           <div
             role={systemNotice.tone === "info" ? "status" : "alert"}
@@ -1726,6 +1875,28 @@ export function M811AutonomousCreator() {
                   ? "QA FAILED — chưa đạt chuẩn đăng"
                   : formatCreateJobStateLabel(currentJob.state) || currentJob.state}
               </span>
+              {isRunning && (
+                <button
+                  type="button"
+                  data-testid="m811-cancel-job"
+                  disabled={jobActionBusy !== null}
+                  onClick={() => void runJobAction("cancel", currentJob.jobId)}
+                  className="rounded-full border border-rose-700/70 bg-rose-950/50 px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50"
+                >
+                  {jobActionBusy === "cancel" ? "Đang huỷ…" : "Huỷ job"}
+                </button>
+              )}
+              {currentJob.state === "FAILED" && (
+                <button
+                  type="button"
+                  data-testid="m811-retry-job"
+                  disabled={jobActionBusy !== null}
+                  onClick={() => void runJobAction("retry", currentJob.jobId)}
+                  className="rounded-full border border-cyan-700/70 bg-cyan-950/50 px-3 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/60 disabled:opacity-50"
+                >
+                  {jobActionBusy === "retry" ? "Đang thử lại…" : "Thử lại job này"}
+                </button>
+              )}
             </div>
           </div>
 
@@ -1827,8 +1998,34 @@ export function M811AutonomousCreator() {
                     );
                   })}
                 </ol>
+                {currentJob.agentExecution?.managerJobPlan && (
+                  <p data-testid="m811-manager-job-plan" className="text-[11px] text-slate-400">
+                    Manager JobPlan (pipeline đang tiêu thụ):{" "}
+                    {currentJob.agentExecution.managerJobPlan.sceneBudget} cảnh ·{" "}
+                    {currentJob.agentExecution.managerJobPlan.durationTargetSec}s · thử lại tối đa{" "}
+                    {currentJob.agentExecution.managerJobPlan.retryPolicy.maxJobRetries} lần ·{" "}
+                    {currentJob.agentExecution.managerJobPlan.stageOrder.length} stage
+                  </p>
+                )}
+                {currentJob.agentExecution?.renderReceipt && (
+                  <p
+                    data-testid="m811-render-receipt"
+                    className={`text-[11px] ${currentJob.agentExecution.renderReceipt.mismatches.length ? "text-amber-300" : "text-emerald-300"}`}
+                  >
+                    VideoGenerator ffprobe:{" "}
+                    {currentJob.agentExecution.renderReceipt.width ?? "?"}×
+                    {currentJob.agentExecution.renderReceipt.height ?? "?"} @{" "}
+                    {currentJob.agentExecution.renderReceipt.fps ?? "?"}fps ·{" "}
+                    {currentJob.agentExecution.renderReceipt.durationSec?.toFixed(1) ?? "?"}s · audio{" "}
+                    {currentJob.agentExecution.renderReceipt.hasAudioStream
+                      ? currentJob.agentExecution.renderReceipt.audioCodec ?? "có"
+                      : "KHÔNG có"}
+                    {currentJob.agentExecution.renderReceipt.mismatches.length
+                      ? ` · LỆCH: ${currentJob.agentExecution.renderReceipt.mismatches.join(", ")}`
+                      : " · khớp kỳ vọng ✓"}
+                  </p>
+                )}
               </div>
-
 
           {currentStageDetail && (
             <p
@@ -2458,8 +2655,20 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (
                       <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/25 px-3 py-2.5 text-emerald-100 space-y-1">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                          Valid 9:16 CREATE TikTok caption & hashtags (click to select)
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                            Caption TikTok & hashtag — sẵn sàng đăng
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="m811-copy-caption"
+                            onClick={() => void copyCaption(
+                              `${currentJob.tiktokIntegration!.distribution!.tiktokMetadata!.description}\n${currentJob.tiktokIntegration!.distribution!.tiktokMetadata!.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")}${currentJob.musicAttribution?.creditLine ? `\n${currentJob.musicAttribution.creditLine}` : ""}`
+                            )}
+                            className="rounded-full border border-emerald-700/70 bg-emerald-950/60 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-900/60"
+                          >
+                            {captionCopied ? "Đã copy ✓" : "Copy caption"}
+                          </button>
                         </div>
                         <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
                           {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
@@ -3394,6 +3603,25 @@ export function M811AutonomousCreator() {
                             <h3 className="text-sm font-semibold text-white leading-snug">
                               {item.topicSelection?.selectedTopic ?? "Valid 9:16 CREATE Run"}
                             </h3>
+                            <button
+                              type="button"
+                              data-testid="m811-history-open"
+                              onClick={() => void openHistoryJob(item.jobId)}
+                              className="rounded-full border border-cyan-700/70 bg-cyan-950/50 px-3 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-900/60"
+                            >
+                              Mở lại xem MP4 / cover / caption / QA
+                            </button>
+                            {item.state === "FAILED" && (
+                              <button
+                                type="button"
+                                data-testid="m811-history-retry"
+                                disabled={jobActionBusy !== null}
+                                onClick={() => void runJobAction("retry", item.jobId)}
+                                className="ml-2 rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-900/60 disabled:opacity-50"
+                              >
+                                Thử lại
+                              </button>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               {item.topicSelection?.domain && (
                                 <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">

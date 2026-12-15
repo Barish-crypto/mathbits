@@ -61,7 +61,7 @@ import {
   type GrowthContentFormat,
 } from "../agents/growthOptimizer.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
-import { isViralContentFormat } from "../agents/manager.js";
+import { isViralContentFormat, MANAGER_MAX_JOB_RETRIES } from "../agents/manager.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
 import {
   runUnifiedContentVerification,
@@ -882,7 +882,7 @@ export class M811AutonomousCreatorService {
       );
     }
     const priorRetries = job.stateHistory.filter((h) => h.from === "FAILED" && h.to === "QUEUED").length;
-    if (priorRetries >= 2) {
+    if (priorRetries >= MANAGER_MAX_JOB_RETRIES) {
       throw new Error(
         `M811_RETRY_LIMIT_EXCEEDED: Valid 9:16 CREATE job ${jobId} already retried ${priorRetries} times — press CREATE for a fresh job`
       );
@@ -1076,6 +1076,15 @@ export class M811AutonomousCreatorService {
               language: agentLanguage,
               durationTargetSec,
             });
+            // JobPlan tiêu thụ thật: ngân sách cảnh của Manager lái pipeline
+            // khi người dùng/GHI không ép sceneCount tường minh (user thắng).
+            const managerJobPlan = agentSession.getManagerJobPlan();
+            if (managerJobPlan && !normalizedCreateOptions.sceneCountExplicit) {
+              requestedSceneCount = managerJobPlan.sceneBudget;
+              job.warnings.push(
+                `MANAGER_JOB_PLAN: sceneBudget=${managerJobPlan.sceneBudget} duration=${managerJobPlan.durationTargetSec}s maxJobRetries=${managerJobPlan.retryPolicy.maxJobRetries} stages=${managerJobPlan.stageOrder.length}`
+              );
+            }
       await agentSession.runTrendHunter({
         topic: localizedAgentTopic,
         language: agentLanguage,
@@ -1319,9 +1328,9 @@ export class M811AutonomousCreatorService {
         durationTargetSec: normalizedCreateOptions.durationExplicit
           ? durationTargetSec
           : undefined,
-        sceneCount: normalizedCreateOptions.sceneCountExplicit
-          ? requestedSceneCount
-          : undefined,
+        // Manager JobPlan đã set requestedSceneCount (scene budget) khi
+        // user không ép — DesignPlan nhận đúng ngân sách đó thay vì tự đoán.
+        sceneCount: requestedSceneCount,
         audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
         preferViralFormats,
         formatWeights: loadAppliedFormatWeights(),

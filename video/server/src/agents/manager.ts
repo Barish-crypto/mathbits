@@ -25,6 +25,36 @@ export interface ManagerOutput {
   rationale?: string;
   durationTargetSec?: number;
   sceneBudget?: number;
+  /** JobPlan pipeline tiêu thụ thật (scene budget + retry policy), không phải receipt vỏ. */
+  jobPlan?: ManagerJobPlan;
+}
+
+/** Retry policy duy nhất cho CREATE job — Manager lập, retryJob thi hành. */
+export const MANAGER_MAX_JOB_RETRIES = 2;
+
+export interface ManagerJobPlan {
+  stageOrder: string[];
+  sceneBudget: number;
+  durationTargetSec: number;
+  retryPolicy: { maxJobRetries: number };
+  /** "manager" khi ngân sách cảnh lái pipeline; user ép sceneCount thì user thắng. */
+  sceneBudgetSource: "manager";
+}
+
+/** Dựng JobPlan xác định từ duration/format — thuần, test được, không cần LLM. */
+export function buildManagerJobPlan(params: {
+  stageOrder: string[];
+  durationTargetSec: number;
+  contentFormat?: CuratedContentFormat;
+  topic?: string;
+}): ManagerJobPlan {
+  return {
+    stageOrder: [...params.stageOrder],
+    sceneBudget: computeSceneBudget(params.durationTargetSec, params.contentFormat, params.topic),
+    durationTargetSec: params.durationTargetSec,
+    retryPolicy: { maxJobRetries: MANAGER_MAX_JOB_RETRIES },
+    sceneBudgetSource: "manager",
+  };
 }
 
 /** Validate that a candidate stage list preserves every AGENT_CATALOG dependency order. */
@@ -172,6 +202,12 @@ Keep all required stages in valid dependency order.`;
       rationale,
       durationTargetSec,
       sceneBudget,
+      jobPlan: buildManagerJobPlan({
+        stageOrder: plan,
+        durationTargetSec,
+        contentFormat: format,
+        topic: input.topic,
+      }),
     };
   }
 }

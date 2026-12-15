@@ -44,6 +44,41 @@ describe("MathBits complete-product website (Barish integrator)", () => {
     assert.match(dashboard, /fallback curated\/template/);
   });
 
+  it("GHI package input nối API có sẵn, lỗi tiếng người", () => {
+    assert.match(dashboard, /data-testid="m811-ghi-input"/);
+    assert.match(dashboard, /ghiPackage/);
+    assert.match(dashboard, /ghi-topic-package\.v1/);
+    assert.match(dashboard, /data-testid="m811-ghi-error"/);
+    assert.match(dashboard, /GHI_PACKAGE_INVALID/);
+  });
+
+  it("retry/cancel/copy caption/history mở lại job cũ", () => {
+    assert.match(dashboard, /data-testid="m811-cancel-job"/);
+    assert.match(dashboard, /data-testid="m811-retry-job"/);
+    assert.match(dashboard, /autonomous-creator\/jobs\/\$\{encodeURIComponent\(jobId\)\}\/\$\{action\}/);
+    assert.match(dashboard, /data-testid="m811-copy-caption"/);
+    assert.match(dashboard, /navigator\.clipboard\.writeText/);
+    assert.match(dashboard, /data-testid="m811-history-open"/);
+    assert.match(dashboard, /openHistoryJob/);
+  });
+
+  it("debug dump sau dev toggle, mặt chính là luồng sản phẩm", () => {
+    assert.match(dashboard, /data-testid="m811-dev-details"/);
+    assert.match(dashboard, /data-testid="m811-system-dev-details"/);
+    // revenue strip nằm trong details (sau summary, trước topic input)
+    const devIdx = dashboard.indexOf('data-testid="m811-dev-details"');
+    const revIdx = dashboard.indexOf('data-testid="m811-revenue-strip"');
+    const topicIdx = dashboard.indexOf('data-testid="m811-topic-input"');
+    assert.ok(devIdx > 0 && devIdx < revIdx && revIdx < topicIdx);
+  });
+
+  it("Manager JobPlan + RenderReceipt hiện trên bảng 9 agent", () => {
+    assert.match(dashboard, /data-testid="m811-manager-job-plan"/);
+    assert.match(dashboard, /data-testid="m811-render-receipt"/);
+    assert.match(agentIntegration, /getManagerJobPlan/);
+    assert.match(agentIntegration, /RENDER_RECEIPT_MISMATCH/);
+  });
+
   it("charter names Amani visual and complete-product goal", () => {
     assert.match(charter, /Amani/);
     assert.match(charter, /sản phẩm hoàn chỉnh/);

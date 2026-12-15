@@ -1,5 +1,10 @@
 import fs from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { BaseAgent } from "./base.js";
+import { getFFprobeCommand } from "../utils/platform.js";
+
+const execFileAsync = promisify(execFile);
 import { AgentContext, VideoClip } from "./types.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 import {
@@ -88,6 +93,110 @@ export interface VideoGeneratorOutput {
   providerHints?: string[];
   /** Present when topic/format is viral STEM — downstream exporters should honor these knobs. */
   composeProfile?: ViralComposeProfile;
+  /** Biên nhận render khớp ffprobe thật; chỉ có khi có composedOutput local. */
+  renderReceipt?: RenderReceipt;
+  /** Lệch receipt so với kỳ vọng — session/QA đọc để hiện rõ, không nuốt. */
+  gateFailReasons?: string[];
+}
+
+/**
+ * RenderReceipt: số đo ffprobe thật của MP4 cuối + lệch so với kỳ vọng.
+ * Không còn assert "file tồn tại" suông — duration/resolution/fps/audio
+ * stream đều đo, lệch ghi rõ trong mismatches để job/QA hiện lên.
+ */
+export interface RenderReceipt {
+  path: string;
+  bytes: number;
+  probed: boolean;
+  durationSec?: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  videoCodec?: string;
+  audioCodec?: string;
+  hasAudioStream: boolean;
+  expected: { durationTargetSec?: number; width: number; height: number; expectAudio: boolean };
+  mismatches: string[];
+  probeError?: string;
+}
+
+export async function probeRenderReceipt(
+  mp4Path: string,
+  expected: { durationTargetSec?: number; width?: number; height?: number; expectAudio?: boolean } = {}
+): Promise<RenderReceipt> {
+  const exp = {
+    durationTargetSec: expected.durationTargetSec,
+    width: expected.width ?? 1080,
+    height: expected.height ?? 1920,
+    expectAudio: expected.expectAudio ?? true,
+  };
+  const rawPath = mp4Path.replace(/^file:\/\//i, "");
+  const receipt: RenderReceipt = {
+    path: rawPath,
+    bytes: fs.existsSync(rawPath) ? fs.statSync(rawPath).size : 0,
+    probed: false,
+    hasAudioStream: false,
+    expected: exp,
+    mismatches: [],
+  };
+  if (receipt.bytes < 64) {
+    receipt.mismatches.push(`file_missing_or_empty:${receipt.bytes}B`);
+    return receipt;
+  }
+  try {
+    const { stdout } = await execFileAsync(
+      getFFprobeCommand(),
+      [
+        "-v", "error",
+        "-show_entries", "stream=codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate",
+        "-show_entries", "format=duration,size",
+        "-of", "json",
+        rawPath,
+      ],
+      { timeout: 30_000 }
+    );
+    const data = JSON.parse(stdout) as {
+      format?: { duration?: string };
+      streams?: Array<{
+        codec_type?: string; codec_name?: string; width?: number; height?: number;
+        avg_frame_rate?: string; r_frame_rate?: string;
+      }>;
+    };
+    const v = data.streams?.find((s) => s.codec_type === "video");
+    const a = data.streams?.find((s) => s.codec_type === "audio");
+    const parseFps = (r?: string) => {
+      if (!r) return undefined;
+      const [n, d] = r.split("/").map(Number);
+      const fps = d ? n / d : n;
+      return Number.isFinite(fps) && fps > 0 ? Math.round(fps * 100) / 100 : undefined;
+    };
+    receipt.probed = true;
+    receipt.durationSec = Number(data.format?.duration) || undefined;
+    receipt.width = v?.width;
+    receipt.height = v?.height;
+    receipt.fps = parseFps(v?.avg_frame_rate || v?.r_frame_rate);
+    receipt.videoCodec = v?.codec_name;
+    receipt.audioCodec = a?.codec_name;
+    receipt.hasAudioStream = Boolean(a);
+    if (!v) receipt.mismatches.push("no_video_stream");
+    if (v && (v.width !== exp.width || v.height !== exp.height)) {
+      receipt.mismatches.push(`resolution:${v.width}x${v.height}!=${exp.width}x${exp.height}`);
+    }
+    if (exp.expectAudio && !a) receipt.mismatches.push("no_audio_stream");
+    if (
+      exp.durationTargetSec &&
+      receipt.durationSec &&
+      Math.abs(receipt.durationSec - exp.durationTargetSec) > Math.max(2, exp.durationTargetSec * 0.15)
+    ) {
+      receipt.mismatches.push(
+        `duration:${receipt.durationSec.toFixed(1)}s!=~${exp.durationTargetSec}s`
+      );
+    }
+  } catch (e) {
+    receipt.probeError = e instanceof Error ? e.message.slice(0, 160) : String(e);
+    receipt.mismatches.push(`ffprobe_failed:${receipt.probeError}`);
+  }
+  return receipt;
 }
 
 export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGeneratorOutput> {
@@ -136,13 +245,30 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
         provider: input.composedOutput.provider || "ffmpeg_local",
         jobId: input.composedOutput.jobId || "compose",
       };
-      ctx.logger("info", "VideoGeneratorAgent used composedOutput", {
-        provider: clip.provider,
+      const renderReceipt = await probeRenderReceipt(input.composedOutput.path, {
+        durationTargetSec: input.durationTargetSec,
+        expectAudio: input.audioMode !== undefined,
       });
+      ctx.logger(
+        renderReceipt.mismatches.length ? "warn" : "info",
+        "VideoGeneratorAgent render receipt (ffprobe)",
+        {
+          provider: clip.provider,
+          durationSec: renderReceipt.durationSec,
+          resolution: `${renderReceipt.width ?? "?"}x${renderReceipt.height ?? "?"}`,
+          fps: renderReceipt.fps,
+          hasAudioStream: renderReceipt.hasAudioStream,
+          mismatches: renderReceipt.mismatches,
+        }
+      );
       return {
         clips: [clip],
         providerHints: [clip.provider],
         composeProfile: composeProfile ?? undefined,
+        renderReceipt,
+        gateFailReasons: renderReceipt.mismatches.length
+          ? renderReceipt.mismatches.map((m) => `RENDER_RECEIPT_MISMATCH:${m}`)
+          : undefined,
       };
     }
 
