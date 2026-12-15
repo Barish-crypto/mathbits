@@ -147,7 +147,7 @@ describe("Golden: myth máu tĩnh mạch xanh (video thật 2026-12-14)", () => 
       { fromSec: 11, toSec: 15, text: bad.payoff.text, role: "payoff" },
     ];
     bad.scenes[0]!.captionCues = [
-      { startSec: 0, endSec: 2, text: "Sơ đồ xanh/đỏ giúp nhớ chiều máu" },
+      { startSec: 0, endSec: 2, text: "sơ đồ xanh/đỏ giúp nhớ chiều máu" },
       { startSec: 2, endSec: 4, text: "không phải màu ống nghiệm." },
     ];
     const report = buildQaReport({

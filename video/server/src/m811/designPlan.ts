@@ -44,6 +44,26 @@ export interface DesignPlanOverlayText {
   claimId: string | null;
 }
 
+export type EyeFocalZone =
+  | "upper_left" | "upper_right" | "center_left" | "center"
+  | "center_right" | "lower_left" | "lower_right";
+export type EyeMotionKind =
+  | "sweep" | "narrow" | "split_merge" | "flow" | "orbit" | "converge" | "scan";
+/**
+ * Đường mắt của một scene (nguyên tắc cốt lõi Abigail 2026-12-15): nội dung
+ * xoay quanh việc bắt mắt người xem chuyển động theo cơ chế học thuật.
+ * focalPoint chuẩn hoá 0..1 trên khung 9:16; captionAnchor ở phía đối diện
+ * vùng dưới để caption gần đường mắt mà không che điểm hút.
+ */
+export interface DesignPlanEyePath {
+  focalZone: EyeFocalZone;
+  focalPoint: { x: number; y: number };
+  motionKind: EyeMotionKind;
+  motionDirection: "left_to_right" | "right_to_left" | "top_to_bottom" | "bottom_to_top" | "inward" | "arc";
+  captionAnchor: "lower_left" | "lower_center" | "lower_right";
+  rationale: string;
+}
+
 export interface DesignPlanScene {
   sceneIndex: number;
   startSec: number;
@@ -52,7 +72,8 @@ export interface DesignPlanScene {
   claimIds: string[];
   visual: { kind: DesignPlanRepresentation; description: string; onScreenText: string[] };
   narration: string | null;
-  captionCues: Array<{ startSec: number; endSec: number; text: string }>;
+  captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: DesignPlanEyePath["captionAnchor"]; highlight?: string }>;
+  eyePath: DesignPlanEyePath;
   overlayTexts: DesignPlanOverlayText[];
   musicCue: string | null;
   transition: string;
@@ -78,6 +99,18 @@ export interface DesignPlan {
    * overlay role milestone; không phải hook chữ lớn giữa khung kéo dài.
    */
   milestones?: Array<{ text: string; claimId: string; atSec: number; durationSec: number }>;
+  /**
+   * Điểm neo bất biến (mẫu xu hướng 2026-12-15): badge số/ký hiệu verified
+   * cố định một góc, mọi chuyển động quay quanh nó; payoff hiện sớm ở
+   * scene đầu rồi mới chứng minh; kết bằng thử thách số cụ thể từ claim.
+   */
+  anchorBadge?: { text: string; claimId: string; zone: "upper_right" };
+  payoffEarly?: { text: string; claimId: string; atSec: number };
+  challengeEnding?: { text: string; claimId: string };
+  /** Khảo sát TikTok 997 mục 2026-12-15: series, chọn A/B, khung tóm tắt lưu. */
+  series?: { part: number; label: string };
+  endingChoice?: { text: string; claimId: string };
+  summaryFrame?: { lines: string[]; claimIds: string[] };
   audio: {
     mode: "music_only" | "voice_and_music" | "voice_only";
     voiceId: string | null;
@@ -368,7 +401,8 @@ function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
   // Fallback tiếng Việt khi mọi nguồn curated đều là tiếng Anh nội bộ:
   // hook chỉ còn ở cover/caption, nhưng cover/caption vẫn phải tiếng Việt.
   const fallback = (): string => {
-    const topicQ = `${shorten(brief.normalizedTopic, 8).replace(/[?.!]$/, "")}?`;
+    const topicRaw = shorten(brief.normalizedTopic, 8).replace(/[?.!]$/, "");
+    const topicQ = `${topicRaw.charAt(0).toUpperCase()}${topicRaw.slice(1)}?`;
     return clean(topicQ) ? topicQ : "Điều này hoạt động thế nào?";
   };
   const ensure = (candidate: string): string => (clean(candidate) ? candidate : fallback());
@@ -473,7 +507,11 @@ function deriveCommentPrompt(brief: TopicBrief, coreClaim: TopicBriefClaim): str
 function chunkCaption(text: string): string[] {
   // Caption karaoke cụm 2-4 từ (hướng video mẫu π): nhịp đọc đồng bộ thay
   // câu dài đứng yên; timing chia đều theo cụm trong scene ở dưới.
-  return splitKaraokeCaptionChunks(sanitizeOnScreenText(text));
+  const chunks = splitKaraokeCaptionChunks(sanitizeOnScreenText(text));
+  // Cụm karaoke đầu câu viết hoa; cụm nối tiếp viết thường là hợp lệ
+  // (nó là nhịp đọc của cùng một câu, không phải mảnh cụt).
+  if (chunks[0]) chunks[0] = chunks[0].charAt(0).toUpperCase() + chunks[0].slice(1);
+  return chunks;
 }
 
 /**
@@ -515,6 +553,51 @@ function deriveMilestones(
     cursor = at + 4;
   }
   return out;
+}
+
+const EYE_PATH_SEQUENCE: Array<Omit<DesignPlanEyePath, "rationale">> = [
+  { focalZone: "upper_left", focalPoint: { x: 0.30, y: 0.30 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right" },
+  { focalZone: "upper_right", focalPoint: { x: 0.70, y: 0.34 }, motionKind: "scan", motionDirection: "right_to_left", captionAnchor: "lower_left" },
+  { focalZone: "center_left", focalPoint: { x: 0.28, y: 0.52 }, motionKind: "flow", motionDirection: "left_to_right", captionAnchor: "lower_right" },
+  { focalZone: "center_right", focalPoint: { x: 0.72, y: 0.56 }, motionKind: "split_merge", motionDirection: "right_to_left", captionAnchor: "lower_left" },
+  { focalZone: "upper_left", focalPoint: { x: 0.34, y: 0.38 }, motionKind: "orbit", motionDirection: "arc", captionAnchor: "lower_right" },
+  { focalZone: "lower_right", focalPoint: { x: 0.66, y: 0.62 }, motionKind: "converge", motionDirection: "inward", captionAnchor: "lower_left" },
+  { focalZone: "center", focalPoint: { x: 0.50, y: 0.44 }, motionKind: "converge", motionDirection: "inward", captionAnchor: "lower_center" },
+  { focalZone: "lower_left", focalPoint: { x: 0.32, y: 0.60 }, motionKind: "sweep", motionDirection: "bottom_to_top", captionAnchor: "lower_right" },
+];
+function eyePathForScene(
+  sceneIndex: number, totalScenes: number,
+  representation: DesignPlanRepresentation, claimText: string
+): DesignPlanEyePath {
+  // Payoff (scene áp chót khi >=3) hội tụ về trung tâm: mắt đi khắp khung
+  // theo cơ chế rồi chốt ở kết quả; scene cuối lệch trái để loop về đầu.
+  const isPayoff = totalScenes >= 5 && sceneIndex === totalScenes - 2;
+  const isLast = totalScenes >= 3 && sceneIndex === totalScenes - 1;
+  const base = isPayoff
+    ? EYE_PATH_SEQUENCE[6]!
+    : isLast
+      ? EYE_PATH_SEQUENCE[7]!
+      : EYE_PATH_SEQUENCE[sceneIndex % 6]!;
+  const motionKind: EyeMotionKind =
+    representation === "algorithm_board"
+      ? (sceneIndex % 3 === 0 ? "narrow" : sceneIndex % 3 === 1 ? "split_merge" : "scan")
+      : representation === "domain_simulation"
+        ? (sceneIndex % 2 === 0 ? "flow" : "sweep")
+        : base.motionKind;
+  return {
+    ...base,
+    focalPoint: { ...base.focalPoint },
+    motionKind,
+    rationale: `Mắt bám ${motionKind} tại ${base.focalZone} theo claim: ${shorten(firstSentence(claimText), 10)}`,
+  };
+}
+export function eyePathTravel(scenes: Array<{ eyePath?: DesignPlanEyePath }>): number {
+  let travel = 0;
+  for (let i = 1; i < scenes.length; i++) {
+    const a = scenes[i - 1]?.eyePath?.focalPoint, b = scenes[i]?.eyePath?.focalPoint;
+    if (a && b) travel += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  return Number(travel.toFixed(3));
 }
 
 /**
@@ -584,6 +667,27 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     })),
   ].sort((a, b) => a.fromSec - b.fromSec);
 
+  const anchorMilestone = milestones[0];
+  const anchorBadge = anchorMilestone
+    ? { text: anchorMilestone.text, claimId: anchorMilestone.claimId, zone: "upper_right" as const }
+    : undefined;
+  const payoffEarly = { text: payoffText, claimId: coreClaim.claimId, atSec: 0 };
+  const challengeNums = numbersIn(coreClaim.text);
+  const challengeEnding = {
+    text: challengeNums.length
+      ? `Thử thách: đổi số ${challengeNums[0]} thì kết quả sao? Comment đáp án nhé`
+      : commentPrompt,
+    claimId: coreClaim.claimId,
+  };
+  const series = { part: 1, label: "P1" };
+  const endingChoice = {
+    text: "Dừng lại đoán trước: chọn A hay B? Comment lựa chọn nhé",
+    claimId: coreClaim.claimId,
+  };
+  const summaryFrame = {
+    lines: [payoffText, anchorBadge ? `Mốc nhớ: ${anchorBadge.text}` : shorten(displayObjective, 8)],
+    claimIds: [coreClaim.claimId],
+  };
   const mustShow = verifiedClaims(brief).filter((c) => c.mustShowOnScreen);
   const bodyClaimIds = (mustShow.length ? mustShow : [coreClaim]).map((c) => c.claimId);
   const creative = input.p1Creative ?? null;
@@ -635,10 +739,10 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       : duration <= 26
         ? 6
         : 7;
-  const bodyObjective = `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, claim hiện trên hình truy về TopicBrief.`;
-  const hookObjective = `Hook: đặt lời hứa "${hookText}" bằng hình ngay từ frame đầu.`;
+  const bodyObjective = `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, chừa khoảng trống viết dần công thức từng bước, claim truy về TopicBrief.`;
+  const hookObjective = `Hook nghịch lý có số + payoff sớm "${payoffText}" ngay frame đầu, anchor badge cố định góc trên-phải, không intro/định nghĩa.`;
   const payoffObjective = `Payoff: trả đúng lời hứa của hook — ${payoffText}`;
-  const commentObjective = "Giữ frame payoff, kéo comment và loop về bố cục đầu.";
+  const commentObjective = "Dừng đoán trước đáp án, kết chọn A/B + khung cuối bảng tóm tắt để lưu, series P1 loop sang P2.";
   let sceneBounds: Array<[number, number]>;
   let sceneObjectives: string[];
   let sceneRoles: Array<Array<"hook" | "label" | "payoff" | "comment_prompt">>;
@@ -774,7 +878,10 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         startSec: round2(startSec + (span * ci) / Math.max(1, captionChunks.length)),
         endSec: round2(startSec + (span * (ci + 1)) / Math.max(1, captionChunks.length)),
         text,
+        anchor: eyePathForScene(i, sceneBounds.length, rep.kind, claimDisplayText(coreClaim)).captionAnchor,
+        highlight: (text.match(/\d[\d.,]*|π/) ?? text.split(/\s+/).sort((a, b) => b.length - a.length))[0],
       })),
+      eyePath: eyePathForScene(i, sceneBounds.length, rep.kind, claimDisplayText(coreClaim)),
       overlayTexts,
       musicCue: audioMode === "voice_only" ? null : i === lastSceneIndex ? "fade_out_loop" : "epic_bed_sync",
       transition: transition(i),
@@ -787,7 +894,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     hashtag(words(brief.normalizedTopic.split(":")[0]!).slice(0, 2).join(" ")),
     brief.domain === "algorithms" ? "#thuattoan" : "#STEM",
     "#hocmoingay",
-  ].filter((h, i, arr): h is string => Boolean(h) && arr.indexOf(h) === i).slice(0, 5);
+  ].filter((h, i, arr): h is string => Boolean(h) && arr.indexOf(h) === i).slice(0, 3);
 
   const accuracyNotes = [
     ...(brief.coverage.downgradeReason ? [brief.coverage.downgradeReason] : []),
@@ -836,6 +943,12 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     scenes,
     overlayCues,
     milestones,
+    anchorBadge,
+    payoffEarly,
+    challengeEnding,
+    series,
+    endingChoice,
+    summaryFrame,
     audio: {
       mode: audioMode,
       voiceId: null,
@@ -1059,8 +1172,10 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     if (plan.format !== "C_explainer_voice" && scene.narration) {
       errors.push(`scene ${scene.sceneIndex}: Format A/B không có narration`);
     }
-    for (const cue of scene.captionCues) {
-      if (/^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(cue.text.trim())) {
+    scene.captionCues.forEach((cue, cueIdx) => {
+      // Karaoke: chỉ cue đầu scene bắt đầu viết thường mới là mảnh cụt;
+      // cụm nối tiếp của cùng câu viết thường là nhịp đọc hợp lệ.
+      if (cueIdx === 0 && /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(cue.text.trim())) {
         errors.push(`scene ${scene.sceneIndex}: caption cue bắt đầu bằng mảnh câu viết thường: "${cue.text}"`);
       }
       // Caption sourced tiếng Anh chưa dịch do lớp localization/QA ghi
@@ -1079,6 +1194,34 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (cue.endSec > plan.durationTargetSec + 0.01) {
         errors.push(`scene ${scene.sceneIndex}: caption cue vượt thời lượng`);
       }
+    });
+  }
+  // Đường mắt là nguyên tắc cốt lõi: plan mà mọi scene cùng một điểm hút
+  // hoặc không có chuyển động dẫn mắt thì bị chặn, không render tĩnh giữa khung.
+  const eyeScenes = plan.scenes.filter((s) => s.eyePath);
+  if (eyeScenes.length !== plan.scenes.length) {
+    errors.push("mọi scene phải có eyePath (điểm hút mắt + chuyển động dẫn mắt)");
+  } else if (plan.scenes.length >= 3) {
+    const zones = new Set(plan.scenes.map((s) => s.eyePath.focalZone));
+    if (zones.size < 3) {
+      errors.push(`đường mắt chỉ qua ${zones.size} vùng hút — cần >=3 vùng khác nhau, không đứng giữa khung`);
+    }
+    const travel = eyePathTravel(plan.scenes);
+    if (travel < 0.8) {
+      errors.push(`đường mắt quá ngắn (travel=${travel} < 0.8): mắt người xem không được dẫn chuyển động đủ`);
+    }
+    for (let i = 1; i < plan.scenes.length; i++) {
+      const a = plan.scenes[i - 1]!.eyePath, b = plan.scenes[i]!.eyePath;
+      if (a.focalZone === b.focalZone && Math.hypot(b.focalPoint.x - a.focalPoint.x, b.focalPoint.y - a.focalPoint.y) < 0.15) {
+        errors.push(`scene ${i - 1}->${i}: điểm hút mắt đứng yên cùng vùng ${a.focalZone}`);
+      }
+    }
+    for (const s of plan.scenes) {
+      if (!s.eyePath.rationale.trim()) errors.push(`scene ${s.sceneIndex}: eyePath thiếu rationale gắn claim`);
+      const p = s.eyePath.focalPoint;
+      if (!(p.x >= 0.12 && p.x <= 0.88 && p.y >= 0.15 && p.y <= 0.72)) {
+        errors.push(`scene ${s.sceneIndex}: focalPoint ngoài vùng stage an toàn (${p.x},${p.y})`);
+      }
     }
   }
   if (decorativeScenes > 1) errors.push("tối đa 1 scene trang trí không claim");
@@ -1092,6 +1235,13 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     }
   }
   if (plan.payoff.atSec > plan.durationTargetSec) errors.push("payoff.atSec vượt thời lượng");
+  if (plan.anchorBadge) checkPromise("anchorBadge", plan.anchorBadge.text, plan.anchorBadge.claimId, false);
+  if (plan.payoffEarly && plan.payoffEarly.atSec > 2) {
+    errors.push("payoffEarly phải hiện trong 2s đầu (payoff sớm rồi mới chứng minh)");
+  }
+  if (plan.challengeEnding) {
+    checkPromise("challengeEnding", plan.challengeEnding.text, plan.challengeEnding.claimId, false);
+  }
 
   return {
     valid: errors.length === 0,

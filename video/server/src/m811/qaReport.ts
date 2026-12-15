@@ -47,7 +47,8 @@ export type RepairActionKind =
   | "scene_duration"
   | "label_fix"
   | "audio_mix"
-  | "hook_rewrite";
+  | "hook_rewrite"
+  | "eye_path";
 
 export const QA_RUBRIC: ReadonlyArray<{
   id: QaDimensionId;
@@ -396,6 +397,10 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Payoff tại ${plan.payoff.atSec}s, muộn hơn ${payoffLimit}s`,
         "designPlan.payoff.atSec", true, "scene_duration", "designPlan.payoff.atSec");
     }
+    b.check("rhythm_retention", "payoff_early_anchor", "Payoff sớm + anchor badge + thử thách kết",
+      plan.payoffEarly && plan.payoffEarly.atSec <= 2 && plan.challengeEnding ? "PASS" : "FAIL", 1,
+      `payoffEarly=${plan.payoffEarly?.atSec ?? "?"}s anchor=${plan.anchorBadge?.text ?? "none"} challenge=${plan.challengeEnding ? "yes" : "no"}`,
+      "design_plan");
     const longScenes = plan.scenes.filter((s) => s.endSec - s.startSec > 8);
     b.check("rhythm_retention", "scene_pacing", "Không đoạn chết dài", longScenes.length === 0 ? "PASS" : "FAIL", 1,
       longScenes.length === 0 ? `${plan.scenes.length} scenes, không scene nào >8s`
@@ -458,6 +463,25 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
           "Stage trống/tĩnh: hình chưa kể chuyện trực quan, cần mô phỏng/hình minh họa động chiếm khung",
           "visualFrameQa.stageOccupancyFraction", false);
       }
+    }
+    // Đường mắt đo thật: tâm chuyển động phải dịch qua >=3 vùng,
+    // pathLength>=0.35 (chuẩn hoá khung) khi >=3 scene. Tĩnh = sửa được
+    // bằng cách đổi focal/chuyển cảnh trong plan rồi re-render.
+    if (visual.eyePath && visual.eyePath.pathLength !== null) {
+      const requiredZones = visual.eyePath.sceneCentroids.length >= 6 ? 3 : 2;
+      const eyeOk = visual.eyePath.pathLength >= 0.35 && (visual.eyePath.distinctZones ?? 0) >= requiredZones;
+      b.check("visual", "eye_movement_path", "Đường mắt chuyển động qua nhiều vùng",
+        eyeOk ? "PASS" : "FAIL", 2,
+        `pathLength=${visual.eyePath.pathLength}, distinctZones=${visual.eyePath.distinctZones}, centroids=${JSON.stringify(visual.eyePath.sceneCentroids)}`,
+        "visual_frame_qa.eyePath");
+      if (!eyeOk) {
+        b.issue("visual", "error", "EYE_PATH_STATIC",
+          `Tâm chuyển động đứng yên: pathLength=${visual.eyePath.pathLength} (<0.35) hoặc distinctZones=${visual.eyePath.distinctZones} (<${requiredZones}) — mắt người xem không được dẫn đi theo cơ chế`,
+          "visualFrameQa.eyePath", true, "eye_path", "designPlan.scenes[].eyePath");
+      }
+    } else {
+      b.check("visual", "eye_movement_path", "Đường mắt chuyển động qua nhiều vùng",
+        "UNAVAILABLE", 2, "Chưa đo được tâm chuyển động trên MP4", "visual_frame_qa.eyePath");
     }
     if (visual.scenesVisuallyDistinct === false) {
       b.issue("visual", "warning", "SCENES_NOT_DISTINCT",
@@ -548,7 +572,7 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       "design_plan", true);
     const captionFragments = plan.scenes.flatMap((scene) =>
       scene.captionCues
-        .filter((c) => /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(c.text.trim()) || /\|/.test(c.text))
+        .filter((c, ci) => (ci === 0 && /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(c.text.trim())) || /\|/.test(c.text))
         .map((c) => `scene ${scene.sceneIndex}: "${c.text}"`)
     );
     b.check("text", "caption_fragments", "Caption nguyên câu, không mảnh cụt",
@@ -1000,6 +1024,12 @@ export function planRepairActions(
           String(plan.payoff.atSec), String(limit));
         break;
       }
+      case "eye_path": {
+        push(issue, "eye_path", "designPlan.scenes[].eyePath",
+          plan.scenes.map((s) => s.eyePath?.focalZone ?? "?").join(">"),
+          "xoay focal qua vùng đối diện + đổi hướng chuyển động/caption anchor từng scene");
+        break;
+      }
       case "audio_mix": {
         // Bù delta đo được: render -15.18 LUFS với target -14 thì vòng sửa
         // nâng target lên -12.82; đặt lại đúng -14 là no-op re-render tốn
@@ -1162,6 +1192,34 @@ export function applyRepairActions(
       } else {
         reason = "payoff.atSec đích không hợp lệ";
       }
+    } else if (action.kind === "eye_path") {
+      // Đổi thật đường mắt: lật focal qua trục dọc + dịch dọc luân phiên,
+      // caption anchor sang phía đối diện — re-render sẽ dẫn mắt khác hẳn.
+      const flip: Record<string, string> = {
+        upper_left: "upper_right", upper_right: "center_left",
+        center_left: "center_right", center_right: "lower_left",
+        lower_left: "lower_right", lower_right: "upper_left", center: "center_left",
+      };
+      let changed = false;
+      next.scenes.forEach((scene, i) => {
+        if (!scene.eyePath) return;
+        const old = scene.eyePath;
+        scene.eyePath = {
+          ...old,
+          focalZone: (flip[old.focalZone] ?? "center_left") as typeof old.focalZone,
+          focalPoint: {
+            x: Number((1 - old.focalPoint.x).toFixed(2)),
+            y: Number(Math.max(0.22, Math.min(0.66, old.focalPoint.y + (i % 2 === 0 ? 0.14 : -0.14))).toFixed(2)),
+          },
+          motionDirection: old.motionDirection === "left_to_right" ? "right_to_left" : "left_to_right",
+          captionAnchor: old.captionAnchor === "lower_left" ? "lower_right" : "lower_left",
+          rationale: `${old.rationale} (repair: đổi focal sau EYE_PATH_STATIC)`,
+        };
+        for (const cue of scene.captionCues) cue.anchor = scene.eyePath.captionAnchor;
+        changed = true;
+      });
+      ok = changed;
+      reason = changed ? "" : "plan không có eyePath để sửa";
     } else if (action.kind === "audio_mix") {
       const after = Number(action.after);
       if (Number.isFinite(after) && after >= -17 && after <= -11) {

@@ -1467,10 +1467,11 @@ def _draw_vein_skin_stage(draw, box, t, t_norm, scene_idx, fonts):
         draw.polygon([(ax, ay - 13), (ax + 34, ay), (ax, ay + 13)], fill=(255, 220, 220))
 
     if scene == 0:
-        # Ảo giác xanh phủ trên mạch, nhấp nháy theo nhịp
+        # Ảo giác xanh phủ trên mạch, nhấp nháy; vùng xanh trượt trái->phải
+        # theo dòng máu để mắt bám mạch (đường mắt, không đứng giữa khung)
         pulse = 0.55 + 0.45 * math.sin(t * 2.4)
         blue_w = int(dw * 0.52)
-        bx0 = (dx0 + dx1) // 2 - blue_w // 2
+        bx0 = dx0 + int(dw * (0.08 + 0.36 * ((t * 0.22) % 1.0)))
         overlay = Image.new("RGBA", (blue_w, vein_r * 2 + 30), (38, 110, 190, int(120 * pulse)))
         draw._image.paste(overlay, (bx0, vein_cy - vein_r - 15), overlay)
         draw.text((bx0 + 6, vein_cy - vein_r - 46), "Nhìn qua da: xanh", font=fonts["bold_sm"], fill=(96, 180, 250))
@@ -1518,6 +1519,11 @@ def _draw_vein_skin_stage(draw, box, t, t_norm, scene_idx, fonts):
                              fill=(255, 255, 255))
             draw.text((book_x0 + 6, by - 30), lbl, font=fonts["mono_xs"], fill=(226, 232, 240))
         draw.text((book_x0 + 6, dy1 - 44), "Xanh/đỏ = chiều dòng", font=fonts["bold_sm"], fill=(180, 215, 255))
+        # Mũi tên dẫn mắt từ ống nghiệm (trái) sang sơ đồ sách (phải)
+        eye_fx = (t * 0.3) % 1.0
+        eye_x = int(tube_cx + tube_w // 2 + eye_fx * max(30, book_x0 - tube_cx - tube_w // 2 - 30))
+        eye_y = int(dy0 + dh * 0.42 + dh * 0.10 * math.sin(eye_fx * math.pi))
+        draw.polygon([(eye_x, eye_y - 14), (eye_x + 36, eye_y), (eye_x, eye_y + 14)], fill=(250, 204, 21))
 
 
 def _draw_stem_diagram(

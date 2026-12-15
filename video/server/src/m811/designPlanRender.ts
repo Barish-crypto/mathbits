@@ -28,7 +28,9 @@ export interface DesignPlanRenderBinding {
   /** Format C narration script joined from scenes; null for A/B. */
   narrationText: string | null;
   /** Format C caption cues on the plan timeline; empty for A/B. */
-  captionCues: Array<{ startSec: number; endSec: number; text: string }>;
+  captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
+  /** Đường mắt từng scene lái render/QA (nguyên tắc cốt lõi 2026-12-15). */
+  eyePath: DesignPlan["scenes"][number]["eyePath"][];
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
   /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
@@ -81,7 +83,7 @@ export function buildDesignPlanRenderBinding(
   const captionCues =
     plan.format === "C_explainer_voice"
       ? plan.scenes.flatMap((s) =>
-          s.captionCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text }))
+          s.captionCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text, anchor: c.anchor }))
         )
       : [];
   const notes: string[] = [
@@ -97,6 +99,9 @@ export function buildDesignPlanRenderBinding(
       "Board đã tự render headline hook + stat pills + caption: tắt overlay Format B của plan khi render để không đè stage/pills (cue vẫn nằm trong DesignPlan cho QA)"
     );
   }
+  notes.push(
+    `Đường mắt: ${plan.scenes.map((s) => s.eyePath?.focalZone ?? "center").join(" -> ")} (focal/motion từng scene, caption anchor đối diện)`
+  );
   notes.push(
     "M8.10 compose nhận storyboard directive: scene count/timing/representation từ plan lái scene thật qua adapter M8.7 (gộp/tách scene nguồn, giữ model binding); exporter vẫn nhận sceneDurationsSec cùng profile"
   );
@@ -114,6 +119,7 @@ export function buildDesignPlanRenderBinding(
     // Không đốt hook/payoff/comment chữ lớn giữa khung (hướng Abigail
     // 2026-12-14): chỉ nhãn ngắn + mốc số verified ngắn hạn của plan được render, và tắt hẳn khi board
     // đã tự render headline/pills/caption. Overlay tường minh vẫn thắng.
+    eyePath: plan.scenes.map((s) => s.eyePath).filter(Boolean),
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay

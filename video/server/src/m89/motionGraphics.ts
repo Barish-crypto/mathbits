@@ -829,6 +829,23 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     );
   }
 
+  // Đường mắt fallback board: điểm hút sáng chạy theo đường chéo/vòng cung
+  // đổi phía theo scene (trái->phải scene chẵn, phải->trái scene lẻ, kèm
+  // dịch dọc) để mắt bám chuyển động cơ chế thay vì đứng giữa khung.
+  // Caption anchor lệch phía đối diện điểm hút cuối scene.
+  const eyeLeftToRight = sceneIndex % 2 === 0;
+  const eyeX0 = eyeLeftToRight ? 0.18 : 0.78;
+  const eyeX1 = eyeLeftToRight ? 0.78 : 0.18;
+  const eyeYBase = stageTop + Math.round(sweepH * (sceneIndex % 3 === 0 ? 0.06 : sceneIndex % 3 === 1 ? 0.62 : 0.34));
+  const eyeTravelW = Math.round(contentW * Math.abs(eyeX1 - eyeX0));
+  const eyeStartX = padX + Math.round(contentW * Math.min(eyeX0, eyeX1));
+  filters.push(
+    `drawbox=x='${eyeStartX}+floor(${eyeTravelW}*${eyeLeftToRight ? `min(1,t/${durStr})` : `(1-min(1,t/${durStr}))`})':y='${eyeYBase}+floor(${Math.round(sweepH * 0.16)}*sin(3.14159*min(1,t/${durStr})))':w=44:h=44:color=0xfacc15@0.95:t=fill`
+  );
+  filters.push(
+    `drawbox=x='${eyeStartX}+floor(${eyeTravelW}*${eyeLeftToRight ? `min(1,t/${durStr})` : `(1-min(1,t/${durStr}))`})-10':y='${eyeYBase}+floor(${Math.round(sweepH * 0.16)}*sin(3.14159*min(1,t/${durStr})))-10':w=64:h=64:color=0xfacc15@0.40:t=4`
+  );
+
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=${captionH}:color=0x020617@0.82:t=fill`);
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=2:color=0x${theme.accent}@0.55:t=fill`);
 
@@ -864,8 +881,9 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const totalTextH = lines.length * capFontSize + Math.max(0, lines.length - 1) * (lineStep - capFontSize);
     const baseCapY = captionTop + Math.max(12, Math.round((captionH - totalTextH) / 2));
     lines.forEach((line, li) => {
+      const capAnchorShift = Math.round(captionW * (eyeLeftToRight ? -0.10 : 0.10));
       const dt = drawTextFilter(ctx, fontBold, line, {
-        x: `${padX}+(${captionW}-text_w)/2`,
+        x: `${padX + capAnchorShift}+(${captionW}-text_w)/2`,
         y: baseCapY + li * lineStep,
         fontsize: capFontSize,
         fontcolor: "0xfacc15",

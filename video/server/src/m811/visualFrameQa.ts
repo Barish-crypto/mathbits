@@ -43,6 +43,20 @@ export interface M811VisualFrameQaResult {
   saturatedBoardFraction?: number | null;
   /** Tỉ lệ pixel stage khác nền board tối: board trống/tĩnh thì thấp. */
   stageOccupancyFraction?: number | null;
+  /**
+   * Đường mắt đo thật trên MP4: tâm chuyển động (motion centroid) của
+   * diff pixel giữa hai frame trong mỗi scene, chuẩn hoá 0..1.
+   * pathLength = tổng quãng dịch tâm giữa các scene; distinctZones =
+   * số ô lưới 3x3 tâm chuyển động đi qua; withinSceneTravel = tổng
+   * dịch tâm trong scene. Ngưỡng QA: >=3 scene cần pathLength>=0.35
+   * và distinctZones>=3 (tâm đứng một chỗ = mắt không được dẫn đi).
+   */
+  eyePath?: {
+    sceneCentroids: Array<{ x: number; y: number } | null>;
+    pathLength: number | null;
+    distinctZones: number | null;
+    withinSceneTravel: number | null;
+  } | null;
   warnings: string[];
   checkedAt: string;
 }
@@ -133,10 +147,72 @@ export function stageOccupancyFraction(frame: Buffer): number {
   return n === 0 ? 0 : Number((occupied / n).toFixed(3));
 }
 
+/** Tâm của vùng pixel thay đổi giữa hai frame (diff>25), chuẩn hoá 0..1. */
+export function motionCentroid(a: Buffer, b: Buffer): { x: number; y: number; changedFraction: number } | null {
+  let sx = 0, sy = 0, w = 0, changed = 0;
+  const pixels = FRAME_W * FRAME_H;
+  for (let p = 0; p < pixels; p++) {
+    const yy = Math.floor(p / FRAME_W);
+    if (yy < FRAME_H * 0.12 || yy > FRAME_H * 0.65) continue;
+    const i = p * 3;
+    const d = Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!);
+    if (d > 75) {
+      changed += 1;
+      // Trọng số nổi bật thị giác: pixel bão hòa màu (điểm hút vàng/accent)
+      // kéo tâm mạnh hơn nhiễu nền xám — đúng thứ mắt người bám theo.
+      const sat = Math.max(
+        Math.max(a[i]!, a[i + 1]!, a[i + 2]!) - Math.min(a[i]!, a[i + 1]!, a[i + 2]!),
+        Math.max(b[i]!, b[i + 1]!, b[i + 2]!) - Math.min(b[i]!, b[i + 1]!, b[i + 2]!)
+      );
+      const weight = d * (1 + sat / 40);
+      sx += (p % FRAME_W) * weight;
+      sy += Math.floor(p / FRAME_W) * weight;
+      w += weight;
+    }
+  }
+  if (w === 0 || changed < pixels * 0.0005) return null;
+  return {
+    x: Number((sx / w / FRAME_W).toFixed(3)),
+    y: Number((sy / w / FRAME_H).toFixed(3)),
+    changedFraction: Number((changed / pixels).toFixed(4)),
+  };
+}
+/** Tâm nổi bật của một frame: pixel sáng + bão hòa màu (điểm hút mắt). */
+export function salienceCentroid(frame: Buffer): { x: number; y: number } | null {
+  let sx = 0, sy = 0, w = 0;
+  const pixels = FRAME_W * FRAME_H;
+  for (let p = 0; p < pixels; p++) {
+    const y = Math.floor(p / FRAME_W);
+    // Chỉ vùng stage (loại caption vàng dưới + header): tâm hút của cơ chế.
+    if (y < FRAME_H * 0.15 || y > FRAME_H * 0.63) continue;
+    const i = p * 3;
+    const r = frame[i]!, g = frame[i + 1]!, b = frame[i + 2]!;
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    const bright = Math.max(r, g, b);
+    if (sat > 90 && bright > 150) {
+      const focalHue = r > 200 && g > 160 && b < 110 ? 12 : 1;
+      const weight = sat * bright * focalHue;
+      sx += (p % FRAME_W) * weight;
+      sy += Math.floor(p / FRAME_W) * weight;
+      w += weight;
+    }
+  }
+  if (w === 0) return null;
+  return { x: Number((sx / w / FRAME_W).toFixed(3)), y: Number((sy / w / FRAME_H).toFixed(3)) };
+}
+export function eyePathMetrics(centroids: Array<{ x: number; y: number } | null>) {
+  const pts = centroids.filter((c): c is { x: number; y: number } => Boolean(c));
+  if (pts.length < 2) return { pathLength: null, distinctZones: null };
+  let pathLength = 0;
+  for (let i = 1; i < pts.length; i++) pathLength += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+  const zones = new Set(pts.map((p) => `${Math.min(2, Math.floor(p.x * 3))},${Math.min(2, Math.floor(p.y * 3))}`));
+  return { pathLength: Number(pathLength.toFixed(3)), distinctZones: zones.size };
+}
+
 async function measureFrames(
   mp4Path: string,
   timestamps: number[]
-): Promise<{ openingLuma: number | null; motionDelta: number | null; avgSceneDelta: number | null; saturatedBoardFraction: number | null; stageOccupancyFraction: number | null }> {
+, sceneCount: number): Promise<{ openingLuma: number | null; motionDelta: number | null; avgSceneDelta: number | null; saturatedBoardFraction: number | null; stageOccupancyFraction: number | null; eyePath: M811VisualFrameQaResult["eyePath"] }> {
   const frames = new Map<number, Buffer>();
   for (const ts of timestamps) {
     const frame = await grabFrameRgb(mp4Path, ts);
@@ -159,7 +235,29 @@ async function measureFrames(
     ? Number((sceneDeltas.reduce((a, b) => a + b, 0) / sceneDeltas.length).toFixed(2))
     : null;
   const satFracs = [...frames.values()].map((f) => saturatedBoardFraction(f));
+  // Cặp frame đầu/cuối mỗi scene nằm sau 3+sceneCount mốc đầu tiên.
+  const eyeCentroids: Array<{ x: number; y: number } | null> = [];
+  let withinSceneTravel = 0;
+  for (let s = 0; s < sceneCount; s++) {
+    const a = frames.get(timestamps[3 + sceneCount + s * 2]!);
+    const b = frames.get(timestamps[3 + sceneCount + s * 2 + 1]!);
+    const c = a && b ? motionCentroid(a, b) : null;
+    // Tâm scene = tâm nổi bật cuối scene (nơi mắt kết thúc scene);
+    // within travel = quãng tâm nổi bật đi trong scene.
+    const startC = a ? salienceCentroid(a) : null;
+    const endC = b ? salienceCentroid(b) : null;
+    eyeCentroids.push(c ? { x: c.x, y: c.y } : endC);
+    if (startC && endC) withinSceneTravel += Math.hypot(endC.x - startC.x, endC.y - startC.y);
+    else if (c) withinSceneTravel += c.changedFraction;
+  }
+  const eye = eyePathMetrics(eyeCentroids);
   return {
+    eyePath: {
+      sceneCentroids: eyeCentroids,
+      pathLength: eye.pathLength,
+      distinctZones: eye.distinctZones,
+      withinSceneTravel: Number(withinSceneTravel.toFixed(4)),
+    },
     openingLuma,
     motionDelta,
     avgSceneDelta,
@@ -610,9 +708,14 @@ export async function runVisualFrameQa(params: {
   for (let i = 0; i < scenes; i++) {
     timestamps.push(Number(Math.min(dur - 0.2, i * sceneDur + sceneDur * 0.5).toFixed(2)));
   }
+  // Cặp frame đo tâm chuyển động từng scene (đầu scene + cuối scene).
+  for (let i = 0; i < scenes; i++) {
+    timestamps.push(Number(Math.min(dur - 0.2, i * sceneDur + Math.min(0.4, sceneDur * 0.2)).toFixed(2)));
+    timestamps.push(Number(Math.min(dur - 0.15, (i + 1) * sceneDur - Math.min(0.4, sceneDur * 0.2)).toFixed(2)));
+  }
 
   try {
-    const parsed = await measureFrames(params.mp4Path, timestamps);
+    const parsed = await measureFrames(params.mp4Path, timestamps, scenes);
 
     if (parsed.openingLuma === null && parsed.motionDelta === null && parsed.avgSceneDelta === null) {
       return {
@@ -654,6 +757,13 @@ export async function runVisualFrameQa(params: {
         `Visual Frame QA: Stage gần như trống, hình không chiếm khung (stageOccupancyFraction=${parsed.stageOccupancyFraction})`
       );
     }
+    const requiredZones = scenes >= 6 ? 3 : 2;
+    if (scenes >= 3 && parsed.eyePath && parsed.eyePath.pathLength !== null &&
+        (parsed.eyePath.pathLength < 0.35 || (parsed.eyePath.distinctZones ?? 0) < requiredZones)) {
+      warnings.push(
+        `Visual Frame QA: Đường mắt tĩnh — tâm chuyển động chỉ đi pathLength=${parsed.eyePath.pathLength}, distinctZones=${parsed.eyePath.distinctZones} (cần >=0.35 và >=${requiredZones} vùng)`
+      );
+    }
     if (layoutQa && layoutQa.truncatedCount > 0) {
       const samplePreview = layoutQa.truncatedSamples.slice(0, 3).join(" | ");
       warnings.push(
@@ -674,6 +784,7 @@ export async function runVisualFrameQa(params: {
       placeholderMosaic,
       saturatedBoardFraction: parsed.saturatedBoardFraction,
       stageOccupancyFraction: parsed.stageOccupancyFraction,
+      eyePath: parsed.eyePath,
       warnings,
       checkedAt,
     };

@@ -24,6 +24,18 @@ export const algorithmsCenterpieceRenderer: DomainCenterpieceRenderer = {
       drawText,
     } = r;
     const f: string[] = [];
+    // Đường mắt thuật toán: điểm dò (probe) chạy ngang stage theo hướng
+    // đổi phía từng scene — mắt bám đúng phần tử đang so sánh/tách/gộp,
+    // không đứng giữa khung. Scene chẵn trái->phải, lẻ phải->trái.
+    {
+      const ltr = sceneIndex % 2 === 0;
+      const travel = Math.max(40, Math.round(innerW * 0.72));
+      const startX = innerX + Math.round(innerW * 0.14);
+      const probeY = innerY + Math.round(innerH * (sceneIndex % 3 === 0 ? 0.10 : sceneIndex % 3 === 1 ? 0.82 : 0.46));
+      f.push(
+        `drawbox=x='${startX}+floor(${travel}*${ltr ? `min(1,t/${dStr})` : `(1-min(1,t/${dStr}))`})':y='${probeY}+floor(${Math.round(innerH * 0.10)}*sin(3.14159*min(1,t/${dStr})))':w=22:h=22:color=0xfacc15@0.95:t=fill`
+      );
+    }
 
   const isBinarySearch = /binary\s*search|tim\s*kiem\s*nhi\s*phan|bs_/i.test(
       `${experience.topic} ${experience.title} ${scene.sceneId}`

@@ -63,7 +63,7 @@ export interface M89ExportOptions {
   /** DesignPlan narration script (Format C). Overrides curated/subtitle-derived voiceover text. */
   narrationText?: string;
   /** DesignPlan caption cues (Format C). Overrides experience-derived SRT cues. */
-  captionCues?: Array<{ startSec: number; endSec: number; text: string }>;
+  captionCues?: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair
