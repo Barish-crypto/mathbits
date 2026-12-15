@@ -337,7 +337,7 @@ describe("DesignPlan golden topics", () => {
     assert.equal(validateDesignPlan(six, brief).gate, "proceed",
       validateDesignPlan(six, brief).errors.join("; "));
     // Không ép: nhịp cảnh ngắn theo ý (hướng video mẫu π 2026-12-15) —
-    // 24s thành 6 scene, thân bài tách cảnh ngắn đổi hình liên tục.
+    // 24s tường minh thành 6 scene ngắn; mặc định 90s thành 15 scene.
     const def = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
     assert.equal(def.scenes.length, 6);
     assert.ok(def.scenes.every((sc) => sc.endSec - sc.startSec <= 5.01),

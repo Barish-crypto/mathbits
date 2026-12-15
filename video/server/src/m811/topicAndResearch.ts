@@ -77,24 +77,22 @@ export function resolveM811PreferViral(params: {
   return true;
 }
 
-/** Valid 9:16 CREATE shorts always target a fixed 3-beat board. */
+/** 90s mặc định (Abigail 2026-12-15): ~15 cảnh ngắn; fallback tường minh thắng. */
 export function resolveM811SceneCount(params: {
   topic?: string;
   fallbackSceneCount?: number;
 }): number {
-  const format = params.topic ? findCuratedStemSpec(params.topic)?.contentFormat : undefined;
-  if (isViralContentFormat(format)) return 3;
   const n = params.fallbackSceneCount;
   if (typeof n === "number" && Number.isFinite(n) && n > 0) return Math.floor(n);
-  return 3;
+  return 15;
 }
 
-/** Warn when a viral topic's composed experience is not exactly 3 scenes. */
+/** Warn when a viral 90s topic is composed into too few scenes (static stretch). */
 export function viralSceneCountMismatchWarning(topic: string | undefined, sceneCount: number): string | null {
   const format = topic ? findCuratedStemSpec(topic)?.contentFormat : undefined;
   if (!isViralContentFormat(format)) return null;
-  if (sceneCount === 3) return null;
-  return `viral_scene_count_mismatch format=${format} expected=3 got=${sceneCount}`;
+  if (sceneCount >= 12) return null;
+  return `viral_scene_count_mismatch format=${format} expected>=12 got=${sceneCount}`;
 }
 
 /** Integrity check: every VIRAL_CURATED_TOPICS entry must resolve to a curated viral format. */

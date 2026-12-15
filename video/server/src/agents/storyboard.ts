@@ -42,13 +42,13 @@ export function buildViralStoryboardFormatHint(
   if (!topic) return "";
   const format = contentFormat ?? findCuratedStemSpec(topic)?.contentFormat;
   if (format === "myth_vs_fact") {
-    return `\nViral STEM myth_vs_fact board: exactly 3 scenes — (1) myth bust hook, (2) mechanism + equation, (3) everyday payoff. Vertical 9:16, no text overlay.`;
+    return `\nViral STEM myth_vs_fact board: ~15 short scenes in 90s (hook, misconception, mechanism steps, example, boundary, payoff, A/B) — (1) myth bust hook, (2) mechanism + equation, (3) everyday payoff. Vertical 9:16, no text overlay.`;
   }
   if (format === "quiz_reveal") {
-    return `\nViral STEM quiz_reveal board: exactly 3 scenes — (1) A-vs-B bet tension, (2) reveal + governing law, (3) general-rule payoff. Vertical 9:16, no text overlay.`;
+    return `\nViral STEM quiz_reveal board: ~15 short scenes in 90s (hook, misconception, mechanism steps, example, boundary, payoff, A/B) — (1) A-vs-B bet tension, (2) reveal + governing law, (3) general-rule payoff. Vertical 9:16, no text overlay.`;
   }
   if (format === "surprising_number") {
-    return `\nViral STEM surprising_number board: exactly 3 scenes — (1) shocking magnitude hero, (2) mechanism + equation, (3) human-scale payoff. Vertical 9:16, no text overlay.`;
+    return `\nViral STEM surprising_number board: ~15 short scenes in 90s (hook, misconception, mechanism steps, example, boundary, payoff, A/B) — (1) shocking magnitude hero, (2) mechanism + equation, (3) human-scale payoff. Vertical 9:16, no text overlay.`;
   }
   return "";
 }
@@ -74,7 +74,15 @@ export function buildCuratedViralStoryboardFallback(
         ? (["myth bust hook", "mechanism + equation", "everyday payoff"] as const)
         : (["shocking number hook", "mechanism + equation", "everyday payoff"] as const);
   const shotTypes = ["close-up", "wide", "medium"] as const;
-  let scenes: SceneSpec[] = curated.scenes.map((scene, i) => {
+  // 90s: mỗi cảnh gốc curated tách thành nhiều nhịp sâu (không kéo tĩnh).
+  const targetScenes = Math.max(3, Math.min(18, Math.round(durationTarget / 6)));
+  const depthBeats = ["hiểu lầm", "cơ chế bước 1", "cơ chế bước 2", "ví dụ cụ thể", "con số/giới hạn", "payoff"];
+  const expanded = Array.from({ length: targetScenes }, (_, k) => ({
+    scene: curated.scenes[Math.min(2, Math.floor((k / targetScenes) * 3))]!,
+    beat: depthBeats[k % depthBeats.length]!,
+    k,
+  }));
+  let scenes: SceneSpec[] = expanded.map(({ scene, beat, k }) => { const i = Math.min(2, Math.floor((k / targetScenes) * 3));
     const role = roles[i] ?? "visual";
     const cards = scene.cards.join(" | ");
     const heroPill =
@@ -104,16 +112,16 @@ export function buildCuratedViralStoryboardFallback(
       .filter(Boolean)
       .join(", ");
     return {
-      sceneNumber: i + 1,
-      description: `${scene.title}: ${scene.purpose}`.slice(0, 160),
-      shotType: shotTypes[i] ?? "medium",
-      durationSec: durationTarget / 3,
+      sceneNumber: k + 1,
+      description: `${scene.title} — ${beat}: ${scene.purpose}`.slice(0, 160),
+      shotType: shotTypes[k % 3] ?? "medium",
+      durationSec: durationTarget / targetScenes,
       visualPrompt: enrichVisualPromptForStock(raw, {
         topic,
         language,
-        sceneNumber: i + 1,
+        sceneNumber: k + 1,
       }),
-      audioCue: scene.script,
+      audioCue: k % Math.max(1, Math.round(targetScenes / 3)) === 0 ? scene.script : `${beat}: ${scene.cards[k % 3]}`,
     };
   });
   scenes = normalizeSceneDurations(scenes, durationTarget);
@@ -139,11 +147,9 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
     const rawScenes =
       typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount) && input.sceneCount > 0
         ? Math.floor(input.sceneCount)
-        : Math.max(3, Math.ceil(durationTarget / 8));
-    // Curated viral STEM shorts always lock to the 3-beat board.
-    const sceneCount = isViralContentFormat(format)
-      ? 3
-      : Math.min(Math.max(rawScenes, 2), 8);
+        : Math.max(3, Math.round(durationTarget / 6));
+    // 90s mặc định: ~15 cảnh ngắn; sceneCount tường minh vẫn thắng.
+    const sceneCount = Math.min(Math.max(rawScenes, 2), 24);
     const perScene = Math.round((durationTarget / sceneCount) * 10) / 10;
     let visualHint = input.promptHints?.visualHint || input.promptHints?.storyboardHint;
     if (!visualHint && input.topic) {

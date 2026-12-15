@@ -8,7 +8,7 @@
 
 Defaults:
 
-- Format A `music_only` (đối chứng), B hook board (mặc định viral), C explainer thoại + caption (chủ đề general có nguồn thật). Duration theo format: 22/24/28s.
+- Format A `music_only` (đối chứng), B hook board (mặc định viral), C explainer thoại + caption (chủ đề general có nguồn thật). Duration mặc định 90s mọi format (Abigail 2026-12-15), ~15 cảnh ngắn ~6s; duration tường minh vẫn thắng.
 - Claim sourced tiếng Anh được bản địa hóa sang tiếng Việt bằng free LLM + validator số liệu/thuật ngữ khóa; không dịch được thì giữ nguyên văn và đánh dấu `unlocalized` trong QA/provenance.
 - Chủ đề không kiểm chứng được bị refuse/hỏi lại/sửa tiền đề trung thực; QA dưới 85 hoặc thiếu bằng chứng bắt buộc thì không publishable.
 - Đăng bài lên tài khoản người dùng luôn cần đồng ý riêng, kể cả khi auto-publisher sẵn sàng kỹ thuật.
@@ -17,9 +17,9 @@ Defaults:
 
 Nội dung xoay quanh việc bắt mắt người xem chuyển động nhiều hơn theo cơ chế học thuật — không phải ý tưởng trang trí. Mỗi scene có điểm hút mắt (focal zone/point) đổi vị trí có chủ đích (trái/phải/trên/dưới/trung tâm theo đường Z/vòng cung/chéo), phần tử chính di chuyển dẫn mắt (tia quét, khung thu hẹp, cột tách/gộp, hạt chảy, đa giác kẹp dần), caption karaoke vàng cụm ngắn đặt gần nhưng không che điểm hút. DesignPlan mang `eyePath` từng scene + validator chặn đường mắt tĩnh/cùng một vùng; Visual Frame QA đo tâm chuyển động thật trên MP4 (`eyePath.pathLength>=0.35`, `distinctZones>=3` khi >=3 scene), QAReport issue `EYE_PATH_STATIC` sửa được bằng repair đổi focal/caption anchor rồi re-render. Chuyển động phải gắn ý nghĩa claim, không rung lắc trang trí gây mỏi.
 
-Mẫu xu hướng kiến thức 2026-12-15 đã áp: hook nghịch lý có số + payoff sớm frame đầu (không intro/định nghĩa), anchor badge bất biến góc trên-phải từ milestone verified, biên đạo mắt 3 nhịp số trên → vật chuyển động tâm → caption cụm 2-4 từ dưới có keyword highlight, kết thử thách số cụ thể từ claim verified kéo comment. Chưa áp: độ dài 35-57s (format hiện 22-28s, cần dữ liệu retention thật trước khi đổi), hộp công thức lưu bài riêng (cover/caption đã mang payoff; thêm hộp dễ che stage).
+Mẫu xu hướng kiến thức 2026-12-15 đã áp: hook nghịch lý có số + payoff sớm frame đầu (không intro/định nghĩa), anchor badge bất biến góc trên-phải từ milestone verified, biên đạo mắt 3 nhịp số trên → vật chuyển động tâm → caption cụm 2-4 từ dưới có keyword highlight, kết thử thách số cụ thể từ claim verified kéo comment. Đã áp theo quyết định Abigail 2026-12-15: mặc định 90s, nội dung sâu hook/hiểu lầm/cơ chế từng bước/ví dụ/giới hạn/payoff/A-B, hộp công thức lưu bài riêng (cover/caption đã mang payoff; thêm hộp dễ che stage).
 
-Khảo sát TikTok quy mô lớn (997 mục thô, mở sâu 30) đã áp: khung đầu nghịch lý/câu hỏi ngắn dải trên + hình hoàn chỉnh, mắt 3 nhịp câu hỏi trên → hình giữa khoanh/viết dần công thức → đáp án/caption băng vàng highlight dưới, dừng đoán + kết chọn A/B (khoảng trống thách đố 2/30), khung cuối bảng tóm tắt để lưu (lưu/thích 12-21% ở video học tốt), caption tối đa 3 hashtag đúng chủ đề, series P1/P2. Tránh letterbox đăng lại và karaoke một từ giữa che hình. Chưa áp: thời lượng 1-4 phút chiếm đa số mẫu mở sâu nhưng format hiện 22-28s cần retention thật của kênh trước khi kéo dài.
+Khảo sát TikTok quy mô lớn (997 mục thô, mở sâu 30) đã áp: khung đầu nghịch lý/câu hỏi ngắn dải trên + hình hoàn chỉnh, mắt 3 nhịp câu hỏi trên → hình giữa khoanh/viết dần công thức → đáp án/caption băng vàng highlight dưới, dừng đoán + kết chọn A/B (khoảng trống thách đố 2/30), khung cuối bảng tóm tắt để lưu (lưu/thích 12-21% ở video học tốt), caption tối đa 3 hashtag đúng chủ đề, series P1/P2. Tránh letterbox đăng lại và karaoke một từ giữa che hình. Thời lượng: Abigail quyết mặc định 90s (2026-12-15); 30 chủ đề curated concept_map đã nâng lên 6 cụm cảnh cơ chế orbit_gravity/pressure_phase/wave_medium/body_sense/scale_pairs/material_state.
 
 ## Philosophy
 

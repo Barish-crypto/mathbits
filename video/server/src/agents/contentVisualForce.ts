@@ -42,7 +42,7 @@ export const CREATE_BASELINE_RAIL = `[rail:${CREATE_BASELINE_MARKER}] ${CREATE_B
 export const CONTENT_VISUAL_FORCE_RAILS: Record<ForceSuiteAgentName, string[]> = {
   ManagerAgent: [
     CREATE_BASELINE_RAIL,
-    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Plan complete CREATE→MP4: 3-beat (~18s), hook ≤2s, vivid Scene-1 atoms; refuse unpaid Grok`,
+    `[rail:${CONTENT_VISUAL_FORCE_MARKER}] Plan complete CREATE→MP4: 90s ~15 cảnh ngắn, hook ≤2s, vivid Scene-1 atoms; refuse unpaid Grok`,
   ],
   TrendHunterAgent: [
     CREATE_BASELINE_RAIL,

@@ -1615,6 +1615,121 @@ def _draw_body_heat_stage(draw, box, t, t_norm, scene_idx, fonts):
         draw.text((dx0 + 22, dy1 - 44), "Mũ + găng giữ ấm đúng chỗ hở", font=fonts["bold_sm"], fill=(167, 243, 208))
 
 
+def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
+    """Cụm cảnh cơ chế cho 30 chủ đề curated từng là concept_map (2026-12-15):
+    orbit_gravity / pressure_phase / wave_medium / body_sense / scale_pairs /
+    material_state. Chủ thể động dẫn mắt, nhãn ngắn từ cards của chính cảnh."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1-dx0), max(80, dy1-dy0)
+    scene = int(scene_idx) % 3
+    prog = 0.5 - 0.5*math.cos(min(1.0, max(0.0, t_norm))*math.pi)
+    draw.rounded_rectangle([dx0,dy0,dx1,dy1], radius=16, fill=(10,16,34), outline=(40,60,90), width=2)
+    for i in range(60):
+        px=dx0+14+int(((i*173)%97)/97*max(40,dw-28)); py=dy0+14+int(((i*211)%89)/89*max(40,dh-28))
+        draw.ellipse([px-2,py-2,px+2,py+2], fill=(46,68,102))
+    gold=(250,204,21); cyan=(56,189,248); green=(52,211,153); orange=(251,146,60); pink=(244,114,182); white=(241,245,249)
+    cols=[gold,cyan,green,orange,pink]
+    cx, cy = dx0+dw//2, dy0+int(dh*0.46)
+    def label(x,y,txt,col=white):
+        s=str(txt or "").strip()
+        if not s: return
+        if len(s)>36: s=s[:36].rsplit(" ",1)[0]
+        bb=draw.textbbox((0,0),s,font=fonts["bold_xs"]); tw=bb[2]-bb[0]
+        x=max(dx0+10,min(x,dx1-tw-26))
+        draw.rounded_rectangle([x-8,y-6,x+tw+8,y+30],radius=10,fill=(8,12,28),outline=col,width=2)
+        draw.text((x,y),s,font=fonts["bold_xs"],fill=col)
+    card = cards[scene % len(cards)] if cards else center_label
+    if kind=="orbit_gravity":
+        # Trái Đất nghiêng trục + vật quay quanh: mắt bám vật trên quỹ đạo
+        R=int(min(dw,dh)*0.34); er=int(min(dw,dh)*0.16)
+        draw.ellipse([cx-R,cy-R//2,cx+R,cy+R//2],outline=cyan,width=4)
+        tilt=0.41
+        draw.line([(cx-int(er*math.sin(tilt)),cy-er-40),(cx+int(er*math.sin(tilt)),cy+er+40)],fill=gold,width=5)
+        draw.ellipse([cx-er,cy-er,cx+er,cy+er],fill=(37,99,235),outline=white,width=3)
+        draw.pieslice([cx-er,cy-er,cx+er,cy+er],start=300,end=120,fill=(22,163,74))
+        a=t*1.1+scene*2.1
+        ox,oy=int(cx+R*math.cos(a)),int(cy+(R//2)*math.sin(a))
+        draw.ellipse([ox-26,oy-26,ox+26,oy+26],fill=orange,outline=white,width=3)
+        draw.line([(ox,oy),(cx,cy)],fill=pink,width=4)
+        for i in range(5):
+            sx=dx0+int(dw*0.08); sy=dy0+int(dh*(0.16+i*0.16))
+            draw.line([(sx,sy),(sx+int(dw*0.16*prog)+30,sy)],fill=gold,width=4)
+    elif kind=="pressure_phase":
+        # Nồi nước + cột áp suất: bọt hơi lớn dần, mực/nhiệt đổi theo cảnh
+        bx0,bx1=dx0+int(dw*0.18),dx0+int(dw*0.66); by0,by1=dy0+int(dh*0.30),dy1-int(dh*0.16)
+        draw.rounded_rectangle([bx0,by0,bx1,by1],radius=24,outline=white,width=5)
+        lvl=by0+int((by1-by0)*(0.45-0.2*prog))
+        draw.rounded_rectangle([bx0+8,lvl,bx1-8,by1-8],radius=18,fill=(14,116,233))
+        for i in range(28):
+            f=((i/28)+t*0.6)%1.0; px=bx0+30+int(((i*67)%10)/10*(bx1-bx0-60)); py=int(by1-20-f*(by1-lvl-30))
+            r=int(6+14*f); draw.ellipse([px-r,py-r,px+r,py+r],outline=cyan,width=3)
+        gx=dx0+int(dw*0.80); draw.rounded_rectangle([gx-34,by0,gx+34,by1],radius=16,outline=gold,width=4)
+        fill_h=int((by1-by0)*(0.25+0.6*prog)); draw.rounded_rectangle([gx-24,by1-fill_h,gx+24,by1-8],radius=10,fill=orange)
+        for i in range(6):
+            fx=bx0+int((bx1-bx0)*(0.15+i*0.14)); draw.line([(fx,by1+16),(fx+int(10*math.sin(t*4+i)),by1+44)],fill=orange,width=6)
+    elif kind=="wave_medium":
+        # Nguồn sóng -> vòng lan -> vật đích; vùng không môi trường sóng tắt
+        sx=dx0+int(dw*0.24)
+        draw.ellipse([sx-84,cy-84,sx+84,cy+84],fill=gold,outline=white,width=4)
+        for i in range(5):
+            r=int(60+i*64+40*((t*0.7)%1.0))
+            draw.arc([sx-r,cy-r,sx+r,cy+r],start=-58,end=58,fill=cols[i%5],width=14)
+        tx=dx0+int(dw*0.82); draw.rounded_rectangle([tx-92,cy-170,tx+92,cy+170],radius=24,fill=(30,41,59),outline=cyan,width=5)
+        for i in range(8):
+            px=tx-30+int(((i*41)%7)/7*60); py=cy-60+int(((i*53+int(t*40))%11)/11*120)
+            draw.ellipse([px-6,py-6,px+6,py+6],fill=pink)
+        if scene==2:
+            draw.line([(dx0+int(dw*0.55),dy0+int(dh*0.18)),(dx0+int(dw*0.68),dy1-int(dh*0.18))],fill=(248,113,113),width=8)
+    elif kind=="body_sense":
+        # Đầu/cơ quan cảm giác + tín hiệu chạy theo dây thần kinh đổi phía
+        hx=dx0+int(dw*(0.30,0.62,0.38)[scene]); hr=int(min(dw,dh)*0.20)
+        draw.ellipse([hx-hr,cy-hr,hx+hr,cy+hr],fill=(242,199,168),outline=white,width=3)
+        draw.ellipse([hx-hr//3-10,cy-16,hx-hr//3+10,cy+4],fill=(30,30,40))
+        draw.ellipse([hx+hr//3-10,cy-16,hx+hr//3+10,cy+4],fill=(30,30,40))
+        draw.arc([hx-34,cy+16,hx+34,cy+64],start=15,end=165,fill=(160,80,60),width=4)
+        # não phát sáng từng vùng theo cảnh
+        bx,by=hx,cy-hr//2; br=hr//2
+        draw.ellipse([bx-br,by-br//2,bx+br,by+br//2],fill=(244,114,182),outline=white,width=2)
+        for i in range(7):
+            a=t*2+i*0.9; px=int(bx+br*0.7*math.cos(a)); py=int(by+br*0.32*math.sin(a))
+            draw.ellipse([px-7,py-7,px+7,py+7],fill=gold)
+        # tín hiệu thần kinh chạy ra ngoài
+        for lane in (-1,1):
+            for i in range(9):
+                f=((i/9)+t*0.8)%1.0; px=int(hx+lane*(hr+20+f*dw*0.24)); py=int(cy+math.sin(f*9+lane)*36)
+                draw.ellipse([px-8,py-8,px+8,py+8],fill=cyan if lane<0 else green)
+    elif kind=="scale_pairs":
+        # Nhân đôi / cặp nối: số điểm nhân lên, đường nối cặp quét qua
+        n=[6,12,24][scene]
+        pts=[]
+        for i in range(n):
+            a=i*2.399; rr=int(min(dw,dh)*(0.10+0.30*((i%9)/9)))
+            px=int(cx+rr*math.cos(a)*1.25); py=int(cy+rr*math.sin(a))
+            pts.append((px,py)); draw.ellipse([px-24,py-24,px+24,py+24],fill=cols[i%5],outline=white,width=3)
+        sweep=int(prog*max(1,n-1))
+        for i in range(min(sweep,n-1)):
+            draw.line([pts[i],pts[i+1]],fill=gold,width=3)
+        bar_y=dy1-int(dh*0.14)
+        for i in range(3):
+            bw=int(dw*(0.10+i*0.16)*(0.4+0.6*prog))
+            draw.rounded_rectangle([dx0+40,bar_y-i*36,dx0+40+bw,bar_y-i*36+22],radius=8,fill=cols[i])
+    else:  # material_state
+        # Mạng hạt vật chất: trật tự -> lỏng -> dẫn nhiệt nhanh/chậm
+        gx0,gy0=dx0+int(dw*0.14),dy0+int(dh*0.22)
+        for row in range(5):
+            for col in range(8):
+                jitter=int(prog*16*math.sin(t*3+row*2+col))
+                px=gx0+col*int(dw*0.09)+jitter; py=gy0+row*int(dh*0.11)+int(prog*10*math.cos(t*2.4+col))
+                r=26 if scene<2 else 21
+                draw.ellipse([px-r,py-r,px+r,py+r],fill=cols[(row+col)%5],outline=white,width=2)
+                if col<7: draw.line([(px,py),(px+int(dw*0.09),py)],fill=(100,116,139),width=2)
+        for i in range(12):
+            f=((i/12)+t*0.7)%1.0; px=int(dx0+dw*0.10+f*dw*0.78); py=dy1-int(dh*0.16)+int(math.sin(f*12)*14)
+            draw.ellipse([px-9,py-9,px+9,py+9],fill=orange)
+    label(dx0+22,dy0+20,card,gold)
+    if center_label: label(dx0+22,dy1-52,center_label,white)
+
+
 def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar, cards, center_label, eye):
     """Cảnh động tổng quát theo visual grammar (mọi chủ đề generic):
     chủ thể/hạt/dòng/biến đổi thật, điểm hút di chuyển theo eyePath plan,
@@ -1779,6 +1894,9 @@ def _draw_stem_diagram(
         return
     if diagram_type == "body_heat":
         _draw_body_heat_stage(draw, box, t, t_norm, scene_idx, fonts)
+        return
+    if diagram_type in ("orbit_gravity","pressure_phase","wave_medium","body_sense","scale_pairs","material_state"):
+        _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, diagram_type, concept_nodes or [], concept_center)
         return
 
     if diagram_type == "unit_circle":
@@ -4015,7 +4133,7 @@ def draw_concept_stage(
     # skip the bottom numbered list and expand the diagram to fill the full stage height.
     _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
     diagram_reuses_card_text = (
-        diagram_type in ("vein_skin", "body_heat")
+        diagram_type in ("vein_skin", "body_heat", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state")
         or scene_role == 1
         or scene_role == 2
         or diagram_type == "concept_map"
@@ -4091,7 +4209,7 @@ def draw_concept_stage(
             str(meta.get("visualGrammar") or "flow"), cards, concept_center,
             meta.get("eyePath"),
         )
-    elif diagram_type in ("vein_skin", "body_heat"):
+    elif diagram_type in ("vein_skin", "body_heat", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
         _draw_stem_diagram(draw, diag_box, diagram_type, t, t_norm, scene_idx, accent, fonts,
                            concept_nodes=cards, concept_center=concept_center)
     elif scene_role == 1:

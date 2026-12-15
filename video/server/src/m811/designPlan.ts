@@ -155,10 +155,12 @@ const PRECISE_SIMULATION: ReadonlySet<DesignPlanRepresentation> = new Set([
   "algorithm_board",
   "domain_simulation",
 ]);
+// Abigail 2026-12-15: mặc định 90s mọi format; duration tường minh vẫn thắng.
+export const M811_DEFAULT_VIDEO_DURATION_SEC = 90;
 const FORMAT_DEFAULT_DURATION: Record<DesignPlanFormat, number> = {
-  A_music_only: 22,
-  B_hook_board: 24,
-  C_explainer_voice: 28,
+  A_music_only: M811_DEFAULT_VIDEO_DURATION_SEC,
+  B_hook_board: M811_DEFAULT_VIDEO_DURATION_SEC,
+  C_explainer_voice: M811_DEFAULT_VIDEO_DURATION_SEC,
 };
 /** Từ hứa lố: chỉ được xuất hiện nếu chính claim cũng nói vậy. */
 const OVERPROMISE_WORDS = [
@@ -686,15 +688,25 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   const transition = (sceneIndex: number): string =>
     creative?.sceneDirections[sceneIndex]?.transition ?? "cut";
 
+  // Nội dung sâu theo thời lượng (90s mặc định): hook -> hiểu lầm -> cơ chế
+  // từng bước từ MỌI claim verified -> ví dụ/giới hạn -> payoff -> A/B.
+  // Chỉ dùng claim/hiểu lầm đã có trong TopicBrief, không bịa thêm dữ kiện.
   const narrationSentences =
     format === "C_explainer_voice"
       ? [
           firstSentence(hookText),
-          `${shorten(displayObjective, 14)}.`,
-          ...verifiedClaims(brief)
-            .slice(0, 3)
-            .map((c) => `${shorten(firstSentence(claimDisplayText(c)), 14)}.`),
+          ...(brief.misconceptions[0]
+            ? [`Nhiều người nghĩ: ${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 16)}. Nhưng cơ chế thật khác hẳn.`]
+            : []),
+          `${shorten(displayObjective, 18)}.`,
+          ...verifiedClaims(brief).map(
+            (c, i) => `Bước ${i + 1}: ${shorten(firstSentence(claimDisplayText(c)), 22)}.`
+          ),
+          ...(brief.excludedConcepts.length
+            ? [`Giới hạn cần nhớ: video này chưa xét ${brief.excludedConcepts.slice(0, 2).join(", ")}.`]
+            : []),
           payoffText,
+          endingChoice.text,
           commentPrompt,
         ].filter((s, i, arr) => s && arr.indexOf(s) === i)
       : [];
@@ -721,13 +733,21 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // yên — 24s thành 6 scene (thân 3 cảnh ~5s), 28s thành 7 scene.
   // sceneCount tường minh của người dùng vẫn thắng tuyệt đối.
   const requestedScenes = Number.isInteger(input.sceneCount)
-    ? Math.max(1, Math.min(8, input.sceneCount!))
-    : duration <= 18
-      ? 4
-      : duration <= 26
-        ? 6
-        : 7;
-  const bodyObjective = `Thân bài: chứng minh ý cốt lõi bằng ${rep.kind}, chừa khoảng trống viết dần công thức từng bước, claim truy về TopicBrief.`;
+    ? Math.max(1, Math.min(24, input.sceneCount!))
+    : Math.max(6, Math.min(18, Math.round(duration / 6)));
+  const depthBeats = [
+    "nêu hiểu lầm thường gặp và vì sao nó nghe hợp lý",
+    "cơ chế nhân quả bước 1: nguyên nhân trực tiếp, chủ thể động dẫn mắt",
+    "cơ chế nhân quả bước 2: biến đổi trạng thái theo claim verified",
+    "ví dụ cụ thể đời thường gắn đúng cơ chế, không ví von sai lệch",
+    "con số có nguồn hiện thành mốc neo, so sánh quy mô",
+    "trường hợp biên/giới hạn: khi nào kết luận không còn đúng",
+    "kiểm chứng lại bằng một tình huống khác cùng cơ chế",
+    "tóm tắt chuỗi nhân quả trước payoff",
+  ];
+  const bodyObjectiveFor = (b: number): string =>
+    `Thân bài cảnh ${b + 1}: ${depthBeats[b % depthBeats.length]}; chứng minh bằng ${rep.kind}, chừa khoảng trống viết dần công thức, claim truy về TopicBrief.`;
+  const bodyObjective = bodyObjectiveFor(0);
   const hookObjective = `Hook nghịch lý có số + payoff sớm "${payoffText}" ngay frame đầu, anchor badge cố định góc trên-phải, không intro/định nghĩa.`;
   const payoffObjective = `Payoff: trả đúng lời hứa của hook — ${payoffText}`;
   const commentObjective = "Dừng đoán trước đáp án, kết chọn A/B + khung cuối bảng tóm tắt để lưu, series P1 loop sang P2.";
@@ -760,7 +780,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       let end = b === bodyParts - 1 ? payoffStart : round2(bodyCursor + remaining / partsLeft);
       bodyCursor = end;
       sceneBounds.push([start, end]);
-      sceneObjectives.push(bodyObjective);
+      sceneObjectives.push(bodyObjectiveFor(b));
       sceneRoles.push(b === 0 ? ["label"] : []);
     }
     sceneBounds.push([payoffStart, commentStart], [commentStart, duration]);

@@ -87,9 +87,9 @@ export function buildContentFormatPromptGuidance(
     return {
       contentFormat,
       storyboardHint:
-        "3 scenes x 6s (18s): Scene 1 = Myth + immediate 2s counter-fact hook; Scene 2 = Visual mechanism & governing equation; Scene 3 = Everyday analogy & surprising payoff.",
+        "15 scenes x ~6s (90s): Scene 1 = Myth + immediate 2s counter-fact hook; Scene 2 = Visual mechanism & governing equation; Scene 3 = Everyday analogy & surprising payoff.",
       patches: [
-        `[format:myth_vs_fact] Structure 3 scenes in 18s: S1 Myth & 2s Refutation -> S2 Scientific Proof & Formula -> S3 Everyday Payoff.`,
+        `[format:myth_vs_fact] Structure 15 short scenes in 90s: S1 Myth & 2s Refutation -> S2 Scientific Proof & Formula -> S3 Everyday Payoff.`,
       ],
     };
   }
@@ -116,9 +116,9 @@ export function buildContentFormatPromptGuidance(
     return {
       contentFormat,
       storyboardHint:
-        "3 scenes x 6s (18s): Scene 1 = 2s Quiz Bet + tension; Scene 2 = Surprising Reveal & governing formula; Scene 3 = Real-world generalization & comment prompt.",
+        "15 scenes x ~6s (90s): Scene 1 = 2s Quiz Bet + tension; Scene 2 = Surprising Reveal & governing formula; Scene 3 = Real-world generalization & comment prompt.",
       patches: [
-        `[format:quiz_reveal] Structure 3 scenes in 18s: S1 2s Quiz Challenge -> S2 Reveal & Formula -> S3 Real-World Takeaway.`,
+        `[format:quiz_reveal] Structure 15 short scenes in 90s: S1 2s Quiz Challenge -> S2 Reveal & Formula -> S3 Real-World Takeaway.`,
       ],
     };
   }
@@ -145,9 +145,9 @@ export function buildContentFormatPromptGuidance(
     return {
       contentFormat,
       storyboardHint:
-        "3 scenes x 6s (18s): Scene 1 = Shocking number hero; Scene 2 = Mechanism & equation; Scene 3 = Everyday scale payoff.",
+        "15 scenes x ~6s (90s): Scene 1 = Shocking number hero; Scene 2 = Mechanism & equation; Scene 3 = Everyday scale payoff.",
       patches: [
-        `[format:surprising_number] Structure 3 scenes in 18s: S1 Number Hook -> S2 Mechanism & Formula -> S3 Everyday Payoff.`,
+        `[format:surprising_number] Structure 15 short scenes in 90s: S1 Number Hook -> S2 Mechanism & Formula -> S3 Everyday Payoff.`,
       ],
     };
   }
@@ -377,7 +377,7 @@ export class M811AgentSession {
   private readonly growthOptimizer = new GrowthOptimizerAgent();
 
   private topic = "";
-  private durationTargetSec = 30;
+  private durationTargetSec = 90;
   private managerPlan: string[] = [];
   private managerSceneBudget: number | undefined;
   private lastTrends: TrendItem[] = [];
@@ -436,7 +436,7 @@ export class M811AgentSession {
 
   async runManager(params: { topic: string; language: string; durationTargetSec?: number }): Promise<void> {
     this.topic = params.topic;
-    this.durationTargetSec = params.durationTargetSec ?? 30;
+    this.durationTargetSec = params.durationTargetSec ?? 90;
     const contentFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.manager.execute(
       {
@@ -1049,5 +1049,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 140; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 228; // singularity recursive baseline
 

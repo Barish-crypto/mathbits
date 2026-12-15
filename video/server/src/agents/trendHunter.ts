@@ -75,7 +75,7 @@ export function buildViralTrendAngles(
         metadata: { language, domain, hookStyle: "number", contentFormat: effective },
       },
       {
-        topic: vi ? `${seed} → hệ quả đời thường trong 18s` : `${seed} → everyday payoff in 18s`,
+        topic: vi ? `${seed} → hệ quả đời thường trong 90s` : `${seed} → everyday payoff in 90s`,
         source: "viral_angle_bank",
         confidence: 0.8,
         metadata: { language, domain, hookStyle: "visual_intuition", contentFormat: effective },

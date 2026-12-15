@@ -148,7 +148,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
 
       assert.ok(exec.scriptPreview && exec.scriptPreview.hook.length > 0, "ScriptwriterAgent output missing");
       assert.equal(exec.scriptPreview.language, "vi", "Canonical agents should align with Vietnamese video locale");
-      assert.equal(exec.storyboardSceneCount, 3, "18s target duration should produce 3 scenes");
+      assert.equal(exec.storyboardSceneCount, 15, "90s mặc định phải cho 15 cảnh ngắn");
       assert.ok(exec.growthMetadata && exec.growthMetadata.title.length > 0, "GrowthOptimizerAgent metadata missing");
 
       const qualityArtifact = res.job.artifacts.find((a) => a.kind === "quality_report");
@@ -171,13 +171,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     }
   });
 
-  it("QAInspectorAgent viral format gates enforce 3-beat hook/duration/audio", async () => {
+  it("QAInspectorAgent viral gates: 90s/15 cảnh, hook, audio", async () => {
     const pass = buildViralFormatQaChecks({
       contentFormat: "myth_vs_fact",
-      sceneCount: 3,
+      sceneCount: 15,
       hookText: "Không trọng lực trên ISS? SAI!",
       audioMode: "voice_and_music",
-      expectedDurationSec: 18,
+      expectedDurationSec: 90,
     });
     assert.ok(pass.every((c) => c.passed));
     assert.ok(pass.some((c) => c.checkType === "viral_scene_budget"));
@@ -220,10 +220,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       sceneCount: 5,
       hookText: "Dừng lại vài giây nếu bạn đang vướng chủ đề này trong cuộc sống hàng ngày",
       audioMode: "music_only",
-      expectedDurationSec: 45,
+      expectedDurationSec: 90,
     });
     assert.ok(fail.some((c) => c.checkType === "viral_scene_budget" && !c.passed));
-    assert.ok(fail.some((c) => c.checkType === "viral_duration_window" && !c.passed));
+    assert.ok(fail.some((c) => c.checkType === "viral_duration_window" && c.passed), "90s là mặc định mới");
     assert.ok(fail.some((c) => c.checkType === "viral_hook_shape" && !c.passed));
     assert.ok(fail.some((c) => c.checkType === "viral_audio_mode" && !c.passed));
     assert.equal(buildViralFormatQaChecks({ contentFormat: "explainer", sceneCount: 5 }).length, 0);
@@ -281,19 +281,20 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(res.data!.passed, true);
   });
 
-  it("ManagerAgent locks viral formats to 3-beat ~18s scene budgets", async () => {
+  it("ManagerAgent: 90s mặc định, duration tường minh thắng, ~15 cảnh", async () => {
     assert.equal(isViralContentFormat("myth_vs_fact"), true);
     assert.equal(isViralContentFormat("explainer"), false);
-    assert.equal(computeSceneBudget(30, "myth_vs_fact"), 3);
-    assert.equal(computeSceneBudget(45, "quiz_reveal"), 3);
-    assert.equal(computeSceneBudget(30), 4);
-    assert.equal(resolveViralDurationTargetSec(30, "myth_vs_fact"), 18);
+    assert.equal(computeSceneBudget(90, "myth_vs_fact"), 15);
+    assert.equal(computeSceneBudget(45, "quiz_reveal"), 8);
+    assert.equal(computeSceneBudget(30), 5);
+    assert.equal(resolveViralDurationTargetSec(90, "myth_vs_fact"), 90);
+    assert.equal(resolveViralDurationTargetSec(30, "myth_vs_fact"), 30);
     assert.equal(resolveViralDurationTargetSec(15, "quiz_reveal"), 15);
     assert.equal(resolveViralDurationTargetSec(30, "explainer"), 30);
     // Infer viral format from curated topic when contentFormat omitted.
     assert.equal(resolveEffectiveContentFormat("Heat Loss Through Head Myth"), "myth_vs_fact");
-    assert.equal(computeSceneBudget(30, undefined, "Heat Loss Through Head Myth"), 3);
-    assert.equal(resolveViralDurationTargetSec(30, undefined, "Sneeze Speed 160 km/h Number"), 18);
+    assert.equal(computeSceneBudget(90, undefined, "Heat Loss Through Head Myth"), 15);
+    assert.equal(resolveViralDurationTargetSec(90, undefined, "Sneeze Speed 160 km/h Number"), 90);
     assert.match(
       buildViralManagerBeatNote(undefined, 18, true, "Salt Water Boiling Point Quiz"),
       /quiz_reveal|A-vs-B|thử thách/i
@@ -320,8 +321,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         { jobId: "j-mgr1", workflowId: "w-mgr1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
       );
       assert.equal(myth.success, true);
-      assert.equal(myth.data!.sceneBudget, 3);
-      assert.equal(myth.data!.durationTargetSec, 18);
+      assert.equal(myth.data!.sceneBudget, 5);
+      assert.equal(myth.data!.durationTargetSec, 30);
       assert.match(myth.data!.rationale || "", /myth_vs_fact|3-beat/i);
       const inferred = await agent.execute(
         {
@@ -335,8 +336,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         { jobId: "j-mgr-inf", workflowId: "w-mgr-inf", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
       );
       assert.equal(inferred.success, true);
-      assert.equal(inferred.data!.sceneBudget, 3);
-      assert.equal(inferred.data!.durationTargetSec, 18);
+      assert.equal(inferred.data!.sceneBudget, 5);
+      assert.equal(inferred.data!.durationTargetSec, 30);
       assert.match(inferred.data!.rationale || "", /myth_vs_fact|3-beat/i);
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
@@ -359,8 +360,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(isValidTopologicalPlan(valid.slice(0, -1)), false);
 
     assert.equal(computeSceneBudget(15), 3);
-    assert.equal(computeSceneBudget(30), 4);
-    assert.equal(computeSceneBudget(45), 5);
+    assert.equal(computeSceneBudget(30), 5);
+    assert.equal(computeSceneBudget(45), 8);
+    assert.equal(computeSceneBudget(90), 15);
   });
 
   it("resolveM811AudioMode defaults voice_and_music for curated Valid 9:16 CREATE topics", () => {
@@ -726,12 +728,12 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
   });
 
-  it("resolveM811SceneCount locks viral topics to 3 and warns on mismatch", () => {
-    assert.equal(resolveM811SceneCount({ topic: "ISS Microgravity Myth", fallbackSceneCount: 5 }), 3);
-    assert.equal(resolveM811SceneCount({ topic: "Honeybee Wingbeat 230 Hz Number", fallbackSceneCount: 2 }), 3);
+  it("resolveM811SceneCount: 15 cảnh mặc định 90s, fallback tường minh thắng", () => {
+    assert.equal(resolveM811SceneCount({ topic: "ISS Microgravity Myth" }), 15);
+    assert.equal(resolveM811SceneCount({ topic: "Honeybee Wingbeat 230 Hz Number", fallbackSceneCount: 2 }), 2);
     assert.equal(resolveM811SceneCount({ topic: "Huffman Coding Compression", fallbackSceneCount: 5 }), 5);
     assert.equal(resolveM811SceneCount({ fallbackSceneCount: 4 }), 4);
-    assert.equal(viralSceneCountMismatchWarning("ISS Microgravity Myth", 3), null);
+    assert.equal(viralSceneCountMismatchWarning("ISS Microgravity Myth", 15), null);
     assert.match(
       viralSceneCountMismatchWarning("ISS Microgravity Myth", 5) || "",
       /viral_scene_count_mismatch.*got=5/
@@ -1861,7 +1863,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
 
     const storyGuidance = buildContentFormatPromptGuidance("ISS Microgravity Myth", "StoryboardAgent");
     assert.equal(storyGuidance.contentFormat, "myth_vs_fact");
-    assert.ok(storyGuidance.storyboardHint && /18s/.test(storyGuidance.storyboardHint));
+    assert.ok(storyGuidance.storyboardHint && /90s/.test(storyGuidance.storyboardHint));
     assert.ok(storyGuidance.patches.some((p) => p.includes("[format:myth_vs_fact]")));
 
     const explainerGuidance = buildContentFormatPromptGuidance("Huffman Coding Compression", "ScriptwriterAgent");
@@ -1913,7 +1915,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       "StoryboardAgent"
     );
     assert.equal(numberStory.contentFormat, "surprising_number");
-    assert.ok(numberStory.storyboardHint && /Shocking number|18s/i.test(numberStory.storyboardHint));
+    assert.ok(numberStory.storyboardHint && /90s/i.test(numberStory.storyboardHint));
 
     // Valid 9:16 CREATE rotates instead of TOPIC_POOL_EXHAUSTED when curated pool is fully used.
     const producedAll = VIRAL_CURATED_TOPICS.map((v) => {

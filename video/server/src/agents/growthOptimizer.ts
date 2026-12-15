@@ -74,8 +74,8 @@ export function buildViralFallbackTitle(topic: string, format: GrowthContentForm
   }
   if (effectiveFormat === "myth_vs_fact") {
     return vi
-      ? `${topic}: lầm tưởng bị lật trong 18s`
-      : `${topic}: myth busted in 18s`;
+      ? `${topic}: lầm tưởng bị lật trong 90s`
+      : `${topic}: myth busted in 90s`;
   }
   if (effectiveFormat === "quiz_reveal") {
     return vi
@@ -126,7 +126,7 @@ export function buildViralFallbackDescription(
     effectiveFormat === "myth_vs_fact"
       ? vi
         ? "Lật lầm tưởng STEM trong ≈ 18 giây."
-        : "STEM myth busted in ≈ 18s."
+        : "STEM myth busted in ≈ 90s."
       : effectiveFormat === "quiz_reveal"
         ? vi
           ? "Thử thách 2 giây — đáp án bất ngờ."

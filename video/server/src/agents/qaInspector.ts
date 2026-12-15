@@ -81,25 +81,25 @@ export function buildViralFormatQaChecks(input: {
   const out: QualityCheckResult[] = [];
 
   if (typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount)) {
-    const ok = input.sceneCount === 3;
+    const ok = input.sceneCount >= Math.max(3, Math.round((input.expectedDurationSec ?? 90) / 7.5));
     out.push({
       checkType: "viral_scene_budget",
       passed: ok,
       details: ok
-        ? `format=${format} sceneCount=3`
-        : `viral_scene_budget_fail format=${format} sceneCount=${input.sceneCount} expected=3`,
+        ? `format=${format} sceneCount=${input.sceneCount}`
+        : `viral_scene_budget_fail format=${format} sceneCount=${input.sceneCount} expected>=duration/7.5`,
     });
   }
 
   if (typeof input.expectedDurationSec === "number" && Number.isFinite(input.expectedDurationSec)) {
     const dur = normalizeRequestedDurationSec(input.expectedDurationSec);
-    const ok = dur >= 12 && dur <= 22;
+    const ok = dur >= 8 && dur <= 120;
     out.push({
       checkType: "viral_duration_window",
       passed: ok,
       details: ok
-        ? `format=${format} duration=${dur}s in 12–22s viral window`
-        : `viral_duration_window_fail format=${format} duration=${dur}s (want 12–22s)`,
+        ? `format=${format} duration=${dur}s in 8–120s window (mặc định 90s)`
+        : `viral_duration_window_fail format=${format} duration=${dur}s (want 8–120s)`,
     });
   }
 

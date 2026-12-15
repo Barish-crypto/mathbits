@@ -70,7 +70,7 @@ export function resolveEffectiveContentFormat(
     | undefined;
 }
 
-/** Prefer ~18s TikTok STEM shorts for viral formats when caller left default/long targets. */
+/** Abigail 2026-12-15: mặc định 90s; duration tường minh ngắn vẫn giữ nguyên. */
 export function resolveViralDurationTargetSec(
   durationTargetSec: number,
   contentFormat?: CuratedContentFormat,
@@ -79,8 +79,6 @@ export function resolveViralDurationTargetSec(
   const format = resolveEffectiveContentFormat(topic, contentFormat);
   const dur = normalizeRequestedDurationSec(durationTargetSec);
   if (!isViralContentFormat(format)) return dur;
-  // Keep explicit short targets; clamp long/default (≥25s) down to 18s viral beat.
-  if (dur >= 25) return 18;
   return dur;
 }
 
@@ -91,11 +89,7 @@ export function computeSceneBudget(
   topic?: string
 ): number {
   const format = resolveEffectiveContentFormat(topic, contentFormat);
-  if (isViralContentFormat(format)) return 3;
-  if (durationTargetSec <= 20) return 3;
-  if (durationTargetSec <= 35) return 4;
-  if (durationTargetSec <= 50) return 5;
-  return Math.min(8, Math.max(5, Math.round(durationTargetSec / 9)));
+  return Math.max(3, Math.min(18, Math.round(durationTargetSec / 6)));
 }
 
 /** Format-specific 3-beat note injected into Manager FreeLLM planning prompts. */
@@ -120,8 +114,8 @@ export function buildViralManagerBeatNote(
           ? "lật lầm tưởng → chứng minh + công thức → hệ quả đời thường"
           : "myth bust → proof + formula → everyday payoff";
   return vi
-    ? ` Format ${format}: đúng 3 cảnh (${beats}), ~${durationTargetSec}s.`
-    : ` Format ${format}: exactly 3 scenes (${beats}), ~${durationTargetSec}s.`;
+    ? ` Format ${format}: ~${Math.max(3,Math.round(durationTargetSec/6))} cảnh ngắn (${beats}), ~${durationTargetSec}s.`
+    : ` Format ${format}: ~${Math.max(3,Math.round(durationTargetSec/6))} short scenes (${beats}), ~${durationTargetSec}s.`;
 }
 
 export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
@@ -134,7 +128,7 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
     const rawDuration =
       typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
         ? input.durationTargetSec
-        : 30;
+        : 90;
     const format = resolveEffectiveContentFormat(input.topic, input.contentFormat);
     const durationTargetSec = resolveViralDurationTargetSec(rawDuration, format);
     const sceneBudget = computeSceneBudget(durationTargetSec, format);

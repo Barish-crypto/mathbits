@@ -68,10 +68,10 @@ export async function buildVideoScorecard(
   const technical = dimension(
     "technical",
     "Kỹ thuật / container",
-    m.width === 1080 && m.height === 1920 && (m.fps ?? 0) >= 30 && (m.durationSec ?? 0) >= 8 && (m.durationSec ?? 0) <= 30 && (m.overallBitrateKbps ?? 0) >= 2500
+    m.width === 1080 && m.height === 1920 && (m.fps ?? 0) >= 30 && (m.durationSec ?? 0) >= 8 && (m.durationSec ?? 0) <= 120 && (m.overallBitrateKbps ?? 0) >= 2500
       ? "PASS"
       : "FAIL",
-    m.width === 1080 && m.height === 1920 && (m.fps ?? 0) >= 30 && (m.durationSec ?? 0) >= 8 && (m.durationSec ?? 0) <= 30 && (m.overallBitrateKbps ?? 0) >= 2500
+    m.width === 1080 && m.height === 1920 && (m.fps ?? 0) >= 30 && (m.durationSec ?? 0) >= 8 && (m.durationSec ?? 0) <= 120 && (m.overallBitrateKbps ?? 0) >= 2500
       ? 100
       : 0,
     `${m.width}x${m.height} @ ${m.fps}fps · ${m.durationSec}s · ${m.overallBitrateKbps}kbps`,

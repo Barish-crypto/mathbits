@@ -177,7 +177,7 @@ export async function analyzeTikTokReadiness(opts: {
 
   const resolutionOk = !!deep.width && !!deep.height && deep.width >= 1080 && deep.height >= 1920;
   const fpsOk = typeof deep.fps === "number" && deep.fps >= 30;
-  const durationOk = duration != null && duration >= 8 && duration <= 30;
+  const durationOk = duration != null && duration >= 8 && duration <= 120;
   const containerStatus: TikTokCheckStatus =
     resolutionOk && fpsOk && durationOk
       ? "PASS"
@@ -191,8 +191,8 @@ export async function analyzeTikTokReadiness(opts: {
       "Định dạng 9:16 / độ phân giải / fps / độ dài",
       containerStatus,
       `${deep.width ?? "?"}x${deep.height ?? "?"} @ ${deep.fps ?? "?"}fps · ${duration?.toFixed(1) ?? "?"}s`,
-      "1080x1920, >=30fps, 8–30s",
-      containerStatus === "FAIL" ? "Render lại ở 1080x1920/30–60fps, 8–30s." : undefined
+      "1080x1920, >=30fps, 8–120s (mặc định 90s)",
+      containerStatus === "FAIL" ? "Render lại ở 1080x1920/30–60fps, 8–120s." : undefined
     )
   );
 

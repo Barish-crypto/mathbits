@@ -15,11 +15,11 @@ import {
 export type M811AudioMode = "voice_and_music" | "music_only" | "voice_only";
 export type M811Language = "vi" | "en";
 
-export const M811_DEFAULT_DURATION_TARGET_SEC = 18;
+export const M811_DEFAULT_DURATION_TARGET_SEC = 90;
 export const M811_MIN_DURATION_TARGET_SEC = 8;
 export const M811_MAX_DURATION_TARGET_SEC = 120;
-export const M811_DEFAULT_SCENE_COUNT = 3;
-export const M811_MAX_SCENE_COUNT = 8;
+export const M811_DEFAULT_SCENE_COUNT = 15;
+export const M811_MAX_SCENE_COUNT = 24;
 export const M811_MIN_SCENE_SEC = 1.5;
 
 export interface NormalizedM811CreateOptions {
@@ -105,7 +105,7 @@ export function parseAudioMode(value: string | null | undefined): M811AudioMode 
 /**
  * Validate and normalize production CREATE options.
  *
- * - durationTargetSec defaults to 18s, language to vi, sceneCount to 3.
+ * - durationTargetSec defaults to 90s (Abigail 2026-12-15), language to vi, sceneCount to 15.
  * - sceneCount and duration must satisfy sceneDuration >= 1.5s.
  * - invalid values throw; callers/API map the message to a validation error.
  */

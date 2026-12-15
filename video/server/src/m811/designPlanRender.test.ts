@@ -21,7 +21,7 @@ import {
 import type { M87ComposedExperience } from "../m87/types.js";
 
 function plan(format: DesignPlan["format"]): DesignPlan {
-  const duration = format === "A_music_only" ? 22 : format === "B_hook_board" ? 24 : 28;
+  const duration = 90; // mặc định 90s mọi format (Abigail 2026-12-15)
   const payoffAt = duration - 5;
   const isC = format === "C_explainer_voice";
   return {
@@ -103,9 +103,9 @@ describe("designPlanRender golden (lát 4)", () => {
     const a = buildDesignPlanRenderBinding(plan("A_music_only"));
     const b = buildDesignPlanRenderBinding(plan("B_hook_board"));
     const c = buildDesignPlanRenderBinding(plan("C_explainer_voice"));
-    assert.equal(a.durationTargetSec, 22);
-    assert.equal(b.durationTargetSec, 24);
-    assert.equal(c.durationTargetSec, 28);
+    assert.equal(a.durationTargetSec, 90);
+    assert.equal(b.durationTargetSec, 90);
+    assert.equal(c.durationTargetSec, 90);
     assert.equal(a.audioMode, "music_only");
     assert.equal(c.audioMode, "voice_and_music");
     assert.deepEqual(a.overlayCues, []);
@@ -116,7 +116,7 @@ describe("designPlanRender golden (lát 4)", () => {
     assert.equal(a.experienceType, "guided_simulation");
     const optsC = designPlanExportOptions(c);
     assert.equal(optsC.narrationText, c.narrationText);
-    assert.deepEqual(optsC.sceneDurationsSec, [2, 21, 2, 3]);
+    assert.deepEqual(optsC.sceneDurationsSec, [2, 83, 2, 3]);
     const optsA = designPlanExportOptions(a);
     assert.equal(optsA.textOverlay, undefined);
     assert.equal(optsA.captionCues, undefined);
