@@ -1949,23 +1949,24 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
     if grammar == "ratio_area":
         # thanh tỉ lệ/diện tích lớn dần + hạt giá bay lên (inflation, %)
         base_y = dy1 - int(dh * 0.16)
+        hot = min(range(5), key=lambda i: abs((0.10 + i * 0.17 + 0.055) - fx))
         for i in range(5):
             bx = dx0 + int(dw * (0.10 + i * 0.17))
-            bh = int(dh * (0.16 + i * 0.10) * (0.35 + 0.65 * prog))
-            draw.rounded_rectangle([bx, base_y - bh, bx + int(dw * 0.11), base_y], radius=10, fill=cols[i % 5])
+            bh = int(dh * (0.16 + i * 0.10) * (0.35 + 0.65 * prog) * (1.25 if i == hot else 0.8))
+            draw.rounded_rectangle([bx, base_y - bh, bx + int(dw * 0.11), base_y], radius=10, fill=gold if i == hot else (51, 65, 85))
         particles(focal_x, base_y - int(dh * 0.55), 16, int(dw * 0.12), -int(dh * 0.22))
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
     elif grammar == "comparison":
         # hai chủ thể A/B đổi kích thước ngược nhau
-        for i, (cxr, grow) in enumerate(((0.30, prog), (0.72, 1 - prog))):
+        for i, (cxr, grow) in enumerate(((max(0.18, fx - 0.24), prog), (min(0.82, fx + 0.24), 1 - prog))):
             cx = dx0 + int(dw * cxr); r = int(min(dw, dh) * (0.13 + 0.10 * grow))
-            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=cols[i], outline=white, width=3)
-            draw.text((cx - 12, cy - 18), "A" if i == 0 else "B", font=fonts["bold_sm"], fill=(8, 12, 28))
-        draw.line([(dx0 + int(dw * 0.44), cy), (dx0 + int(dw * 0.58), cy)], fill=gold, width=7)
+            draw.ellipse([cx - r, focal_y - r, cx + r, focal_y + r], fill=cols[i], outline=white, width=3)
+            draw.text((cx - 12, focal_y - 18), "A" if i == 0 else "B", font=fonts["bold_sm"], fill=(8, 12, 28))
+        draw.line([(focal_x - int(dw * 0.07), focal_y), (focal_x + int(dw * 0.07), focal_y)], fill=gold, width=7)
         label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, cyan)
     elif grammar == "transformation":
         # chủ thể biến trạng thái: tròn -> vuông, đổi màu, hạt thoát ra
-        cx = dx0 + int(dw * (0.30 + 0.42 * prog)); r = int(min(dw, dh) * 0.20)
+        cx = dx0 + int(dw * ((1 - fx) * 0.3 + fx * (0.35 + 0.65 * prog))); r = int(min(dw, dh) * 0.20)
         col = (int(56 + 195 * prog), int(189 - 60 * prog), int(248 - 190 * prog))
         if prog < 0.5:
             draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col, outline=white, width=3)
@@ -1974,7 +1975,7 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
         particles(cx, cy - r, 18, int(dw * 0.10), -int(dh * 0.30))
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, orange)
     elif grammar == "cycle":
-        cx, cyy = dx0 + dw // 2, cy; R = int(min(dw, dh) * 0.30)
+        cx, cyy = focal_x, focal_y; R = int(min(dw, dh) * 0.30)
         draw.ellipse([cx - R, cyy - R, cx + R, cyy + R], outline=cyan, width=5)
         for i in range(4):
             a = t * 1.4 + i * math.pi / 2
@@ -1983,7 +1984,7 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
         label(cx - 60, cyy - 16, center_label or "Chu trình", gold)
     elif grammar == "force_motion":
         # vật bị lực đẩy trượt qua khung, mũi tên lực dài dần
-        ox = dx0 + int(dw * (0.16 + 0.58 * prog)); oy = cy + int(math.sin(prog * math.pi) * -dh * 0.16)
+        ox = dx0 + int(dw * (0.16 + max(0.1, fx - 0.16) * prog)); oy = focal_y + int(math.sin(prog * math.pi) * -dh * 0.10)
         r = int(min(dw, dh) * 0.15)
         draw.line([(dx0 + 30, dy1 - int(dh * 0.14)), (dx1 - 30, dy1 - int(dh * 0.14))], fill=(100, 116, 139), width=5)
         draw.ellipse([ox - r, oy - r, ox + r, oy + r], fill=orange, outline=white, width=3)
@@ -1993,11 +1994,11 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
     elif grammar == "structure":
         # lớp cấu trúc tách ra rồi ghép lại
-        cx = dx0 + dw // 2
+        cx = focal_x
         for i in range(4):
             off = int((i - 1.5) * dh * 0.13 * (0.4 + 0.9 * prog))
             wdt = int(dw * (0.62 - i * 0.09))
-            draw.rounded_rectangle([cx - wdt // 2, cy + off - 26, cx + wdt // 2, cy + off + 26], radius=16, fill=cols[i], outline=white, width=2)
+            draw.rounded_rectangle([cx - wdt // 2, focal_y + off - 26, cx + wdt // 2, focal_y + off + 26], radius=16, fill=cols[i], outline=white, width=2)
         label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, cyan)
     elif grammar == "algorithm":
         # thanh dữ liệu + khung tìm kiếm thu hẹp (binary search/sort generic)
@@ -2014,27 +2015,28 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
         draw.line([(mx, dy0 + int(dh * 0.14) + 42), (mx, base_y - int(dh * 0.55))], fill=pink, width=4)
         label(dx0 + 22, dy0 + 18, cards[scene % len(cards)] if cards else center_label, pink)
     elif grammar == "timeline":
-        ty = cy
+        ty = focal_y
         draw.line([(dx0 + 40, ty), (dx1 - 40, ty)], fill=cyan, width=6)
         for i in range(4):
             mx = dx0 + int(dw * (0.14 + i * 0.24))
             active = prog * 3 >= i
             r = 30 if active else 18
             draw.ellipse([mx - r, ty - r, mx + r, ty + r], fill=gold if active else (51, 65, 85), outline=white, width=3)
-        px = dx0 + int(dw * (0.14 + 0.72 * prog))
+        px = dx0 + int(dw * (0.14 + max(0.1, fx - 0.14) * prog))
         draw.polygon([(px, ty - 74), (px - 18, ty - 108), (px + 18, ty - 108)], fill=pink)
         label(dx0 + 22, dy1 - 52, cards[scene % len(cards)] if cards else center_label, gold)
     else:  # flow: nguồn -> hạt/dòng -> chủ thể đổi trạng thái
-        sx = dx0 + int(dw * 0.16); tx = dx0 + int(dw * 0.80)
-        draw.ellipse([sx - 64, cy - 64, sx + 64, cy + 64], fill=gold, outline=white, width=3)
+        tx = focal_x; sx = dx0 + int(dw * (0.84 if fx < 0.5 else 0.16))
+        draw.ellipse([sx - 64, cy - 64, sx + 64, cy + 64], fill=(51, 65, 85), outline=white, width=3)
         r = int(min(dw, dh) * (0.19 + 0.05 * math.sin(t * 2.4)))
-        draw.ellipse([tx - r, cy - r, tx + r, cy + r], fill=cyan, outline=white, width=3)
+        draw.ellipse([tx - r, focal_y - r, tx + r, focal_y + r], fill=gold, outline=white, width=3)
         for lane in (-0.16, 0.0, 0.16):
-            particles(sx + 50, cy + int(dh * lane), 10, tx - sx - 110, int(-dh * lane * 0.6), spread=26)
+            particles(sx + (50 if tx > sx else -50), cy + int(dh * lane), 10, tx - sx - (110 if tx > sx else -110), int((focal_y - cy) * 0.6 - dh * lane * 0.6), spread=26)
         label(dx0 + 22, dy0 + 20, cards[scene % len(cards)] if cards else center_label, gold)
     # vòng điểm hút theo eyePath: mắt được dẫn tới đúng vùng cơ chế
-    pulse = int(34 + 10 * math.sin(t * 3.2))
-    draw.ellipse([focal_x - pulse, focal_y - pulse, focal_x + pulse, focal_y + pulse], outline=gold, width=4)
+    pulse = int(44 + 12 * math.sin(t * 3.2))
+    draw.ellipse([focal_x - pulse, focal_y - pulse, focal_x + pulse, focal_y + pulse], outline=gold, width=7)
+    draw.ellipse([focal_x - 20, focal_y - 20, focal_x + 20, focal_y + 20], fill=gold, outline=white, width=3)
     if center_label:
         label(dx1 - int(dw * 0.42), dy1 - 52, center_label, white)
 

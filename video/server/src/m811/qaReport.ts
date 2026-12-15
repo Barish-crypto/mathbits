@@ -1057,7 +1057,9 @@ export function planRepairActions(
         break;
       }
       case "scene_duration": {
-        const limit = plan.format === "C_explainer_voice" ? 25 : 21;
+        // Cùng công thức với QA check payoff_timing (không hard-code 25/21
+        // khiến repair video 90s kéo payoff về 25s quá tay).
+        const limit = Math.max(plan.format === "C_explainer_voice" ? 25 : 21, plan.durationTargetSec - 10);
         if (plan.payoff.atSec <= limit) {
           skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Payoff đã trong giới hạn" });
           break;

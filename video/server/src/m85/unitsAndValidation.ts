@@ -190,6 +190,12 @@ export function detectScienceExperimentForTopic(topic: string): M85ScienceRoute 
  */
 export function classifyNonScienceTopicDomain(topic: string): string | null {
   const f = topic.toLowerCase();
+  // Kinh tế/tài chính phải nhận diện trước mọi fallback khoa học: "phần trăm"
+  // chứa "ph" + nguyên âm có dấu nên regex \bph\b kiểu ASCII từng kéo chủ đề
+  // đô la/dự trữ ngoại hối vào chemistry (bug 2026-12-15). Fold dấu để khớp
+  // cả bản có dấu lẫn không dấu.
+  const folded = f.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  if (/\b(do la|dollar|du tru ngoai hoi|ngoai hoi|ty gia|ty trong|lam phat|ngan hang trung uong|chinh sach tien te|tien te|kinh te|thi truong chung khoan|co phieu|trai phieu|lai suat|exchange rate|foreign exchange|fx reserves?|reserve currency|central bank|inflation|monetary policy|gdp|recession|stock market)\b/.test(folded)) return "economics";
   if (/huffman|bloom\s*filter|trie|prefix\s*tree|knapsack|dynamic\s*programming|consistent\s*hashing/.test(f)) return "algorithms";
   if (/monte\s*carlo|euler'?s?\s*identity|monty\s*hall|mandelbrot|fractal|central\s*limit|bell\s*curve/.test(f)) return "mathematics";
   if (/gradient\s*descent|k-?means|unsupervised\s*cluster|diffusion\s*model|q-?learning|markov\s*decision|convolutional|\bcnn\b|neural\s*network|backprop|transformer|self-?attention|\bllm\b|deep\s*learning|machine\s*learning|reinforcement\s*learning|perceptron/.test(f)) return "ai";
@@ -250,7 +256,9 @@ function matchScienceRouteForTopic(topic: string): { domain: M85ScienceDomain; m
   if (/arrhenius|kinetics|reaction rate|tốc độ phản ứng|catalyst|xúc tác|activation energy/i.test(t)) {
     return { domain: "chemistry", modelId: "chem_reaction_kinetics", rationale: "Detected Reaction Kinetics." };
   }
-  if (!isDatabaseTerm && /\bph\b|\bacids?\b|\bbases?\b|\balkali\b|axit|bazơ|neutralization|trung hòa|dilution/i.test(t)) {
+  // pH phải là token thật ("pH", "thang do pH", "pH scale"): \bph\b trên text
+  // hạ thường khớp "phần" (ph + ầ không phải \w ASCII) — nguồn bug chemistry.
+  if (!isDatabaseTerm && (/\bpH\b/.test(topic) || /thang\s*(?:đo|do)\s*ph\b|ph\s*scale|\bacids?\b|\bbases?\b|\balkali\b|axit|bazơ|neutralization|trung hòa|dilution/i.test(t))) {
     return { domain: "chemistry", modelId: "chem_acids_bases", rationale: "Detected Acids, Bases & pH." };
   }
   if (isMolecularOrbital || /chemical\s+bond|covalent|ionic\s+bond|\batom\b|\batoms\b|nguyên tử|nguyen tu|electron shell|periodic|proton|neutron|bohr/i.test(t)) {

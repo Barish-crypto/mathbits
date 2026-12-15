@@ -9,7 +9,7 @@
 import type { M810SemanticTruth } from "../m810/types.js";
 import type { P1SemanticUnderstanding } from "../p1/types.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
-import type { GeneralResearchResult } from "./generalResearch.js";
+import { classifyGeneralDomain, type GeneralResearchResult } from "./generalResearch.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 
 export const TOPIC_BRIEF_SCHEMA_VERSION = "topic-brief.v1" as const;
@@ -281,6 +281,22 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
   const verifiedClaims = claims.filter((c) => VERIFIED.has(c.verifiability));
   const verifiedRatio = claims.length ? verifiedClaims.length / claims.length : 0;
 
+  const generalDomain = classifyGeneralDomain(rawTopic);
+  const SCIENCE_DOMAINS = new Set(["chemistry", "physics", "biology", "astronomy", "general_science", "science"]);
+  const NON_SCIENCE_DOMAINS = new Set(["economics", "history", "geography", "health", "psychology", "environment"]);
+  const briefDomain = p1Semantic?.domain ?? semanticTruth.domain ?? selection.domain;
+  const genericFallbackOnly =
+    verifiedClaims.length > 0 &&
+    verifiedClaims.every((c) => (c.evidenceRef ?? "").includes("domain_general_consistency"));
+  const domainMismatchRefuse =
+    !curated && !generalSufficient &&
+    verifiedClaims.length > 0 &&
+    !verifiedClaims.some((c) => c.verifiability === "sourced") &&
+    ((SCIENCE_DOMAINS.has(briefDomain) && NON_SCIENCE_DOMAINS.has(generalDomain.domain)) ||
+      // Chủ đề phi khoa học mà claim canonical chỉ là fallback chung chung
+      // ("làm ví dụ nhỏ...") thì chưa hiểu đúng: refuse để generalResearch
+      // chạy lấy claim có nguồn, thay vì dựng video từ claim rỗng.
+      (NON_SCIENCE_DOMAINS.has(briefDomain) && genericFallbackOnly));
   let mode: TopicBriefCoverageMode;
   let downgrade: TopicBriefDowngrade = "none";
   let downgradeReason: string | null = null;
@@ -296,6 +312,14 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     mode = "sourced_research";
     downgrade = "explainer_only";
     downgradeReason = "Chủ đề general ngoài curated/executable: chỉ làm explainer (Format C) dựa trên claim có nguồn thật đã đối chiếu; không mô phỏng chính xác giả tạo, không khẳng định ngoài nguồn.";
+  } else if (domainMismatchRefuse) {
+    // Claim canonical thuộc domain khoa học nhưng chủ đề rõ ràng thuộc domain
+    // khác (vd kinh tế bị gán chemistry/carbon-pH): không cho làm xương sống.
+    // Gate blocked+refuse kích hoạt generalResearch; research đủ nguồn thì
+    // nhánh sourced_research ở trên thắng, thiếu thì chặn trung thực.
+    mode = "unsupported";
+    downgrade = "refuse";
+    downgradeReason = `Claim canonical không khớp domain chủ đề (${generalDomain.domain}): cần research có nguồn thật trước khi thiết kế, không dùng claim lệch domain làm xương sống.`;
   } else if (verifiedClaims.length > 0 && verifiedClaims.some((c) => c.verifiability !== "sourced")) {
     mode = "canonical_semantic";
     downgrade = "explainer_only";

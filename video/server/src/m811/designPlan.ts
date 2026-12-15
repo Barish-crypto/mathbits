@@ -557,14 +557,14 @@ function deriveMilestones(
 }
 
 const EYE_PATH_SEQUENCE: Array<Omit<DesignPlanEyePath, "rationale">> = [
-  { focalZone: "upper_left", focalPoint: { x: 0.30, y: 0.30 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right" },
-  { focalZone: "upper_right", focalPoint: { x: 0.70, y: 0.34 }, motionKind: "scan", motionDirection: "right_to_left", captionAnchor: "lower_left" },
-  { focalZone: "center_left", focalPoint: { x: 0.28, y: 0.52 }, motionKind: "flow", motionDirection: "left_to_right", captionAnchor: "lower_right" },
-  { focalZone: "center_right", focalPoint: { x: 0.72, y: 0.56 }, motionKind: "split_merge", motionDirection: "right_to_left", captionAnchor: "lower_left" },
-  { focalZone: "upper_left", focalPoint: { x: 0.34, y: 0.38 }, motionKind: "orbit", motionDirection: "arc", captionAnchor: "lower_right" },
-  { focalZone: "lower_right", focalPoint: { x: 0.66, y: 0.62 }, motionKind: "converge", motionDirection: "inward", captionAnchor: "lower_left" },
+  { focalZone: "upper_left", focalPoint: { x: 0.22, y: 0.24 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right" },
+  { focalZone: "upper_right", focalPoint: { x: 0.78, y: 0.26 }, motionKind: "scan", motionDirection: "right_to_left", captionAnchor: "lower_left" },
+  { focalZone: "center_left", focalPoint: { x: 0.20, y: 0.50 }, motionKind: "flow", motionDirection: "left_to_right", captionAnchor: "lower_right" },
+  { focalZone: "center_right", focalPoint: { x: 0.80, y: 0.54 }, motionKind: "split_merge", motionDirection: "right_to_left", captionAnchor: "lower_left" },
+  { focalZone: "upper_left", focalPoint: { x: 0.26, y: 0.30 }, motionKind: "orbit", motionDirection: "arc", captionAnchor: "lower_right" },
+  { focalZone: "lower_right", focalPoint: { x: 0.76, y: 0.64 }, motionKind: "converge", motionDirection: "inward", captionAnchor: "lower_left" },
   { focalZone: "center", focalPoint: { x: 0.50, y: 0.44 }, motionKind: "converge", motionDirection: "inward", captionAnchor: "lower_center" },
-  { focalZone: "lower_left", focalPoint: { x: 0.32, y: 0.60 }, motionKind: "sweep", motionDirection: "bottom_to_top", captionAnchor: "lower_right" },
+  { focalZone: "lower_left", focalPoint: { x: 0.24, y: 0.62 }, motionKind: "sweep", motionDirection: "bottom_to_top", captionAnchor: "lower_right" },
 ];
 function eyePathForScene(
   sceneIndex: number, totalScenes: number,
@@ -640,7 +640,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     ? shorten(firstSentence(brief.learningObjective), 18)
     : payoffText.replace(/\.$/, "");
 
-  const payoffStart = round2(Math.max(4, duration - 7));
+  // Payoff phải nằm trong ngưỡng QA (qaReport: max(21/25, duration-10)):
+  // planner cũ đặt duration-7 nên video 90s payoff 83s tự vi phạm QA 80s.
+  const payoffStart = round2(Math.max(4, Math.min(duration - 7, Math.max(21, duration - 10))));
   const commentStart = round2(Math.max(payoffStart + 1, duration - 3));
   // Hướng Abigail 2026-12-14: hook đã có ở cover/caption/tiêu đề, KHÔNG
   // hiển thị hook/payoff/comment chữ lớn giữa khung nữa — khung hình dành

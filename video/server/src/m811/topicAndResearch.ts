@@ -1636,7 +1636,9 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      if (/atomic\s*structure|bohr|\bph\s*scale\b|\bph\b|acid.*base|carbon|thang\s*đo\s*ph|thang\s*do\s*ph|cấu\s*tạo\s*nguyên\s*tử|cau\s*tao\s*nguyen\s*tu/.test(topicKey)) {
+      // \bph\b khớp "phần trăm" (ph + nguyên âm có dấu) — chỉ nhận pH token
+      // thật/carbon/axit/thang đo pH, không nhận domain chemistry suy diễn.
+      if (/atomic\s*structure|bohr|\bpH\b|ph\s*scale|acid.*base|\bcarbon\b|thang\s*đo\s*ph|thang\s*do\s*ph|cấu\s*tạo\s*nguyên\s*tử|cau\s*tao\s*nguyen\s*tu/.test(`${semantic.originalTopic} ${semantic.normalizedTopic}`)) {
         establishedFacts.push(
           "A neutral Carbon atom (Z = 6) has 6 protons in its nucleus, 2 electrons in the inner K shell, and 4 valence electrons in the outer L shell capable of forming 4 covalent bonds.",
           "The pH scale is logarithmic: pH = -log10[H+], so each 1-unit drop in pH represents a 10-fold increase in hydrogen ion concentration (pH < 7 acidic, pH = 7 neutral at 25°C, pH > 7 basic).",

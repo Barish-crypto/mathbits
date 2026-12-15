@@ -532,7 +532,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (isChemistryOrbitalTopic(txt)) {
       return ["Obitan nguyên tử chồng lấn nhau", "tạo liên kết σ, π giữ chặt phân tử!"];
     }
-    if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt)) {
+    if (/chem|atom|molecule|acid|base|thang\s*(?:đo|do)\s*ph|\bpH\b|hóa học|nguyên tử|phân tử/.test(txt) || /\bpH\b/.test(String(topic ?? ""))) {
       return ["Mỗi bậc pH thay đổi độ axit", "GẤP 10 LẦN — Bạn có biết?!"];
     }
     if (isAstronomyOrbitalTopic(txt)) {

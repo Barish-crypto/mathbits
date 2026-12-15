@@ -121,15 +121,17 @@ function clamp01(n: number): number {
 export function classifyGeneralDomain(topic: string): { domain: string; subdomain: string } {
   const f = foldText(topic);
   const rules: Array<[string, string, RegExp]> = [
-    ["physics", "mechanics", /\b(luc|chuyen dong|van toc|gia toc|trong luc|newton|nang luong|song|quang|dien tu|nhiet|ap suat|bau troi|anh sang|tan xa|force|motion|gravity|energy|wave|optics|thermo|rayleigh|scattering)/],
+    // Kinh tế trước khoa học: từ mơ hồ ("bien dong", "mang luoi", "toan cau",
+    // "phan tram") từng kéo chủ đề đô la sang geography/mathematics/chemistry.
+    ["economics", "economics", /\b(do la|dollar|du tru ngoai hoi|ngoai hoi|ty gia|ty trong|lam phat|kinh te|thi truong|cung cau|tien te|ngan hang|co phieu|trai phieu|lai suat|inflation|econom|market|supply|demand|money|exchange rate|reserve currency|central bank|gdp|recession)/],
+    ["physics", "mechanics", /\b(luc|chuyen dong|van toc|gia toc|trong luc|newton|nang luong|song am|song dien|quang hoc|dien tu|nhiet|ap suat|bau troi|anh sang|tan xa|force|motion|gravity|energy|wave|optics|thermo|rayleigh|scattering)/],
     ["astronomy", "planetary", /\b(trai dat|mat troi|mat trang|hanh tinh|vu tru|ngoi sao|thien van|nam nhuan|earth|sun|moon|planet|universe|star|orbit)/],
     ["biology", "life_science", /\b(dna|gen|te bao|quang hop|tien hoa|vi khuan|virus|protein|co the|bo nao|trai tim|mach mau|cell|gene|evolution|photosynthesis|brain)/],
-    ["chemistry", "chemistry", /\b(phan ung|nguyen tu|phan tu|lien ket|axit|bazo|hoa hoc|atom|molecule|chemical|reaction|acid)/],
-    ["mathematics", "mathematics", /\b(toan|dao ham|tich phan|xac suat|hinh hoc|dai so|so nguyen|phan so|math|derivative|probability|geometry|algebra)/],
+    ["chemistry", "chemistry", /\b(phan ung|nguyen tu|phan tu|lien ket hoa|axit|bazo|hoa hoc|atom|molecule|chemical|reaction|acid|thang do ph|ph scale)/],
+    ["mathematics", "mathematics", /\b(toan hoc|dao ham|tich phan|xac suat|hinh hoc|dai so|so nguyen|phan so|math|derivative|probability|geometry|algebra)/],
     ["computer_science", "ai", /\b(mang no ron|tri tue nhan tao|may hoc|du lieu|phan mem|internet|may tinh|neural|machine learning|artificial intelligence|computer|software|algorithm|thuat toan)/],
-    ["economics", "economics", /\b(lam phat|kinh te|thi truong|cung cau|tien te|ngan hang|inflation|econom|market|supply|demand|money)/],
     ["history", "history", /\b(lich su|de che|chien tranh|the ky|co dai|history|empire|war|century|ancient)/],
-    ["geography", "geography", /\b(dia ly|khi hau|song|nui|bien|chau luc|geography|climate|river|ocean|continent)/],
+    ["geography", "geography", /\b(dia ly|khi hau|song ngoi|nui|bien ca|chau luc|geography|climate|river|ocean|continent)/],
     ["health", "general_health", /\b(suc khoe|dinh duong|giac ngu|tap the duc|vitamin|health|nutrition|sleep|exercise)/],
     ["psychology", "psychology", /\b(tam ly|hanh vi|tri nho|cam xuc|psycholog|behavior|memory|emotion)/],
     ["environment", "environment", /\b(moi truong|bien doi khi hau|o nhiem|tai che|environment|pollution|recycling|carbon)/],

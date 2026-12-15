@@ -465,7 +465,10 @@ export function buildCanonicalSemanticContext(
   // Fallback for other well-known educational domains (math, physics, biology, chemistry, etc.)
   let vizType: M81VisualizationType = "abstract_conceptual";
   let primaryDomain = "general_science";
-  if (/fourier|derivative|integral|matrix|calculus|toan|dao ham/.test(folded)) {
+  if (/do la|dollar|du tru ngoai hoi|ngoai hoi|ty gia|lam phat|kinh te|tien te|ngan hang|exchange rate|reserve currency|central bank|inflation/.test(folded)) {
+    vizType = "abstract_conceptual";
+    primaryDomain = "economics";
+  } else if (/fourier|derivative|integral|matrix|calculus|toan hoc|dao ham/.test(folded)) {
     vizType = "mathematical";
     primaryDomain = "mathematics";
   } else if (/electromagnetic|gravity|wave|physics|vat ly|pendulum/.test(folded)) {
@@ -474,7 +477,7 @@ export function buildCanonicalSemanticContext(
   } else if (/photosynthesis|cell|dna|biology|sinh hoc|quang hop/.test(folded)) {
     vizType = "biological";
     primaryDomain = "biology";
-  } else if (/orbital|molecule|bond|chemistry|hoa hoc/.test(folded)) {
+  } else if (/orbital|molecule|chemical bond|chemistry|\bhoa hoc\b/.test(folded)) {
     vizType = "chemistry";
     primaryDomain = "chemistry";
   } else if (/merge sort|quick sort|binary search|bfs|dfs|dijkstra/.test(folded)) {
