@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  classifyVoiceError,
+  eligibleVoiceProviders,
+  synthesizeNarrationSegments,
+  voiceCacheKey,
+} from "./voiceOrchestrator.js";
+
+function tempDir(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "mathbits-voice-orchestrator-"));
+}
+
+test("PR0 gates: internal allows locked male providers with license warnings", () => {
+  const gates = eligibleVoiceProviders({ language: "vi", usePolicy: "internal", env: {} });
+  const byId = Object.fromEntries(gates.map((g) => [g.provider.id, g]));
+  assert.equal(byId.edge_tts.allowed, true);
+  assert.equal(byId.piper_tts.allowed, true);
+  assert.match(byId.piper_tts.warnings.join(" "), /noncommercial/);
+  assert.equal(byId.vieneu_tts.allowed, false);
+});
+
+test("PR0 gates: commercial blocks unverified/noncommercial/unknown identity", () => {
+  const gates = eligibleVoiceProviders({ language: "vi", usePolicy: "commercial", env: {} });
+  assert.equal(gates.some((g) => g.allowed), false);
+  const cleared = eligibleVoiceProviders({
+    language: "vi",
+    usePolicy: "commercial",
+    env: { MATHBITS_VOICE_COMMERCIAL_CLEARANCE: "edge_tts" },
+  });
+  assert.equal(cleared.find((g) => g.provider.id === "edge_tts")?.allowed, true);
+});
+
+test("error taxonomy distinguishes endpoint, provisioning and empty audio", () => {
+  assert.equal(
+    classifyVoiceError("edge_tts", new Error("SSL WRONG_VERSION_NUMBER")).errorClass,
+    "endpoint_blocked"
+  );
+  assert.equal(
+    classifyVoiceError("piper_tts", new Error("không tìm thấy model")).errorClass,
+    "not_provisioned"
+  );
+  assert.equal(
+    classifyVoiceError("piper_tts", new Error("produced empty mp3")).errorClass,
+    "empty_audio"
+  );
+});
+
+test("cache key changes with provider, voice, text and rate", () => {
+  const base = voiceCacheKey({
+    provider: "piper_tts",
+    voice: "vi_VN-vivos-x_low#speaker55",
+    language: "vi",
+    spokenText: "Năm mươi sáu phẩy bảy mươi phần trăm",
+    ratePercent: -12,
+  });
+  assert.notEqual(
+    base,
+    voiceCacheKey({
+      provider: "edge_tts",
+      voice: "vi-VN-NamMinhNeural",
+      language: "vi",
+      spokenText: "Năm mươi sáu phẩy bảy mươi phần trăm",
+      ratePercent: -12,
+    })
+  );
+  assert.notEqual(
+    base,
+    voiceCacheKey({
+      provider: "piper_tts",
+      voice: "vi_VN-vivos-x_low#speaker55",
+      language: "vi",
+      spokenText: "Năm mươi sáu phẩy bảy mươi phần trăm",
+      ratePercent: 18,
+    })
+  );
+});
+
+test("PR1 segment synthesis falls back, caches and writes measured timing manifest", async () => {
+  const dir = tempDir();
+  let piperCalls = 0;
+  const synthesize = {
+    edge_tts: async () => {
+      throw new Error("SSL WRONG_VERSION_NUMBER");
+    },
+    windows_sapi: async () => {
+      throw new Error("windows-sapi: chỉ chạy trên Windows");
+    },
+    piper_tts: async ({ outPath }: { outPath: string }) => {
+      piperCalls++;
+      fs.writeFileSync(outPath, Buffer.alloc(2048, 1));
+      return { localPath: outPath, voice: "vi_VN-vivos-x_low#speaker55" };
+    },
+  };
+  const options = {
+    segments: [
+      { id: "s1", sceneId: "scene-1", text: "Đô la chiếm 56,70%.", spokenText: "Đô la chiếm năm mươi sáu phẩy bảy mươi phần trăm.", claimIds: ["c1"] },
+      { id: "s2", sceneId: "scene-2", text: "Xu hướng cần theo dõi.", spokenText: "Xu hướng cần theo dõi.", claimIds: ["c2"] },
+    ],
+    outputDir: dir,
+    language: "vi",
+    ratePercent: -12,
+    usePolicy: "internal" as const,
+    maxRetriesPerProvider: 0,
+    synthesize,
+    probeDurationSec: async () => 2,
+    concatAudio: async (_paths: string[], _pause: number, outPath: string) => {
+      fs.writeFileSync(outPath, Buffer.alloc(4096, 2));
+    },
+  };
+  const first = await synthesizeNarrationSegments(options);
+  assert.equal(first.voiceUsed, true);
+  assert.equal(first.manifest.entries.length, 2);
+  assert.equal(first.manifest.entries[0]?.provider, "piper_tts");
+  assert.equal(first.manifest.entries[0]?.startSec, 0);
+  assert.equal(first.manifest.entries[0]?.endSec, 2);
+  assert.equal(first.manifest.entries[1]?.startSec, 2.32);
+  assert.equal(first.manifest.totalDurationSec, 4.32);
+  assert.equal(piperCalls, 2);
+  assert.ok(fs.existsSync(path.join(dir, "voice-timing-manifest.json")));
+
+  const second = await synthesizeNarrationSegments(options);
+  assert.equal(second.manifest.entries.every((e) => e.cacheHit), true);
+  assert.equal(piperCalls, 2);
+});
+
+test("PR1 fails honestly when every eligible provider fails", async () => {
+  const dir = tempDir();
+  await assert.rejects(
+    synthesizeNarrationSegments({
+      segments: [{ id: "s1", text: "Câu cần giọng đọc.", spokenText: "Câu cần giọng đọc." }],
+      outputDir: dir,
+      usePolicy: "internal",
+      maxRetriesPerProvider: 0,
+      synthesize: {
+        edge_tts: async () => { throw new Error("endpoint blocked"); },
+        windows_sapi: async () => { throw new Error("unsupported"); },
+        piper_tts: async () => { throw new Error("không tìm thấy model"); },
+      },
+      probeDurationSec: async () => 1,
+      concatAudio: async () => {},
+    }),
+    /AUDIO_MODE_UNSATISFIABLE/
+  );
+});

@@ -34,6 +34,7 @@ import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "../audio/pronunciation.js";
+import { synthesizeNarrationSegments, type VoiceTimingManifest } from "../audio/voiceOrchestrator.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -324,6 +325,8 @@ export interface VideoExportOutput {
     voiceAvailable?: boolean;
     musicAvailable?: boolean;
     fallbackReason?: string | null;
+    voiceTimingManifestPath?: string;
+    voiceTimingManifest?: VoiceTimingManifest;
     musicTrackTitle?: string;
     musicProvider?: string;
     musicAuthor?: string;
@@ -836,6 +839,8 @@ export async function renderExperienceToMp4(params: {
         let voiceAvailable = false;
         let musicAvailable = false;
         let fallbackReason: string | null = null;
+    let voiceTimingManifest: VoiceTimingManifest | undefined;
+    let voiceTimingManifestPath: string | undefined;
     const mp4Path = path.join(outputDir, "experience.mp4");
     let musicTrackTitle: string | undefined;
     let musicProvider: string | undefined;
@@ -946,80 +951,68 @@ export async function renderExperienceToMp4(params: {
                       // Test-only deterministic path: never call an external TTS service.
                       throw new Error("AUDIO_MODE_UNSATISFIABLE: voice requested but TTS was simulated as unavailable (không lặng lẽ music_only)");
                     } else {
-                      const segmentText = (options.narrationSegments ?? [])
-                        .map((s) => s.text.trim())
-                        .filter(Boolean)
-                        .join(" ");
-                      const rawVoiceText = buildSceneVoiceoverText(
+                      const rawSegments = (options.narrationSegments ?? [])
+                        .filter((seg) => seg.text.trim().length > 0)
+                        .map((seg, index) => ({
+                          id: `segment-${index + 1}`,
+                          sceneId: seg.sceneId,
+                          text: seg.text.trim(),
+                          spokenText: prepareTtsText(seg.text.trim(), locale),
+                          claimIds: seg.claimIds,
+                        }));
+                      const fallbackText = buildSceneVoiceoverText(
                         experience,
                         locale,
-                        segmentText || options.narrationText
+                        options.narrationText
                       );
-                      // Phát âm số/thuật ngữ kinh tế cho TTS (56,70% ->
-                      // chữ, COFER/IMF/USD...); caption/SRT giữ nguyên
-                      // chữ segments để khớp lời hiển thị.
-                      const voiceText = prepareTtsText(rawVoiceText, locale);
-                      if (voiceText.length < 4) {
+                      const segments = rawSegments.length
+                        ? rawSegments
+                        : fallbackText
+                            .split(/(?<=[.!?])\s+/)
+                            .map((text) => text.trim())
+                            .filter((text) => text.length >= 4)
+                            .map((text, index) => ({
+                              id: `segment-${index + 1}`,
+                              text,
+                              spokenText: prepareTtsText(text, locale),
+                              claimIds: [] as string[],
+                            }));
+                      if (!segments.length) {
                         throw new Error("AUDIO_MODE_UNSATISFIABLE: voice requested but no narration text was available (không lặng lẽ music_only)");
-                      } else {
-                        const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
-                        try {
-                          const ttsRes = await edgeTtsSynthesize(voiceText, candidateVoicePath, locale, {
-                            ratePercent: resolveViralTtsRatePercent(viralFormatForAudio),
-                            writeSubtitles: false,
-                          });
-                          if (fs.existsSync(ttsRes.localPath) && fs.statSync(ttsRes.localPath).size > 512) {
-                            voicePath = ttsRes.localPath;
-                            voiceUsed = true;
-                            voiceAvailable = true;
-                          } else {
-                            // Rỗng cũng là hỏng tầng edge: ném để SAPI/Piper cứu.
-                            throw new Error("Edge TTS produced an empty voiceover");
-                          }
-                        } catch (ttsErr) {
-                          // Edge unavailable (endpoint/IP/package) -> giọng
-                          // thật Windows SAPI cùng interface, không fake.
-                          const edgeMsg = ttsErr instanceof Error ? ttsErr.message : String(ttsErr);
-                          try {
-                            const sapiRes = await windowsSapiSynthesize(voiceText, candidateVoicePath, locale);
-                            if (fs.existsSync(sapiRes.localPath) && fs.statSync(sapiRes.localPath).size > 512) {
-                              voicePath = sapiRes.localPath;
-                              voiceUsed = true;
-                              voiceAvailable = true;
-                              fallbackReason = `EDGE_TTS_UNAVAILABLE_SAPI_USED:${edgeMsg.slice(0, 160)}`;
-                              console.warn("[m89] Edge TTS unavailable; Windows SAPI voice used:", edgeMsg);
-                            } else {
-                              throw new Error("Windows SAPI produced an empty voiceover");
-                            }
-                          } catch (sapiErr) {
-                            const sapiMsg = sapiErr instanceof Error ? sapiErr.message : String(sapiErr);
-                            // SAPI chỉ có trên Windows + cần voice vi-VN cài sẵn.
-                            // Piper offline là fallback cuối: giọng vi thật trên
-                            // mọi OS, timing proportional_estimate nói thật.
-                            try {
-                              const piperRes = await piperTtsSynthesize(voiceText, candidateVoicePath, locale, {
-                                ratePercent: resolveViralTtsRatePercent(viralFormatForAudio),
-                              });
-                              if (fs.existsSync(piperRes.localPath) && fs.statSync(piperRes.localPath).size > 512) {
-                                voicePath = piperRes.localPath;
-                                voiceUsed = true;
-                                voiceAvailable = true;
-                                fallbackReason = `EDGE_TTS_UNAVAILABLE_PIPER_USED:${edgeMsg.slice(0, 120)}|SAPI:${sapiMsg.slice(0, 120)}|PIPER_VOICE=${piperRes.voice}`;
-                                console.warn("[m89] Edge TTS + SAPI unavailable; Piper offline voice used:", edgeMsg, "|", sapiMsg);
-                              } else {
-                                throw new Error("Piper TTS produced an empty voiceover");
-                              }
-                            } catch (piperErr) {
-                              const piperMsg = piperErr instanceof Error ? piperErr.message : String(piperErr);
-                              // Job cần giọng mà cả ba tầng hỏng: fail sớm rõ
-                              // lý do từng tầng, không lặng lẽ music_only.
-                              throw new Error(
-                                `AUDIO_MODE_UNSATISFIABLE: voice requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}; piper=${piperMsg}`
-                              );
-                            }
-                          }
-                        }
                       }
+                      const ratePercent = resolveViralTtsRatePercent(viralFormatForAudio);
+                      const orchestrated = await synthesizeNarrationSegments({
+                        segments,
+                        outputDir: outputDir,
+                        language: locale,
+                        ratePercent,
+                        cacheDir: path.join(tempDir, "voice-cache"),
+                        synthesize: {
+                          edge_tts: async ({ spokenText, outPath, language, ratePercent: rate }) => {
+                            const result = await edgeTtsSynthesize(spokenText, outPath, language, {
+                              ratePercent: rate,
+                              writeSubtitles: true,
+                            });
+                            return { localPath: result.localPath, voice: result.voice };
+                          },
+                          windows_sapi: async ({ spokenText, outPath, language }) => {
+                            const result = await windowsSapiSynthesize(spokenText, outPath, language);
+                            return { localPath: result.localPath, voice: result.voice };
+                          },
+                          piper_tts: async ({ spokenText, outPath, language, ratePercent: rate }) => {
+                            const result = await piperTtsSynthesize(spokenText, outPath, language, {
+                              ratePercent: rate,
+                            });
+                            return { localPath: result.localPath, voice: result.voice };
+                          },
+                        },
+                      });
+                      voicePath = orchestrated.voicePath;
+                      voiceUsed = orchestrated.voiceUsed;
+                      voiceAvailable = true;
+                      fallbackReason = orchestrated.fallbackReason;
+                      voiceTimingManifest = orchestrated.manifest;
+                      voiceTimingManifestPath = path.join(outputDir, "voice-timing-manifest.json");
                     }
                   }
 
@@ -1293,6 +1286,8 @@ export async function renderExperienceToMp4(params: {
           voiceAvailable,
           musicAvailable,
           fallbackReason,
+          voiceTimingManifestPath,
+          voiceTimingManifest,
           musicTrackTitle,
           musicProvider,
           musicAuthor,
