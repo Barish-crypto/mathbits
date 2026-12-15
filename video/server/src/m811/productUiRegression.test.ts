@@ -10,6 +10,7 @@ const dashboard = readFileSync(
   "utf8"
 );
 const charter = readFileSync(join(here, "../../../docs/TEAM_CHARTER.md"), "utf8");
+const agentIntegration = readFileSync(join(here, "agentIntegration.ts"), "utf8");
 
 describe("MathBits complete-product website (Barish integrator)", () => {
   it("CREATE screen has optional topic input and defaults to voice", () => {
@@ -34,6 +35,13 @@ describe("MathBits complete-product website (Barish integrator)", () => {
     }
     assert.match(dashboard, /data-testid="m811-agent-board"/);
     assert.match(dashboard, /agentExecution\?\.records/);
+  });
+
+  it("agent records are truthful about fallback and gate failures", () => {
+    assert.match(agentIntegration, /fallbackUsed/);
+    assert.match(agentIntegration, /gateFailReasons/);
+    assert.match(agentIntegration, /executedCount: executedIds\.size/);
+    assert.match(dashboard, /fallback curated\/template/);
   });
 
   it("charter names Amani visual and complete-product goal", () => {

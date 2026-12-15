@@ -339,6 +339,8 @@ interface M811AutonomousJob {
       retries: number;
       outputSummary: string;
       error?: string;
+      fallbackUsed?: boolean;
+      gateFailReasons?: string[];
     }>;
     storyboardSceneCount?: number;
     scriptPreview?: {
@@ -2480,6 +2482,14 @@ export function M811AutonomousCreator() {
                           <p className="mt-0.5 text-[10px] leading-snug text-slate-400">
                             {rec?.error || rec?.outputSummary || agent.job}
                           </p>
+                          {rec?.fallbackUsed && (
+                            <p className="mt-0.5 text-[10px] font-medium text-amber-300">
+                              fallback curated/template — chưa phải output live
+                              {rec.gateFailReasons?.length
+                                ? ` · gate: ${rec.gateFailReasons.join(", ")}`
+                                : ""}
+                            </p>
+                          )}
                           {rec && (
                             <p className="mt-0.5 text-[10px] text-slate-500">
                               {(rec.durationMs / 1000).toFixed(1)}s

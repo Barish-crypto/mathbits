@@ -230,6 +230,12 @@ export interface M811AgentExecutionRecord {
   retries: number;
   outputSummary: string;
   error?: string;
+  /** True when the agent fell back to curated/template/mock instead of live output. */
+  fallbackUsed?: boolean;
+  /** Quality-gate failures the agent reported (previously dropped). */
+  gateFailReasons?: string[];
+  /** Log lines the agent emitted (previously swallowed by a noop logger). */
+  logLines?: string[];
 }
 
 export interface M811AgentLogicCheck {
@@ -364,6 +370,7 @@ export class M811AgentSession {
   private readonly warnings: string[];
   private readonly lessonStorePath?: string;
   private lessonReport: SelfImproveReport | null = null;
+  private logBuffer: string[] = [];
   private workflowId: string;
 
   private readonly manager = new ManagerAgent();
@@ -398,8 +405,9 @@ export class M811AgentSession {
       userId: params.userId,
       budgetCents: 0,
       spentCents: 0,
-      logger: () => {
-        // Structured receipts are captured in M811AgentExecutionRecord
+      logger: (level: string, msg: string) => {
+        this.logBuffer.push(`${level}: ${msg}`);
+        if (this.logBuffer.length > 50) this.logBuffer.shift();
       },
     };
   }
@@ -415,6 +423,18 @@ export class M811AgentSession {
     const stage = entry?.stage ?? agentId;
     const role = entry?.role ?? "unknown";
 
+    const logLines = this.logBuffer.splice(0);
+    const dataRecord = (res.data ?? {}) as Record<string, unknown>;
+    const gateFailReasons = Array.isArray(dataRecord.gateFailReasons)
+      ? (dataRecord.gateFailReasons as string[])
+      : undefined;
+    const summary =
+      res.success && res.data !== undefined ? summarize(res.data) : "failed";
+    const fallbackUsed =
+      logLines.some((l) => /fallback/i.test(l)) ||
+      (gateFailReasons !== undefined && gateFailReasons.length > 0) ||
+      /vp:\/\/|mock:\/\/|curated|template/i.test(summary) ||
+      JSON.stringify(res.data ?? {}).includes("vp://");
     this.records.push({
       agentId,
       className,
@@ -424,8 +444,11 @@ export class M811AgentSession {
       success: res.success,
       durationMs: res.durationMs,
       retries: res.retries,
-      outputSummary: res.success && res.data !== undefined ? summarize(res.data) : "failed",
+      outputSummary: summary,
       error: res.success ? undefined : res.error,
+      fallbackUsed,
+      gateFailReasons,
+      logLines: logLines.length ? logLines : undefined,
     });
 
     if (!res.success && res.error) {
@@ -1030,8 +1053,10 @@ export class M811AgentSession {
     const allCatalogAgentsExecuted = AGENT_CATALOG.every((a) => executedIds.has(a.id));
     return {
       totalCatalogAgents: AGENT_CATALOG.length,
-      executedCount: this.records.length,
-      succeededCount: this.records.filter((r) => r.success).length,
+      executedCount: executedIds.size,
+      succeededCount: new Set(
+        this.records.filter((r) => r.success).map((r) => r.agentId)
+      ).size,
       allCatalogAgentsExecuted,
       workflowId: this.workflowId,
       records: [...this.records],
