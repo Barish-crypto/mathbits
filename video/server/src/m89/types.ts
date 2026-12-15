@@ -75,8 +75,15 @@ export interface M89ExportOptions {
    * even when compose produced a different number of scenes.
    */
   sceneDurationsSec?: number[];
-  /** DesignPlan narration script (Format C). Overrides curated/subtitle-derived voiceover text. */
+  /** DesignPlan narration script. Overrides curated/subtitle-derived voiceover text. */
   narrationText?: string;
+  /** Narration segments thật theo cảnh (issue #5); thắng narrationText. */
+  narrationSegments?: Array<{
+    sceneId: string;
+    text: string;
+    claimIds: string[];
+    estSec: number;
+  }>;
   /** DesignPlan caption cues (Format C). Overrides experience-derived SRT cues. */
   captionCues?: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
   /** DesignPlan eyePath từng scene (mọi chủ đề): focal/motion/caption anchor lái render fallback. */

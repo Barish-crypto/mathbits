@@ -224,6 +224,9 @@ describe("DesignPlan golden topics", () => {
       domain: "astronomy",
       research: research(topic, "astronomy", [
         "Trái Đất quay quanh Mặt Trời mất khoảng 365,2422 ngày nên lịch cần ngày nhuận để không lệch mùa.",
+        "Phần lẻ 0,2422 ngày tích lại thành gần một ngày sau bốn năm, nên năm nhuận thêm ngày 29 tháng 2.",
+        "Quy tắc Gregorian bỏ năm nhuận ở năm tròn thế kỷ không chia hết cho 400 để lịch khớp mùa hơn.",
+        "Nhờ ngày nhuận, điểm xuân phân ở lại gần ngày 20 tháng 3 thay vì trôi dần qua các mùa.",
       ], true),
     }));
     const plan = buildDesignPlan({ brief, durationTargetSec: 28, audioMode: "voice_and_music" });
@@ -231,6 +234,12 @@ describe("DesignPlan golden topics", () => {
     assert.equal(plan!.format, "C_explainer_voice");
     assert.equal(plan!.audio.mode, "voice_and_music");
     assert.ok(plan!.scenes.some((s) => s.narration));
+    // Issue #5: narrationSegments map claim, 0 pad, est lệch <=10%.
+    assert.ok(plan!.narrationSegments && plan!.narrationSegments.length === plan!.scenes.length);
+    assert.ok(plan!.narrationMetrics!.mappedRatio >= 0.9);
+    assert.equal(plan!.narrationMetrics!.padSentenceCount, 0);
+    assert.ok(plan!.narrationMetrics!.estDeviationRatio <= 0.1,
+      `est=${plan!.narrationMetrics!.estSec}/${plan!.narrationMetrics!.targetSec}`);
     assert.ok(plan!.scenes.every((s) => s.captionCues.every((c) => c.text.length <= 52)));
     assert.equal(validateDesignPlan(plan!, brief).gate, "proceed");
   });

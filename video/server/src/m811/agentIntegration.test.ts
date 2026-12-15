@@ -1155,11 +1155,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         "curated scene scripts must lead body before research filler"
       );
       assert.equal(buildViralScriptFormatHint("Huffman Coding Compression", "explainer"), "");
+      // Issue #5: cấm pad meta/self-help — chỉ research thật, thiếu thì
+      // SCRIPT_TOO_SHORT ở đường claims.
       const viralPads = resolveScriptPadBits("Sneeze Speed 160 km/h Number", true, "v≈160 km/h");
-      assert.ok(viralPads.some((p) => /SI|≈|công thức/i.test(p)));
-      assert.ok(!viralPads.some((p) => /năm phút|thói quen rõ ràng|lặp lại ngày mai/i.test(p)));
+      assert.deepEqual(viralPads, ["v≈160 km/h"]);
+      assert.ok(!viralPads.some((p) => /năm phút|thói quen rõ ràng|lặp lại ngày mai|giữ đơn vị SI/i.test(p)));
       const explainerPads = resolveScriptPadBits("Huffman Coding Compression", true, "");
-      assert.ok(explainerPads.some((p) => /năm phút|thói quen/i.test(p)));
+      assert.deepEqual(explainerPads, []);
 
       const agent = new ScriptwriterAgent();
       const myth = await agent.execute(

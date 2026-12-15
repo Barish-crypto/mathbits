@@ -1293,12 +1293,33 @@ export class M811AutonomousCreatorService {
       );
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
-      await agentSession.runScriptwriter({
-              topic: localizedAgentTopic,
-              researchSummary,
-              language: agentLanguage,
-              durationTargetSec,
-            });
+      // Issue #5: job cần giọng thì Scriptwriter nhận thẳng
+      // TopicBrief.claims và chốt narrationSegments; DesignPlan dùng
+      // đúng segments đó. Thiếu claim -> SCRIPT_TOO_SHORT fail ở
+      // PLANNING rõ lý do, không pad, không music_only lặng lẽ.
+      const voiceRequested =
+        (job.audioSubtitleStatus.requestedAudioMode ?? "") !== "music_only";
+      let narrationSegments: Awaited<ReturnType<typeof agentSession.runScriptwriter>> = null;
+      try {
+        narrationSegments = await agentSession.runScriptwriter({
+          topic: localizedAgentTopic,
+          researchSummary,
+          language: agentLanguage,
+          durationTargetSec,
+          claims: voiceRequested ? topicBrief.claims : undefined,
+          sceneCount: requestedSceneCount,
+        });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (/SCRIPT_TOO_SHORT/.test(message)) {
+          throw Object.assign(new Error(message), {
+            code: "SCRIPT_TOO_SHORT",
+            stage: "PLANNING" as M811JobState,
+            recoverable: true,
+          });
+        }
+        throw e;
+      }
             await agentSession.runStoryboard({
               topic: localizedAgentTopic,
               language: agentLanguage,
@@ -1325,6 +1346,7 @@ export class M811AutonomousCreatorService {
         audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
         preferViralFormats,
         formatWeights: loadAppliedFormatWeights(),
+        narrationSegments: narrationSegments ?? undefined,
       });
       if (!designPlan) {
         throw Object.assign(

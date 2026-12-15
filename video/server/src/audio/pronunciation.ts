@@ -4,7 +4,77 @@
  * Does not invent provider success — only text transforms.
  */
 
+
+/** Số nguyên -> chữ tiếng Việt (0..999 tỷ), cho script kinh tế đọc số liệu. */
+const VI_DIGITS = ["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
+function viUnder1000(n: number, full: boolean): string {
+  const tram = Math.floor(n / 100), rest = n % 100;
+  const parts: string[] = [];
+  if (tram > 0) parts.push(`${VI_DIGITS[tram]} trăm`);
+  else if (full && rest > 0) parts.push("không trăm");
+  if (rest === 0) return parts.join(" ");
+  const chuc = Math.floor(rest / 10), donvi = rest % 10;
+  if (chuc === 0) {
+    if (parts.length) parts.push("lẻ");
+    parts.push(VI_DIGITS[donvi]);
+  } else if (chuc === 1) {
+    parts.push("mười");
+    if (donvi === 5) parts.push("lăm");
+    else if (donvi > 0) parts.push(VI_DIGITS[donvi]);
+  } else {
+    parts.push(`${VI_DIGITS[chuc]} mươi`);
+    if (donvi === 1) parts.push("mốt");
+    else if (donvi === 5) parts.push("lăm");
+    else if (donvi > 0) parts.push(VI_DIGITS[donvi]);
+  }
+  return parts.join(" ");
+}
+export function viNumberWords(n: number): string {
+  if (!Number.isFinite(n)) return String(n);
+  if (n < 0) return `âm ${viNumberWords(-n)}`;
+  if (n === 0) return "không";
+  const scales = ["", " nghìn", " triệu", " tỷ"];
+  const groups: number[] = [];
+  let rest = Math.floor(n);
+  while (rest > 0) { groups.push(rest % 1000); rest = Math.floor(rest / 1000); }
+  const parts: string[] = [];
+  for (let i = groups.length - 1; i >= 0; i--) {
+    if (groups[i] === 0) continue;
+    parts.push(viUnder1000(groups[i], i < groups.length - 1) + (scales[i] || ""));
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+/** "56,70" -> "năm mươi sáu phẩy bảy mươi"; "20,6" -> "hai mươi phẩy sáu". */
+export function viDecimalWords(raw: string): string {
+  const [intPart, fracPart] = raw.replace(/\./g, "").split(",");
+  const head = viNumberWords(Number(intPart || "0"));
+  if (!fracPart) return head;
+  const frac = fracPart.length <= 2
+    ? viNumberWords(Number(fracPart))
+    : fracPart.split("").map((d) => VI_DIGITS[Number(d)]).join(" ");
+  return `${head} phẩy ${frac}`;
+}
+
 const VI_EXPANSIONS: Array<[RegExp, string]> = [
+  [/\bCOFER\b/g, "cô phơ"],
+  [/\bIMF\b/g, "i em ép"],
+  [/\bUSD\b/g, "đô la Mỹ"],
+  [/\bEUR\b/g, "euro"],
+  [/\bGDP\b/g, "gi đi pi"],
+  [/\bCPI\b/g, "xi pi ai"],
+  [/\bFED\b/g, "phét"],
+  [/\bECB\b/g, "i xi bi"],
+  // Mốc thời gian: 2026Q2 / Q2/2026 -> quý hai năm hai nghìn không trăm hai mươi sáu
+  [/\b(\d{4})\s*Q([1-4])\b/g, (_m, y, q) => `quý ${viNumberWords(Number(q))} năm ${viNumberWords(Number(y))}`],
+  [/\bQ([1-4])\s*\/\s*(\d{4})\b/g, (_m, q, y) => `quý ${viNumberWords(Number(q))} năm ${viNumberWords(Number(y))}`],
+  [/\bquý\s*([1-4])\s*\/\s*(\d{4})\b/gi, (_m, q, y) => `quý ${viNumberWords(Number(q))} năm ${viNumberWords(Number(y))}`],
+  // Số thập phân có %: 56,70% -> năm mươi sáu phẩy bảy mươi phần trăm
+  [/(\d{1,3}(?:\.\d{3})*,\d+|\d+,\d+)\s*%/g, (_m, n) => `${viDecimalWords(n)} phần trăm`],
+  [/(\d+)\s*%/g, (_m, n) => `${viNumberWords(Number(n))} phần trăm`],
+  // Khoảng giá trị: 58,62→56,52 / 58,62-56,52 (mũi tên đã xử lý ở dưới nếu còn)
+  [/(\d+,\d+)\s*(?:→|->)\s*(\d+,\d+)/g, (_m, a, b) => `${viDecimalWords(a)} xuống ${viDecimalWords(b)}`],
+  // Số thập phân đứng một mình kèm đơn vị tiền/tỷ lệ
+  [/(\d{1,3}(?:\.\d{3})*,\d+|\d+,\d+)(?:\s+(tỷ|triệu|nghìn))?/g, (_m, n, unit) => `${viDecimalWords(n)}${unit ? " " + unit : ""}`],
   [/\bTTS\b/g, "ti ti ét"],
   [/\bAPI\b/g, "ây pi ai"],
   [/\bAI\b/g, "ây ai"],
@@ -33,7 +103,6 @@ const VI_EXPANSIONS: Array<[RegExp, string]> = [
   [/\bShare\b/g, "chia sẻ"],
   [/\bSubscribe\b/g, "đăng ký"],
   [/\bvs\.?\b/gi, "versus"],
-  [/(\d+)%/g, "$1 phần trăm"],
   [/\s*=>\s*/g, " dẫn tới "],
   [/\s*->\s*/g, " sang "],
   [/\bO\(1\)/gi, "ô một"],

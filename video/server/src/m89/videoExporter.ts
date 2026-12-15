@@ -32,7 +32,8 @@ export {
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
-import { piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
+import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
+import { prepareTtsText } from "../audio/pronunciation.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -249,13 +250,20 @@ export function resolveViralTransitionSfxProfile(contentFormat?: CuratedContentF
   return { freqs: [520, 880, 660, 740], volume: 0.28 };
 }
 
-/** Slightly faster Edge TTS for viral STEM shorts (TikTok pacing); explainer stays calmer. */
+/**
+ * Nhịp giọng nam bình tĩnh Abigail chốt 2026-12-15 cho explainer/COFER:
+ * chậm hơn 12% so với nhịp gốc (mẫu COFER speaker 55: 12,50s -> 13,81s).
+ * Format viral giữ nhịp nhanh riêng; không áp -12% lên hook/quiz.
+ */
+export const CALM_EXPLAINER_TTS_RATE_PERCENT = -12;
+
+/** Viral STEM shorts đọc nhanh; explainer/COFER đọc nam bình tĩnh -12%. */
 export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat): number {
   if (contentFormat === "quiz_reveal") return 20; // punchy bet/reveal VO
   if (contentFormat === "surprising_number") return 18;
   if (contentFormat === "myth_vs_fact") return 16; // clearer myth-bust diction
   if (isViralContentFormat(contentFormat)) return 18;
-  return 12;
+  return CALM_EXPLAINER_TTS_RATE_PERCENT;
 }
 
 /** Duck BGM under voice — viral formats sit quieter so hooks stay intelligible. */
@@ -887,6 +895,12 @@ export async function renderExperienceToMp4(params: {
     };
 
     if (options.includeAudio !== false) {
+      // Preflight giọng (Abigail: không làm thủ công): job cần giọng thì
+      // tự provisioning Piper trước render; edge/SAPI vẫn được thử sau.
+      if (audioMode === "voice_and_music" || audioMode === "voice_only") {
+        const piperStatus = await ensurePiperProvisioned();
+        console.warn("[m89] voice preflight piper:", piperStatus.state, piperStatus.detail);
+      }
       const rawVideoOnlyPath = path.join(tempDir, "video_only_raw.mp4");
       await buildVideoOnlyWithTransitions(rawVideoOnlyPath);
       const videoOnlyPath =
@@ -930,22 +944,23 @@ export async function renderExperienceToMp4(params: {
                   if (audioMode === "voice_and_music" || audioMode === "voice_only") {
                     if (simulateTtsUnavailable) {
                       // Test-only deterministic path: never call an external TTS service.
-                      if (audioMode === "voice_only") {
-                        throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but TTS was simulated as unavailable");
-                      }
-                      effectiveAudioMode = "music_only";
-                      fallbackReason = "EDGE_TTS_UNAVAILABLE";
-                      voicePath = null;
-                      voiceUsed = false;
-                      voiceAvailable = false;
+                      throw new Error("AUDIO_MODE_UNSATISFIABLE: voice requested but TTS was simulated as unavailable (không lặng lẽ music_only)");
                     } else {
-                      const voiceText = buildSceneVoiceoverText(experience, locale, options.narrationText);
+                      const segmentText = (options.narrationSegments ?? [])
+                        .map((s) => s.text.trim())
+                        .filter(Boolean)
+                        .join(" ");
+                      const rawVoiceText = buildSceneVoiceoverText(
+                        experience,
+                        locale,
+                        segmentText || options.narrationText
+                      );
+                      // Phát âm số/thuật ngữ kinh tế cho TTS (56,70% ->
+                      // chữ, COFER/IMF/USD...); caption/SRT giữ nguyên
+                      // chữ segments để khớp lời hiển thị.
+                      const voiceText = prepareTtsText(rawVoiceText, locale);
                       if (voiceText.length < 4) {
-                        if (audioMode === "voice_only") {
-                          throw new Error("AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but no narration text was available");
-                        }
-                        effectiveAudioMode = "music_only";
-                        fallbackReason = "NO_NARRATION_TEXT";
+                        throw new Error("AUDIO_MODE_UNSATISFIABLE: voice requested but no narration text was available (không lặng lẽ music_only)");
                       } else {
                         const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
                         try {
@@ -957,11 +972,9 @@ export async function renderExperienceToMp4(params: {
                             voicePath = ttsRes.localPath;
                             voiceUsed = true;
                             voiceAvailable = true;
-                          } else if (audioMode === "voice_only") {
-                            throw new Error("Edge TTS produced an empty voiceover");
                           } else {
-                            effectiveAudioMode = "music_only";
-                            fallbackReason = "EDGE_TTS_EMPTY_OUTPUT";
+                            // Rỗng cũng là hỏng tầng edge: ném để SAPI/Piper cứu.
+                            throw new Error("Edge TTS produced an empty voiceover");
                           }
                         } catch (ttsErr) {
                           // Edge unavailable (endpoint/IP/package) -> giọng
@@ -998,20 +1011,11 @@ export async function renderExperienceToMp4(params: {
                               }
                             } catch (piperErr) {
                               const piperMsg = piperErr instanceof Error ? piperErr.message : String(piperErr);
-                              if (audioMode === "voice_only") {
-                                throw new Error(
-                                  `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}; piper=${piperMsg}`
-                                );
-                              }
-                              console.warn(
-                                "[m89] Edge TTS + Windows SAPI + Piper unavailable; falling back cleanly to music_only:",
-                                edgeMsg, "|", sapiMsg, "|", piperMsg
+                              // Job cần giọng mà cả ba tầng hỏng: fail sớm rõ
+                              // lý do từng tầng, không lặng lẽ music_only.
+                              throw new Error(
+                                `AUDIO_MODE_UNSATISFIABLE: voice requested but narration synthesis failed: edge=${edgeMsg}; sapi=${sapiMsg}; piper=${piperMsg}`
                               );
-                              voicePath = null;
-                              voiceUsed = false;
-                              voiceAvailable = false;
-                              effectiveAudioMode = "music_only";
-                              fallbackReason = `EDGE_TTS_UNAVAILABLE:${edgeMsg.slice(0, 160)}|SAPI:${sapiMsg.slice(0, 160)}|PIPER:${piperMsg.slice(0, 160)}`;
                             }
                           }
                         }

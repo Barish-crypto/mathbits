@@ -12,6 +12,12 @@ import { isValidTopologicalPlan, isViralContentFormat, ManagerAgent } from "../a
 import { TrendHunterAgent } from "../agents/trendHunter.js";
 import { ResearchAgent } from "../agents/research.js";
 import { ScriptwriterAgent } from "../agents/scriptwriter.js";
+import type {
+  NarrationClaimInput,
+  NarrationMetrics,
+  NarrationSegment,
+} from "./narrationScript.js";
+export type { NarrationClaimInput, NarrationMetrics, NarrationSegment };
 import { StoryboardAgent } from "../agents/storyboard.js";
 import { VisualGeneratorAgent } from "../agents/visualGenerator.js";
 import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
@@ -264,6 +270,9 @@ export interface M811AgentExecutionSummary {
     cta: string;
     language: string;
   };
+  /** Lời thoại thật theo cảnh từ claims (issue #5), không chỉ preview. */
+  narrationSegments?: NarrationSegment[];
+  narrationMetrics?: NarrationMetrics;
   storyboardSceneCount?: number;
   growthMetadata?: Metadata;
   logicAudit: M811AgentLogicAudit;
@@ -390,6 +399,8 @@ export class M811AgentSession {
   private lastTrends: TrendItem[] = [];
   private lastResearchClaims: ResearchClaim[] = [];
   private lastScript: Script | null = null;
+  private lastNarrationSegments: NarrationSegment[] | null = null;
+  private lastNarrationMetrics: NarrationMetrics | null = null;
   private lastStoryboard: Storyboard | null = null;
   private lastVisualAssets: VisualAsset[] = [];
   private lastGrowthMetadata: Metadata | undefined;
@@ -561,7 +572,11 @@ export class M811AgentSession {
     researchSummary: string;
     language: string;
     durationTargetSec?: number;
-  }): Promise<void> {
+    /** TopicBrief.claims[] — có thì narration thật từ claim (issue #5). */
+    claims?: NarrationClaimInput[];
+    sceneCount?: number;
+    framedSentences?: Array<{ text: string; claimIds: string[]; position: "open" | "close" }>;
+  }): Promise<NarrationSegment[] | null> {
     const topAngle = this.lastTrends[0]?.topic;
     const groundedClaims = this.lastResearchClaims
       .filter((c) => c.verified)
@@ -571,7 +586,7 @@ export class M811AgentSession {
     const combinedResearch = [params.researchSummary, groundedClaims, topAngle ? `Angle: ${topAngle}` : ""]
       .filter(Boolean)
       .join(" ")
-      .slice(0, 600);
+      .slice(0, 4000);
 
     const formatGuidance = buildContentFormatPromptGuidance(params.topic, "ScriptwriterAgent");
     const lessonPatches = [
@@ -589,14 +604,31 @@ export class M811AgentSession {
         contentFormat: formatGuidance.contentFormat,
         promptHints: formatGuidance.hookHint ? { hookHint: formatGuidance.hookHint } : undefined,
         lessonPatches,
+        claims: params.claims,
+        sceneCount: params.sceneCount,
+        framedSentences: params.framedSentences,
       },
       this.ctx
     );
     const data = this.recordResult("scriptwriter", "PLANNING", res, (d) => {
       this.lastScript = d.script;
-      return `hookChars=${d.script.hook.length}, bodyChars=${d.script.body.length}`;
+      this.lastNarrationSegments = d.narrationSegments ?? null;
+      this.lastNarrationMetrics = d.narrationMetrics ?? null;
+      return d.narrationSegments
+        ? `narrationSegments=${d.narrationSegments.length}, mapped=${d.narrationMetrics?.mappedSentenceCount}/${d.narrationMetrics?.sentenceCount}, pad=${d.narrationMetrics?.padSentenceCount}, est=${d.narrationMetrics?.estSec}s/${d.narrationMetrics?.targetSec}s`
+        : `hookChars=${d.script.hook.length}, bodyChars=${d.script.body.length}`;
     });
     if (data?.script) this.lastScript = data.script;
+    if (data?.narrationSegments) {
+      this.lastNarrationSegments = data.narrationSegments;
+      this.lastNarrationMetrics = data.narrationMetrics ?? null;
+    }
+    // SCRIPT_TOO_SHORT phải nổi lên caller (PLANNING fail rõ), không
+    // nuốt thành warning rồi render lời pad/music_only lặng lẽ.
+    if (!res.success && res.error && /SCRIPT_TOO_SHORT/.test(res.error)) {
+      throw new Error(res.error);
+    }
+    return this.lastNarrationSegments;
   }
 
   async runStoryboard(params: {
@@ -1068,6 +1100,8 @@ export class M811AgentSession {
             language: this.lastScript.language,
           }
         : undefined,
+      narrationSegments: this.lastNarrationSegments ?? undefined,
+      narrationMetrics: this.lastNarrationMetrics ?? undefined,
       storyboardSceneCount: this.lastStoryboard?.scenes.length,
       growthMetadata: this.lastGrowthMetadata,
       logicAudit: this.evaluateLogicAudit(true),

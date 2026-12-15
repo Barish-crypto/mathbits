@@ -11,7 +11,7 @@ import {
 
 /** Errors that must not burn retries (auth, config, validation). */
 const NON_RETRYABLE =
-  /not configured|missing.*(key|api)|invalid input|validation|paid.*rejected|AGENT_LLM=off|ENOENT|EACCES|abort/i;
+  /not configured|missing.*(key|api)|invalid input|validation|paid.*rejected|AGENT_LLM=off|ENOENT|EACCES|abort|SCRIPT_TOO_SHORT/i;
 
 export function isNonRetryableAgentError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);

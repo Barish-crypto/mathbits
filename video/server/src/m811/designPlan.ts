@@ -33,6 +33,14 @@ import { splitKaraokeCaptionChunks } from "../m89/videoLocalization.js";
 import { pickWeightedFormat, type M811FormatId } from "./formatMetrics.js";
 import { numbersIn } from "./numbers.js";
 export { numbersIn };
+import {
+  auditNarrationSegments,
+  buildNarrationSegments,
+  ScriptTooShortError,
+  type NarrationMetrics,
+  type NarrationSegment,
+} from "./narrationScript.js";
+export type { NarrationMetrics, NarrationSegment };
 
 export const DESIGN_PLAN_SCHEMA_VERSION = "design-plan.v1" as const;
 
@@ -182,6 +190,13 @@ export interface DesignPlan {
   payoff: { text: string; claimId: string; atSec: number };
   loopOrCommentPrompt: string;
   scenes: DesignPlanScene[];
+  /**
+   * Lời thoại thật theo cảnh từ Scriptwriter/claims (issue #5).
+   * DesignPlan/storyboard M8.10/exporter dùng đúng segments này;
+   * rỗng khi music_only tường minh.
+   */
+  narrationSegments?: NarrationSegment[];
+  narrationMetrics?: NarrationMetrics;
   /** Cues sẵn sàng cho đường render M8.9; rỗng ở Format A. */
   overlayCues: M89TextOverlayCue[];
   /**
@@ -250,6 +265,8 @@ export interface BuildDesignPlanInput {
    * có thoại và không đổi đường sourced_research/voice.
    */
   formatWeights?: Record<M811FormatId, number>;
+  /** Segments Scriptwriter đã chốt từ claims; có thì dùng đúng, không sinh lại. */
+  narrationSegments?: NarrationSegment[];
   now?: Date;
 }
 
@@ -760,12 +777,15 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     8,
     Math.min(120, Math.round(input.durationTargetSec ?? FORMAT_DEFAULT_DURATION[format]))
   );
+  const requestedAudio = (input.audioMode ?? "").toLowerCase();
   const audioMode: DesignPlan["audio"]["mode"] =
-    format === "C_explainer_voice"
-      ? (input.audioMode ?? "").toLowerCase() === "voice_only"
-        ? "voice_only"
-        : "voice_and_music"
-      : "music_only";
+    format === "A_music_only" && requestedAudio !== "voice_only" && requestedAudio !== "voice_and_music"
+      ? "music_only"
+      : format === "C_explainer_voice" || requestedAudio.startsWith("voice")
+        ? requestedAudio === "voice_only"
+          ? "voice_only"
+          : "voice_and_music"
+        : "music_only";
 
   const hookText = deriveHook(brief, coreClaim);
   const payoffText = derivePayoff(brief, coreClaim);
@@ -839,28 +859,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   const transition = (sceneIndex: number): string =>
     creative?.sceneDirections[sceneIndex]?.transition ?? "cut";
 
-  // Nội dung sâu theo thời lượng (90s mặc định): hook -> hiểu lầm -> cơ chế
-  // từng bước từ MỌI claim verified -> ví dụ/giới hạn -> payoff -> A/B.
-  // Chỉ dùng claim/hiểu lầm đã có trong TopicBrief, không bịa thêm dữ kiện.
-  const narrationSentences =
-    format === "C_explainer_voice"
-      ? [
-          firstSentence(hookText),
-          ...(brief.misconceptions[0]
-            ? [`Nhiều người nghĩ: ${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 16)}. Nhưng cơ chế thật khác hẳn.`]
-            : []),
-          `${shorten(displayObjective, 18)}.`,
-          ...verifiedClaims(brief).map(
-            (c, i) => `Bước ${i + 1}: ${shorten(firstSentence(claimDisplayText(c)), 22)}.`
-          ),
-          ...(brief.excludedConcepts.length
-            ? [`Giới hạn cần nhớ: video này chưa xét ${brief.excludedConcepts.slice(0, 2).join(", ")}.`]
-            : []),
-          payoffText,
-          endingChoice.text,
-          commentPrompt,
-        ].filter((s, i, arr) => s && arr.indexOf(s) === i)
-      : [];
+  // Lời thoại thật (issue #5) được chốt sau khi biết sceneBounds, từ
+  // narrationSegments của Scriptwriter hoặc dựng thẳng từ claims ở đây.
+  // Không còn narrationSentences/progression frame sinh rời trong plan.
 
   const overlayFor = (role: DesignPlanOverlayRole): DesignPlanOverlayText[] => {
     const cueRole = role === "comment_prompt" ? "comment" : role;
@@ -978,85 +979,61 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     }
     overlayCues.sort((a, b) => a.fromSec - b.fromSec);
   }
-  // Tiến triển 90s (Abigail 2026-12-15, ca Birthday lặp 3 cảnh x5):
-  // mỗi scene một ý mới, cấm lặp nguyên narration/caption/hình. Arc riêng
-  // cho birthday; chủ đề khác đi mạch hiểu lầm->cơ chế->ví dụ->số->giới
-  // hạn->ứng dụng, câu thoại từng scene khác nhau từ claim verified.
-  const isBirthday = /birthday|sinh nhật/i.test(`${brief.normalizedTopic} ${brief.rawTopic}`);
-  const birthdayArc = [
-    "Chỉ cần bao nhiêu người để khả năng trùng sinh nhật vượt một nửa?",
-    "Đoán đầu tiên thường là khoảng một trăm tám mươi ba người.",
-    "Nhưng câu hỏi không hỏi ai trùng với một ngày cố định.",
-    "Mỗi người mới bước vào tạo cặp với mọi người đã có mặt.",
-    "Mười người đã tạo bốn mươi lăm cặp ghép khác nhau.",
-    "Hai mươi người tạo tới một trăm chín mươi cặp ghép.",
-    "Xác suất trùng lúc này đã khoảng bốn mươi mốt phần trăm.",
-    "Thêm người thứ hai mươi ba, số cặp thành hai trăm năm mươi ba.",
-    "Xác suất có ít nhất một cặp trùng vượt năm mươi phần trăm.",
-    "Ba mươi người thì xác suất trùng khoảng bảy mươi phần trăm.",
-    "Năm mươi người thì gần như chắc chắn có cặp trùng.",
-    "Bảy mươi người, xác suất trùng tới chín mươi chín phẩy chín phần trăm.",
-    "Giả định ở đây là sinh nhật phân bố đều trong năm.",
-    "Cùng cơ chế cặp ghép này làm tấn công băm nhanh hơn nhiều.",
-    "Vậy hai mươi ba người đã đủ, bạn đoán đúng không?",
-  ];
-  const claimsCycle = verifiedClaims(brief);
-  const progressionNarration: string[] = sceneBounds.map((_, i) => {
-    if (isBirthday && requestedScenes >= 6) {
-      if (requestedScenes <= birthdayArc.length) {
-        // Sample the arc evenly so short plans still reach the 23-person payoff.
-        const idx = Math.round((i * (birthdayArc.length - 1)) / Math.max(1, requestedScenes - 1));
-        return birthdayArc[idx]!;
+  // Chốt narrationSegments đúng số cảnh của storyboard. Scriptwriter
+  // đã chốt thì dùng nguyên văn; chưa có thì dựng từ TopicBrief.claims
+  // (hook/payoff/hiểu lầm gắn claim lõi). Thiếu chữ: metrics.tooShort
+  // để validator chặn SCRIPT_TOO_SHORT — không pad, không frame đệm.
+  const needNarration = audioMode !== "music_only";
+  let narrationSegments: NarrationSegment[] = [];
+  let narrationMetrics: NarrationMetrics | undefined;
+  if (needNarration) {
+    if (input.narrationSegments && input.narrationSegments.length > 0) {
+      narrationSegments = sceneBounds.map((_, i) => {
+        const seg = input.narrationSegments![i];
+        if (seg) return { ...seg, sceneId: `scene_${i + 1}` };
+        return { sceneId: `scene_${i + 1}`, text: "", claimIds: [], estSec: 0 };
+      });
+      if (input.narrationSegments.length > sceneBounds.length) {
+        const extra = input.narrationSegments.slice(sceneBounds.length);
+        const last = narrationSegments[narrationSegments.length - 1]!;
+        last.text = [last.text, ...extra.map((s) => s.text)].filter(Boolean).join(" ");
+        last.claimIds = [...new Set([...last.claimIds, ...extra.flatMap((s) => s.claimIds)])];
+        last.estSec = Math.round((last.estSec + extra.reduce((n, s) => n + s.estSec, 0)) * 100) / 100;
       }
-      if (i < birthdayArc.length) return birthdayArc[i]!;
-      const extra = [
-        "Đếm lại số cặp ở mốc này để kiểm chứng kết quả.",
-        "So sánh mốc này với mốc trước, tốc độ tăng đã rõ.",
-        "Thử thay đổi giả định, kết luận vẫn giữ nguyên hướng.",
-        "Ứng dụng thêm một tình huống nữa cùng cơ chế cặp ghép.",
-        "Tóm tắt chuỗi đếm cặp trước khi chốt đáp án.",
-        "Kiểm tra trường hợp biên cuối cùng của bài toán.",
-        "Đối chiếu trực giác ban đầu với số cặp thực tế.",
-        "Chốt lại vì sao đáp án nhỏ hơn dự đoán rất nhiều.",
-        "Mở rộng sang nhóm đông hơn, xác suất tiến gần chắc chắn.",
-      ];
-      return extra[(i - birthdayArc.length) % extra.length]! +
-        (i - birthdayArc.length >= extra.length ? ` (phần ${Math.floor((i - birthdayArc.length) / extra.length) + 2})` : "");
+      narrationMetrics = auditNarrationSegments(narrationSegments, duration);
+    } else {
+      try {
+        const built = buildNarrationSegments({
+          claims: brief.claims,
+          durationTargetSec: duration,
+          sceneCount: sceneBounds.length,
+          language: brief.language,
+          framedSentences: [
+            { text: firstSentence(hookText), claimIds: [coreClaim.claimId], position: "open" },
+            ...(brief.misconceptions[0]
+              ? [{
+                  text: `Nhiều người nghĩ: ${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 16)}.`,
+                  claimIds: [coreClaim.claimId],
+                  position: "open" as const,
+                }]
+              : []),
+          ],
+        });
+        narrationSegments = built.segments;
+        narrationMetrics = built.metrics;
+      } catch (e) {
+        if (!(e instanceof ScriptTooShortError)) throw e;
+        narrationMetrics = e.metrics;
+        narrationSegments = sceneBounds.map((_, i) => ({
+          sceneId: `scene_${i + 1}`,
+          text: "",
+          claimIds: [],
+          estSec: 0,
+        }));
+      }
     }
-    if (i === 0) return firstSentence(hookText);
-    if (i === sceneBounds.length - 1) return endingChoice.text;
-    if (i === sceneBounds.length - 2) return payoffText;
-    const b = i - 1;
-    const claim = claimsCycle[b % Math.max(1, claimsCycle.length)] ?? coreClaim;
-    // Ít claim hơn số cảnh: mỗi lần quay lại claim phải đào một mệnh đề
-    // khác của chính claim đó (sub-beat thật), không phát lại nguyên câu
-    // claim với khung dẫn khác như vòng lặp 3 beat ca dơi.
-    const claimClauses = claimDisplayText(claim)
-      .split(/(?<=[.!?;:])\s+|,\s+(?=(?:và|nhưng|nên|vì|khi|để|mà)\s)/)
-      .map((c) => c.trim().replace(/[.;:]$/, ""))
-      .filter((c) => words(c).length >= 4);
-    const claimRound = Math.floor(b / Math.max(1, claimsCycle.length));
-    const claimText = claimClauses.length > 1
-      ? shorten(claimClauses[claimRound % claimClauses.length]!, 20)
-      : shorten(firstSentence(claimDisplayText(claim)), 20);
-    const frames = [
-      `Hiểu lầm nằm ở chỗ nhìn sai đối tượng cần đếm. ${claimText}.`,
-      `Cơ chế bắt đầu từ nguyên nhân trực tiếp này. ${claimText}.`,
-      `Khi biến đổi tiếp diễn, trạng thái thay đổi theo. ${claimText}.`,
-      `Ví dụ cụ thể làm cơ chế dễ thấy hơn. ${claimText}.`,
-      `Con số có nguồn cho thấy quy mô thật. ${claimText}.`,
-      `Trường hợp biên cho biết kết luận dừng ở đâu. ${claimText}.`,
-      `Kiểm chứng bằng tình huống khác vẫn cùng cơ chế. ${claimText}.`,
-      `Đối chiếu trường hợp ngược làm rõ điều kiện quyết định. ${claimText}.`,
-      `Ứng dụng thực tế dùng đúng cơ chế này. ${claimText}.`,
-      `Giới hạn giả định cần nhớ trước khi kết luận. ${claimText}.`,
-      `Chuỗi nhân quả tới đây đã đủ để dự đoán. ${claimText}.`,
-      `Điểm quyết định cuối cùng nằm ở bước này. ${claimText}.`,
-    ];
-    const round = Math.floor(b / frames.length);
-    return frames[b % frames.length]! +
-      (round > 0 ? ` Ở vòng đào sâu ${round + 1}, xét thêm một lớp điều kiện nữa.` : "");
-  });
+  }
+
   const lastSceneIndex = sceneBounds.length - 1;
   const payoffSceneIndex = requestedScenes >= 3 ? lastSceneIndex - (requestedScenes === 3 ? 0 : 1) : lastSceneIndex;
   const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
@@ -1078,41 +1055,18 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
               : label?.claimId ?? coreClaim.claimId,
         })),
     ];
-    // Narration theo vai scene: hook câu đầu, comment câu cuối, payoff câu
-    // áp chót, phần còn lại chia cho các scene thân bài.
+    // Narration của cảnh = đúng segment Scriptwriter đã chốt cho cảnh đó.
     const narrationForScene = (): string | null => {
-      if (format !== "C_explainer_voice") return null;
-      if (requestedScenes >= 5) return progressionNarration[i] ?? null;
-      if (narrationSentences.length === 0) return null;
-      const n = narrationSentences.length;
-      if (requestedScenes === 4) {
-        return (
-          narrationSentences
-            .slice(
-              i === 0 ? 0 : i === 1 ? 1 : i === 2 ? n - 2 : n - 1,
-              i === 0 ? 1 : i === 1 ? n - 2 : i === 2 ? n - 1 : n
-            )
-            .join(" ") || null
-        );
-      }
-      if (i === 0 && requestedScenes > 1) return narrationSentences[0] ?? null;
-      if (i === lastSceneIndex && requestedScenes >= 3) {
-        return requestedScenes === 3
-          ? narrationSentences.slice(Math.max(1, n - 2)).join(" ") || null
-          : narrationSentences[n - 1] ?? null;
-      }
-      if (i === payoffSceneIndex && requestedScenes > 3) return narrationSentences[n - 2] ?? null;
-      const bodySentences = narrationSentences.slice(1, Math.max(1, n - 2));
-      const bodyScenes = sceneBounds
-        .map((_, idx) => idx)
-        .filter((idx) => idx > 0 && idx < payoffSceneIndex);
-      const pos = Math.max(0, bodyScenes.indexOf(i));
-      const per = Math.max(1, Math.ceil(bodySentences.length / Math.max(1, bodyScenes.length)));
-      return bodySentences.slice(pos * per, (pos + 1) * per).join(" ") || null;
+      if (!needNarration) return null;
+      const text = narrationSegments[i]?.text.trim();
+      return text ? text : null;
     };
     const narration = narrationForScene();
     const captionChunks = narration ? chunkCaption(narration) : [];
-    const sceneClaim = i === 0 || i >= payoffSceneIndex ? coreClaim : sceneClaimFor(i - 1);
+    const segmentClaimIds = narrationSegments[i]?.claimIds ?? [];
+    const sceneClaim =
+      brief.claims.find((c) => c.claimId === segmentClaimIds[0]) ??
+      (i === 0 || i >= payoffSceneIndex ? coreClaim : sceneClaimFor(i - 1));
     const sceneGrammar = chooseSceneVisualGrammar(
       claimDisplayText(sceneClaim), i, brief.normalizedTopic
     );
@@ -1123,7 +1077,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       startSec: round2(startSec),
       endSec: round2(endSec),
       objective: sceneObjectives[i]!,
-      claimIds: [sceneClaim.claimId],
+      claimIds: segmentClaimIds.length ? [...segmentClaimIds] : [sceneClaim.claimId],
       visual: {
         kind: rep.kind,
         description: visualDescription(
@@ -1213,6 +1167,8 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     payoff: { text: payoffText, claimId: coreClaim.claimId, atSec: payoffStart },
     loopOrCommentPrompt: commentPrompt,
     scenes,
+    narrationSegments,
+    narrationMetrics,
     overlayCues,
     milestones,
     anchorBadge,
@@ -1441,8 +1397,8 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
         );
       }
     }
-    if (plan.format !== "C_explainer_voice" && scene.narration) {
-      errors.push(`scene ${scene.sceneIndex}: Format A/B không có narration`);
+    if (plan.audio.mode === "music_only" && scene.narration) {
+      errors.push(`scene ${scene.sceneIndex}: music_only không có narration`);
     }
     scene.captionCues.forEach((cue, cueIdx) => {
       // Karaoke: chỉ cue đầu scene bắt đầu viết thường mới là mảnh cụt;
@@ -1547,6 +1503,46 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     const narrations = plan.scenes.map((sc) => (sc.narration ?? "").trim().toLowerCase()).filter(Boolean);
     if (new Set(narrations).size !== narrations.length) {
       errors.push("SCENE_REPEATED: narration trùng lặp giữa các scene — mỗi scene một ý tiến triển mới");
+    }
+  }
+  // Nghiệm thu narration issue #5: >=90% câu map claimId, 0 câu pad
+  // (kể cả caption/SRT sinh từ segments), est lệch mục tiêu <=10%.
+  if (plan.audio.mode !== "music_only") {
+    const segments =
+      plan.narrationSegments && plan.narrationSegments.length > 0
+        ? plan.narrationSegments
+        : plan.scenes.map((sc) => ({
+            sceneId: `scene_${sc.sceneIndex + 1}`,
+            text: sc.narration ?? "",
+            claimIds: sc.claimIds,
+            estSec: 0,
+          }));
+    const metrics = auditNarrationSegments(segments, plan.durationTargetSec);
+    if (metrics.tooShort) {
+      errors.push(
+        `SCRIPT_TOO_SHORT: narration từ claim ước ${metrics.estSec}s / mục tiêu nói ${metrics.targetSec}s — thêm claim/example đã kiểm chứng, không pad meta/self-help`
+      );
+    } else if (metrics.estDeviationRatio > 0.1) {
+      errors.push(
+        `NARRATION_EST_DEVIATION: est ${metrics.estSec}s lệch mục tiêu ${metrics.targetSec}s quá 10%`
+      );
+    }
+    if (!metrics.tooShort && metrics.mappedRatio < 0.9) {
+      errors.push(
+        `NARRATION_CLAIM_MAPPING: chỉ ${metrics.mappedSentenceCount}/${metrics.sentenceCount} câu map claimId (<90%)`
+      );
+    }
+    if (metrics.padSentenceCount > 0) {
+      errors.push(`NARRATION_PAD: ${metrics.padSentenceCount} câu pad meta/self-help trong narration/SRT`);
+    }
+    for (const segment of segments) {
+      for (const id of segment.claimIds) {
+        const claim = claimMap.get(id);
+        if (!claim) errors.push(`narration ${segment.sceneId}: claimId ${id} không tồn tại`);
+        else if (!VERIFIED.has(claim.verifiability)) {
+          errors.push(`narration ${segment.sceneId}: claim ${id} chưa kiểm chứng`);
+        }
+      }
     }
   }
   if (decorativeScenes > 1) errors.push("tối đa 1 scene trang trí không claim");

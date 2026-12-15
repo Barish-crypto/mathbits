@@ -133,6 +133,15 @@ export class ApiRouter {
         return;
       }
 
+      // Voice smoke trong sản phẩm (issue #5): tổng hợp thật câu ngắn
+      // bằng Piper speaker 55, báo voiceUsed chỉ khi audio thật >512B.
+      if (path === "/api/v1/voice/smoke" && method === "GET") {
+        const { runVoiceSmoke } = await import("../audio/voiceStatus.js");
+        const smoke = await runVoiceSmoke();
+        res.json({ success: smoke.voiceUsed, data: smoke });
+        return;
+      }
+
       // M6.9: Unified versioned platform API (/api/v1/*)
       if (path === "/api/v1" || path.startsWith("/api/v1/")) {
         const { handleM69V1Request } = await import("../m69/index.js");

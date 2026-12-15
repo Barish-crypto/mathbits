@@ -26,11 +26,21 @@ export const EDGE_TTS_CHUNK_CHARS = 1200;
 /** Timeout mỗi chunk edge-tts: endpoint treo không được treo cả job. */
 export const EDGE_TTS_CHUNK_TIMEOUT_MS = 90_000;
 
-/** Prefer Vietnamese neural voice for vi scripts. */
+/**
+ * Giọng tiếng Việt khóa nam cho lane Vương (Abigail setup giọng nam
+ * bình tĩnh): mặc định vi-VN-NamMinhNeural, override chỉ qua
+ * EDGE_TTS_VOICE_VI_MALE / EDGE_TTS_VOICE_VI tường minh.
+ */
 export function pickEdgeVoice(language: string, voiceOverride?: string): string {
   if (voiceOverride) return voiceOverride;
   const lang = language.toLowerCase();
-  if (lang.startsWith("vi")) return process.env.EDGE_TTS_VOICE_VI || "vi-VN-HoaiMyNeural";
+  if (lang.startsWith("vi")) {
+    return (
+      process.env.EDGE_TTS_VOICE_VI_MALE ||
+      process.env.EDGE_TTS_VOICE_VI ||
+      "vi-VN-NamMinhNeural"
+    );
+  }
   return process.env.EDGE_TTS_VOICE_EN || "en-US-JennyNeural";
 }
 
@@ -138,14 +148,14 @@ export async function listVietnameseEdgeVoices(): Promise<string[]> {
     child.stdout.on("data", (d) => {
       out += String(d);
     });
-    child.on("error", () => resolve(["vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"]));
+    child.on("error", () => resolve(["vi-VN-NamMinhNeural"]));
     child.on("close", () => {
       const names = out
         .trim()
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-      resolve(names.length ? names : ["vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"]);
+      resolve(names.length ? names : ["vi-VN-NamMinhNeural"]);
     });
   });
 }
@@ -233,9 +243,11 @@ function alternateEdgeVoices(language: string, primary: string): string[] {
   const lang = language.toLowerCase();
   const pool = lang.startsWith("vi")
     ? [
-        process.env.EDGE_TTS_VOICE_VI || "vi-VN-HoaiMyNeural",
-        "vi-VN-NamMinhNeural",
-        "vi-VN-HoaiMyNeural",
+        // Không fallback sang giọng nữ: hỏng tầng edge thì SAPI/Piper
+        // giọng nam cứu, giữ đúng giọng đọc của Vương.
+        process.env.EDGE_TTS_VOICE_VI_MALE ||
+          process.env.EDGE_TTS_VOICE_VI ||
+          "vi-VN-NamMinhNeural",
       ]
     : [
         process.env.EDGE_TTS_VOICE_EN || "en-US-JennyNeural",

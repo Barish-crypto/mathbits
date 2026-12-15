@@ -11,6 +11,16 @@ import { estimateSpokenSec, spokenWordBudget } from "./agentHelpers.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
 import { fitListPromise } from "../content/listCoverage.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import {
+  buildNarrationSegments,
+  isPadSentence,
+  splitNarrationSentences,
+  type NarrationClaimInput,
+  type NarrationMetrics,
+  type NarrationSegment,
+} from "../m811/narrationScript.js";
+
+export type { NarrationClaimInput, NarrationMetrics, NarrationSegment };
 
 export interface ScriptwriterInput {
   topic: string;
@@ -28,6 +38,16 @@ export interface ScriptwriterInput {
   promptHints?: { scriptHint?: string; hookHint?: string };
   /** Prior QA self-improve patches (local lessons) for the next script. */
   lessonPatches?: string[];
+  /**
+   * TopicBrief.claims[] (issue #5): có claims thì Scriptwriter xuất
+   * narrationSegments thật từ claim, không LLM prose, không pad.
+   * Thiếu chữ -> throw SCRIPT_TOO_SHORT.
+   */
+  claims?: NarrationClaimInput[];
+  /** Số cảnh để chia narrationSegments (mặc định suy từ thời lượng). */
+  sceneCount?: number;
+  /** Câu khung hook/payoff đã gắn claimId verified. */
+  framedSentences?: Array<{ text: string; claimIds: string[]; position: "open" | "close" }>;
 }
 
 /** FreeLLM craft note so live scripts keep the curated viral beat. */
@@ -48,41 +68,26 @@ export function buildViralScriptFormatHint(
   return "";
 }
 
-/** Word-budget pads: STEM hygiene for curated viral topics; generic tips only for explainers. */
+/**
+ * Đã bỏ pad (issue #5): cấm đệm meta-instruction/self-help generic để
+ * đủ chữ. Hàm giữ tên cho tương thích caller cũ nhưng chỉ trả research
+ * thật (nếu có); thiếu chữ thì SCRIPT_TOO_SHORT ở đường claims, hoặc
+ * gateFailReasons ở đường legacy — không bịa câu đệm.
+ */
 export function resolveScriptPadBits(topic: string | undefined, vi: boolean, research: string): string[] {
-  const curated = topic ? findCuratedStemSpec(topic) : null;
-  const viral =
-    curated?.contentFormat === "myth_vs_fact" ||
-    curated?.contentFormat === "quiz_reveal" ||
-    curated?.contentFormat === "surprising_number";
-  if (viral) {
-    return vi
-      ? [
-          research.slice(0, 220),
-          `Giữ đơn vị SI rõ ràng, không dùng dấu '~' trước số (dùng ≈ hoặc 'khoảng').`,
-          `Nhắc lại công thức cốt lõi một lần ở nhịp giữa để người xem kịp ghi nhớ.`,
-          `Kết bằng một hệ quả đời thường ngắn, tránh danh sách mẹo chung chung.`,
-        ]
-      : [
-          research.slice(0, 220),
-          `Keep SI units explicit and avoid ASCII '~' before numbers (use ≈).`,
-          `Restate the governing formula once mid-script so viewers can retain it.`,
-          `End with one everyday payoff — never generic productivity tips.`,
-        ];
-  }
-  return vi
-    ? [
-        research.slice(0, 220),
-        `Tiếp theo, áp dụng ngay một bước nhỏ liên quan chủ đề này trong năm phút.`,
-        `Ghi lại kết quả, so sánh với cách cũ, rồi lặp lại ngày mai để tạo đà.`,
-        `Tránh làm quá nhiều việc cùng lúc — một thói quen rõ ràng thắng danh sách dài.`,
-      ]
-    : [
-        research.slice(0, 220),
-        `Next, apply one small step on this topic for five focused minutes.`,
-        `Write down the result, compare with your old approach, then repeat tomorrow.`,
-        `Avoid doing everything at once — one clear habit beats a long checklist.`,
-      ];
+  void topic;
+  void vi;
+  const clean = (research || "").replace(/\s+/g, " ").trim();
+  return clean ? [clean.slice(0, 600)] : [];
+}
+
+/** Loại câu pad khỏi script LLM/legacy trước khi dùng làm lời thoại. */
+export function stripPadSentences(text: string): string {
+  return splitNarrationSentences(text)
+    .filter((s) => !isPadSentence(s))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Deterministic viral STEM fallback: curated hook + scene scripts (never generic self-help tips). */
@@ -119,24 +124,7 @@ export function buildCuratedViralScriptFallback(
       : format === "surprising_number"
         ? "Save this shocking number — follow for more STEM magnitude drops!"
         : "Save if this myth got you — follow for more STEM fact checks!";
-  const need = spokenWordBudget(dur);
-  const pads = vi
-    ? [
-        `Giữ đơn vị SI rõ ràng, không dùng dấu '~' trước số (dùng ≈ hoặc 'khoảng').`,
-        `Nhắc lại công thức cốt lõi một lần ở nhịp giữa để người xem kịp ghi nhớ.`,
-        `Kết bằng một hệ quả đời thường ngắn, tránh danh sách mẹo chung chung.`,
-      ]
-    : [
-        `Keep SI units explicit and avoid ASCII '~' before numbers (use ≈).`,
-        `Restate the governing formula once mid-script so viewers can retain it.`,
-        `End with one everyday payoff — never generic productivity tips.`,
-      ];
-  let i = 0;
-  const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-  while (countWords(`${hook} ${body} ${cta}`) < need && i < 24) {
-    body += ` ${pads[i % pads.length]}`;
-    i++;
-  }
+  void dur; // Không pad meta để đủ chữ (issue #5); thiếu thì gate SCRIPT_TOO_SHORT ở tầng trên.
   return {
     hook,
     body: body.trim(),
@@ -150,6 +138,9 @@ export interface ScriptwriterOutput {
   script: Script;
   promptVersion?: string;
   gateFailReasons?: string[];
+  /** Lời thoại thật theo cảnh từ TopicBrief.claims (issue #5). */
+  narrationSegments?: NarrationSegment[];
+  narrationMetrics?: NarrationMetrics;
 }
 
 export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, ScriptwriterOutput> {
@@ -160,7 +151,47 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
 
   protected async executeInternal(input: ScriptwriterInput, ctx: AgentContext): Promise<ScriptwriterOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
-    const research = (input.research || "").slice(0, 600);
+    const durForClaims = normalizeRequestedDurationSec(
+      typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
+        ? input.durationTargetSec
+        : 30
+    );
+    if (input.claims && input.claims.length > 0) {
+      // Đường chính issue #5: narration thật từ claims, deterministic,
+      // mọi câu map claimId, 0 pad; thiếu chữ throw SCRIPT_TOO_SHORT.
+      const sceneCount =
+        input.sceneCount && Number.isInteger(input.sceneCount)
+          ? input.sceneCount
+          : Math.max(3, Math.min(18, Math.round(durForClaims / 6)));
+      const { segments, metrics } = buildNarrationSegments({
+        claims: input.claims,
+        durationTargetSec: durForClaims,
+        sceneCount,
+        language: input.language,
+        framedSentences: input.framedSentences,
+      });
+      const texts = segments.map((s) => s.text).filter(Boolean);
+      ctx.logger("info", "ScriptwriterAgent narrationSegments from claims", {
+        segments: segments.length,
+        mappedRatio: metrics.mappedRatio,
+        padSentenceCount: metrics.padSentenceCount,
+        estSec: metrics.estSec,
+        targetSec: metrics.targetSec,
+      });
+      return {
+        script: {
+          hook: texts[0] || input.topic,
+          body: texts.slice(1, -1).join(" ") || texts[1] || "",
+          cta: texts.length > 1 ? texts[texts.length - 1]! : "",
+          variants: [texts[0] || input.topic],
+          language: input.language,
+        },
+        narrationSegments: segments,
+        narrationMetrics: metrics,
+        gateFailReasons: [],
+      };
+    }
+    const research = (input.research || "").slice(0, 4000);
     const viralFormatHint = buildViralScriptFormatHint(input.topic, input.contentFormat);
     let hints = input.promptHints;
     if (!hints?.scriptHint) {
@@ -223,8 +254,8 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
         const script = this.padIfShort(
           this.fitListCoverage(
             {
-              hook: parsed.hook.trim(),
-              body: parsed.body.trim(),
+              hook: stripPadSentences(parsed.hook),
+              body: stripPadSentences(parsed.body),
               cta: (parsed.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!")).trim(),
               variants:
                 Array.isArray(parsed.variants) && parsed.variants.length
@@ -272,7 +303,7 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
       }
       // Model returned prose — split heuristically
       if (live.content.trim().length > 40) {
-        const parts = splitHookBodyCta(live.content.replace(/\n+/g, " ").trim());
+        const parts = splitHookBodyCta(stripPadSentences(live.content.replace(/\n+/g, " ").trim()));
         const script = this.padIfShort(
           this.fitListCoverage(
             {
@@ -315,7 +346,11 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     return { ...script, hook: fit.hook, body: fit.body, cta: fit.cta };
   }
 
-  /** Expand body with research/filler beats when LLM undershoots word budget. */
+  /**
+   * Không pad nữa (issue #5): chỉ loại câu pad khỏi script. Thiếu chữ
+   * ở đường legacy được báo qua gateFailReasons SCRIPT_TOO_SHORT bởi
+   * quality gates, không đệm self-help/meta.
+   */
   private padIfShort(
     script: Script,
     dur: number,
@@ -323,81 +358,39 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     research: string,
     topic?: string
   ): Script {
-    const joined = `${script.hook} ${script.body} ${script.cta}`;
-    const need = spokenWordBudget(dur);
-    const have = joined.trim().split(/\s+/).filter(Boolean).length;
-    if (have >= need * 0.85) return script;
-    const extraBits = resolveScriptPadBits(topic, vi, research);
-    let body = script.body;
-    for (const bit of extraBits) {
-      if (!bit.trim()) continue;
-      if (body.split(/\s+/).length >= need - 15) break;
-      body = `${body} ${bit.trim()}`.replace(/\s+/g, " ").trim();
-    }
-    return { ...script, body };
+    void dur;
+    void vi;
+    void research;
+    void topic;
+    return {
+      ...script,
+      hook: stripPadSentences(script.hook) || script.hook,
+      body: stripPadSentences(script.body),
+      cta: stripPadSentences(script.cta) || script.cta,
+    };
   }
 
   private fallback(input: ScriptwriterInput, vi: boolean, research: string, dur: number): Script {
     const curatedViral = buildCuratedViralScriptFallback(input.topic, input.language, research, dur);
     if (curatedViral) return curatedViral;
-
-    const need = spokenWordBudget(dur);
-    const topic = input.topic;
-    const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+    void dur;
+    // Legacy không claims: chỉ dùng research thật, không pad self-help.
+    // Thiếu chữ thì script ngắn + gate SCRIPT_TOO_SHORT ở tầng trên.
+    const body = stripPadSentences(research.slice(0, 1200));
     if (vi) {
-      const hook = `Dừng lại vài giây nếu bạn đang vướng ${topic}.`;
-      const cta = "Save clip này và follow để nhận mẹo tiếp theo!";
-      let body = research
-        ? `${research.slice(0, 280)} `
-        : `Với ${topic}: chọn 1 việc nhỏ, làm đúng 5 phút, rồi ghi lại kết quả. `;
-      const pads = [
-        `Chia nhỏ mục tiêu thành bước rõ ràng, dễ làm trong một phiên ngắn.`,
-        `Loại bỏ xao nhãng trước khi bắt đầu — điện thoại im lặng, tab thừa đóng hết.`,
-        `Sau khi xong, tự hỏi: bước nào hiệu quả nhất để lặp lại ngày mai?`,
-        `Nhớ: tiến bộ đều đặn quan trọng hơn cố gắng một lần rồi bỏ cuộc.`,
-        `Thử đo thời gian thực tế bạn dành cho ${topic} trong một ngày bình thường.`,
-        `Giữ môi trường sẵn sàng: dụng cụ để sẵn, không phải tìm lúc bắt đầu.`,
-        `Nếu lệch kế hoạch, quay lại bước nhỏ nhất thay vì bỏ cả chuỗi thói quen.`,
-        `Cuối tuần, ôn lại ba điểm đã làm tốt và một điểm cần chỉnh.`,
-      ];
-      let i = 0;
-      while (countWords(`${hook} ${body} ${cta}`) < need && i < 40) {
-        body += ` ${pads[i % pads.length]}`;
-        i++;
-      }
       return {
-        hook,
-        body: body.trim(),
-        cta,
-        variants: [`Bạn hay trì hoãn ${topic}?`, `Đổi cách làm ${topic} chỉ trong vài phút.`],
+        hook: `${input.topic}.`,
+        body,
+        cta: "Theo dõi để xem tiếp.",
+        variants: [input.topic],
         language: input.language,
       };
     }
-    const hook = `Stop scrolling if ${topic} keeps failing you.`;
-    const cta = "Save this and follow for the next tip!";
-    let body = research
-      ? `${research.slice(0, 280)} `
-      : `For ${topic}: pick one tiny action, do it for 5 minutes, then note the result. `;
-    const pads = [
-      `Break the goal into one clear step you can finish in a short session.`,
-      `Remove distractions first — silence the phone, close extra tabs.`,
-      `After you finish, ask which step worked best so you can repeat tomorrow.`,
-      `Steady progress beats one intense attempt you never continue.`,
-      `Track how much real time you spend on ${topic} on a normal day.`,
-      `Prepare the environment: tools ready so you do not hunt for them later.`,
-      `If you slip, return to the smallest step instead of quitting the habit.`,
-      `Once a week, review three wins and one adjustment for ${topic}.`,
-    ];
-    let i = 0;
-    while (countWords(`${hook} ${body} ${cta}`) < need && i < 40) {
-      body += ` ${pads[i % pads.length]}`;
-      i++;
-    }
     return {
-      hook,
-      body: body.trim(),
-      cta,
-      variants: [`Stuck on ${topic}?`, `Change how you handle ${topic} in minutes.`],
+      hook: `${input.topic}.`,
+      body,
+      cta: "Follow for more.",
+      variants: [input.topic],
       language: input.language,
     };
   }
