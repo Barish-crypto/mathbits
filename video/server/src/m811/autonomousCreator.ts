@@ -373,6 +373,9 @@ export class M811AutonomousCreatorService {
       this.transition(job, "CANCELLED", stageStartedMs, "Valid 9:16 CREATE cancelled by request");
     }
     this.cancelFlags.delete(job.jobId);
+    try {
+      getSharedRevenueMode().refundRenderCredit({ tenantId: job.tenantId, jobId: job.jobId });
+    } catch { /* best-effort */ }
     return true;
   }
 
@@ -382,7 +385,10 @@ export class M811AutonomousCreatorService {
   getStatus(tenantId: string) {
     const history = this.listJobs(tenantId);
     const activeJobId = this.activeJobByTenant.get(tenantId) ?? null;
-    const activeJob = activeJobId ? this.jobs.get(activeJobId) ?? null : null;
+    const activeJob =
+      (activeJobId ? this.jobs.get(activeJobId) ?? null : null) ??
+      history.find((j) => j.state === "AWAITING_CLARIFICATION") ??
+      null;
     const producedSet = new Set<string>();
     for (const j of history) {
       if (j.state === "COMPLETED" && j.topicSelection) {
@@ -490,6 +496,7 @@ export class M811AutonomousCreatorService {
     const job = this.getJob(jobId, tenantId);
     if (job.state === "AWAITING_CLARIFICATION") {
       this.transition(job, "CANCELLED", performance.now(), "Clarification cancelled by request");
+      this.releaseTenantLock(tenantId, jobId);
       return job;
     }
     if (M811_ACTIVE_STATES.has(job.state)) {
@@ -594,6 +601,9 @@ export class M811AutonomousCreatorService {
   }
 
   private releaseTenantLock(tenantId: string, jobId: string): void {
+    // Awaiting clarification keeps the tenant lock: CREATE stays deduped to
+    // this job until answered/cancelled instead of burying the question.
+    if (this.jobs.get(jobId)?.state === "AWAITING_CLARIFICATION") return;
     if (this.activeJobByTenant.get(tenantId) === jobId) {
       this.activeJobByTenant.delete(tenantId);
     }
@@ -624,7 +634,10 @@ export class M811AutonomousCreatorService {
     const activeId = this.activeJobByTenant.get(tenantId);
     if (activeId) {
       const activeJob = this.jobs.get(activeId);
-      if (activeJob && M811_ACTIVE_STATES.has(activeJob.state)) {
+      if (
+        activeJob &&
+        (M811_ACTIVE_STATES.has(activeJob.state) || activeJob.state === "AWAITING_CLARIFICATION")
+      ) {
         return { job: activeJob, deduplicated: true, reason: "ACTIVE_LOCK_DEDUP" };
       }
       this.activeJobByTenant.delete(tenantId);
@@ -768,7 +781,7 @@ export class M811AutonomousCreatorService {
           _testForceTopic: job.topicSelection?.selectedTopic,
         };
 
-    const runPromise = this.executeJobLifecycle(job, retryOpts).finally(() => {
+    const runPromise = this.executeJobLifecycle(job, retryOpts, { skipRenderCredit: true }).finally(() => {
       this.releaseTenantLock(tenantId, jobId);
       this.runningPromises.delete(jobId);
     });
@@ -1660,6 +1673,12 @@ export class M811AutonomousCreatorService {
                 : undefined,
             createdAt: new Date().toISOString(),
           });
+        }
+        if (!renderedMp4Path || !fs.existsSync(renderedMp4Path)) {
+          throw Object.assign(
+            new Error("RENDER_NO_MP4: render finished without a valid MP4 artifact"),
+            { code: "RENDER_NO_MP4", stage: "RENDERING", recoverable: true },
+          );
         }
         await agentSession.runVideoGenerator({
           m811Stage: "RENDERING",
@@ -2781,13 +2800,17 @@ export class M811AutonomousCreatorService {
           job,
           "FAILED",
           overallStart,
-          job.error.message.startsWith("Valid 9:16 CREATE")
+          String(job.error.message ?? "").startsWith("Valid 9:16 CREATE")
             ? job.error.message
             : `Valid 9:16 CREATE failed: ${job.error.message}`
         );
       } else {
         this.persistStore();
       }
+      // Job did not complete: refund its render credit (idempotent per job).
+      try {
+        getSharedRevenueMode().refundRenderCredit({ tenantId: job.tenantId, jobId: job.jobId });
+      } catch { /* ledger best-effort */ }
       return job;
     }
   }

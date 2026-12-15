@@ -118,10 +118,18 @@ export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): N
     M811_MAX_DURATION_TARGET_SEC
   );
   const language = parseLanguage(input.language);
+  const sceneCountExplicit =
+    input.sceneCount !== undefined && input.sceneCount !== null && input.sceneCount !== "";
+  // Explicit short duration without explicit scenes must not inherit the
+  // 90s/15-scene default and then fail its own constraint (12s/15 scenes).
+  const derivedSceneCount = Math.max(
+    1,
+    Math.min(M811_MAX_SCENE_COUNT, Math.round(durationTargetSec / 6)),
+  );
   const sceneCount = parseInteger(
     input.sceneCount,
     "SCENE_COUNT",
-    M811_DEFAULT_SCENE_COUNT,
+    derivedSceneCount,
     1,
     M811_MAX_SCENE_COUNT
   );
@@ -140,7 +148,7 @@ export function normalizeM811CreateOptions(input: M811CreateOptionInput = {}): N
     durationExplicit: input.durationTargetSec !== undefined && input.durationTargetSec !== null && input.durationTargetSec !== "",
     language,
     sceneCount,
-    sceneCountExplicit: input.sceneCount !== undefined && input.sceneCount !== null && input.sceneCount !== "",
+    sceneCountExplicit,
     ...(audioMode ? { audioMode } : {}),
     ...(preferViralFormats !== undefined ? { preferViralFormats } : {}),
     ...(allowTopicRepeat !== undefined ? { allowTopicRepeat } : {}),

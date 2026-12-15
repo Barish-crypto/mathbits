@@ -391,7 +391,12 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Hook ${hookWords} từ, vượt ${HOOK_MAX_WORDS} từ đọc trong 1 giây`,
         "designPlan.hook.text", true, "hook_rewrite", "designPlan.hook.text");
     }
-    const payoffLimit = plan.format === "C_explainer_voice" ? 25 : 21;
+    // Long videos: payoff near the end is correct rhythm; early payoff is
+    // checked separately (payoff_early_anchor). Limit scales with duration.
+    const payoffLimit = Math.max(
+      plan.format === "C_explainer_voice" ? 25 : 21,
+      plan.durationTargetSec - 10,
+    );
     const payoffOk = plan.payoff.atSec <= payoffLimit && plan.payoff.atSec > 0;
     b.check("rhythm_retention", "payoff_timing", "Payoff đúng nhịp", payoffOk ? "PASS" : "FAIL", 2,
       `payoff tại ${plan.payoff.atSec}s (giới hạn ${payoffLimit}s)`, "design_plan");
@@ -1205,6 +1210,20 @@ export function applyRepairActions(
         if (JSON.stringify(karaoke) !== JSON.stringify(scene.captionCues)) changed = true;
         scene.captionCues = karaoke;
       }
+      // Cross-scene overlap: clamp globally in time order.
+      {
+        let prevEnd = 0;
+        for (const scene of next.scenes) {
+          for (const cue of scene.captionCues) {
+            if (cue.startSec < prevEnd) {
+              cue.startSec = prevEnd;
+              if (cue.endSec <= cue.startSec) cue.endSec = Math.min(next.durationTargetSec, cue.startSec + 0.5);
+              changed = true;
+            }
+            prevEnd = Math.max(prevEnd, cue.endSec);
+          }
+        }
+      }
       ok = changed;
       reason = changed ? "" : "caption cues đã hợp lệ, không có gì để clamp";
     } else if (action.kind === "scene_duration") {
@@ -1394,8 +1413,9 @@ export async function runQaRepairLoop(input: {
     currentPlan = repairedPlan;
     currentReport = nextReport;
     if (nextReport.decision === "publishable") {
-      return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,
-        roundsUsed: round, stoppedReason: "publishable", bestScore: bestReport.overallScore };
+      // Publishable beats a higher-scoring non-publishable best.
+      return { finalPlan: repairedPlan, finalReport: nextReport, reports, actions: allActions,
+        roundsUsed: round, stoppedReason: "publishable", bestScore: nextReport.overallScore };
     }
     if (nextReport.decision === "fail") {
       return { finalPlan: bestPlan, finalReport: bestReport, reports, actions: allActions,

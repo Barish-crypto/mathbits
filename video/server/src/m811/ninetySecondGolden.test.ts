@@ -45,6 +45,9 @@ describe("90s mặc định + nội dung sâu + cụm cảnh curated", () => {
     const plan = buildDesignPlan({ brief: b, semanticTruth: sem, durationTargetSec: 24 })!;
     assert.equal(plan.durationTargetSec, 24);
     assert.equal(normalizeM811CreateOptions({ durationTargetSec: 24 }).durationExplicit, true);
+    // Explicit short duration must derive scenes, not inherit 15 and self-block.
+    assert.equal(normalizeM811CreateOptions({ durationTargetSec: 12 }).sceneCount, 2);
+    assert.equal(normalizeM811CreateOptions({ durationTargetSec: 12, sceneCount: 3 }).sceneCount, 3);
   });
   it("không chủ đề curated nào còn concept_map", () => {
     const left = CURATED_STEM_REGISTRY.filter((s) => resolveCuratedDiagramType(s) === "concept_map");

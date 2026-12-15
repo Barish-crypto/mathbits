@@ -1622,8 +1622,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.unifiedVerification\.issues\?\.length/);
     assert.match(comp, /item\.performance\.heapUsedMb/);
     assert.match(comp, /data-testid="m811-history-warnings"/);
-    assert.match(comp, /Valid 9:16 CREATE warnings: \{item\.warnings\.length\}/);
-    assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
+    assert.match(comp, /Lưu ý: \{item\.userWarnings\?\.length\}/);
+    assert.match(comp, /userWarnings/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
     assert.match(comp, /Valid 9:16 CREATE job artifacts/);
     assert.match(

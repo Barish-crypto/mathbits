@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import { FormatMetricsPanel } from "./FormatMetricsPanel";
-import { BoundedSingularityPanel } from "./BoundedSingularityPanel";
 import {
   formatCreateArtifactKindLabel,
   formatCreateAudioLabel,
@@ -134,6 +133,8 @@ interface M811AutonomousJob {
   state: M811JobState;
   stateHistory: Array<{ from: M811JobState; to: M811JobState; at: string; durationMs: number; detail?: string }>;
   warnings: string[];
+  userWarnings?: string[];
+  debugWarnings?: string[];
   topicSelection: {
     selectedTopic: string;
     normalizedTopic: string;
@@ -553,10 +554,12 @@ export function M811AutonomousCreator() {
   const pollTimerRef = useRef<number | null>(null);
   const pollInFlightRef = useRef(false);
   const pollBackoffUntilRef = useRef(0);
+  const submittingRef = useRef(false);
+  const pollErrorCountRef = useRef(0);
 
   const loadRevenue = useCallback(async () => {
     try {
-      const res = await fetch("/api/v1/revenue/status", { cache: "no-store" });
+      const res = await fetch("/api/v1/revenue/status", { cache: "no-store", signal: AbortSignal.timeout(15000) });
       if (!res.ok) return;
       const json = (await res.json()) as { success?: boolean; data?: M811RevenueStatus };
       if (json.success && json.data) setRevenueStatus(json.data);
@@ -564,7 +567,7 @@ export function M811AutonomousCreator() {
       // Revenue strip is informational — never block CREATE.
     }
     try {
-      const res = await fetch("/api/v1/singularity/status", { cache: "no-store" });
+      const res = await fetch("/api/v1/singularity/status", { cache: "no-store", signal: AbortSignal.timeout(15000) });
       if (!res.ok) return;
       const json = (await res.json()) as { success?: boolean; data?: M811SingularityStatus };
       if (json.success && json.data) setSingularityStatus(json.data);
@@ -585,6 +588,7 @@ export function M811AutonomousCreator() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ answer }),
+          signal: AbortSignal.timeout(15000),
         }
       );
       const json = (await res.json().catch(() => ({}))) as {
@@ -610,7 +614,7 @@ export function M811AutonomousCreator() {
 
   const loadStatus = useCallback(async () => {
     try {
-      const res = await fetch("/api/v1/autonomous-creator/status", { cache: "no-store" });
+      const res = await fetch("/api/v1/autonomous-creator/status", { cache: "no-store", signal: AbortSignal.timeout(15000) });
       if (res.status === 429) {
         pollBackoffUntilRef.current = Date.now() + 5000;
         setSystemNotice({
@@ -698,8 +702,17 @@ export function M811AutonomousCreator() {
           if (mapped) {
             setSystemNotice({ tone: "error", message: mapped });
           }
+          // 404 / repeated poll errors: stop polling a ghost job forever,
+          // resync from status so CREATE unlocks.
+          pollErrorCountRef.current += 1;
+          if (res.status === 404 || pollErrorCountRef.current >= 5) {
+            pollErrorCountRef.current = 0;
+            setCurrentJob(null);
+            await loadStatus();
+          }
           return;
         }
+        pollErrorCountRef.current = 0;
         setCurrentJob(json.data);
         setSystemNotice((prev) => (prev?.tone === "info" ? prev : null));
         if (!ACTIVE_STATES.has(json.data.state)) {
@@ -745,17 +758,22 @@ export function M811AutonomousCreator() {
     };
   }, [currentJob, pollJob]);
 
-  const isRunning = Boolean(currentJob && ACTIVE_STATES.has(currentJob.state));
+  const isRunning = Boolean(
+    currentJob &&
+      (ACTIVE_STATES.has(currentJob.state) || currentJob.state === "AWAITING_CLARIFICATION"),
+  );
   const isMaintenance = Boolean(statusData?.maintenanceMode);
 
   const handleCreateClick = useCallback(async () => {
-    if (submitting || isRunning || isMaintenance || loadingStatus) return;
+    if (submittingRef.current || submitting || isRunning || isMaintenance || loadingStatus) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setSystemNotice(null);
     try {
       const idempotencyKey = `m811-click-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const res = await fetch("/api/v1/autonomous-creator/create", {
         method: "POST",
+        signal: AbortSignal.timeout(30000),
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key": idempotencyKey,
@@ -837,6 +855,7 @@ export function M811AutonomousCreator() {
         message,
       });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }, [isMaintenance, isRunning, loadStatus, loadingStatus, submitting]);
@@ -1843,13 +1862,30 @@ export function M811AutonomousCreator() {
             );
           })()}
 
-          {currentJob.warnings.length > 0 && (
+          {((currentJob.userWarnings ?? []).length > 0 ||
+            (currentJob.debugWarnings ?? []).length > 0) && (
             <div
               data-testid="m811-create-warnings"
               className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200"
             >
-              <strong>Valid 9:16 CREATE warnings:</strong>{" "}
-              {currentJob.warnings.map(formatCreateWarningLabel).join(" · ")}
+              {(currentJob.userWarnings ?? []).length > 0 && (
+                <p>
+                  <strong>Lưu ý:</strong>{" "}
+                  {(currentJob.userWarnings ?? []).join(" · ")}
+                </p>
+              )}
+              {(currentJob.debugWarnings ?? []).length > 0 && (
+                <details className="mt-1 text-slate-400">
+                  <summary className="cursor-pointer">
+                    Chi tiết kỹ thuật ({(currentJob.debugWarnings ?? []).length})
+                  </summary>
+                  <p className="mt-1">
+                    {(currentJob.debugWarnings ?? [])
+                      .map(formatCreateWarningLabel)
+                      .join(" · ")}
+                  </p>
+                </details>
+              )}
             </div>
           )}
 
@@ -3873,16 +3909,13 @@ export function M811AutonomousCreator() {
                               Valid 9:16 CREATE excludes: {item.semanticTruth.excludedConcepts.length}
                             </span>
                           )}
-                          {item.warnings?.length > 0 && (
+                          {(item.userWarnings?.length ?? 0) > 0 && (
                             <span
                               data-testid="m811-history-warnings"
                               className="rounded-md border border-amber-700/50 bg-amber-950/35 px-2 py-0.5 text-amber-200"
-                              title={`Valid 9:16 CREATE warnings: ${item.warnings
-                                .slice(0, 3)
-                                .map(formatCreateWarningLabel)
-                                .join(" · ")}`}
+                              title={(item.userWarnings ?? []).join(" · ")}
                             >
-                              Valid 9:16 CREATE warnings: {item.warnings.length}
+                              Lưu ý: {item.userWarnings?.length}
                             </span>
                           )}
                           {item.modelsExecuted?.length > 0 && (
@@ -4092,8 +4125,6 @@ export function M811AutonomousCreator() {
       </section>
 
       <FormatMetricsPanel />
-
-      <BoundedSingularityPanel />
 
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section

@@ -64,6 +64,7 @@ export type RevenueLedgerKind =
   | "funnel_click"
   | "funnel_sale"
   | "saas_credit_consume"
+  | "saas_credit_refund"
   | "saas_plan_change"
   | "saas_credit_grant";
 
@@ -448,6 +449,11 @@ export class M811RevenueMode {
   }): { ok: boolean; enforced: boolean; state: TenantRevenueState; error?: string } {
     const cfg = this.getConfig();
     const state = this.getOrCreateTenant(params.tenantId);
+    // Idempotent per job: retry/resume of same job never consumes twice.
+    const netForJob = this.listLedger(5000)
+      .filter((e) => e.tenantId === params.tenantId && e.jobId === params.jobId)
+      .reduce((sum, e) => sum + (e.creditsDelta || 0), 0);
+    if (netForJob < 0) return { ok: true, enforced: cfg.saas.enforceCredits, state };
     if (!cfg.saas.enabled) {
       return { ok: true, enforced: false, state };
     }
@@ -490,6 +496,28 @@ export class M811RevenueMode {
       note: "render credit consumed",
     });
     return { ok: true, enforced: cfg.saas.enforceCredits, state: next };
+  }
+
+  /** Refund a consumed credit when its job fails/cancels. Idempotent per job. */
+  refundRenderCredit(params: { tenantId: string; jobId: string }): boolean {
+    const net = this.listLedger(5000)
+      .filter((e) => e.tenantId === params.tenantId && e.jobId === params.jobId)
+      .reduce((sum, e) => sum + (e.creditsDelta || 0), 0);
+    if (net >= 0) return false;
+    const state = this.getOrCreateTenant(params.tenantId);
+    const tenants = this.loadTenants();
+    tenants[params.tenantId] = {
+      ...state,
+      creditsRemaining: state.creditsRemaining + 1,
+      creditsUsedThisPeriod: Math.max(0, state.creditsUsedThisPeriod - 1),
+      updatedAt: nowIso(),
+    };
+    this.saveTenants(tenants);
+    this.appendLedger({
+      ts: nowIso(), kind: "saas_credit_refund", tenantId: params.tenantId,
+      jobId: params.jobId, creditsDelta: 1, note: "render credit refunded (job did not complete)",
+    });
+    return true;
   }
 
   getStatus(tenantId: string): RevenueStatusSnapshot {

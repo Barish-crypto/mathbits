@@ -880,7 +880,25 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   const claimsCycle = verifiedClaims(brief);
   const progressionNarration: string[] = sceneBounds.map((_, i) => {
     if (isBirthday && requestedScenes >= 6) {
-      return birthdayArc[Math.min(i, birthdayArc.length - 1)]!;
+      if (requestedScenes <= birthdayArc.length) {
+        // Sample the arc evenly so short plans still reach the 23-person payoff.
+        const idx = Math.round((i * (birthdayArc.length - 1)) / Math.max(1, requestedScenes - 1));
+        return birthdayArc[idx]!;
+      }
+      if (i < birthdayArc.length) return birthdayArc[i]!;
+      const extra = [
+        "Đếm lại số cặp ở mốc này để kiểm chứng kết quả.",
+        "So sánh mốc này với mốc trước, tốc độ tăng đã rõ.",
+        "Thử thay đổi giả định, kết luận vẫn giữ nguyên hướng.",
+        "Ứng dụng thêm một tình huống nữa cùng cơ chế cặp ghép.",
+        "Tóm tắt chuỗi đếm cặp trước khi chốt đáp án.",
+        "Kiểm tra trường hợp biên cuối cùng của bài toán.",
+        "Đối chiếu trực giác ban đầu với số cặp thực tế.",
+        "Chốt lại vì sao đáp án nhỏ hơn dự đoán rất nhiều.",
+        "Mở rộng sang nhóm đông hơn, xác suất tiến gần chắc chắn.",
+      ];
+      return extra[(i - birthdayArc.length) % extra.length]! +
+        (i - birthdayArc.length >= extra.length ? ` (phần ${Math.floor((i - birthdayArc.length) / extra.length) + 2})` : "");
     }
     if (i === 0) return firstSentence(hookText);
     if (i === sceneBounds.length - 1) return endingChoice.text;
@@ -902,7 +920,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       `Chuỗi nhân quả tới đây đã đủ để dự đoán. ${claimText}.`,
       `Điểm quyết định cuối cùng nằm ở bước này. ${claimText}.`,
     ];
-    return frames[b % frames.length]!;
+    const round = Math.floor(b / frames.length);
+    return frames[b % frames.length]! +
+      (round > 0 ? ` Ở vòng đào sâu ${round + 1}, xét thêm một lớp điều kiện nữa.` : "");
   });
   const lastSceneIndex = sceneBounds.length - 1;
   const payoffSceneIndex = requestedScenes >= 3 ? lastSceneIndex - (requestedScenes === 3 ? 0 : 1) : lastSceneIndex;
