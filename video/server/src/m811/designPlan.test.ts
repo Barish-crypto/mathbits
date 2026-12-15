@@ -378,4 +378,28 @@ describe("DesignPlan golden topics", () => {
     );
   });
 
+  it("payoff fallback number from objective/other claim does not block job", () => {
+    // Job thật 2026-12-15 fail DESIGN_PLAN_BLOCKED: payoff số "1" — fallback
+    // lấy chữ từ learningObjective/claim khác mang số không nằm trong claim
+    // lõi/chủ đề, mà payoff claimId vẫn là claim lõi. Builder phải bỏ
+    // candidate không truy vết được, không nới validator chống bịa.
+    const topic = "Cơ chế lạ";
+    const sem = semantic(topic, "physics");
+    const brief = buildTopicBrief(briefInput({
+      topic,
+      domain: "physics",
+      semanticTruth: sem,
+      research: research(topic, "physics", [
+        "The mechanism transfers energy through the medium without moving matter.",
+        "Chỉ 1 phần nhỏ năng lượng bị hấp thụ trên đường đi.",
+      ], true),
+    }));
+    brief.learningObjective = "Hiểu 1 cơ chế cốt lõi của hiện tượng này.";
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 90 });
+    assert.ok(plan);
+    const v = validateDesignPlan(plan!, brief);
+    assert.equal(v.gate, "proceed", v.errors.join("; "));
+    assert.ok(!/\b1\b/.test(plan!.payoff.text), plan!.payoff.text);
+  });
+
 });

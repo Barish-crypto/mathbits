@@ -386,8 +386,31 @@ function selectFormat(
   return "B_hook_board";
 }
 
+/**
+ * Mọi số trong hook/payoff phải truy về claim lõi, chủ đề gốc hoặc coreIdea
+ * — đúng tập validator cho phép. Fallback lấy chữ từ nguồn khác (learning
+ * objective, claim verified khác, misconception) có thể mang số lạ (vd "1")
+ * mà claimId vẫn là claim lõi, làm job chết DESIGN_PLAN_BLOCKED dù số đó
+ * có thật ở nguồn khác. Chặn ở nguồn sinh chữ, không nới validator.
+ */
+function numbersTraceable(
+  text: string,
+  brief: TopicBrief,
+  coreClaim: TopicBriefClaim
+): boolean {
+  const allowed = new Set([
+    ...numbersIn(coreClaim.text),
+    ...numbersIn(coreClaim.localizedText ?? ""),
+    ...numbersIn(brief.rawTopic),
+    ...numbersIn(brief.coreIdea),
+  ]);
+  return numbersIn(text).every((n) => allowed.has(n));
+}
+
 function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
-  const clean = (text: string) => auditOnScreenText(text, brief.language).length === 0;
+  const clean = (text: string) =>
+    auditOnScreenText(text, brief.language).length === 0 &&
+    numbersTraceable(text, brief, coreClaim);
   // Fallback tiếng Việt khi mọi nguồn curated đều là tiếng Anh nội bộ:
   // hook chỉ còn ở cover/caption, nhưng cover/caption vẫn phải tiếng Việt.
   const fallback = (): string => {
@@ -431,20 +454,36 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
   if (m) {
     const isMax = Boolean(m[1]) || /tối đa/i.test(coreClaim.text);
     const phrase = `${isMax ? "Tối đa " : ""}${m[2]}`.trim();
-    return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
+    const payoff = `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
+    if (numbersTraceable(payoff, brief, coreClaim)) return payoff;
   }
   const candidate = `${shorten(firstSentence(displaySegment(claimDisplayText(coreClaim))), 9)}.`;
-  if (auditOnScreenText(candidate, brief.language).length === 0) return candidate;
+  if (
+    auditOnScreenText(candidate, brief.language).length === 0 &&
+    numbersTraceable(candidate, brief, coreClaim)
+  ) {
+    return candidate;
+  }
   // Registry curated có learningObjective tiếng Anh nội bộ (vd Merge Sort:
   // "Explain how merge sort recursively splits...") — payoff cũ lấy thẳng
   // làm fallback nên validator chặn chết job. Chuỗi fallback: objective
   // sạch tiếng Việt -> claim verified khác có đoạn tiếng Việt -> câu payoff
   // tiếng Việt trung tính không số liệu (không hứa quá bằng chứng).
   const objective = `${shorten(firstSentence(brief.learningObjective), 9)}.`;
-  if (auditOnScreenText(objective, brief.language).length === 0) return objective;
+  if (
+    auditOnScreenText(objective, brief.language).length === 0 &&
+    numbersTraceable(objective, brief, coreClaim)
+  ) {
+    return objective;
+  }
   for (const claim of verifiedClaims(brief)) {
     const text = `${shorten(firstSentence(displaySegment(claimDisplayText(claim))), 9)}.`;
-    if (auditOnScreenText(text, brief.language).length === 0) return text;
+    if (
+      auditOnScreenText(text, brief.language).length === 0 &&
+      numbersTraceable(text, brief, coreClaim)
+    ) {
+      return text;
+    }
   }
   return "Xem hình sẽ thấy toàn bộ cơ chế.";
 }
