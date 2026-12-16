@@ -765,8 +765,8 @@ async function load() {
         '<br><small>Xin vào lane: ' + esc(c.requestedAgent || 'chưa khai') +
         ' · thấy lần cuối: ' + esc(c.lastSeen) + '</small><br>' +
         '<select data-login="' + esc(c.login) + '">' + options + '</select> ' +
-        '<button onclick="approveClaim(' + JSON.stringify(c.login) + ')">Duyệt gắn agent</button> ' +
-        '<button onclick="rejectClaim(' + JSON.stringify(c.login) + ')">Từ chối</button></div>';
+        '<button type="button" data-action="approve-claim" data-login="' + esc(c.login) + '">Duyệt gắn agent</button> ' +
+        '<button type="button" data-action="reject-claim" data-login="' + esc(c.login) + '">Từ chối</button></div>';
     }).join('');
   }
   const rows = (pk.packages || []).slice(-20).reverse().map(p =>
@@ -775,6 +775,13 @@ async function load() {
   document.getElementById('app').innerHTML = claimsHtml + '<div class="grid">' + cards + '</div>' +
     '<h2>Gói việc gần đây</h2><table><tr><th>Tiêu đề</th><th>Người làm</th><th>Trạng thái</th><th>Bản nộp</th><th>Tạo lúc</th></tr>' + rows + '</table>';
 }
+document.getElementById('app').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const login = button.dataset.login;
+  if (button.dataset.action === 'approve-claim') approveClaim(login);
+  else if (button.dataset.action === 'reject-claim') rejectClaim(login);
+});
 load(); setInterval(load, 15000);
 </script></body></html>`;
 }

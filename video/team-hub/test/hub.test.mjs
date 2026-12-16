@@ -365,3 +365,17 @@ test('Serve URL/args: HTTPS trên FQDN, backend loopback, login chuẩn hoá', (
   assert.equal(normalizeLogin('a b@example.com'), null);
   assert.equal(normalizeLogin('x"y@example.com'), null);
 });
+
+test('trang trạng thái: nút duyệt/từ chối claim dùng data attribute, không inline onclick', async () => {
+  const res = await fetch(base + '/');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  // Regression 2026-12-16: onclick="approveClaim("login")" vỡ attribute vì
+  // JSON.stringify(login) chứa dấu ngoặc kép, bấm nút không có tác dụng.
+  assert.ok(!html.includes('onclick='), 'không còn inline onclick handler');
+  assert.ok(html.includes('data-action="approve-claim"'), 'nút duyệt gắn data-action');
+  assert.ok(html.includes('data-action="reject-claim"'), 'nút từ chối gắn data-action');
+  assert.ok(html.includes('data-login="'), 'login nằm trong data-login');
+  assert.ok(html.includes("addEventListener('click'"), 'nút được nối bằng event delegation');
+  assert.ok(html.includes('select[data-login='), 'approveClaim vẫn tra select theo data-login');
+});
