@@ -28,7 +28,7 @@ echo [OK] Node.js san sang
 
 if not exist "%HUB%" (
   echo [LOI] Thieu file hub: %HUB%
-  echo Keo code moi nhat ve truoc: mo terminal o C:\Project, chay git pull.
+  echo Keo code moi nhat ve truoc: mo terminal o thu muc goc repo (cha cua video), chay git pull.
   pause
   exit /b 1
 )
