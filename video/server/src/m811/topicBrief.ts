@@ -11,6 +11,12 @@ import type { P1SemanticUnderstanding } from "../p1/types.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import { classifyGeneralDomain, type GeneralResearchResult } from "./generalResearch.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import {
+  isNonCitationSource,
+  isTraceableSourceUrl,
+  normalizeDoi,
+  type GatedResearchClaim,
+} from "./trendResearchGate.js";
 
 export const TOPIC_BRIEF_SCHEMA_VERSION = "topic-brief.v1" as const;
 
@@ -35,6 +41,10 @@ export interface TopicBriefClaim {
   evidenceRef: string | null;
   confidence: number;
   mustShowOnScreen: boolean;
+  /** Nguồn truy được của claim sourced (issue #4); mustShow bắt buộc có 1 trong 2. */
+  sourceUrl?: string | null;
+  doi?: string | null;
+  support?: "corroborated" | "single_source" | "conflicting" | "unsupported";
   /** Bản địa hóa tiếng Việt đã qua validator (lát cắt 6); text gốc giữ nguyên để truy vết. */
   localizedText?: string;
 }
@@ -101,6 +111,8 @@ export interface BuildTopicBriefInput {
   p1SemanticValid: boolean;
   /** Research general có nguồn (lát cắt 5); chỉ dùng khi ngoài curated/executable. */
   generalResearch?: GeneralResearchResult | null;
+  /** Claim Research đã qua adapter gate TRƯỚC validate (issue #4). */
+  researchClaims?: GatedResearchClaim[];
   language?: string;
   now?: Date;
 }
@@ -207,7 +219,8 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     verifiability: TopicBriefVerifiability,
     evidenceRef: string | null,
     mustShowOnScreen = false,
-    confidenceOverride?: number
+    confidenceOverride?: number,
+    source?: { sourceUrl?: string | null; doi?: string | null; support?: TopicBriefClaim["support"] }
   ) => {
     const clean = text.trim();
     if (!clean || seen.has(clean.toLowerCase()) || claims.length >= 8) return;
@@ -220,6 +233,9 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
       evidenceRef: verifiability === "unverifiable" ? null : evidenceRef,
       confidence: confidenceOverride ?? claimConfidence(verifiability, checksRatio),
       mustShowOnScreen: verifiability !== "unverifiable" && mustShowOnScreen,
+      sourceUrl: source?.sourceUrl ?? null,
+      doi: source?.doi ?? null,
+      support: source?.support,
     });
   };
 
@@ -262,11 +278,26 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
   if (general && !curated) {
     for (const gc of general.claims) {
       if (gc.support === "corroborated" || gc.support === "single_source") {
+        const src = general.sources.find((x) => gc.evidenceSourceIds.includes(x.sourceId));
         pushClaim(gc.text, gc.kind, "sourced", gc.evidenceSourceIds.join("+"),
-          claims.length === 0, gc.confidence);
+          claims.length === 0, gc.confidence,
+          { sourceUrl: src?.url ?? (src?.doi ? `https://doi.org/${src.doi}` : null), doi: src?.doi ?? null, support: gc.support });
       } else {
         pushClaim(gc.text, gc.kind, "unverifiable", null, false, gc.confidence);
       }
+    }
+  }
+
+  // Claim Research adapter (issue #4): chỉ claim verified+sourced (sourceUrl/
+  // DOI truy được) mới vào xương sống/mustShow; còn lại unverifiable rõ ràng.
+  for (const rc of input.researchClaims ?? []) {
+    if (rc.verified && rc.verifiability === "sourced") {
+      pushClaim(rc.text, (["definition","mechanism","quantity","causal","historical","comparison"].includes(rc.kind) ? rc.kind : "mechanism") as TopicBriefClaimKind,
+        "sourced", rc.doi ? `doi:${rc.doi}` : rc.sourceUrl, rc.mustShowOnScreen, undefined,
+        { sourceUrl: rc.sourceUrl, doi: rc.doi, support: rc.support });
+    } else {
+      pushClaim(rc.text, "mechanism", "unverifiable", null, false, undefined,
+        { sourceUrl: rc.sourceUrl, doi: rc.doi, support: rc.support });
     }
   }
 
@@ -362,7 +393,13 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     ?? coreClaim?.text
     ?? semanticTruth.learningObjectives[0]
     ?? `Giải thích ${semanticTruth.normalizedTopic} bằng một ý cốt lõi kiểm chứng được.`;
-  if (coreClaim) coreClaim.mustShowOnScreen = true;
+  if (coreClaim) {
+    // mustShow sourced phải truy được sourceUrl/DOI, không thì downgrade rõ.
+    coreClaim.mustShowOnScreen =
+      coreClaim.verifiability !== "sourced" ||
+      isTraceableSourceUrl(coreClaim.sourceUrl) ||
+      Boolean(normalizeDoi(coreClaim.doi));
+  }
 
   const representationCandidates: TopicBrief["representationCandidates"] = [];
   if (isAlgorithm || hasExecutable) {
@@ -391,7 +428,9 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
     intent: trap?.intent ?? detectIntent(rawTopic, selection),
     domain: mode === "sourced_research" && general
       ? general.domain
-      : p1Semantic?.domain ?? semanticTruth.domain ?? selection.domain,
+      : !curated && !isAlgorithm && generalDomain.domain === "economics"
+        ? "economics" // COFER/finance không rơi general/science lệch domain (issue #4)
+        : p1Semantic?.domain ?? semanticTruth.domain ?? selection.domain,
     subdomain: mode === "sourced_research" && general
       ? general.subdomain
       : p1Semantic?.subdomain ?? semanticTruth.subdomain ?? "",
@@ -434,6 +473,14 @@ export function buildTopicBrief(input: BuildTopicBriefInput): TopicBrief {
       ...(trap?.correctionClaim
         ? [{ sourceId: trap.correctionClaim.evidenceRef, kind: "canonical_rule", label: "Canonical heliocentric model rule", consulted: true }]
         : []),
+      ...(input.researchClaims ?? []).filter((c) => c.verified).map((c) => ({
+        sourceId: c.doi ? `doi:${c.doi}` : (c.sourceUrl as string),
+        kind: "research_adapter",
+        label: c.text.slice(0, 120),
+        consulted: true,
+        doi: c.doi,
+        url: c.sourceUrl,
+      })),
       ...(general
         ? general.sources.map((src) => ({
             sourceId: src.sourceId,
@@ -480,6 +527,14 @@ export function validateTopicBrief(brief: TopicBrief): TopicBriefValidation {
           errors.push(`${claim.claimId}: evidenceRef ${id} không có trong provenance nguồn thật`);
         }
       }
+    }
+    if (claim.evidenceRef && VERIFIED.has(claim.verifiability) &&
+        claim.evidenceRef.split("+").every((id) => isNonCitationSource(id))) {
+      errors.push(`${claim.claimId}: evidenceRef ${claim.evidenceRef} là nhãn nội bộ (freellm/curated_stem/local bank), cấm verified/sourced`);
+    }
+    if (claim.mustShowOnScreen && claim.verifiability === "sourced" &&
+        !isTraceableSourceUrl(claim.sourceUrl) && !normalizeDoi(claim.doi)) {
+      errors.push(`${claim.claimId}: claim mustShow sourced thiếu sourceUrl/DOI truy được — phải downgrade hoặc bổ sung nguồn`);
     }
     if (claim.verifiability === "unverifiable" && claim.mustShowOnScreen) {
       errors.push(`${claim.claimId}: claim unverifiable không được mustShowOnScreen`);

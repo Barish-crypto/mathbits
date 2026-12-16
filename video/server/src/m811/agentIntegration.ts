@@ -12,6 +12,12 @@ import { isValidTopologicalPlan, isViralContentFormat, ManagerAgent, type Manage
 import { TrendHunterAgent } from "../agents/trendHunter.js";
 import { ResearchAgent } from "../agents/research.js";
 import { ScriptwriterAgent } from "../agents/scriptwriter.js";
+import type {
+  NarrationClaimInput,
+  NarrationMetrics,
+  NarrationSegment,
+} from "./narrationScript.js";
+export type { NarrationClaimInput, NarrationMetrics, NarrationSegment };
 import { StoryboardAgent } from "../agents/storyboard.js";
 import { VisualGeneratorAgent } from "../agents/visualGenerator.js";
 import { VideoGeneratorAgent, type RenderReceipt } from "../agents/videoGenerator.js";
@@ -44,6 +50,13 @@ import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedSt
 import { resolveVisualAtomsEnabled } from "../m89/viralMotionBridge.js";
 import { loadLearnedRules } from "./dynamicQaLearner.js";
 import { resolveM811AudioMode } from "./topicAndResearch.js";
+import {
+  adaptResearchClaims,
+  isNonCitationSource,
+  type RankedTrendCandidate,
+  type ResearchGateResult,
+  type TrendCandidateInput,
+} from "./trendResearchGate.js";
 import { runScientificFactCheck, type StatPillInput, type UnifiedVerificationIssue } from "./unifiedContentVerifier.js";
 
 export interface ContentFormatPromptGuidance {
@@ -264,6 +277,9 @@ export interface M811AgentExecutionSummary {
     cta: string;
     language: string;
   };
+  /** Lời thoại thật theo cảnh từ claims (issue #5), không chỉ preview. */
+  narrationSegments?: NarrationSegment[];
+  narrationMetrics?: NarrationMetrics;
   storyboardSceneCount?: number;
   growthMetadata?: Metadata;
   /** JobPlan Manager lập và pipeline đã tiêu thụ (scene budget/retry). */
@@ -403,8 +419,12 @@ export class M811AgentSession {
     return this.renderReceipt;
   }
   private lastTrends: TrendItem[] = [];
+  private lastRankedCandidates: RankedTrendCandidate[] = [];
+  private lastResearchGate: ResearchGateResult | null = null;
   private lastResearchClaims: ResearchClaim[] = [];
   private lastScript: Script | null = null;
+  private lastNarrationSegments: NarrationSegment[] | null = null;
+  private lastNarrationMetrics: NarrationMetrics | null = null;
   private lastStoryboard: Storyboard | null = null;
   private lastVisualAssets: VisualAsset[] = [];
   private lastGrowthMetadata: Metadata | undefined;
@@ -508,12 +528,21 @@ export class M811AgentSession {
     }
   }
 
-  async runTrendHunter(params: { topic: string; language: string; preferViralFormats?: boolean }): Promise<void> {
+  async runTrendHunter(params: {
+    topic: string;
+    language: string;
+    preferViralFormats?: boolean;
+    /** Issue #4: pool + producedTopics để xếp hạng TRƯỚC selection. */
+    candidatePool?: TrendCandidateInput[];
+    producedTopics?: Array<{ topic: string; normalizedTopic?: string; domain?: string }>;
+  }): Promise<RankedTrendCandidate[]> {
     const contentFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.trendHunter.execute(
       {
         topic: params.topic,
         language: params.language,
+        candidatePool: params.candidatePool,
+        producedTopics: params.producedTopics,
         contentFormat,
         preferViralFormats:
           params.preferViralFormats === true ||
@@ -524,13 +553,22 @@ export class M811AgentSession {
       this.ctx
     );
     const data = this.recordResult("trend_hunter", "SELECTING_TOPIC", res, (d) => {
-      const top = d.trends[0]?.topic ?? params.topic;
-      return `trends=${d.trends.length}, top="${top.slice(0, 60)}"`;
+      const top = d.rankedCandidates?.[0];
+      return top
+        ? `rankedCandidates=${d.rankedCandidates.length}, top="${top.topic.slice(0, 60)}" source=${top.source} score=${top.score}`
+        : `trends=${d.trends.length}`;
     });
     if (data?.trends) this.lastTrends = data.trends;
+    this.lastRankedCandidates = data?.rankedCandidates ?? [];
+    return this.lastRankedCandidates;
   }
 
-  async runResearch(params: { topic: string; language: string }): Promise<{ claims: string[]; summary: string } | null> {
+  async runResearch(params: { topic: string; language: string }): Promise<{
+    claims: string[];
+    summary: string;
+    /** Issue #4: claim đã qua adapter gate, dùng TRƯỚC validateTopicBrief. */
+    researchGate: ResearchGateResult;
+  } | null> {
     const curatedFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.research.execute(
       {
@@ -547,9 +585,22 @@ export class M811AgentSession {
     });
     if (!data) return null;
     this.lastResearchClaims = data.claims;
+    const researchGate = adaptResearchClaims(
+      data.claims.map((c, i) => ({
+        claimId: `research_claim_${i + 1}`,
+        text: c.claim,
+        sources: c.sources,
+        sourceUrl: c.sourceUrl ?? null,
+        doi: c.doi ?? null,
+        support: c.support,
+        claimedVerified: c.verified,
+      }))
+    );
+    this.lastResearchGate = researchGate;
     return {
-      claims: data.claims.filter((c) => c.verified).map((c) => c.claim).filter(Boolean),
+      claims: researchGate.claims.filter((c) => c.verified).map((c) => c.text).filter(Boolean),
       summary: data.summary,
+      researchGate,
     };
   }
 
@@ -577,7 +628,11 @@ export class M811AgentSession {
     researchSummary: string;
     language: string;
     durationTargetSec?: number;
-  }): Promise<void> {
+    /** TopicBrief.claims[] — có thì narration thật từ claim (issue #5). */
+    claims?: NarrationClaimInput[];
+    sceneCount?: number;
+    framedSentences?: Array<{ text: string; claimIds: string[]; position: "open" | "close" }>;
+  }): Promise<NarrationSegment[] | null> {
     const topAngle = this.lastTrends[0]?.topic;
     const groundedClaims = this.lastResearchClaims
       .filter((c) => c.verified)
@@ -587,7 +642,7 @@ export class M811AgentSession {
     const combinedResearch = [params.researchSummary, groundedClaims, topAngle ? `Angle: ${topAngle}` : ""]
       .filter(Boolean)
       .join(" ")
-      .slice(0, 600);
+      .slice(0, 4000);
 
     const formatGuidance = buildContentFormatPromptGuidance(params.topic, "ScriptwriterAgent");
     const lessonPatches = [
@@ -605,14 +660,31 @@ export class M811AgentSession {
         contentFormat: formatGuidance.contentFormat,
         promptHints: formatGuidance.hookHint ? { hookHint: formatGuidance.hookHint } : undefined,
         lessonPatches,
+        claims: params.claims,
+        sceneCount: params.sceneCount,
+        framedSentences: params.framedSentences,
       },
       this.ctx
     );
     const data = this.recordResult("scriptwriter", "PLANNING", res, (d) => {
       this.lastScript = d.script;
-      return `hookChars=${d.script.hook.length}, bodyChars=${d.script.body.length}`;
+      this.lastNarrationSegments = d.narrationSegments ?? null;
+      this.lastNarrationMetrics = d.narrationMetrics ?? null;
+      return d.narrationSegments
+        ? `narrationSegments=${d.narrationSegments.length}, mapped=${d.narrationMetrics?.mappedSentenceCount}/${d.narrationMetrics?.sentenceCount}, pad=${d.narrationMetrics?.padSentenceCount}, est=${d.narrationMetrics?.estSec}s/${d.narrationMetrics?.targetSec}s`
+        : `hookChars=${d.script.hook.length}, bodyChars=${d.script.body.length}`;
     });
     if (data?.script) this.lastScript = data.script;
+    if (data?.narrationSegments) {
+      this.lastNarrationSegments = data.narrationSegments;
+      this.lastNarrationMetrics = data.narrationMetrics ?? null;
+    }
+    // SCRIPT_TOO_SHORT phải nổi lên caller (PLANNING fail rõ), không
+    // nuốt thành warning rồi render lời pad/music_only lặng lẽ.
+    if (!res.success && res.error && /SCRIPT_TOO_SHORT/.test(res.error)) {
+      throw new Error(res.error);
+    }
+    return this.lastNarrationSegments;
   }
 
   async runStoryboard(params: {
@@ -781,13 +853,22 @@ export class M811AgentSession {
     // 3. Research claims grounded & deduplicated
     const verifiedClaims = this.lastResearchClaims.filter((c) => c.verified);
     const uniqueClaimCount = new Set(this.lastResearchClaims.map((c) => c.claim.toLowerCase())).size;
-    const researchValid = verifiedClaims.length > 0 && uniqueClaimCount === this.lastResearchClaims.length;
+    // Issue #4: grounded = không claim nào verified bằng nhãn nội bộ và
+    // mọi claim có trạng thái verifiability rõ; verified=0 là trung thực
+    // khi chưa có citation, không phải lỗi tự phong.
+    const bannedVerified = verifiedClaims.filter((c) =>
+      c.sources.every((src) => isNonCitationSource(src)) && !c.sourceUrl && !c.doi
+    );
+    const researchValid =
+      this.lastResearchClaims.length > 0 &&
+      bannedVerified.length === 0 &&
+      uniqueClaimCount === this.lastResearchClaims.length;
     checks.push({
       checkId: "research_claims_grounded",
       passed: researchValid,
       details: researchValid
         ? `${verifiedClaims.length}/${this.lastResearchClaims.length} verified unique claims`
-        : `verified=${verifiedClaims.length}, unique=${uniqueClaimCount}/${this.lastResearchClaims.length}`,
+        : `verified=${verifiedClaims.length}, bannedVerified=${bannedVerified.length}, unique=${uniqueClaimCount}/${this.lastResearchClaims.length}`,
     });
 
     // 4. Script & Storyboard coherence + duration integrity
@@ -1093,6 +1174,8 @@ export class M811AgentSession {
             language: this.lastScript.language,
           }
         : undefined,
+      narrationSegments: this.lastNarrationSegments ?? undefined,
+      narrationMetrics: this.lastNarrationMetrics ?? undefined,
       storyboardSceneCount: this.lastStoryboard?.scenes.length,
       growthMetadata: this.lastGrowthMetadata,
       managerJobPlan: this.managerJobPlan,
@@ -1104,5 +1187,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 228; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 232; // singularity recursive baseline
 

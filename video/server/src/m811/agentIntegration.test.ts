@@ -928,7 +928,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(built.length >= 3);
       assert.match(built[0].topic, /Không trọng lực trên ISS\? SAI!/i);
       assert.equal(built[0].metadata.contentFormat, "myth_vs_fact");
-      assert.ok(built[0].confidence >= 0.9);
+      // Issue #4: confidence không còn hằng số 0.9+; là điểm tính từ
+      // đặc trưng candidate, truy vết được qua scoreBreakdown.
+      assert.ok(built[0].confidence > 0 && built[0].confidence < 0.9);
+      assert.equal((built[0].metadata.scoreBreakdown as { total?: number } | undefined)?.total, built[0].confidence);
 
       const hunter = new TrendHunterAgent();
       const myth = await hunter.execute(
@@ -1155,11 +1158,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         "curated scene scripts must lead body before research filler"
       );
       assert.equal(buildViralScriptFormatHint("Huffman Coding Compression", "explainer"), "");
+      // Issue #5: cấm pad meta/self-help — chỉ research thật, thiếu thì
+      // SCRIPT_TOO_SHORT ở đường claims.
       const viralPads = resolveScriptPadBits("Sneeze Speed 160 km/h Number", true, "v≈160 km/h");
-      assert.ok(viralPads.some((p) => /SI|≈|công thức/i.test(p)));
-      assert.ok(!viralPads.some((p) => /năm phút|thói quen rõ ràng|lặp lại ngày mai/i.test(p)));
+      assert.deepEqual(viralPads, ["v≈160 km/h"]);
+      assert.ok(!viralPads.some((p) => /năm phút|thói quen rõ ràng|lặp lại ngày mai|giữ đơn vị SI/i.test(p)));
       const explainerPads = resolveScriptPadBits("Huffman Coding Compression", true, "");
-      assert.ok(explainerPads.some((p) => /năm phút|thói quen/i.test(p)));
+      assert.deepEqual(explainerPads, []);
 
       const agent = new ScriptwriterAgent();
       const myth = await agent.execute(

@@ -34,9 +34,14 @@ export interface TrendItem {
 
 export interface ResearchClaim {
   claim: string;
+  /** Chỉ true khi truy được sourceUrl/DOI thật (issue #4); nhãn nội bộ không phải citation. */
   verified: boolean;
   confidence: number;
   sources: string[];
+  sourceUrl?: string | null;
+  doi?: string | null;
+  support?: "corroborated" | "single_source" | "conflicting" | "unsupported";
+  verifiability?: "sourced" | "unverifiable";
 }
 
 export interface Script {

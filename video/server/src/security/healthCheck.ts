@@ -3,8 +3,11 @@ import { getBuildStamp, type BuildStamp } from "./buildStamp.js";
 import {
   PIPER_DEFAULT_SPEAKER_ID,
   PIPER_DEFAULT_VOICE_VI,
-  resolvePiperModel,
 } from "../providers/adapters/piperTtsAdapter.js";
+import {
+  getVoiceTierStatusSync,
+  type VoiceTierStatus,
+} from "../audio/voiceStatus.js";
 
 export interface HealthStatus {
   status: "healthy" | "degraded" | "unhealthy";
@@ -36,40 +39,37 @@ export interface VoiceHealthSnapshot {
     modelReady: boolean;
     detail: string;
   };
-  windowsSapi: { platform: string; detail: string };
-  edgeTts: { detail: string };
+  windowsSapi: { platform: string; state: string; detail: string };
+  edgeTts: { voice: string; state: string; detail: string };
+  /** Readiness thật từng tầng (issue #5) cho dashboard. */
+  anyReady: boolean;
+  tiers: VoiceTierStatus[];
 }
 
 /**
- * Chỉ hiển thị trạng thái tầng voice báo ra (integrator surfacing) —
- * không provisioning/TTS logic ở đây, phần đó thuộc lane Vương.
+ * Readiness thật từng tầng từ lane Voice (issue #5): edge import được
+ * + giọng nam, SAPI theo platform, Piper model đúng size/SHA speaker
+ * 55. Giữ shape cũ cho dashboard của Barish, thêm tiers/anyReady.
+ * Không provisioning trong health poll — job CREATE tự sửa.
  */
 export function voiceHealthSnapshot(): VoiceHealthSnapshot {
-  let modelReady = false;
-  let detail = "";
-  try {
-    const { modelPath } = resolvePiperModel();
-    modelReady = true;
-    detail = `model sẵn sàng: ${modelPath}`;
-  } catch (e) {
-    detail = e instanceof Error ? e.message : String(e);
-  }
+  const report = getVoiceTierStatusSync();
+  const tier = (name: VoiceTierStatus["tier"]) => report.tiers.find((x) => x.tier === name)!;
+  const piper = tier("piper_tts");
+  const sapi = tier("windows_sapi");
+  const edge = tier("edge_tts");
   return {
     defaultAudioMode: "voice_and_music",
     piper: {
       voiceId: PIPER_DEFAULT_VOICE_VI,
       speakerId: PIPER_DEFAULT_SPEAKER_ID,
-      modelReady,
-      detail,
+      modelReady: piper.state === "ready",
+      detail: piper.detail,
     },
-    windowsSapi: {
-      platform: process.platform,
-      detail:
-        process.platform === "win32"
-          ? "SAPI là tầng fallback thứ hai khi CREATE tổng hợp giọng"
-          : "SAPI chỉ có trên Windows",
-    },
-    edgeTts: { detail: "edge-tts là tầng đầu; hỏng thì SAPI/Piper cứu, job ghi fallbackReason" },
+    windowsSapi: { platform: process.platform, state: sapi.state, detail: sapi.detail },
+    edgeTts: { voice: edge.voice, state: edge.state, detail: edge.detail },
+    anyReady: report.anyReady,
+    tiers: report.tiers,
   };
 }
 

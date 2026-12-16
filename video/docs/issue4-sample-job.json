@@ -1,0 +1,152 @@
+{
+  "note": "Job JSON mẫu issue #4 — sinh từ code thật (pool không ép topic), trendRanking rút gọn top5",
+  "topicSelection": {
+    "selectedTopic": "Bitcoin Proof of Work",
+    "selectedAngle": "Bitcoin Proof of Work",
+    "domain": "cryptography",
+    "sourcePriorityUsed": "AUTONOMOUS_CURATED_CATALOG",
+    "selectedTrend": {
+      "topic": "Bitcoin Proof of Work",
+      "angle": "Bitcoin Proof of Work",
+      "hook": "Bitcoin Proof of Work",
+      "domain": "cryptography",
+      "source": "AUTONOMOUS_CURATED_CATALOG",
+      "scoreBreakdown": {
+        "novelty": 1,
+        "specificity": 0.2,
+        "hookStrength": 0.1,
+        "evidence": 0,
+        "domainFit": 1,
+        "sourcePrior": 0.75,
+        "total": 0.512
+      },
+      "score": 0.512
+    },
+    "trendRankingTop5": [
+      {
+        "topic": "Solar System Orbits and Kepler Laws",
+        "angle": "Solar System Orbits and Kepler Laws",
+        "hook": "Solar System Orbits and Kepler Laws",
+        "domain": "astronomy",
+        "source": "AUTONOMOUS_CURATED_CATALOG",
+        "scoreBreakdown": {
+          "novelty": 1,
+          "specificity": 0.3,
+          "hookStrength": 0.1,
+          "evidence": 0,
+          "domainFit": 1,
+          "sourcePrior": 0.75,
+          "total": 0.528
+        },
+        "score": 0.528
+      },
+      {
+        "topic": "Atomic Structure and pH Scale",
+        "angle": "Atomic Structure and pH Scale",
+        "hook": "Atomic Structure and pH Scale",
+        "domain": "chemistry",
+        "source": "AUTONOMOUS_CURATED_CATALOG",
+        "scoreBreakdown": {
+          "novelty": 1,
+          "specificity": 0.25,
+          "hookStrength": 0.1,
+          "evidence": 0,
+          "domainFit": 1,
+          "sourcePrior": 0.75,
+          "total": 0.52
+        },
+        "score": 0.52
+      },
+      {
+        "topic": "Central Limit Theorem Bell Curve",
+        "angle": "Central Limit Theorem Bell Curve",
+        "hook": "Central Limit Theorem Bell Curve",
+        "domain": "mathematics",
+        "source": "AUTONOMOUS_CURATED_CATALOG",
+        "scoreBreakdown": {
+          "novelty": 1,
+          "specificity": 0.25,
+          "hookStrength": 0.1,
+          "evidence": 0,
+          "domainFit": 1,
+          "sourcePrior": 0.75,
+          "total": 0.52
+        },
+        "score": 0.52
+      },
+      {
+        "topic": "Cosmic Microwave Background Big Bang",
+        "angle": "Cosmic Microwave Background Big Bang",
+        "hook": "Cosmic Microwave Background Big Bang",
+        "domain": "astronomy",
+        "source": "AUTONOMOUS_CURATED_CATALOG",
+        "scoreBreakdown": {
+          "novelty": 1,
+          "specificity": 0.25,
+          "hookStrength": 0.1,
+          "evidence": 0,
+          "domainFit": 1,
+          "sourcePrior": 0.75,
+          "total": 0.52
+        },
+        "score": 0.52
+      },
+      {
+        "topic": "Bitcoin Proof of Work",
+        "angle": "Bitcoin Proof of Work",
+        "hook": "Bitcoin Proof of Work",
+        "domain": "cryptography",
+        "source": "AUTONOMOUS_CURATED_CATALOG",
+        "scoreBreakdown": {
+          "novelty": 1,
+          "specificity": 0.2,
+          "hookStrength": 0.1,
+          "evidence": 0,
+          "domainFit": 1,
+          "sourcePrior": 0.75,
+          "total": 0.512
+        },
+        "score": 0.512
+      }
+    ]
+  },
+  "researchGate": {
+    "claims": [
+      {
+        "claimId": "claim_1",
+        "text": "COFER là dữ liệu IMF về thành phần tiền tệ của dự trữ ngoại hối",
+        "kind": "mechanism",
+        "sourceUrl": "https://data.imf.org/cofer",
+        "doi": null,
+        "support": "single_source",
+        "verifiability": "sourced",
+        "verified": true,
+        "mustShowOnScreen": true,
+        "downgraded": false,
+        "downgradeReason": null,
+        "sourceLabels": []
+      },
+      {
+        "claimId": "claim_2",
+        "text": "Claim LLM không nguồn",
+        "kind": "mechanism",
+        "sourceUrl": null,
+        "doi": null,
+        "support": "unsupported",
+        "verifiability": "unverifiable",
+        "verified": false,
+        "mustShowOnScreen": false,
+        "downgraded": true,
+        "downgradeReason": "Nguồn freellm là nhãn nội bộ, không phải citation — downgrade mustShow=false, verified=false",
+        "sourceLabels": [
+          "freellm"
+        ]
+      }
+    ],
+    "gate": "downgraded_proceed",
+    "blockedReasons": [],
+    "downgrades": [
+      "claim_2: Nguồn freellm là nhãn nội bộ, không phải citation — downgrade mustShow=false, verified=false"
+    ]
+  }
+}

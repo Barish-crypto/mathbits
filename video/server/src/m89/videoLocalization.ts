@@ -1167,11 +1167,28 @@ export function repairVietnameseCueBoundaries(cues: Array<{ text: string }>): {
     let changed = false;
     for (let i = 0; i < cues.length - 1; i++) {
       const hit = splitAt(i);
-      if (!hit || hit.leftWords.length < 2) continue;
-      hit.leftWords.pop();
-      cues[i]!.text = hit.leftWords.join(" ");
-      cues[i + 1]!.text = `${hit.last} ${hit.rightWords.join(" ")}`;
-      repairs.push(`cue ${i + 1}→${i + 2}: moved "${hit.last}" so "${hit.last} ${hit.first}" stays in one cue`);
+      if (!hit) continue;
+      if (hit.leftWords.length >= 2) {
+        hit.leftWords.pop();
+        cues[i]!.text = hit.leftWords.join(" ");
+        cues[i + 1]!.text = `${hit.last} ${hit.rightWords.join(" ")}`;
+        repairs.push(`cue ${i + 1}→${i + 2}: moved "${hit.last}" so "${hit.last} ${hit.first}" stays in one cue`);
+      } else {
+        // One-word left cue (e.g. "điểm" | "phần trăm ..."): pull the
+        // compound's second word left instead of leaving it unresolved.
+        hit.rightWords.shift();
+        const pulled = [hit.first];
+        // Three-word compounds ("điểm phần trăm"): keep pulling while the
+        // next word still forms a compound with the last pulled word,
+        // otherwise repair oscillates between the two boundaries.
+        while (hit.rightWords.length > 0 &&
+               isSplitInsideViCompound(pulled[pulled.length - 1]!, hit.rightWords[0]!)) {
+          pulled.push(hit.rightWords.shift()!);
+        }
+        cues[i]!.text = `${hit.leftWords.join(" ")} ${pulled.join(" ")}`;
+        cues[i + 1]!.text = hit.rightWords.join(" ");
+        repairs.push(`cue ${i + 1}→${i + 2}: pulled "${hit.first}" left so "${hit.last} ${hit.first}" stays in one cue`);
+      }
       changed = true;
     }
     if (!changed) break;

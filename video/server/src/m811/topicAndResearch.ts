@@ -35,6 +35,12 @@ import type {
 } from "./types.js";
 
 import type { M811AudioMode } from "./createOptions.js";
+import {
+  classifyEconomicsDomain,
+  rankTrendCandidates,
+  type RankedTrendCandidate,
+  type TrendCandidateInput,
+} from "./trendResearchGate.js";
 import { parseAudioMode } from "./createOptions.js";
 
 /**
@@ -788,6 +794,8 @@ export function selectAutonomousTopic(params: {
    */
   allowTopicRepeat?: boolean;
   learningDomainStats?: Record<string, { runs: number; avgScore: number; visualQaPassRate: number }>;
+  /** Issue #4: rankedCandidates từ TrendHunter chạy TRƯỚC selection. */
+  trendRankedCandidates?: RankedTrendCandidate[];
 }): M811TopicSelectionRecord {
   const brandPref = readBrandPreference();
   const queueState = loadTopicQueueFile(params.queuePath);
@@ -799,7 +807,7 @@ export function selectAutonomousTopic(params: {
     return {
       selectedTopic: params.forceTopic.trim(),
       normalizedTopic: truth.normalizedTopic,
-      domain: truth.domain,
+      domain: classifyEconomicsDomain(params.forceTopic.trim()) ?? truth.domain,
       language: truth.language,
       contentFormat,
       sourcePriorityUsed: "USER_TOPIC_QUEUE",
@@ -834,7 +842,7 @@ export function selectAutonomousTopic(params: {
     return {
       selectedTopic: explicitTopic,
       normalizedTopic: truth.normalizedTopic,
-      domain: truth.domain,
+      domain: classifyEconomicsDomain(explicitTopic) ?? truth.domain,
       language: truth.language,
       contentFormat,
       sourcePriorityUsed: "USER_TOPIC_QUEUE",
@@ -926,6 +934,21 @@ export function selectAutonomousTopic(params: {
     });
   }
 
+  // Issue #4: TrendHunter xếp hạng candidate pool + producedTopics TRƯỚC
+  // khi chọn; selection truy vết tới ranked candidate này (không chạy sau).
+  const trendRanking: RankedTrendCandidate[] =
+    params.trendRankedCandidates && params.trendRankedCandidates.length > 0
+      ? params.trendRankedCandidates
+      : rankTrendCandidates({
+          candidatePool: rawCandidates.map((c) => ({
+            topic: c.topic,
+            source: c.source,
+            domain: classifyEconomicsDomain(c.topic) ?? buildM810SemanticTruth(c.topic).domain,
+          })),
+          producedTopics: params.producedTopics,
+        });
+  const trendByTopic = new Map(trendRanking.map((c) => [c.topic.toLowerCase(), c]));
+
   const effectiveProduced = params.allowTopicRepeat ? [] : params.producedTopics;
   const producedNormalized = new Set(effectiveProduced.map((p) => p.normalizedTopic.toLowerCase()));
   const domainUsageCount = new Map<string, number>();
@@ -976,7 +999,8 @@ export function selectAutonomousTopic(params: {
         SOURCE_PRIORITY_BONUS[cand.source] +
         domainDiversityBonus +
         nonRepeatLastDomainBonus +
-        learningFeedbackBonus -
+        learningFeedbackBonus +
+        (trendByTopic.get(cand.topic.toLowerCase())?.score ?? 0) * 0.15 -
         maxSim * 0.2 -
         cand.catalogOrder * 0.002
       ).toFixed(4)
@@ -1071,7 +1095,43 @@ export function selectAutonomousTopic(params: {
     trendingClaimed: false,
     candidatesEvaluated: evaluations,
     selectedAt: new Date().toISOString(),
+    trendRanking,
+    selectedTrend: trendByTopic.get(chosen.topic.toLowerCase()) ?? null,
+    selectedAngle: trendByTopic.get(chosen.topic.toLowerCase())?.angle ?? chosen.topic,
   };
+}
+
+/**
+ * Candidate pool cho TrendHunter TRƯỚC selection (issue #4): cùng nguồn
+ * queue/backlog/series + curated pool mà selectAutonomousTopic sẽ xét,
+ * để agent xếp hạng trước khi selection chạy. Không ép topic thì pool này
+ * là đầu vào thật; topic ép tay không đi qua đây.
+ */
+export function listAutonomousCandidatePool(params: {
+  queuePath: string;
+  preferViralFormats?: boolean;
+}): TrendCandidateInput[] {
+  const queueState = loadTopicQueueFile(params.queuePath);
+  const pool: TrendCandidateInput[] = [];
+  const seen = new Set<string>();
+  const add = (topic: string, source: string) => {
+    const clean = topic.trim();
+    if (!clean || seen.has(clean.toLowerCase())) return;
+    seen.add(clean.toLowerCase());
+    pool.push({ topic: clean, source, domain: classifyEconomicsDomain(clean) ?? buildM810SemanticTruth(clean).domain });
+  };
+  queueState.userQueue.forEach((t) => add(t, "USER_TOPIC_QUEUE"));
+  queueState.savedBacklog.forEach((t) => add(t, "SAVED_BACKLOG"));
+  queueState.configuredSeries.forEach((t) => add(t, "CONFIGURED_SERIES"));
+  const preferViral =
+    params.preferViralFormats === true ||
+    (params.preferViralFormats !== false && process.env.M811_PREFER_VIRAL === "1");
+  if (preferViral) {
+    VIRAL_CURATED_TOPICS.forEach((e) => add(e.topic, "CONFIGURED_SERIES"));
+  } else {
+    AUTONOMOUS_CURATED_CATALOG.forEach((e) => add(e.topic, "AUTONOMOUS_CURATED_CATALOG"));
+  }
+  return pool;
 }
 
 /**

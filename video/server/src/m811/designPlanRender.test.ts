@@ -85,7 +85,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
     ],
     audio: {
       mode: isC ? "voice_and_music" : "music_only",
-      voiceId: isC ? "vi-VN-HoaiMyNeural" : null,
+      voiceId: isC ? "vi-VN-NamMinhNeural" : null,
       musicPolicy: "local_attributed",
       loudnessTargetLufs: -14,
     },

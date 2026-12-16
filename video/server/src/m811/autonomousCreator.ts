@@ -41,6 +41,7 @@ import {
   auditViralCuratedTopicRegistry,
   countViralRemainingByFormat,
   conductAutonomousResearch,
+  listAutonomousCandidatePool,
   resolveM811AudioMode,
   resolveM811PreferViral,
   selectAutonomousTopic,
@@ -86,9 +87,11 @@ import {
 } from "./ghiTopicAdapter.js";
 import { localizeSourcedClaims } from "./claimLocalization.js";
 import {
+  classifyGeneralDomain,
   conductGeneralResearch,
   type GeneralResearchOptions,
 } from "./generalResearch.js";
+import { adaptResearchClaims } from "./trendResearchGate.js";
 import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
 import { getBuildStamp } from "../security/buildStamp.js";
 import { resolveDomainTheme } from "../m89/motionGraphics.js";
@@ -1047,6 +1050,19 @@ export class M811AutonomousCreatorService {
         normalizedCreateOptions.allowTopicRepeat ??
         (process.env.MATHBITS_ALLOW_TOPIC_REPEAT === "1" ||
           process.env.MATHBITS_ALLOW_TOPIC_REPEAT?.toLowerCase() === "true");
+      // Issue #4: TrendHunter nhận candidate pool + producedTopics TRƯỚC
+      // selection và trả rankedCandidates; selection truy vết tới output đó.
+      const explicitTopic = (opts._testForceTopic ?? opts.topic)?.trim();
+      const candidatePool = explicitTopic
+        ? [{ topic: explicitTopic, source: "USER_TOPIC_QUEUE" }]
+        : listAutonomousCandidatePool({ queuePath: this.queuePath, preferViralFormats });
+      const trendRankedCandidates = await agentSession.runTrendHunter({
+        topic: candidatePool[0]?.topic ?? "autonomous candidate pool",
+        language: agentLanguage,
+        preferViralFormats,
+        candidatePool,
+        producedTopics: mergedProduced,
+      });
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
         producedTopics: mergedProduced,
@@ -1055,7 +1071,25 @@ export class M811AutonomousCreatorService {
         preferViralFormats,
         allowTopicRepeat,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
+        trendRankedCandidates,
       });
+      // Job không ép topic: selectedTrend phải khớp ranked candidate;
+      // topic ép tay vẫn ghi trace pool 1 candidate ở trên.
+      if (!selection.trendRanking && trendRankedCandidates.length > 0) {
+        selection.trendRanking = trendRankedCandidates;
+        selection.selectedTrend =
+          trendRankedCandidates.find(
+            (c) => c.topic.toLowerCase() === selection.selectedTopic.toLowerCase()
+          ) ?? null;
+        selection.selectedAngle = selection.selectedTrend?.angle ?? selection.selectedTopic;
+      }
+      if (selection.selectedTrend) {
+        job.warnings.push(
+          `TREND_GATE: selected="${selection.selectedTopic}" angle="${selection.selectedAngle}" ` +
+            `source=${selection.selectedTrend.source} score=${selection.selectedTrend.score}` +
+            (selection.selectedTrend.evidenceUrl ? ` evidence=${selection.selectedTrend.evidenceUrl}` : " evidence=none (không khẳng định trending)")
+        );
+      }
       job.topicSelection = selection;
       const topicAudioMode = resolveM811AudioMode({
               explicit: normalizedCreateOptions.audioMode,
@@ -1085,11 +1119,6 @@ export class M811AutonomousCreatorService {
                 `MANAGER_JOB_PLAN: sceneBudget=${managerJobPlan.sceneBudget} duration=${managerJobPlan.durationTargetSec}s maxJobRetries=${managerJobPlan.retryPolicy.maxJobRetries} stages=${managerJobPlan.stageOrder.length}`
               );
             }
-      await agentSession.runTrendHunter({
-        topic: localizedAgentTopic,
-        language: agentLanguage,
-        preferViralFormats,
-      });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("SELECTING_TOPIC", stageStart);
 
@@ -1160,6 +1189,69 @@ export class M811AutonomousCreatorService {
       // thường, gói GHI không phải đường lách evidence gate.
       const ghiPackage = normalizedCreateOptions.ghiPackage;
       const trapDowngrade = detectTopicTrapDowngrade(selection.selectedTopic);
+      // Issue #4: Research chạy TRƯỚC TopicBrief gate. Claim qua adapter
+      // gate (cấm verified bằng freellm/curated_stem/local bank); claim
+      // sourced thật vào TopicBrief, còn lại unverifiable/downgrade rõ.
+      const agentResearch = await agentSession.runResearch({
+        topic: localizedAgentTopic,
+        language: agentLanguage,
+      });
+      job.researchGate = agentResearch?.researchGate ?? null;
+      if (job.researchGate) {
+        job.warnings.push(
+          `RESEARCH_GATE: gate=${job.researchGate.gate} verified=${job.researchGate.claims.filter((c) => c.verified).length}/${job.researchGate.claims.length}` +
+            (job.researchGate.downgrades.length ? ` downgrades=${job.researchGate.downgrades.join(" | ")}` : "")
+        );
+        if (job.researchGate.gate === "blocked") {
+          throw Object.assign(
+            new Error(`RESEARCH_GATE_BLOCKED: ${job.researchGate.blockedReasons.join("; ")}`),
+            { code: "RESEARCH_GATE_BLOCKED", stage: "RESEARCHING" as M811JobState, recoverable: true }
+          );
+        }
+      }
+      // Economics/general (vd COFER): generalResearch có nguồn thật chạy
+      // TRƯỚC validate đầu tiên, không chờ bị blocked mới cứu.
+      const generalDomainPre = classifyGeneralDomain(selection.selectedTopic).domain;
+      const needsSourcedResearchPreGate =
+        !ghiPackage && trapDowngrade === null &&
+        ["economics", "general", "history", "geography", "health", "psychology", "environment"].includes(generalDomainPre) &&
+        !(job.p1SemanticUnderstanding && job.p1SemanticValid);
+      let preGateGeneralResearch: Awaited<ReturnType<typeof conductGeneralResearch>> | null = null;
+      if (needsSourcedResearchPreGate) {
+        preGateGeneralResearch = await conductGeneralResearch(selection.selectedTopic, {
+          language: agentLanguage,
+          ...this.generalResearchOptions,
+        });
+        job.generalResearch = preGateGeneralResearch;
+        // Adapter gate cho claim generalResearch trước validate: số bịa so
+        // với abstract nguồn → blocked, không vào TopicBrief.
+        const generalGate = adaptResearchClaims(
+          preGateGeneralResearch.claims.map((gc, i) => {
+            const src = preGateGeneralResearch!.sources.find((x: { sourceId: string }) => gc.evidenceSourceIds.includes(x.sourceId));
+            return {
+              claimId: `general_claim_${i + 1}`,
+              text: gc.text,
+              kind: gc.kind,
+              sources: gc.evidenceSourceIds,
+              sourceUrl: src?.url ?? null,
+              doi: src?.doi ?? null,
+              sourceText: src?.abstract,
+              support: gc.support,
+              mustShowOnScreen: gc.support === "corroborated" || gc.support === "single_source",
+            };
+          })
+        );
+        job.warnings.push(
+          `GENERAL_RESEARCH_PRE_GATE: ${preGateGeneralResearch.status} domain=${preGateGeneralResearch.domain} ` +
+            `sources=${preGateGeneralResearch.sources.length} claims=${preGateGeneralResearch.claims.length} gate=${generalGate.gate}`
+        );
+        if (generalGate.gate === "blocked") {
+          throw Object.assign(
+            new Error(`RESEARCH_GATE_BLOCKED: ${generalGate.blockedReasons.join("; ")}`),
+            { code: "RESEARCH_GATE_BLOCKED", stage: "RESEARCHING" as M811JobState, recoverable: true }
+          );
+        }
+      }
       let topicBrief;
       let topicBriefValidation;
       if (ghiPackage && trapDowngrade === null) {
@@ -1186,6 +1278,8 @@ export class M811AutonomousCreatorService {
           semanticTruth: canonicalSemantic,
           p1Semantic: job.p1SemanticUnderstanding ?? null,
           p1SemanticValid: Boolean(job.p1SemanticValid),
+          generalResearch: preGateGeneralResearch,
+          researchClaims: job.researchGate?.claims ?? [],
           language: agentLanguage,
         });
         topicBriefValidation = validateTopicBrief(topicBrief);
@@ -1219,6 +1313,7 @@ export class M811AutonomousCreatorService {
           p1Semantic: job.p1SemanticUnderstanding ?? null,
           p1SemanticValid: Boolean(job.p1SemanticValid),
           generalResearch,
+          researchClaims: job.researchGate?.claims ?? [],
           language: agentLanguage,
         });
         topicBriefValidation = validateTopicBrief(topicBrief);
@@ -1284,10 +1379,6 @@ export class M811AutonomousCreatorService {
           );
         }
       }
-      const agentResearch = await agentSession.runResearch({
-        topic: localizedAgentTopic,
-        language: agentLanguage,
-      });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("RESEARCHING", stageStart);
 
@@ -1302,12 +1393,33 @@ export class M811AutonomousCreatorService {
       );
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
-      await agentSession.runScriptwriter({
-              topic: localizedAgentTopic,
-              researchSummary,
-              language: agentLanguage,
-              durationTargetSec,
-            });
+      // Issue #5: job cần giọng thì Scriptwriter nhận thẳng
+      // TopicBrief.claims và chốt narrationSegments; DesignPlan dùng
+      // đúng segments đó. Thiếu claim -> SCRIPT_TOO_SHORT fail ở
+      // PLANNING rõ lý do, không pad, không music_only lặng lẽ.
+      const voiceRequested =
+        (job.audioSubtitleStatus.requestedAudioMode ?? "") !== "music_only";
+      let narrationSegments: Awaited<ReturnType<typeof agentSession.runScriptwriter>> = null;
+      try {
+        narrationSegments = await agentSession.runScriptwriter({
+          topic: localizedAgentTopic,
+          researchSummary,
+          language: agentLanguage,
+          durationTargetSec,
+          claims: voiceRequested ? topicBrief.claims : undefined,
+          sceneCount: requestedSceneCount,
+        });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (/SCRIPT_TOO_SHORT/.test(message)) {
+          throw Object.assign(new Error(message), {
+            code: "SCRIPT_TOO_SHORT",
+            stage: "PLANNING" as M811JobState,
+            recoverable: true,
+          });
+        }
+        throw e;
+      }
             await agentSession.runStoryboard({
               topic: localizedAgentTopic,
               language: agentLanguage,
@@ -1334,6 +1446,7 @@ export class M811AutonomousCreatorService {
         audioMode: job.audioSubtitleStatus.requestedAudioMode ?? null,
         preferViralFormats,
         formatWeights: loadAppliedFormatWeights(),
+        narrationSegments: narrationSegments ?? undefined,
       });
       if (!designPlan) {
         throw Object.assign(
@@ -2280,7 +2393,7 @@ export class M811AutonomousCreatorService {
           targetDurationSec: durationTargetSec,
           acceptance: {
             domainBadgeLabel: job.topicBrief
-              ? resolveDomainTheme(job.topicBrief.domain, job.topicBrief.topic, agentLanguage === "en" ? "en" : "vi").badge
+              ? resolveDomainTheme(job.topicBrief.domain, job.topicBrief.rawTopic, agentLanguage === "en" ? "en" : "vi").badge
               : null,
             brandName: normalizedCreateOptions.ghiPackage
               ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage)
@@ -2394,7 +2507,7 @@ export class M811AutonomousCreatorService {
                   targetDurationSec: durationTargetSec,
                   acceptance: {
                     domainBadgeLabel: job.topicBrief
-                      ? resolveDomainTheme(job.topicBrief.domain, job.topicBrief.topic, agentLanguage === "en" ? "en" : "vi").badge
+                      ? resolveDomainTheme(job.topicBrief.domain, job.topicBrief.rawTopic, agentLanguage === "en" ? "en" : "vi").badge
                       : null,
                     brandName: normalizedCreateOptions.ghiPackage
                       ? resolveGhiBrandName(normalizedCreateOptions.ghiPackage)

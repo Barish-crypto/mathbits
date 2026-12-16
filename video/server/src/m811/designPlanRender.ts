@@ -25,9 +25,12 @@ export interface DesignPlanRenderBinding {
   sceneDurationsSec: number[];
   audioMode: DesignPlan["audio"]["mode"];
   loudnessTargetLufs: number;
-  /** Format C narration script joined from scenes; null for A/B. */
+  /** Narration script joined from narrationSegments; null khi music_only. */
   narrationText: string | null;
-  /** Format C caption cues on the plan timeline; empty for A/B. */
+  /** Segments lời thoại thật theo cảnh (issue #5) cho exporter/QA. */
+  narrationSegments: NonNullable<DesignPlan["narrationSegments"]>;
+  narrationMetrics?: DesignPlan["narrationMetrics"];
+  /** Caption cues sinh từ đúng narrationSegments; rỗng khi music_only. */
   captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
   /** Đường mắt từng scene lái render/QA (nguyên tắc cốt lõi 2026-12-15). */
   eyePath: DesignPlan["scenes"][number]["eyePath"][];
@@ -78,27 +81,41 @@ export function buildDesignPlanRenderBinding(
   const sceneDurationsSec = plan.scenes.map((s) =>
     Number(Math.max(0.5, s.endSec - s.startSec).toFixed(2))
   );
+  const narrationSegments = plan.audio.mode === "music_only" ? [] : (plan.narrationSegments ?? []);
   const narrationText =
-    plan.format === "C_explainer_voice"
-      ? plan.scenes
+    plan.audio.mode === "music_only"
+      ? null
+      : narrationSegments
+          .map((s) => s.text.trim())
+          .filter(Boolean)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim() ||
+        plan.scenes
           .map((s) => (s.narration ?? "").trim())
           .filter(Boolean)
           .join(" ")
           .replace(/\s+/g, " ")
-          .trim() || null
-      : null;
+          .trim() ||
+        null;
   const captionCues =
-    plan.format === "C_explainer_voice"
-      ? plan.scenes.flatMap((s) =>
+    plan.audio.mode === "music_only"
+      ? []
+      : plan.scenes.flatMap((s) =>
           s.captionCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text, anchor: c.anchor }))
-        )
-      : [];
+        );
   const notes: string[] = [
     `DesignPlan ${plan.format}/${plan.representation} lái render: ${plan.durationTargetSec}s, ${plan.scenes.length} planned scenes, audio=${plan.audio.mode}`,
   ];
-  if (plan.format === "C_explainer_voice" && !narrationText) {
+  if (plan.audio.mode !== "music_only" && !narrationText) {
     notes.push(
-      "Format C nhưng DesignPlan không có narration: voice sẽ fallback trung thực (NO_NARRATION_TEXT), không fake success"
+      "Job cần giọng nhưng DesignPlan không có narrationSegments: SCRIPT_TOO_SHORT/NO_NARRATION_TEXT, không fake success, không music_only lặng lẽ"
+    );
+  }
+  if (plan.narrationMetrics) {
+    const m = plan.narrationMetrics;
+    notes.push(
+      `Narration segments: ${narrationSegments.length} cảnh, map claim ${m.mappedSentenceCount}/${m.sentenceCount} câu, pad=${m.padSentenceCount}, est=${m.estSec}s/${m.targetSec}s`
     );
   }
   if (opts?.boardProvidesHookCaption && !(opts.explicitTextOverlay?.length)) {
@@ -122,6 +139,8 @@ export function buildDesignPlanRenderBinding(
     audioMode: plan.audio.mode,
     loudnessTargetLufs: plan.audio.loudnessTargetLufs,
     narrationText,
+    narrationSegments,
+    narrationMetrics: plan.narrationMetrics,
     captionCues,
     // Không đốt hook/payoff/comment chữ lớn giữa khung (hướng Abigail
     // 2026-12-14): chỉ nhãn ngắn + mốc số verified ngắn hạn của plan được render, và tắt hẳn khi board
@@ -168,6 +187,7 @@ export function designPlanExportOptions(
   | "targetDurationSec"
   | "sceneDurationsSec"
   | "narrationText"
+  | "narrationSegments"
   | "captionCues"
   | "eyePath"
   | "visualGrammar"
@@ -184,6 +204,9 @@ export function designPlanExportOptions(
     targetDurationSec: binding.durationTargetSec,
     sceneDurationsSec: binding.sceneDurationsSec,
     ...(binding.narrationText ? { narrationText: binding.narrationText } : {}),
+    ...(binding.narrationSegments.length > 0
+      ? { narrationSegments: binding.narrationSegments }
+      : {}),
     ...(binding.captionCues.length > 0 ? { captionCues: binding.captionCues } : {}),
     ...(binding.eyePath.length > 0 ? { eyePath: binding.eyePath } : {}),
     ...(binding.visualGrammar ? { visualGrammar: binding.visualGrammar } : {}),

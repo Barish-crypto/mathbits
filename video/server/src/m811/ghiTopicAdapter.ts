@@ -388,6 +388,7 @@ export function adaptGhiPackageToTopicBrief(
       kind: claim.topicBriefKind,
       verifiability: sourced ? "sourced" : "unverifiable",
       evidenceRef: sourced ? claim.sourceIds.join("+") : null,
+      sourceUrl: sources.find((s) => s.url)?.url ?? null,
       confidence: adaptedClaimConfidence(claim, sources),
       mustShowOnScreen: backbone && claim.mustShowOnScreen === true,
     };

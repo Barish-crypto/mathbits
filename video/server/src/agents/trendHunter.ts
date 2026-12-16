@@ -3,10 +3,20 @@ import { AgentContext, TrendItem } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "./manager.js";
+import {
+  classifyEconomicsDomain,
+  rankTrendCandidates,
+  scoreTrendCandidate,
+  type RankedTrendCandidate,
+  type TrendCandidateInput,
+} from "../m811/trendResearchGate.js";
 
 export interface TrendHunterInput {
   topic: string;
   language: string;
+  /** Issue #4: candidate pool TRƯỚC selection; có pool thì xếp hạng pool, không chờ topic đã chọn. */
+  candidatePool?: TrendCandidateInput[];
+  producedTopics?: Array<{ topic: string; normalizedTopic?: string; domain?: string }>;
   /** Prefer myth/quiz/number TikTok angles (or auto when curated viral topic). */
   preferViralFormats?: boolean;
   contentFormat?: CuratedContentFormat;
@@ -16,6 +26,22 @@ export interface TrendHunterInput {
 
 export interface TrendHunterOutput {
   trends: TrendItem[];
+  /** Ranked candidates trước selection (issue #4), kèm scoreBreakdown + source. */
+  rankedCandidates: RankedTrendCandidate[];
+}
+
+/** Gán điểm xếp hạng tính từ đặc trưng candidate; confidence cũ = score, không hằng số. */
+function withComputedScore(items: Array<Omit<TrendItem, "confidence"> & { confidence?: number }>): TrendItem[] {
+  return items.map((item) => {
+    const breakdown = scoreTrendCandidate({
+      topic: item.topic,
+      hook: item.topic,
+      source: item.source,
+      domain: typeof item.metadata?.domain === "string" ? item.metadata.domain : undefined,
+      evidenceUrl: typeof item.metadata?.evidenceUrl === "string" ? item.metadata.evidenceUrl : undefined,
+    });
+    return { ...item, confidence: breakdown.total, metadata: { ...item.metadata, scoreBreakdown: breakdown } };
+  });
 }
 
 /** Deterministic viral STEM angles from curated registry (top of TrendHunter ranking). */
@@ -37,33 +63,29 @@ export function buildViralTrendAngles(
   const hook = curated?.hookNarration?.trim();
   const domain = classifyTopicDomain(seed);
   if (effective === "quiz_reveal") {
-    return [
+    return withComputedScore([
       {
         topic: hook || (vi ? `Quiz 2 giây: ${seed}` : `2s quiz: ${seed}`),
         source: "viral_curated_bank",
-        confidence: 0.94,
         metadata: { language, domain, hookStyle: "quiz", contentFormat: effective },
       },
       {
         topic: vi ? `Đáp án bất ngờ sau ${seed} — bạn đoán sai?` : `Surprising reveal on ${seed} — wrong guess?`,
         source: "viral_angle_bank",
-        confidence: 0.88,
         metadata: { language, domain, hookStyle: "quiz", contentFormat: effective },
       },
       {
         topic: vi ? `Cơ chế + công thức sau quiz ${seed}` : `Mechanism + formula after the ${seed} quiz`,
         source: "viral_angle_bank",
-        confidence: 0.82,
         metadata: { language, domain, hookStyle: "visual_intuition", contentFormat: effective },
       },
-    ];
+    ]);
   }
   if (effective === "surprising_number") {
-    return [
+    return withComputedScore([
       {
         topic: hook || (vi ? `Con số sốc về ${seed}` : `Shocking number about ${seed}`),
         source: "viral_curated_bank",
-        confidence: 0.93,
         metadata: { language, domain, hookStyle: "number", contentFormat: effective },
       },
       {
@@ -71,43 +93,40 @@ export function buildViralTrendAngles(
           ? `Công thức tạo ra con số sốc: ${seed}`
           : `The equation behind the shock number: ${seed}`,
         source: "viral_angle_bank",
-        confidence: 0.86,
         metadata: { language, domain, hookStyle: "number", contentFormat: effective },
       },
       {
         topic: vi ? `${seed} → hệ quả đời thường trong 90s` : `${seed} → everyday payoff in 90s`,
         source: "viral_angle_bank",
-        confidence: 0.8,
         metadata: { language, domain, hookStyle: "visual_intuition", contentFormat: effective },
       },
-    ];
+    ]);
   }
   // myth_vs_fact default
-  return [
+  return withComputedScore([
     {
       topic: hook || (vi ? `Lầm tưởng về ${seed}? SAI!` : `Myth about ${seed}? FALSE!`),
       source: curated ? "viral_curated_bank" : "viral_angle_bank",
-      confidence: 0.95,
       metadata: { language, domain, hookStyle: "myth", contentFormat: "myth_vs_fact" },
     },
     {
       topic: vi ? `Sự thật định lượng đằng sau ${seed}` : `The quantitative truth behind ${seed}`,
       source: "viral_angle_bank",
-      confidence: 0.89,
       metadata: { language, domain, hookStyle: "myth", contentFormat: "myth_vs_fact" },
     },
     {
       topic: vi ? `${seed}: công thức + ví dụ đời thường` : `${seed}: formula + everyday example`,
       source: "viral_angle_bank",
-      confidence: 0.84,
       metadata: { language, domain, hookStyle: "visual_intuition", contentFormat: "myth_vs_fact" },
     },
-  ];
+  ]);
 }
 
-type TopicDomain = "algorithm_cs" | "mathematics" | "physics_astro" | "biology" | "chemistry" | "general";
+type TopicDomain = "algorithm_cs" | "mathematics" | "physics_astro" | "biology" | "chemistry" | "economics" | "general";
 
 export function classifyTopicDomain(topic: string): TopicDomain {
+  // Economics/finance trước (COFER/IMF/dự trữ ngoại hối không rơi general — issue #4).
+  if (classifyEconomicsDomain(topic)) return "economics";
   const t = topic.toLowerCase();
   if (/\b(sort|search|graph|tree|heap|hash|dp|dynamic programming|algorithm|thuật toán|binary|dijkstra|bfs|dfs|pathfinding|astar|trie|backtracking|greedy|neural|transformer|attention|ai|machine learning|rl|recursion|complexity)\b|(?:\ba\*)(?:\s|$)/i.test(t)) {
     return "algorithm_cs";
@@ -136,24 +155,27 @@ function normalizeAndRankTrends(items: TrendItem[], fallbackTopic: string, langu
     const key = cleanTopic.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const conf =
-      typeof item.confidence === "number" && Number.isFinite(item.confidence)
-        ? Math.max(0.05, Math.min(1, Number(item.confidence.toFixed(3))))
-        : 0.7;
+    // Bỏ confidence hằng số/LLM tự khai: điểm tính lại từ đặc trưng candidate.
+    const breakdown = scoreTrendCandidate({
+      topic: cleanTopic,
+      hook: cleanTopic,
+      source: item.source || "local_angle_bank",
+      domain: typeof item.metadata?.domain === "string" ? item.metadata.domain : undefined,
+      evidenceUrl: typeof item.metadata?.evidenceUrl === "string" ? item.metadata.evidenceUrl : undefined,
+    });
     out.push({
       topic: cleanTopic,
       source: item.source || "local_angle_bank",
-      confidence: conf,
-      metadata: { language, ...(item.metadata || {}) },
+      confidence: breakdown.total,
+      metadata: { language, ...(item.metadata || {}), scoreBreakdown: breakdown },
     });
   }
   if (out.length === 0) {
-    out.push({
+    out.push(...withComputedScore([{
       topic: fallbackTopic,
       source: "seed_topic",
-      confidence: 0.7,
       metadata: { language, hookStyle: "curiosity" },
-    });
+    }]));
   }
   return out.sort((a, b) => b.confidence - a.confidence).slice(0, 5);
 }
@@ -165,6 +187,34 @@ export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOut
   maxRetries = 3;
 
   protected async executeInternal(input: TrendHunterInput, ctx: AgentContext): Promise<TrendHunterOutput> {
+    // Issue #4: pool trước selection → rankedCandidates là nguồn sự thật cho
+    // selection; không gọi LLM bịa trend, source/evidence ghi đúng thực tế.
+    if (input.candidatePool && input.candidatePool.length > 0) {
+      const rankedCandidates = rankTrendCandidates({
+        candidatePool: input.candidatePool,
+        producedTopics: input.producedTopics ?? [],
+        language: input.language,
+      });
+      ctx.logger("info", "TrendHunterAgent ranked candidate pool pre-selection", {
+        candidates: rankedCandidates.length,
+        top: rankedCandidates[0]?.topic,
+      });
+      return {
+        rankedCandidates,
+        trends: rankedCandidates.slice(0, 5).map((c) => ({
+          topic: c.angle,
+          source: c.source,
+          confidence: c.score,
+          metadata: {
+            language: input.language,
+            domain: c.domain,
+            hook: c.hook,
+            evidenceUrl: c.evidenceUrl ?? null,
+            scoreBreakdown: c.scoreBreakdown,
+          },
+        })),
+      };
+    }
     const vi = (input.language || "").toLowerCase().startsWith("vi");
     const domain = classifyTopicDomain(input.topic);
     const curated = findCuratedStemSpec(input.topic);
@@ -187,11 +237,11 @@ export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOut
       : "";
     const prompt = vi
       ? `Đề xuất 3 góc content TikTok faceless liên quan: "${input.topic}" (lĩnh vực: ${domain}).${viralPromptNote}${craftBit}
-JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
-confidence 0.6-0.9. topic phải cụ thể, chính xác về mặt khoa học/kỹ thuật.`
+JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
+topic phải cụ thể, chính xác về mặt khoa học/kỹ thuật.`
       : `Suggest 3 faceless TikTok content angles for: "${input.topic}" (domain: ${domain}).${viralPromptNote}${craftBit}
-Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
-confidence 0.6-0.9. Make angles specific and technically accurate.`;
+Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
+Make angles specific and technically accurate.`;
 
     const live = await freeAgentChat(prompt, { label: "TrendHunterAgent", requireJson: true });
     if (live) {
@@ -202,8 +252,7 @@ confidence 0.6-0.9. Make angles specific and technically accurate.`;
           domain,
           preferViral,
         });
-        return {
-          trends: normalizeAndRankTrends(
+        const trends = normalizeAndRankTrends(
             [
               ...viralSeed,
               ...parsed.trends.map((t) => ({
@@ -219,17 +268,20 @@ confidence 0.6-0.9. Make angles specific and technically accurate.`;
             ],
             input.topic.trim(),
             input.language
-          ),
-        };
+          );
+        return { trends, rankedCandidates: rankTrendCandidates({
+          candidatePool: trends.map((t) => ({ topic: input.topic, angle: t.topic, hook: t.topic, source: t.source, domain })),
+          producedTopics: input.producedTopics ?? [], language: input.language }) };
       }
     }
 
     const seed = input.topic.trim();
     const alreadySpecific = seed.length >= 48 || /\d+|mẹo|tip|how|why|giải thích|vs /i.test(seed);
     const domainAngles = this.buildDomainAngles(seed, domain, vi, alreadySpecific);
-    return {
-      trends: normalizeAndRankTrends([...viralSeed, ...domainAngles], seed, input.language),
-    };
+    const trends = normalizeAndRankTrends([...viralSeed, ...domainAngles], seed, input.language);
+    return { trends, rankedCandidates: rankTrendCandidates({
+      candidatePool: trends.map((t) => ({ topic: seed, angle: t.topic, hook: t.topic, source: t.source, domain })),
+      producedTopics: input.producedTopics ?? [], language: input.language }) };
   }
 
   private buildDomainAngles(
@@ -239,70 +291,61 @@ confidence 0.6-0.9. Make angles specific and technically accurate.`;
     alreadySpecific: boolean
   ): TrendItem[] {
     if (domain === "algorithm_cs") {
-      return [
+      return withComputedScore([
         {
           topic: vi ? `Trực quan hóa từng bước ${seed} trong 30 giây` : `Visualizing ${seed} step-by-step in 30 seconds`,
           source: "domain_angle_bank",
-          confidence: 0.84,
           metadata: { domain, hookStyle: "visual_intuition" },
         },
         {
           topic: vi ? `Tại sao ${seed} nhanh hơn cách làm thông thường?` : `Why ${seed} beats the naive approach`,
           source: "domain_angle_bank",
-          confidence: 0.78,
           metadata: { domain, hookStyle: "curiosity" },
         },
         {
           topic: vi ? `Hiểu nhầm phổ biến về độ phức tạp của ${seed}` : `Common misconception about ${seed} complexity`,
           source: "domain_angle_bank",
-          confidence: 0.73,
           metadata: { domain, hookStyle: "myth" },
         },
-      ];
+      ]);
     }
 
-    if (domain === "mathematics" || domain === "physics_astro" || domain === "biology" || domain === "chemistry") {
-      return [
+    if (domain === "mathematics" || domain === "physics_astro" || domain === "biology" || domain === "chemistry" || domain === "economics") {
+      return withComputedScore([
         {
           topic: vi ? `Bản chất trực quan của ${seed} trong 30 giây` : `The visual intuition behind ${seed} in 30s`,
           source: "domain_angle_bank",
-          confidence: 0.83,
           metadata: { domain, hookStyle: "visual_intuition" },
         },
         {
           topic: vi ? `Điều bất ngờ ẩn sau cơ chế ${seed}` : `The surprising mechanism behind ${seed}`,
           source: "domain_angle_bank",
-          confidence: 0.77,
           metadata: { domain, hookStyle: "curiosity" },
         },
         {
           topic: vi ? `Hiểu nhầm thường gặp về ${seed}` : `Common misconception about ${seed}`,
           source: "domain_angle_bank",
-          confidence: 0.72,
           metadata: { domain, hookStyle: "myth" },
         },
-      ];
+      ]);
     }
 
-    return [
+    return withComputedScore([
       {
         topic: alreadySpecific ? seed : vi ? `3 điểm cốt lõi về ${seed}` : `3 key insights on ${seed}`,
         source: alreadySpecific ? "seed_topic" : "local_angle_bank",
-        confidence: 0.76,
         metadata: { domain, hookStyle: "list" },
       },
       {
         topic: vi ? `Hiểu nhầm phổ biến về ${seed}` : `Common misconceptions about ${seed}`,
         source: "local_angle_bank",
-        confidence: 0.71,
         metadata: { domain, hookStyle: "myth" },
       },
       {
         topic: seed,
         source: "seed_topic",
-        confidence: 0.68,
         metadata: { domain, hookStyle: "curiosity" },
       },
-    ];
+    ]);
   }
 }
