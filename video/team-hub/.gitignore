@@ -1,0 +1,5 @@
+# Runtime của team-hub: token, state, file nộp, audit, onboarding chứa token.
+# Sinh tự động trên máy Abigail — không bao giờ commit.
+data/
+*.local.json
+*.local.md
