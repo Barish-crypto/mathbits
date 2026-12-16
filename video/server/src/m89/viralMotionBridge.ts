@@ -15,7 +15,7 @@ import {
 } from "../m87/curatedStemRegistry.js";
 import { chooseVisualGrammar } from "./visualGrammar.js";
 
-/** Resolve viral/explainer content format for renderer payload (myth/quiz/number → compact HUD). */
+/** Resolve viral/explainer content format for renderer payload (myth/quiz/number xuống compact HUD). */
 export function resolveExperienceContentFormat(
   topic: string,
   title?: string
@@ -23,7 +23,7 @@ export function resolveExperienceContentFormat(
   return findCuratedStemSpec(`${topic} ${title || ""}`)?.contentFormat ?? "explainer";
 }
 
-/** Stable seed for procedural visual atoms (generate → slice → animate). */
+/** Stable seed for procedural visual atoms (generate xuống slice xuống animate). */
 export function hashTopicSeed(topic: string): number {
   let h = 2166136261;
   for (let i = 0; i < topic.length; i++) {
@@ -544,6 +544,69 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
   return [localized];
 }
 
+
+const BESPOKE_COFER_SCRIPT = path.join(__dirname, "bespokeCoferRenderer.py");
+
+/** Bespoke reserve/COFER topics render through Amani's vertical quality
+ * module (approved direction 2026-12-16): labeled mechanism visuals only,
+ * no generic A/B, no planning labels, no static KEY footer, caption zone
+ * separated from chips. Other topics keep the viral engine. */
+export function isBespokeReserveTopic(topic: string, title: string): boolean {
+  const txt = `${topic} ${title}`.toLowerCase();
+  return /dự trữ ngoại hối|du tru ngoai hoi|cofer|reserve share/.test(txt) && /đô la|do la|usd|dollar/.test(txt);
+}
+
+const BESPOKE_SCENE_PLAN: Array<{ kind: string; title: string; chart?: unknown }> = [
+  { kind: "hook", title: "Hơn nửa dự trữ thế giới\nchỉ nằm trong USD" },
+  { kind: "chart", title: "Ngôi vương đang mòn dần", chart: { hero: "57,18% xuống 56,70%", heroSub: "chỉ trong một quý, 2026Q1 xuống 2026Q2", bars: [
+    { label: "USD — đô la Mỹ", value: 56.7, valueLabel: "56,70%", color: "#ffb62e" },
+    { label: "EUR — euro", value: 20.6, valueLabel: "20,60%", color: "#38b6ff" },
+    { label: "Các đồng tiền còn lại", value: 22.7, valueLabel: "22,70%", color: "#aebbd2" } ] } },
+  { kind: "chart", title: "Một cú rơi tưởng như bán tháo", chart: { hero: "-1,47 điểm", heroSub: "tỷ trọng USD trong một quý 2025Q2", points: [
+    { value: 57.79, label: "57,79%", xLabel: "đầu 2025Q2" }, { value: 56.32, label: "56,32%", xLabel: "cuối 2025Q2" } ],
+    note: "Ngân hàng trung ương bán tháo đô la thật sao?" } },
+  { kind: "peg", title: "Giữ tỷ giá đứng yên\nkhông hề miễn phí" },
+  { kind: "chart", title: "Thủ phạm là tỷ giá", chart: { hero: "92%", heroSub: "cú giảm do định giá tỷ giá, không phải bán tháo", bars: [
+    { label: "Phần do tỷ giá", value: 92, valueLabel: "92%", color: "#38b6ff" },
+    { label: "Phần bán thật", value: 8, valueLabel: "8%", color: "#ffb62e" } ],
+    note: "Hằng tỷ giá, tỷ trọng chỉ giảm 0,12 điểm phần trăm." } },
+  { kind: "chart", title: "Bóc lớp tỷ giá ra", chart: { hero: "Hằng tỷ giá", heroSub: "giữ nguyên tỷ giá để nhìn phần nắm giữ thật", points: [
+    { value: 58.62, label: "58,62%", xLabel: "2024Q1" }, { value: 57.6, label: "mòn chậm", xLabel: "2025" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ] } },
+  { kind: "chart", title: "Đường mòn không ồn ào", chart: { hero: "58,62% xuống 56,52%", heroSub: "ở hằng tỷ giá, 2024Q1 xuống 2026Q2", points: [
+    { value: 58.62, label: "58,62%", xLabel: "2024Q1" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ] } },
+  { kind: "chart", title: "Mòn khoảng một điểm mỗi năm", chart: { hero: "0,8–0,9 điểm", heroSub: "phần trăm mỗi năm trong giai đoạn này", bars: [
+    { label: "Mòn chủ động mỗi năm", value: 0.85, valueLabel: "0,8–0,9", color: "#ffb62e" },
+    { label: "Cú rơi do tỷ giá một quý", value: 1.47, valueLabel: "1,47", color: "#38b6ff" } ],
+    note: "Chậm hơn một cú sốc tỷ giá, nhưng đều đặn." } },
+  { kind: "lockin", title: "Càng nhiều người dùng USD,\ncàng khó rời bỏ" },
+  { kind: "chart", title: "Vẫn hơn một nửa thế giới", chart: { hero: "2,75 lần", heroSub: "USD gấp khoảng 2,75 lần euro", bars: [
+    { label: "USD — đô la Mỹ", value: 56.7, valueLabel: "56,70%", color: "#ffb62e" },
+    { label: "EUR — euro", value: 20.6, valueLabel: "20,60%", color: "#38b6ff" } ] } },
+  { kind: "chart", title: "Vàng lặng lẽ được gom", chart: { hero: "863,3 tấn", heroSub: "vàng ngân hàng trung ương mua ròng năm 2025", bars: [
+    { label: "Mua ròng 2024", value: 1092.4, valueLabel: "1.092,4 tấn", color: "#aebbd2" },
+    { label: "Mua ròng 2025", value: 863.3, valueLabel: "863,3 tấn", color: "#ffb62e" } ] } },
+  { kind: "chart", title: "Đa dạng hóa, nhưng chậm", chart: { hero: "Ngoài COFER", heroSub: "vàng không nằm trong thống kê dự trữ COFER", bars: [
+    { label: "Vàng mua ròng 2025", value: 863.3, valueLabel: "863,3 tấn", color: "#ffb62e" },
+    { label: "Vàng mua ròng 2024", value: 1092.4, valueLabel: "1.092,4 tấn", color: "#aebbd2" } ],
+    note: "Gợi ý đa dạng hóa chậm, chưa phải bằng chứng trực tiếp." } },
+  { kind: "lockin", title: "Khóa mạng lưới vẫn giữ ngôi" },
+  { kind: "chart", title: "Nhưng đường mòn có lúc quay lên", chart: { hero: "Không thẳng tắp", heroSub: "tỷ trọng hằng tỷ giá từng quay lên 2024Q4–2025Q2", points: [
+    { value: 57.4, label: "2024Q4", xLabel: "2024Q4" }, { value: 57.9, label: "quay lên", xLabel: "2025Q2" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ],
+    note: "Tốc độ mòn nhạy với điểm đầu và điểm cuối." } },
+  { kind: "hook", title: "Chưa mất ngôi,\nnhưng đang mòn" },
+];
+
+function cleanBespokeCaption(text: string): string {
+  return text
+    .replace(/cảnh\s*\d+\s*\|[^:]*:/gi, "")
+    .replace(/mô phỏng & sơ đồ cơ chế/gi, "")
+    .replace(/nguyên lý vận hành[^.,]*/gi, "")
+    .replace(/visual_intent/gi, "")
+    .replace(/^key:\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export async function renderViralMotionVideoOnly(params: {
   experience: M87ComposedExperience;
   sceneSnapshots: SceneSimulationSnapshot[] | null;
@@ -785,7 +848,7 @@ export async function renderViralMotionVideoOnly(params: {
         const hasVi = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(raw);
         return enWords.length >= 2 && !hasVi ? "Ý cốt lõi" : raw;
       })(),
-      // Viral Visual Atoms: generate → slice → animate (Scene 1 concept_map hook)
+      // Viral Visual Atoms: generate xuống slice xuống animate (Scene 1 concept_map hook)
       visualAtoms: resolveVisualAtomsEnabled(
         resolveExperienceContentFormat(experience.topic, experience.title),
         resolveCuratedDiagramType(curatedStem),
@@ -820,6 +883,26 @@ export async function renderViralMotionVideoOnly(params: {
   };
 
   const payloadPath = path.join(tempDir, "viral_payload.json");
+  const bespoke = height > width && isBespokeReserveTopic(experience.topic, experience.title)
+    && fs.existsSync(BESPOKE_COFER_SCRIPT);
+  if (bespoke) {
+    const bespokePayload = {
+      fps: Math.min(30, fps),
+      bitrateKbps,
+      scenes: scenesPayload.map((scene, i) => {
+        const plan = BESPOKE_SCENE_PLAN[Math.min(i, BESPOKE_SCENE_PLAN.length - 1)]!;
+        const caption = cleanBespokeCaption(scene.cues.map((c) => c.text).join(" "));
+        return { kind: plan.kind, title: plan.title, chart: plan.chart, caption, durationSec: scene.durationSec };
+      }),
+    };
+    fs.writeFileSync(payloadPath, JSON.stringify(bespokePayload), "utf8");
+    await execFileAsync(resolvePythonInterpreter(), [BESPOKE_COFER_SCRIPT, payloadPath, destVideoPath], {
+      signal: params.signal,
+      timeout: Math.max(timeoutMs, 900_000),
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return fs.existsSync(destVideoPath) && fs.statSync(destVideoPath).size > 20_000;
+  }
   fs.writeFileSync(payloadPath, JSON.stringify(payload), "utf8");
 
   await execFileAsync(resolvePythonInterpreter(), [RENDERER_SCRIPT, payloadPath, destVideoPath], {

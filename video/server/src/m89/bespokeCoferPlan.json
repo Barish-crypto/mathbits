@@ -1,0 +1,736 @@
+{
+  "topic": "COFER — vì sao USD chiếm ưu thế trong dự trữ toàn cầu (dọc 9:16)",
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  },
+  "zones": {
+    "title": {
+      "x": 72,
+      "y": 84,
+      "w": 936,
+      "h": 216
+    },
+    "stage": {
+      "x": 72,
+      "y": 330,
+      "w": 936,
+      "h": 1120
+    },
+    "caption": {
+      "x": 72,
+      "y": 1490,
+      "w": 936,
+      "h": 264
+    }
+  },
+  "scenes": [
+    {
+      "id": "cofer-hook-vertical",
+      "durationSec": 3,
+      "title": "Hơn nửa dự trữ thế giới\nchỉ nằm trong USD",
+      "caption": "Cứ 100 đơn vị dự trữ toàn cầu, gần 57 là USD. Euro chỉ hơn 20 — vì sao khoảng cách lớn đến vậy?",
+      "elements": [
+        {
+          "id": "globe",
+          "kind": "globe",
+          "label": "Dự trữ toàn cầu",
+          "rect": {
+            "x": 690,
+            "y": 330,
+            "w": 330,
+            "h": 330
+          },
+          "color": "#2e6fd8",
+          "animation": {
+            "type": "float_glow",
+            "speed": 0.5
+          }
+        },
+        {
+          "id": "coin-hero",
+          "kind": "coin",
+          "label": "USD",
+          "rect": {
+            "x": 96,
+            "y": 352,
+            "w": 190,
+            "h": 190
+          },
+          "color": "#ffb62e",
+          "animation": {
+            "type": "punch_in",
+            "start": 0.05,
+            "end": 0.55
+          }
+        },
+        {
+          "id": "hero-number",
+          "kind": "hero_number",
+          "role": "hero",
+          "label": "56,70%",
+          "value": 56.7,
+          "valueLabel": "56,70%",
+          "rect": {
+            "x": 72,
+            "y": 560,
+            "w": 936,
+            "h": 270
+          },
+          "fontSize": 232,
+          "color": "#ffb62e",
+          "animation": {
+            "type": "punch_in",
+            "start": 0.12,
+            "end": 0.85
+          }
+        },
+        {
+          "id": "hero-sub",
+          "kind": "text",
+          "role": "mechanism_label",
+          "label": "dự trữ thế giới trong một đồng tiền",
+          "rect": {
+            "x": 96,
+            "y": 852,
+            "w": 888,
+            "h": 96
+          },
+          "fontSize": 42,
+          "color": "#ffffff",
+          "animation": {
+            "type": "fade_rise",
+            "start": 0.7,
+            "end": 1.25
+          }
+        },
+        {
+          "id": "label-usd",
+          "kind": "text",
+          "role": "mechanism_label",
+          "label": "USD — đô la Mỹ",
+          "rect": {
+            "x": 96,
+            "y": 958,
+            "w": 640,
+            "h": 44
+          },
+          "fontSize": 36,
+          "color": "#ffffff",
+          "animation": {
+            "type": "fade_rise",
+            "start": 1,
+            "end": 1.5
+          }
+        },
+        {
+          "id": "bar-usd",
+          "kind": "bar",
+          "label": "USD — đô la Mỹ",
+          "value": 56.7,
+          "valueLabel": "56,70%",
+          "rect": {
+            "x": 96,
+            "y": 1010,
+            "w": 828,
+            "h": 62
+          },
+          "color": "#ffb62e",
+          "fontSize": 34,
+          "animation": {
+            "type": "grow_count",
+            "start": 1.05,
+            "end": 2.55
+          }
+        },
+        {
+          "id": "chip-usd",
+          "kind": "chip",
+          "role": "chip",
+          "label": "56,70%",
+          "rect": {
+            "x": 818,
+            "y": 1014,
+            "w": 190,
+            "h": 54
+          },
+          "fontSize": 34,
+          "color": "#ffb62e",
+          "animation": {
+            "type": "grow_count",
+            "start": 1.05,
+            "end": 2.55
+          }
+        },
+        {
+          "id": "label-eur",
+          "kind": "text",
+          "role": "mechanism_label",
+          "label": "EUR — euro",
+          "rect": {
+            "x": 96,
+            "y": 1138,
+            "w": 640,
+            "h": 44
+          },
+          "fontSize": 36,
+          "color": "#ffffff",
+          "animation": {
+            "type": "fade_rise",
+            "start": 1.35,
+            "end": 1.85
+          }
+        },
+        {
+          "id": "bar-eur",
+          "kind": "bar",
+          "label": "EUR — euro",
+          "value": 20.6,
+          "valueLabel": "20,60%",
+          "rect": {
+            "x": 96,
+            "y": 1190,
+            "w": 301,
+            "h": 62
+          },
+          "color": "#38b6ff",
+          "fontSize": 34,
+          "animation": {
+            "type": "grow_count",
+            "start": 1.4,
+            "end": 2.67
+          }
+        },
+        {
+          "id": "chip-eur",
+          "kind": "chip",
+          "role": "chip",
+          "label": "20,60%",
+          "rect": {
+            "x": 415,
+            "y": 1194,
+            "w": 190,
+            "h": 54
+          },
+          "fontSize": 34,
+          "color": "#38b6ff",
+          "animation": {
+            "type": "grow_count",
+            "start": 1.4,
+            "end": 2.67
+          }
+        },
+        {
+          "id": "label-rest",
+          "kind": "text",
+          "role": "mechanism_label",
+          "label": "Các đồng tiền còn lại",
+          "rect": {
+            "x": 96,
+            "y": 1318,
+            "w": 640,
+            "h": 44
+          },
+          "fontSize": 36,
+          "color": "#ffffff",
+          "animation": {
+            "type": "fade_rise",
+            "start": 1.7,
+            "end": 2.2
+          }
+        },
+        {
+          "id": "bar-rest",
+          "kind": "bar",
+          "label": "Các đồng tiền còn lại",
+          "value": 22.7,
+          "valueLabel": "22,70%",
+          "rect": {
+            "x": 96,
+            "y": 1370,
+            "w": 331,
+            "h": 62
+          },
+          "color": "#a7b4cc",
+          "fontSize": 34,
+          "animation": {
+            "type": "grow_count",
+            "start": 1.75,
+            "end": 2.79
+          }
+        },
+        {
+          "id": "chip-rest",
+          "kind": "chip",
+          "role": "chip",
+          "label": "22,70%",
+          "rect": {
+            "x": 445,
+            "y": 1374,
+            "w": 190,
+            "h": 54
+          },
+          "fontSize": 34,
+          "color": "#a7b4cc",
+          "animation": {
+            "type": "grow_count",
+            "start": 1.75,
+            "end": 2.79
+          }
+        }
+      ]
+    },
+    {
+      "id": "cofer-lockin-vertical",
+      "durationSec": 3,
+      "title": "Càng nhiều người dùng USD,\ncàng khó rời bỏ",
+      "caption": "Dự trữ, thanh toán và nợ cùng khóa vào một đồng tiền. Mỗi vòng lặp làm vòng sau chắc hơn.",
+      "elements": [
+        {
+          "id": "globe-center",
+          "kind": "globe",
+          "label": "Vòng khóa USD",
+          "rect": {
+            "x": 390,
+            "y": 750,
+            "w": 300,
+            "h": 300
+          },
+          "color": "#2e6fd8",
+          "animation": {
+            "type": "float_glow",
+            "speed": 0.4
+          }
+        },
+        {
+          "id": "coin-center",
+          "kind": "coin",
+          "label": "USD",
+          "rect": {
+            "x": 478,
+            "y": 838,
+            "w": 124,
+            "h": 124
+          },
+          "color": "#ffb62e",
+          "animation": {
+            "type": "float_glow",
+            "speed": 0.7
+          }
+        },
+        {
+          "id": "edge-0",
+          "kind": "edge",
+          "label": "giữ dự trữ",
+          "fromId": "cb",
+          "toId": "reserve",
+          "rect": {
+            "x": 265,
+            "y": 470,
+            "w": 275,
+            "h": 215
+          },
+          "fontSize": 30,
+          "color": "#7fa8e0",
+          "animation": {
+            "type": "pulse_edge",
+            "speed": 0.32
+          }
+        },
+        {
+          "id": "edge-1",
+          "kind": "edge",
+          "label": "sẵn sàng trả",
+          "fromId": "reserve",
+          "toId": "pay",
+          "rect": {
+            "x": 540,
+            "y": 470,
+            "w": 275,
+            "h": 215
+          },
+          "fontSize": 30,
+          "color": "#7fa8e0",
+          "animation": {
+            "type": "pulse_edge",
+            "speed": 0.36
+          }
+        },
+        {
+          "id": "edge-2",
+          "kind": "edge",
+          "label": "vay bằng USD",
+          "fromId": "pay",
+          "toId": "debt",
+          "rect": {
+            "x": 815,
+            "y": 685,
+            "w": 0,
+            "h": 430
+          },
+          "fontSize": 30,
+          "color": "#7fa8e0",
+          "animation": {
+            "type": "pulse_edge",
+            "speed": 0.4
+          }
+        },
+        {
+          "id": "edge-3",
+          "kind": "edge",
+          "label": "trả nợ USD",
+          "fromId": "debt",
+          "toId": "trade",
+          "rect": {
+            "x": 540,
+            "y": 1115,
+            "w": 275,
+            "h": 215
+          },
+          "fontSize": 30,
+          "color": "#7fa8e0",
+          "animation": {
+            "type": "pulse_edge",
+            "speed": 0.44
+          }
+        },
+        {
+          "id": "edge-4",
+          "kind": "edge",
+          "label": "mua trái phiếu",
+          "fromId": "trade",
+          "toId": "bonds",
+          "rect": {
+            "x": 265,
+            "y": 1115,
+            "w": 275,
+            "h": 215
+          },
+          "fontSize": 30,
+          "color": "#7fa8e0",
+          "animation": {
+            "type": "pulse_edge",
+            "speed": 0.48
+          }
+        },
+        {
+          "id": "edge-5",
+          "kind": "edge",
+          "label": "thanh khoản cao",
+          "fromId": "bonds",
+          "toId": "cb",
+          "rect": {
+            "x": 265,
+            "y": 685,
+            "w": 0,
+            "h": 430
+          },
+          "fontSize": 30,
+          "color": "#7fa8e0",
+          "animation": {
+            "type": "pulse_edge",
+            "speed": 0.52
+          }
+        },
+        {
+          "id": "reserve",
+          "kind": "node",
+          "role": "mechanism_label",
+          "label": "Dự trữ bằng USD",
+          "rect": {
+            "x": 380,
+            "y": 412,
+            "w": 320,
+            "h": 116
+          },
+          "fontSize": 34,
+          "color": "#ffb62e",
+          "animation": {
+            "type": "light_loop",
+            "order": 0,
+            "periodSec": 3
+          }
+        },
+        {
+          "id": "pay",
+          "kind": "node",
+          "role": "mechanism_label",
+          "label": "Thanh toán quốc tế",
+          "rect": {
+            "x": 655,
+            "y": 627,
+            "w": 320,
+            "h": 116
+          },
+          "fontSize": 34,
+          "color": "#33507e",
+          "animation": {
+            "type": "light_loop",
+            "order": 1,
+            "periodSec": 3
+          }
+        },
+        {
+          "id": "debt",
+          "kind": "node",
+          "role": "mechanism_label",
+          "label": "Nợ vay bằng USD",
+          "rect": {
+            "x": 655,
+            "y": 1057,
+            "w": 320,
+            "h": 116
+          },
+          "fontSize": 34,
+          "color": "#33507e",
+          "animation": {
+            "type": "light_loop",
+            "order": 2,
+            "periodSec": 3
+          }
+        },
+        {
+          "id": "trade",
+          "kind": "node",
+          "role": "mechanism_label",
+          "label": "Thương mại toàn cầu",
+          "rect": {
+            "x": 380,
+            "y": 1272,
+            "w": 320,
+            "h": 116
+          },
+          "fontSize": 34,
+          "color": "#33507e",
+          "animation": {
+            "type": "light_loop",
+            "order": 3,
+            "periodSec": 3
+          }
+        },
+        {
+          "id": "bonds",
+          "kind": "node",
+          "role": "mechanism_label",
+          "label": "Trái phiếu chính phủ Mỹ",
+          "rect": {
+            "x": 105,
+            "y": 1057,
+            "w": 320,
+            "h": 116
+          },
+          "fontSize": 34,
+          "color": "#33507e",
+          "animation": {
+            "type": "light_loop",
+            "order": 4,
+            "periodSec": 3
+          }
+        },
+        {
+          "id": "cb",
+          "kind": "node",
+          "role": "mechanism_label",
+          "label": "Ngân hàng trung ương",
+          "rect": {
+            "x": 105,
+            "y": 627,
+            "w": 320,
+            "h": 116
+          },
+          "fontSize": 34,
+          "color": "#33507e",
+          "animation": {
+            "type": "light_loop",
+            "order": 5,
+            "periodSec": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "cofer-peg-vertical",
+      "durationSec": 3,
+      "title": "Giữ tỷ giá đứng yên\nkhông hề miễn phí",
+      "caption": "Muốn tỷ giá không đổi, ngân hàng trung ương phải bán dự trữ mỗi khi thị trường đẩy giá đi.",
+      "elements": [
+        {
+          "id": "beam",
+          "kind": "beam",
+          "label": "Cân tỷ giá",
+          "rect": {
+            "x": 150,
+            "y": 470,
+            "w": 780,
+            "h": 20
+          },
+          "color": "#ffffff",
+          "animation": {
+            "type": "tilt_settle",
+            "start": 0.2,
+            "end": 2.9,
+            "fromDeg": -6,
+            "toDeg": 0
+          }
+        },
+        {
+          "id": "pan-usd",
+          "kind": "chip",
+          "role": "chip",
+          "label": "USD",
+          "rect": {
+            "x": 120,
+            "y": 540,
+            "w": 170,
+            "h": 64
+          },
+          "fontSize": 36,
+          "color": "#ffb62e",
+          "animation": {
+            "type": "fade_rise",
+            "start": 0.1,
+            "end": 0.7
+          }
+        },
+        {
+          "id": "pan-local",
+          "kind": "chip",
+          "role": "chip",
+          "label": "Đồng nội tệ",
+          "rect": {
+            "x": 700,
+            "y": 540,
+            "w": 290,
+            "h": 64
+          },
+          "fontSize": 36,
+          "color": "#38b6ff",
+          "animation": {
+            "type": "fade_rise",
+            "start": 0.1,
+            "end": 0.7
+          }
+        },
+        {
+          "id": "track-label",
+          "kind": "text",
+          "role": "mechanism_label",
+          "label": "Thang tỷ giá mục tiêu",
+          "rect": {
+            "x": 120,
+            "y": 668,
+            "w": 620,
+            "h": 48
+          },
+          "fontSize": 38,
+          "color": "#ffffff"
+        },
+        {
+          "id": "track",
+          "kind": "track",
+          "label": "Thang tỷ giá mục tiêu",
+          "rect": {
+            "x": 120,
+            "y": 770,
+            "w": 840,
+            "h": 18
+          },
+          "color": "#42557a"
+        },
+        {
+          "id": "knob",
+          "kind": "knob",
+          "label": "Tỷ giá hiện tại",
+          "rect": {
+            "x": 512,
+            "y": 740,
+            "w": 56,
+            "h": 78
+          },
+          "color": "#ffb62e",
+          "fontSize": 30,
+          "animation": {
+            "type": "slide_lock",
+            "start": 0.3,
+            "end": 2.9,
+            "fromX": 850,
+            "toX": 512
+          }
+        },
+        {
+          "id": "lock",
+          "kind": "lock",
+          "role": "mechanism_label",
+          "label": "Khóa tỷ giá",
+          "rect": {
+            "x": 400,
+            "y": 852,
+            "w": 280,
+            "h": 62
+          },
+          "fontSize": 34,
+          "color": "#4be38a",
+          "animation": {
+            "type": "fade_rise",
+            "start": 2.4,
+            "end": 2.95
+          }
+        },
+        {
+          "id": "vault-label",
+          "kind": "text",
+          "role": "mechanism_label",
+          "label": "Két dự trữ ngoại hối",
+          "rect": {
+            "x": 120,
+            "y": 980,
+            "w": 640,
+            "h": 48
+          },
+          "fontSize": 38,
+          "color": "#ffffff"
+        },
+        {
+          "id": "vault",
+          "kind": "vault",
+          "label": "Két dự trữ ngoại hối",
+          "level": 0.42,
+          "rect": {
+            "x": 240,
+            "y": 1050,
+            "w": 600,
+            "h": 360
+          },
+          "color": "#ffb62e",
+          "animation": {
+            "type": "drain_beats",
+            "start": 0.5,
+            "end": 2.9,
+            "fromLevel": 0.88,
+            "toLevel": 0.42,
+            "beats": 4
+          }
+        },
+        {
+          "id": "tank-note",
+          "kind": "text",
+          "role": "readout",
+          "label": "Bán dự trữ để giữ giá",
+          "rect": {
+            "x": 240,
+            "y": 1430,
+            "w": 600,
+            "h": 48
+          },
+          "fontSize": 36,
+          "color": "#ffd98a",
+          "animation": {
+            "type": "fade_rise",
+            "start": 1,
+            "end": 1.8
+          }
+        }
+      ]
+    }
+  ]
+}
