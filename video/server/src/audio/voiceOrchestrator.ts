@@ -19,6 +19,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { buildVisualSyncEvents, type VisualSyncEvent } from "./musicBed.js";
+import { buildNumericMarkers, type NumericMarker } from "./numericMarkers.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -356,6 +357,14 @@ export interface VoiceTimingManifest {
   publishGate: VoicePublishGateDecision;
   /** Phrase-level visual events so motion follows narration (3Blue1Brown standard). */
   visualEvents: VisualSyncEvent[];
+  /**
+   * Mốc đọc từng số trong narration (Abigail 2026-12-17: bỏ caption
+   * nhưng số liệu phải khớp hình). Visual hiện đúng số/thanh đúng
+   * scale tại mốc này; QA đối chiếu với claimIds. Vị trí trong
+   * segment là ước lượng token, biên segment đo thật — xem
+   * numericMarkers.ts.
+   */
+  numericMarkers: NumericMarker[];
 }
 
 export interface VoiceOrchestrationResult {
@@ -681,6 +690,7 @@ export async function synthesizeNarrationSegments(
     entries,
     publishGate: evaluateVoicePublishGate(entries),
     visualEvents: buildVisualSyncEvents(entries),
+    numericMarkers: buildNumericMarkers(entries),
     providerGates: gates.map((g) => ({
       provider: g.provider.id,
       allowed: g.allowed,
