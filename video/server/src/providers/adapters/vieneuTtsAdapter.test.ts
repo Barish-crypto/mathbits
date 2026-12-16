@@ -10,6 +10,7 @@ import {
   resolveVieneuPreset,
   VIENEU_DEFAULT_PRESET,
   VIENEU_MALE_STORYTELLING_PRESETS,
+  VIENEU_PIP_REQUIREMENTS,
   VIENEU_SDK_VERSION,
 } from "./vieneuTtsAdapter.js";
 
@@ -71,6 +72,13 @@ test("provisioning: SDK đúng version ghim + warm-load preset khóa thì ready"
   assert.equal(status.state, "ready");
   assert.equal(status.preset, VIENEU_DEFAULT_PRESET);
   assert.ok(calls.some((c) => c.includes(`m.version("vieneu") == "${VIENEU_SDK_VERSION}"`)));
+  // tokenizers 1.0.0 bỏ Tokenizer.encode -> vieneu infer vỡ trên venv
+  // sạch (2026-12-16); readiness phải kiểm encode, pip phải ghim <1.
+  assert.ok(calls.some((c) => c.includes('hasattr(Tokenizer, "encode")')));
   assert.ok(calls.some((c) => c.includes("list_preset_voices")));
+  assert.deepEqual([...VIENEU_PIP_REQUIREMENTS], [
+    `vieneu==${VIENEU_SDK_VERSION}`,
+    "tokenizers<1",
+  ]);
   fs.rmSync(dir, { recursive: true, force: true });
 });

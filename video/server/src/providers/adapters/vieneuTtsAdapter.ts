@@ -26,6 +26,16 @@ import { logger } from "../../utils/logger.js";
 const execFileAsync = promisify(execFile);
 
 export const VIENEU_SDK_VERSION = "3.8.7";
+/**
+ * Requirements ghim cho provisioning. `tokenizers<1` bắt buộc:
+ * tokenizers 1.0.0 bỏ `Tokenizer.encode` mà vieneu 3.8.7 gọi trong
+ * infer (AttributeError, tái hiện 2026-12-16 trên venv sạch) — import
+ * vieneu vẫn qua nên readiness phải kiểm cả encode, không chỉ version.
+ */
+export const VIENEU_PIP_REQUIREMENTS = [
+  `vieneu==${VIENEU_SDK_VERSION}`,
+  "tokenizers<1",
+] as const;
 export const VIENEU_MODEL_REPO = "pnnbao-ump/VieNeu-TTS-v3-Turbo";
 export const VIENEU_LICENSE_URL = "https://huggingface.co/ngoctham/VieNeu-TTS-v3-Turbo";
 /** Preset nam kể chuyện được phép (SDK 3.8.7 list_preset_voices). */
@@ -147,7 +157,7 @@ export async function ensureVieneuProvisioned(
             candidate,
             [
               "-c",
-              `import importlib.metadata as m; assert m.version("vieneu") == "${VIENEU_SDK_VERSION}"; import vieneu`,
+              `import importlib.metadata as m; assert m.version("vieneu") == "${VIENEU_SDK_VERSION}"; from tokenizers import Tokenizer; assert hasattr(Tokenizer, "encode"), "tokenizers>=1 breaks vieneu 3.8.7 infer"; import vieneu`,
             ],
             childEnv
           );
@@ -182,7 +192,7 @@ export async function ensureVieneuProvisioned(
           }
           await runCommand(
             venvPython,
-            ["-m", "pip", "install", `vieneu==${VIENEU_SDK_VERSION}`],
+            ["-m", "pip", "install", ...VIENEU_PIP_REQUIREMENTS],
             childEnv
           );
           python = await pythonReady();
