@@ -46,15 +46,32 @@ export interface VoiceProviderDefinition {
 
 export const VOICE_PROVIDER_REGISTRY: readonly VoiceProviderDefinition[] = [
   {
-    id: "edge_tts",
-    label: "Microsoft Edge TTS",
+    // Primary (Abigail/Barish chốt 2026-12-16, hub e17485d6): preset nam
+    // kể chuyện, emotion cues, 48kHz, chạy local CPU.
+    id: "vieneu_tts",
+    label: "VieNeu-TTS v3 Turbo",
     languages: ["vi", "en"],
-    voiceId: "vi-VN-NamMinhNeural",
+    voiceId: "Thái Sơn",
     identity: "male_locked",
-    license: "unverified",
+    license: "commercial_cleared",
     licenseNote:
-      "Client license does not clear Microsoft service/voice/output rights for monetized publishing.",
-    online: true,
+      "Apache-2.0 covers weights, ONNX exports and preset-voice assets; preset audio may be used in commercial/monetized content, speakers consented (model card huggingface.co/ngoctham/VieNeu-TTS-v3-Turbo, verified 2026-12-16). Preset only, no voice cloning.",
+    online: false,
+    enabled: true,
+    maxConcurrency: 1,
+  },
+  {
+    // Fallback offline khi VieNeu hỏng; license noncommercial nên chỉ
+    // internal/emergency, commercial policy sẽ chặn ở gate.
+    id: "piper_tts",
+    label: "Piper offline",
+    languages: ["vi"],
+    voiceId: "vi_VN-vivos-x_low#speaker55",
+    identity: "male_locked",
+    license: "noncommercial",
+    licenseNote:
+      "VIVOS dataset is CC BY-NC-SA 4.0; speaker 55 is internal/emergency only until rights are cleared.",
+    online: false,
     enabled: true,
     maxConcurrency: 2,
   },
@@ -72,30 +89,19 @@ export const VOICE_PROVIDER_REGISTRY: readonly VoiceProviderDefinition[] = [
     maxConcurrency: 1,
   },
   {
-    id: "piper_tts",
-    label: "Piper offline",
-    languages: ["vi"],
-    voiceId: "vi_VN-vivos-x_low#speaker55",
-    identity: "male_locked",
-    license: "noncommercial",
-    licenseNote:
-      "VIVOS dataset is CC BY-NC-SA 4.0; speaker 55 is internal/emergency only until rights are cleared.",
-    online: false,
-    enabled: true,
-    maxConcurrency: 2,
-  },
-  {
-    id: "vieneu_tts",
-    label: "VieNeu-TTS v3 Turbo",
+    // Bỏ khỏi đường chính 2026-12-16: endpoint bị chặn trong VM và
+    // quyền monetize không rõ. Giữ định nghĩa/interface, không synth.
+    id: "edge_tts",
+    label: "Microsoft Edge TTS",
     languages: ["vi", "en"],
-    voiceId: "Hải Đăng",
+    voiceId: "vi-VN-NamMinhNeural",
     identity: "male_locked",
     license: "unverified",
     licenseNote:
-      "Apache-2.0 code/model claims require dataset, preset-speaker and output-rights review; sidecar not integrated yet.",
-    online: false,
+      "Client license does not clear Microsoft service/voice/output rights for monetized publishing; removed from primary path 2026-12-16.",
+    online: true,
     enabled: false,
-    maxConcurrency: 1,
+    maxConcurrency: 2,
   },
 ] as const;
 

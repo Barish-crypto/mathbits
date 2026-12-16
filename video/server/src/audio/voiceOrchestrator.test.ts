@@ -17,21 +17,29 @@ function tempDir(): string {
 test("PR0 gates: internal allows locked male providers with license warnings", () => {
   const gates = eligibleVoiceProviders({ language: "vi", usePolicy: "internal", env: {} });
   const byId = Object.fromEntries(gates.map((g) => [g.provider.id, g]));
-  assert.equal(byId.edge_tts.allowed, true);
+  // VieNeu primary (chốt 2026-12-16), Piper fallback, Edge đã bỏ đường chính.
+  assert.equal(gates[0].provider.id, "vieneu_tts");
+  assert.equal(byId.vieneu_tts.allowed, true);
   assert.equal(byId.piper_tts.allowed, true);
   assert.match(byId.piper_tts.warnings.join(" "), /noncommercial/);
-  assert.equal(byId.vieneu_tts.allowed, false);
+  assert.equal(byId.edge_tts.allowed, false);
+  assert.match(byId.edge_tts.reasons.join(" "), /provider_disabled/);
 });
 
 test("PR0 gates: commercial blocks unverified/noncommercial/unknown identity", () => {
   const gates = eligibleVoiceProviders({ language: "vi", usePolicy: "commercial", env: {} });
-  assert.equal(gates.some((g) => g.allowed), false);
+  // Chỉ VieNeu commercial_cleared + male_locked qua được cổng thương mại.
+  assert.deepEqual(
+    gates.filter((g) => g.allowed).map((g) => g.provider.id),
+    ["vieneu_tts"]
+  );
   const cleared = eligibleVoiceProviders({
     language: "vi",
     usePolicy: "commercial",
     env: { MATHBITS_VOICE_COMMERCIAL_CLEARANCE: "edge_tts" },
   });
-  assert.equal(cleared.find((g) => g.provider.id === "edge_tts")?.allowed, true);
+  // Clearance tường minh không hồi sinh provider đã disabled.
+  assert.equal(cleared.find((g) => g.provider.id === "edge_tts")?.allowed, false);
 });
 
 test("error taxonomy distinguishes endpoint, provisioning and empty audio", () => {
@@ -83,8 +91,8 @@ test("PR1 segment synthesis falls back, caches and writes measured timing manife
   const dir = tempDir();
   let piperCalls = 0;
   const synthesize = {
-    edge_tts: async () => {
-      throw new Error("SSL WRONG_VERSION_NUMBER");
+    vieneu_tts: async () => {
+      throw new Error("vieneu sidecar không chạy được");
     },
     windows_sapi: async () => {
       throw new Error("windows-sapi: chỉ chạy trên Windows");
@@ -136,7 +144,7 @@ test("PR1 fails honestly when every eligible provider fails", async () => {
       usePolicy: "internal",
       maxRetriesPerProvider: 0,
       synthesize: {
-        edge_tts: async () => { throw new Error("endpoint blocked"); },
+        vieneu_tts: async () => { throw new Error("vieneu provisioning lỗi"); },
         windows_sapi: async () => { throw new Error("unsupported"); },
         piper_tts: async () => { throw new Error("không tìm thấy model"); },
       },

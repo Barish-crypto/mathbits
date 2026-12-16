@@ -30,7 +30,7 @@ export {
   type LoudnessMeasurement,
 } from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
-import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
+import { vieneuTtsSynthesize } from "../providers/adapters/vieneuTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "../audio/pronunciation.js";
@@ -38,7 +38,7 @@ import { synthesizeNarrationSegments, type VoiceTimingManifest } from "../audio/
 import {
   buildLoudnessReport,
   buildLoudnormFilter,
-  needsLoudnessCorrection,
+  planLoudnessCorrection,
   type LoudnessReport,
   type LoudnessSample,
 } from "../audio/loudness.js";
@@ -1001,11 +1001,9 @@ export async function renderExperienceToMp4(params: {
                         ratePercent,
                         cacheDir: path.join(tempDir, "voice-cache"),
                         synthesize: {
-                          edge_tts: async ({ spokenText, outPath, language, ratePercent: rate }) => {
-                            const result = await edgeTtsSynthesize(spokenText, outPath, language, {
-                              ratePercent: rate,
-                              writeSubtitles: true,
-                            });
+                          // VieNeu primary (chốt 2026-12-16); Edge đã bỏ đường chính.
+                          vieneu_tts: async ({ spokenText, outPath, language }) => {
+                            const result = await vieneuTtsSynthesize(spokenText, outPath, language);
                             return { localPath: result.localPath, voice: result.voice };
                           },
                           windows_sapi: async ({ spokenText, outPath, language }) => {
@@ -1040,7 +1038,7 @@ export async function renderExperienceToMp4(params: {
       const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
       if (voicePath && audioMode === "voice_only") {
-        const voiceOnlyFilter = `[1:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)},loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11[aout]`;
+        const voiceOnlyFilter = `[1:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)},${buildLoudnormFilter(loudnessTargetLufs)}[aout]`;
         await trackedExecFile(
           FFMPEG,
           [
@@ -1086,7 +1084,7 @@ export async function renderExperienceToMp4(params: {
           mixCount = 3;
         }
         filterParts.push(
-          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11[aout]`
+          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,${buildLoudnormFilter(loudnessTargetLufs)}[aout]`
         );
         await trackedExecFile(
           FFMPEG,
@@ -1122,7 +1120,7 @@ export async function renderExperienceToMp4(params: {
           { timeout: timeoutMs, signal }
         );
       } else {
-        const audioFilter = `loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+        const audioFilter = `${buildLoudnormFilter(loudnessTargetLufs)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
         await trackedExecFile(
           FFMPEG,
           [
@@ -1193,18 +1191,25 @@ export async function renderExperienceToMp4(params: {
 
     // Loudness honesty gate: a single dynamic loudnorm pass can miss its
     // target by several LU (QA measured -17.70 LUFS on a sample declared
-    // -14). Measure the rendered file, re-apply loudnorm while outside
-    // target ±1 LU (bounded), re-measure, and ship the measurements —
-    // never the declared target alone — in loudness-manifest.json.
+    // -14), and targeting TP=-1.5 in the filter shipped an MP4 measuring
+    // -1.23 dBTP (Paul re-QA) because dynamic loudnorm is not a hard
+    // limiter and AAC encode overshoots. Measure the rendered file, then
+    // apply bounded correction passes planned from that measurement —
+    // loudnorm (TP target -2.0, 0.5 dB margin) while LUFS is outside
+    // target ±1, an exact true-peak trim or limiter when only the peak
+    // exceeds the -1.5 dBTP ceiling — re-measuring the final encoded
+    // artifact after every pass, and ship the measurements, never the
+    // declared target alone, in loudness-manifest.json.
     if (loudnormApplied && loudnormTargetLufsActual != null) {
       const history: LoudnessSample[] = [];
+      const correctionKinds: string[] = [];
       let correctionPasses = 0;
       let measured = await measureMp4Loudness(mp4Path, timeoutMs);
       if (measured) history.push(measured);
-      while (
-        measured &&
-        needsLoudnessCorrection(measured, loudnormTargetLufsActual, correctionPasses)
-      ) {
+      let plan = measured
+        ? planLoudnessCorrection(measured, loudnormTargetLufsActual, correctionPasses)
+        : null;
+      while (measured && plan) {
         const correctedPath = path.join(tempDir, `loudness_corrected_${correctionPasses}.mp4`);
         await trackedExecFile(
           FFMPEG,
@@ -1219,7 +1224,7 @@ export async function renderExperienceToMp4(params: {
             "-c:v",
             "copy",
             "-af",
-            buildLoudnormFilter(loudnormTargetLufsActual),
+            plan.filter,
             "-c:a",
             "aac",
             "-b:a",
@@ -1235,14 +1240,22 @@ export async function renderExperienceToMp4(params: {
           { timeout: timeoutMs, signal }
         );
         fs.renameSync(correctedPath, mp4Path);
+        correctionKinds.push(plan.kind);
         correctionPasses += 1;
+        // Re-measure the delivered artifact after encode, never an
+        // intermediate: encode overshoot is exactly what broke the
+        // true-peak ceiling last time.
         measured = await measureMp4Loudness(mp4Path, timeoutMs);
         if (measured) history.push(measured);
+        plan = measured
+          ? planLoudnessCorrection(measured, loudnormTargetLufsActual, correctionPasses)
+          : null;
       }
       loudnessReport = buildLoudnessReport({
         targetLufs: loudnormTargetLufsActual,
         history,
         correctionPasses,
+        correctionKinds,
       });
       loudnessManifestPath = path.join(outputDir, "loudness-manifest.json");
       fs.writeFileSync(
