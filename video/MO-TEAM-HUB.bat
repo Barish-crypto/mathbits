@@ -47,7 +47,10 @@ if not defined TS_IP (
 )
 echo [OK] Tailscale: %TS_IP%
 echo.
-echo Hub sap chay tai http://%TS_IP%:8787
+echo Hub sap chay tren dia chi Tailscale %TS_IP%:8787
+echo Dia chi FQDN cho 4 agent o tailnet rieng se hien trong cua so hub
+echo (hub tu do ten MagicDNS; nho share dung may desktop nay cho 4 tai
+echo khoan cua Thao/Amani/Vuong/Paul tren web Tailscale, khong share muse)
 echo Khoi onboarding de dan cho tung agent se nam o:
 echo   %ROOT%team-hub\data\onboarding.local.md
 echo Trang trang thai doi hien trong cua so nay khi hub len.

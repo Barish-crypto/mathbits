@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createHub, resolveBindAddress, isTailnetAddress } from '../hub.mjs';
+import {
+  createHub, resolveBindAddress, isTailnetAddress,
+  onboardingBlocks, normalizeFqdn, detectMagicDnsFqdn, resolveHubUrl,
+} from '../hub.mjs';
 
 let hub; let base; let dataDir; let tokens;
 
@@ -214,4 +217,58 @@ test('state + token sống qua restart hub', async () => {
     { headers: { authorization: `Bearer ${t1.amani.token}` } }).then((r) => r.json());
   assert.ok(list.packages.some((p) => p.title === 'Gói bền vững'));
   await h2.close();
+});
+
+test('onboarding 5 tài khoản: agent ngoài nhận share desktop, Barish cùng tailnet', () => {
+  const fakeTokens = Object.fromEntries(
+    ['thao', 'barish', 'amani', 'vuong', 'paul'].map((id) => [id, { token: `tok-${id}` }]));
+  const text = onboardingBlocks('http://desktop-c436bee.taild1bd6a.ts.net:8787', fakeTokens);
+  const blockFor = (id) => text.split('## Dán cho ').find((b) => b.includes(`(${id} —`));
+  for (const id of ['thao', 'amani', 'vuong', 'paul']) {
+    const block = blockFor(id);
+    assert.match(block, /mô hình 5 tài khoản/);
+    assert.match(block, /KHÔNG vào tailnet của Abigail/);
+    assert.match(block, /duyệt join bằng tài khoản của chính mày/);
+    assert.match(block, /nhận \(accept\) share đó bằng tài khoản của mày/);
+    assert.match(block, /phải thấy máy desktop-c436bee/);
+    assert.match(block, /chỉ trả lời theo FQDN/);
+    assert.ok(!block.includes('gửi link cho Abigail duyệt'), `${id} không còn bước xin Abigail duyệt join`);
+  }
+  const barish = blockFor('barish');
+  assert.match(barish, /cùng tailnet với Abigail/);
+  assert.match(barish, /không cần nhận share/);
+  assert.ok(text.includes('http://desktop-c436bee.taild1bd6a.ts.net:8787/api/whoami'));
+});
+
+test('FQDN: tự dò Self.DNSName, env ghi đè, fallback IP trung thực', () => {
+  assert.equal(normalizeFqdn('Desktop-C436BEE.taild1bd6a.ts.net.'), 'desktop-c436bee.taild1bd6a.ts.net');
+  assert.equal(normalizeFqdn('https://desktop-c436bee.taild1bd6a.ts.net:8787/x'),
+    'desktop-c436bee.taild1bd6a.ts.net');
+  assert.equal(normalizeFqdn('100.94.105.126'), null);
+  assert.equal(normalizeFqdn('desktop-c436bee'), null, 'tên ngắn không phải FQDN');
+  assert.equal(normalizeFqdn(''), null);
+
+  const fromStatus = resolveHubUrl({
+    bind: '100.94.105.126', port: 8787, env: {},
+    runStatus: () => JSON.stringify({ Self: { DNSName: 'desktop-c436bee.taild1bd6a.ts.net.' } }),
+  });
+  assert.equal(fromStatus.url, 'http://desktop-c436bee.taild1bd6a.ts.net:8787');
+  assert.equal(fromStatus.source, 'tailscale status');
+
+  const fromEnv = resolveHubUrl({
+    bind: '100.94.105.126', port: 8787,
+    env: { TEAM_HUB_FQDN: 'hub.example.ts.net' },
+    runStatus: () => { throw new Error('không được gọi khi có env ghi đè'); },
+  });
+  assert.equal(fromEnv.url, 'http://hub.example.ts.net:8787');
+  assert.equal(fromEnv.source, 'TEAM_HUB_FQDN');
+
+  const fallback = resolveHubUrl({
+    bind: '100.94.105.126', port: 8787, env: {},
+    runStatus: () => { throw new Error('tailscale chưa chạy'); },
+  });
+  assert.equal(fallback.url, 'http://100.94.105.126:8787');
+  assert.equal(fallback.fqdn, null);
+
+  assert.equal(detectMagicDnsFqdn({}, () => '{"Self":{}}').fqdn, null);
 });

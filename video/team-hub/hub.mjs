@@ -4,7 +4,11 @@
 // hai lane đó không làm việc qua GitHub được. Mỗi Muse chỉ kết nối RA được
 // (Tailscale client-only, không nhận kết nối vào), nên đội không gọi thẳng
 // nhau được. Hub này chạy trên máy Windows của Abigail, cả 5 agent cùng nối
-// vào qua tailnet riêng. GitHub vẫn là nơi Barish giữ code/version.
+// vào hub. Mô hình 5 tài khoản Tailscale (Abigail chốt 2026-12-16): tailnet
+// của Abigail chứa máy Windows (hub) + Barish; Thảo/Amani/Vương/Paul mỗi
+// người một tài khoản/tailnet riêng, Abigail share máy desktop (hub host)
+// sang 4 tài khoản đó, mỗi agent nhận share bằng tài khoản của mình rồi gọi
+// hub bằng tên MagicDNS đầy đủ (FQDN). GitHub vẫn là nơi Barish giữ code.
 //
 // Zero-dependency: chỉ dùng node: builtins, chạy bằng `node hub.mjs`,
 // không cần npm install.
@@ -21,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const AGENTS = {
@@ -85,9 +90,60 @@ export function resolveBindAddress(env = process.env, interfaces = undefined) {
   if (allowLoopback) return '127.0.0.1';
   throw new Error(
     'Không thấy địa chỉ Tailscale nào trên máy này. Hãy cài Tailscale, đăng nhập ' +
-    'cùng tài khoản và chắc chắn Tailscale đang Connected, rồi chạy lại MO-TEAM-HUB.bat. ' +
+    'tài khoản của Abigail (chủ máy hub) và chắc chắn Tailscale đang Connected, rồi chạy lại MO-TEAM-HUB.bat. ' +
     'Hub cố ý không chạy trên IP LAN/internet để đội không bị lộ ra ngoài.',
   );
+}
+
+// ------------------------------------------------- MagicDNS FQDN cho agent
+//
+// Agent ở tailnet khác nhận máy hub qua share: máy được share có thể chỉ
+// trả lời theo tên MagicDNS đầy đủ (FQDN, dạng <máy>.<tailnet>.ts.net),
+// không theo IP 100.x hay tên ngắn. Vì vậy địa chỉ hub trong onboarding
+// phải ưu tiên FQDN. Hub tự dò trên máy Abigail (tailscale status --json →
+// Self.DNSName), Abigail không phải đặt biến môi trường tay; TEAM_HUB_FQDN
+// chỉ là lối ghi đè tùy chọn. Không dò được thì fallback trung thực về IP
+// bind và báo rõ trong cửa sổ hub.
+
+export function normalizeFqdn(value) {
+  if (typeof value !== 'string') return null;
+  let host = value.trim().toLowerCase();
+  host = host.replace(/^https?:\/\//, '').split('/')[0].split(':')[0].replace(/\.$/, '');
+  if (!host || isTailnetAddress(host)) return null;
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host)) return null;
+  return host;
+}
+
+function defaultTailscaleStatusJson() {
+  const candidates = process.platform === 'win32'
+    ? ['tailscale', 'C:\\Program Files\\Tailscale\\tailscale.exe']
+    : ['tailscale'];
+  let lastError = null;
+  for (const bin of candidates) {
+    try {
+      return execFileSync(bin, ['status', '--json'], {
+        encoding: 'utf8', timeout: 3000, windowsHide: true,
+      });
+    } catch (err) { lastError = err; }
+  }
+  throw lastError || new Error('không chạy được tailscale status');
+}
+
+export function detectMagicDnsFqdn(env = process.env, runStatus = defaultTailscaleStatusJson) {
+  const override = normalizeFqdn(env.TEAM_HUB_FQDN || '');
+  if (override) return { fqdn: override, source: 'TEAM_HUB_FQDN' };
+  try {
+    const parsed = JSON.parse(runStatus());
+    const fqdn = normalizeFqdn(parsed?.Self?.DNSName || '');
+    if (fqdn) return { fqdn, source: 'tailscale status' };
+  } catch { /* không có tailscale CLI / chưa Connected: fallback ở resolveHubUrl */ }
+  return { fqdn: null, source: null };
+}
+
+export function resolveHubUrl({ bind, port, env = process.env, runStatus = undefined }) {
+  const { fqdn, source } = detectMagicDnsFqdn(env, runStatus);
+  if (fqdn) return { url: `http://${fqdn}:${port}`, fqdn, source };
+  return { url: `http://${bind}:${port}`, fqdn: null, source: null };
 }
 
 // ------------------------------------------------------------------- storage
@@ -547,8 +603,13 @@ load(); setInterval(load, 15000);
 // ---------------------------------------------------------- onboarding text
 
 export function onboardingBlocks(hubUrl, tokenAgents) {
+  const hubHost = hubUrl.replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
+  const hubMachine = hubHost.endsWith('.ts.net') ? hubHost.split('.')[0] : 'desktop-c436bee';
   const blocks = [];
   for (const [id, meta] of Object.entries(AGENTS)) {
+    const step1 = id === 'barish'
+      ? `Bước 1 — Tailscale: mày ở cùng tailnet với Abigail và máy hub (${hubMachine}), không cần nhận share. Chạy /opt/hatch/bin/tailscale status, chắc chắn Connected và thấy ${hubMachine}.`
+      : `Bước 1 — Tailscale (mô hình 5 tài khoản): mày giữ tài khoản/tailnet riêng của mày, KHÔNG vào tailnet của Abigail. Chạy /opt/hatch/bin/tailscale up và duyệt join bằng tài khoản của chính mày, chờ Connected. Abigail sẽ share máy ${hubMachine} (máy Windows chạy hub) sang tài khoản của mày: nhận (accept) share đó bằng tài khoản của mày. Xong chạy /opt/hatch/bin/tailscale status, phải thấy máy ${hubMachine} trong danh sách thì mới đúng; chỉ thấy muse mà không thấy ${hubMachine} nghĩa là share chưa được nhận hoặc share nhầm máy — báo Abigail share lại đúng ${hubMachine}. Dùng đúng địa chỉ Hub ở trên (tên MagicDNS đầy đủ), đừng thay bằng IP 100.x hay tên ngắn: máy được share có thể chỉ trả lời theo FQDN.`;
     blocks.push(`## Dán cho ${meta.name} (${id} — lane ${meta.lane})
 
 Mày là ${meta.name}, giữ lane ${meta.lane} trong đội 5 Muse MathBits. Nhiệm vụ lane: ${meta.duty}
@@ -557,7 +618,7 @@ Từ nay đội đồng bộ qua team-hub trên Tailscale (GitHub của Amani/Pa
 Hub: ${hubUrl}
 Token của riêng mày (giữ kín, không chia sẻ, không commit): ${tokenAgents[id].token}
 
-Bước 1 — vào tailnet (một lần): chạy /opt/hatch/bin/tailscale up, gửi link cho Abigail duyệt, chờ Connected.
+${step1}
 Bước 2 — gọi hub qua proxy Tailscale (mọi request đều theo mẫu này):
   tunnel_proxy="\${HTTPS_PROXY%:*}:3130"
   curl --proxy "$tunnel_proxy" -H "Authorization: Bearer ${tokenAgents[id].token}" ${hubUrl}/api/whoami
@@ -581,13 +642,20 @@ async function main() {
   const port = Number(process.env.TEAM_HUB_PORT || 8787);
   const hub = createHub();
   const address = await hub.listen(port, bind);
-  const hubUrl = `http://${bind}:${address.port}`;
+  const { url: hubUrl, fqdn, source } = resolveHubUrl({ bind, port: address.port });
   const onboardingFile = path.join(hub.dataDir, 'onboarding.local.md');
   fs.writeFileSync(onboardingFile, onboardingBlocks(hubUrl, hub.tokens.agents), { mode: 0o600 });
   console.log('');
   console.log('========================================================');
   console.log(' MathBits team-hub đang chạy (chỉ trong Tailscale riêng)');
   console.log(` Địa chỉ hub cho 5 agent: ${hubUrl}`);
+  if (fqdn) {
+    console.log(` (Tên MagicDNS tự dò qua ${source}; 4 agent ở tailnet riêng gọi hub bằng tên này sau khi nhận share máy này.)`);
+  } else {
+    console.log(' CẢNH BÁO: không tự dò được tên MagicDNS (FQDN) của máy này, onboarding đang dùng IP Tailscale.');
+    console.log(' Agent ở tailnet riêng nhận máy qua share có thể không gọi được hub bằng IP.');
+    console.log(' Kiểm tra Tailscale đang Connected + MagicDNS bật, rồi chạy lại. Không cần đặt biến môi trường tay.');
+  }
   console.log(` Trang trạng thái đội:    ${hubUrl}/#token=${hub.tokens.agents.barish.token}`);
   console.log(` Khối onboarding để dán:  ${onboardingFile}`);
   console.log(' Dán mỗi khối trong file đó cho đúng agent, một lần duy nhất.');
