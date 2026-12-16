@@ -34,7 +34,7 @@ import { vieneuTtsSynthesize } from "../providers/adapters/vieneuTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "../audio/pronunciation.js";
-import { synthesizeNarrationSegments, type VoiceTimingManifest } from "../audio/voiceOrchestrator.js";
+import { synthesizeNarrationSegments, type VoicePublishGateDecision, type VoiceTimingManifest } from "../audio/voiceOrchestrator.js";
 import {
   buildLoudnessReport,
   buildLoudnormFilter,
@@ -334,6 +334,8 @@ export interface VideoExportOutput {
     fallbackReason?: string | null;
     voiceTimingManifestPath?: string;
     voiceTimingManifest?: VoiceTimingManifest;
+    /** Publish/commercial gate on the voice provider actually used. */
+    voicePublishGate?: VoicePublishGateDecision;
     musicTrackTitle?: string;
     musicProvider?: string;
     musicAuthor?: string;
@@ -1256,6 +1258,12 @@ export async function renderExperienceToMp4(params: {
         history,
         correctionPasses,
         correctionKinds,
+        // Every history entry was measured on mp4Path itself (AAC in
+        // MP4), re-measured after each correction encode. The manifest
+        // must say so: stacked MP3->AAC encode overshoot (Paul sim:
+        // TP -2.22 -> -0.76 dBTP) makes pre-encode numbers worthless.
+        measuredArtifact:
+          "experience.mp4 (final encoded MP4/AAC artifact, re-measured after every correction pass)",
       });
       loudnessManifestPath = path.join(outputDir, "loudness-manifest.json");
       fs.writeFileSync(
@@ -1376,6 +1384,7 @@ export async function renderExperienceToMp4(params: {
           fallbackReason,
           voiceTimingManifestPath,
           voiceTimingManifest,
+          voicePublishGate: voiceTimingManifest?.publishGate,
           musicTrackTitle,
           musicProvider,
           musicAuthor,

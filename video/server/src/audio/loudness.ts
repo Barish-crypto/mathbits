@@ -51,6 +51,14 @@ export interface LoudnessReport {
   /** True only when the final measurement is inside target ± tolerance
    *  and true peak is at or under the ceiling. Never assumed. */
   withinTolerance: boolean;
+  /**
+   * Artifact the measurements were taken on. For CREATE exports this is
+   * the final encoded MP4/AAC file, re-measured after every correction
+   * pass — never a pre-encode WAV/MP3 intermediate. Paul's MP3->AAC
+   * stacked-encode simulation pushed TP -2.22 -> -0.76 dBTP, so a
+   * measurement on anything but the delivered MP4/AAC is not evidence.
+   */
+  measuredArtifact: string | null;
   history: LoudnessSample[];
 }
 
@@ -166,6 +174,7 @@ export function buildLoudnessReport(params: {
   history: LoudnessSample[];
   correctionPasses: number;
   correctionKinds?: string[];
+  measuredArtifact?: string;
 }): LoudnessReport {
   const history = params.history;
   const final = history.length > 0 ? history[history.length - 1]! : null;
@@ -180,6 +189,7 @@ export function buildLoudnessReport(params: {
     correctionPasses: params.correctionPasses,
     correctionKinds: params.correctionKinds ?? [],
     withinTolerance: loudnessWithinTolerance(final, params.targetLufs),
+    measuredArtifact: params.measuredArtifact ?? null,
     history,
   };
 }
