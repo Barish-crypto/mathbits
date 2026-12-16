@@ -30,7 +30,11 @@ export {
   type LoudnessMeasurement,
 } from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
-import { buildDuckedVoiceMusicFilter, renderProceduralCalmMusicBed } from "../audio/musicBed.js";
+import {
+  buildCaptionCuesFromVisualEvents,
+  buildDuckedVoiceMusicFilter,
+  renderProceduralCalmMusicBed,
+} from "../audio/musicBed.js";
 import { ensureVieneuProvisioned, vieneuTtsSynthesize } from "../providers/adapters/vieneuTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
@@ -350,7 +354,7 @@ export interface VideoExportOutput {
     loudnessManifestPath?: string;
     sceneDurationsSec?: number[];
     narrationSource?: "design_plan" | "curated_or_subtitle";
-    captionSource?: "design_plan" | "experience";
+    captionSource?: "design_plan" | "experience" | "voice_timing_manifest";
     renderBinding?: string;
     /** True when Format B text overlay cues were burned into the MP4. */
     textOverlayApplied?: boolean;
@@ -966,13 +970,14 @@ export async function renderExperienceToMp4(params: {
           }
         }
       }
+      const musicResAny = musicRes as any;
       musicTrackTitle =
-        musicRes.attribution?.title || musicRes.title || path.basename(musicRes.localPath);
+        musicResAny.attribution?.title || musicResAny.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
-      musicAuthor = musicRes.attribution?.author;
-      musicLicense = musicRes.attribution?.license || musicRes.license;
-      musicLicenseUrl = musicRes.attribution?.licenseUrl;
-      musicSourceUrl = musicRes.attribution?.sourceUrl;
+      musicAuthor = musicResAny.attribution?.author;
+      musicLicense = musicResAny.attribution?.license || musicResAny.license;
+      musicLicenseUrl = musicResAny.attribution?.licenseUrl;
+      musicSourceUrl = musicResAny.attribution?.sourceUrl;
       if (musicTrackTitle && musicProvider !== "ffmpeg_local") {
         recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
       }
@@ -1300,13 +1305,22 @@ export async function renderExperienceToMp4(params: {
       totalDurationSec,
       effectiveTotalDurationSec
     );
+    // Caption bám thoại thật (Paul G9 integrate2 d1c6364: lưới cảnh
+    // 6,5s lệch trung vị 4,52s): khi đã synth giọng, SRT lấy mốc
+    // câu/cụm từ voice timing manifest (segment đo thật) thay vì
+    // captionCues lưới thiết kế. Không có giọng thì giữ đường cũ.
+    const voiceCaptionCues = voiceTimingManifest
+      ? buildCaptionCuesFromVisualEvents(voiceTimingManifest.visualEvents)
+      : [];
     if (options.includeSubtitles !== false) {
       srtPath = path.join(outputDir, "subtitles.srt");
       fs.writeFileSync(
         srtPath,
-        designCaptionCues.length > 0
-          ? buildCaptionCuesSrt(designCaptionCues)
-          : buildExperienceSrt(experience, locale, effectiveSceneDurs),
+        voiceCaptionCues.length > 0
+          ? buildCaptionCuesSrt(voiceCaptionCues)
+          : designCaptionCues.length > 0
+            ? buildCaptionCuesSrt(designCaptionCues)
+            : buildExperienceSrt(experience, locale, effectiveSceneDurs),
         "utf8"
       );
     }
@@ -1418,7 +1432,12 @@ export async function renderExperienceToMp4(params: {
           narrationSource: (options.narrationText ?? "").trim().length >= 4
             ? "design_plan"
             : "curated_or_subtitle",
-          captionSource: designCaptionCues.length > 0 ? "design_plan" : "experience",
+          captionSource:
+            voiceCaptionCues.length > 0
+              ? "voice_timing_manifest"
+              : designCaptionCues.length > 0
+                ? "design_plan"
+                : "experience",
           renderBinding: options.renderBinding,
           textOverlayApplied: overlayCues.length > 0,
           textOverlayCueCount: overlayCues.length,

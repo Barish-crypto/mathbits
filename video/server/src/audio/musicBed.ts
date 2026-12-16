@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
+import { buildShortCaptionCues } from "./captionPhrase.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -27,7 +28,21 @@ export const CALM_BED_CHORDS_HZ: readonly (readonly number[])[] = [
 export const CALM_BED_CHORD_SEC = 4;
 /** Mức bed trước ducking. Đo thật 2026-12-16: threshold 0.05/ratio 3 + base x1.5 ở exporter cho bed dưới thoại ~-36,5 dB mean (thoại ~-16,6), đuôi nhạc nghe rõ sau khi thoại dứt — nghe thấy nhạc mà không át lời. Ratio 10/threshold 0.015 cũ dìm bed xuống -57 dB, coi như không nhạc. */
 export const CALM_BED_BASE_VOLUME = 0.5;
-export const DUCK_THRESHOLD = 0.05;
+/**
+ * Ducking phải độc lập mức giọng (Paul re-QA integrate2 d1c6364,
+ * 2026-12-17: mix CREATE ducking chỉ 4,2 dB < ngưỡng G8 6 dB trong
+ * khi mẫu hook đạt 8,5–10,3 dB). Đo lại trên mẫu hook thật
+ * 2026-12-17: key thô threshold 0.05/ratio 3 cho gain reduction
+ * 8,2 dB ở mức giọng mẫu nhưng chỉ 4,0 dB khi giọng nhỏ đi 0,4x
+ * (khớp số Paul đo trên CREATE) và 2,1 dB ở 0,25x — độ ducking
+ * phụ thuộc mức giọng synth từng bản. Chuẩn hoá riêng tín hiệu
+ * key bằng dynaudnorm (không đụng giọng nghe được) + threshold
+ * 0.07/ratio 3 cho GR 8,7/8,2/7,4 dB ở mức giọng 1,0/0,4/0,25x,
+ * bed dưới thoại ~-38,9..-37,5 dB RMS, vẫn nổi lên ở khoảng ngắt.
+ * maxgain m=6 chặn khuếch đại khoảng lặng/tiếng thở giữa segment.
+ */
+export const DUCK_KEY_FILTER = "dynaudnorm=f=150:g=15:p=0.9:m=6";
+export const DUCK_THRESHOLD = 0.07;
 export const DUCK_RATIO = 3;
 export const DUCK_ATTACK_MS = 15;
 export const DUCK_RELEASE_MS = 450;
@@ -132,7 +147,8 @@ export function buildDuckedVoiceMusicFilter(opts: {
   const fadeOutSt = Math.max(0.1, opts.durationSec - fadeOutDur).toFixed(2);
   const musicVol = (opts.musicBaseVolume ?? 1).toFixed(2);
   const parts = [
-    `[${opts.voiceInputIndex}:a]volume=1.0,apad=whole_dur=${dur},asplit=2[vo][sc]`,
+    `[${opts.voiceInputIndex}:a]volume=1.0,apad=whole_dur=${dur},asplit=2[vo][sc0]`,
+    `[sc0]${DUCK_KEY_FILTER}[sc]`,
     `[${opts.musicInputIndex}:a]volume=${musicVol},afade=t=in:st=0:d=0.35,` +
       `afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${dur}[bgm0]`,
     `[bgm0][sc]sidechaincompress=threshold=${DUCK_THRESHOLD}:ratio=${DUCK_RATIO}:` +
@@ -211,4 +227,76 @@ export function buildVisualSyncEvents(
     });
   }
   return events;
+}
+
+export interface CaptionCue {
+  startSec: number;
+  endSec: number;
+  text: string;
+}
+
+/**
+ * Caption cues bám thoại thật từ visualEvents của timing manifest
+ * (Paul re-QA integrate2 d1c6364: caption lưới exporter 6,5s lệch
+ * trung vị 4,52s/tối đa 9,14s so với lời — G9 FAIL). Segment
+ * boundaries là đo thật, cụm trong segment là ước lượng theo token
+ * (timingSource ghi rõ trong manifest); vẫn bám lời hơn lưới cảnh
+ * cố định vì mốc bắt đầu/kết thúc mỗi câu là thời gian synth thật.
+ * Exporter phải dùng cues này cho SRT khi có voice timing manifest
+ * thay vì captionCues lưới thiết kế đã scale.
+ */
+export function buildCaptionCuesFromVisualEvents(
+  events: readonly VisualSyncEvent[]
+): CaptionCue[] {
+  // Gói 0acf4788 (Abigail: caption nhiều chữ quá): text hiện trên
+  // màn hình là keyword phrase 5–7 từ rút từ narration, không
+  // nguyên câu; timing manifest/visualEvents giữ nguyên cho Visual
+  // render, mốc đầu/cuối segment đo thật không đổi.
+  const bySegment = new Map<
+    string,
+    { segmentId: string; sceneId?: string; texts: string[]; startSec: number; endSec: number }
+  >();
+  const sorted = [...events]
+    .filter(
+      (e) =>
+        e.text.trim().length > 0 &&
+        Number.isFinite(e.startSec) &&
+        Number.isFinite(e.endSec) &&
+        e.endSec > e.startSec
+    )
+    .sort((a, b) => a.startSec - b.startSec);
+  for (const event of sorted) {
+    const existing = bySegment.get(event.segmentId);
+    if (existing) {
+      existing.texts.push(event.text.trim());
+      existing.startSec = Math.min(existing.startSec, event.startSec);
+      existing.endSec = Math.max(existing.endSec, event.endSec);
+    } else {
+      bySegment.set(event.segmentId, {
+        segmentId: event.segmentId,
+        sceneId: event.sceneId,
+        texts: [event.text.trim()],
+        startSec: event.startSec,
+        endSec: event.endSec,
+      });
+    }
+  }
+  const entries = [...bySegment.values()]
+    .sort((a, b) => a.startSec - b.startSec)
+    .map((seg) => ({
+      segmentId: seg.segmentId,
+      sceneId: seg.sceneId,
+      displayText: seg.texts.join(" "),
+      startSec: Math.max(0, seg.startSec),
+      endSec: seg.endSec,
+    }));
+  const cues: CaptionCue[] = [];
+  let prevEnd = 0;
+  for (const cue of buildShortCaptionCues(entries)) {
+    const startSec = Number(Math.max(prevEnd, cue.startSec).toFixed(3));
+    const endSec = Number(Math.max(startSec + 0.3, cue.endSec).toFixed(3));
+    cues.push({ startSec, endSec, text: cue.text });
+    prevEnd = endSec;
+  }
+  return cues;
 }
