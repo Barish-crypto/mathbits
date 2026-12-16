@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   conductGeneralResearch,
   classifyGeneralDomain,
+  defaultGeneralFetchers,
   type GeneralResearchSource,
   type GeneralSourceFetcher,
 } from "./generalResearch.js";
@@ -125,7 +126,10 @@ describe("general research golden topics (fixture sources, no network)", () => {
     assert.equal(general.status, "sufficient", general.reasons.join(" "));
     assert.ok(general.primarySources.length >= 2);
     assert.ok(general.primarySources.every((s) => s.title && (s.doi || s.url)));
-    assert.ok(general.claims.some((c) => c.support === "corroborated"));
+    const corr = general.claims.filter((c) => c.support === "corroborated");
+    assert.ok(corr.length > 0);
+    // v5: corroborated phải kèm excerpt nguyên văn cùng-claim từ nguồn thứ hai.
+    assert.ok(corr.every((c) => (c.corroboration?.length ?? 0) > 0 && c.corroboration![0]!.excerpt.length >= 30));
 
     const brief = buildTopicBrief({
       jobId: "job_general",
@@ -278,5 +282,70 @@ describe("general research golden topics (fixture sources, no network)", () => {
     assert.equal(isValidM811Transition("AWAITING_CLARIFICATION", "CANCELLED"), true);
     assert.equal(isValidM811Transition("AWAITING_CLARIFICATION", "COMPLETED"), false);
     assert.equal(isValidM811Transition("RESEARCHING", "COMPLETED"), false);
+  });
+
+  it("v5: topic-only overlap across a whole abstract does NOT corroborate", async () => {
+    const topic = "central bank gold purchases foreign reserves";
+    const primary = source({
+      sourceId: "crossref:10.1000/weiss-like",
+      provider: "crossref",
+      title: "Central bank gold purchases and the dollar in international reserves",
+      abstract:
+        "Gold purchases are more consistent with most countries pursuing a modest diversification of international reserves that does not solely target a reduced dollar share. Central banks have managed gold and dollar reserves in recent decades.",
+    });
+    // Nguồn thứ hai khớp CHỦ ĐỀ khắp abstract nhưng không câu nào hỗ trợ
+    // cùng mệnh đề (thuật ngữ rải rác từng câu) — lỗi QA Paul vòng 4.
+    const topicOnly = source({
+      sourceId: "europepmc:PPRtopic",
+      provider: "europepmc",
+      workType: "preprint",
+      title: "Gold and the global economy",
+      abstract:
+        "Gold has a long monetary history in many countries. The dollar remains central to global finance and trade. Reserves are held by central banks for many reasons. Diversification is a common portfolio concept in textbooks. Purchases of assets happen every day in markets.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [primary]), fetcher("europepmc", [topicOnly])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("modest diversification"));
+    assert.ok(claim, "primary claim extracted");
+    assert.equal(claim!.support, "single_source", "topic overlap must not corroborate");
+    assert.ok(!claim!.corroboration?.length);
+  });
+
+  it("v5: same-claim excerpt from second source corroborates and is stored", async () => {
+    const topic = "central bank gold purchases foreign reserves";
+    const primary = source({
+      sourceId: "crossref:10.1000/weiss-like",
+      provider: "crossref",
+      title: "Central bank gold purchases and the dollar in international reserves",
+      abstract:
+        "Gold purchases are more consistent with most countries pursuing a modest diversification of international reserves that does not solely target a reduced dollar share. Central banks have managed gold and dollar reserves in recent decades.",
+    });
+    const supporter = source({
+      sourceId: "europepmc:PPRsupport",
+      provider: "europepmc",
+      workType: "preprint",
+      title: "How gold is reshaping the global economy",
+      abstract:
+        "The global monetary order is shifting in visible ways. Importantly, most of these countries are not systematically reducing dollar holdings alongside their gold purchases. For most countries, this reflects portfolio diversification, not a deliberate campaign to dethrone the dollar.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [primary]), fetcher("europepmc", [supporter])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("modest diversification"));
+    assert.ok(claim, "primary claim extracted");
+    assert.equal(claim!.support, "corroborated");
+    assert.equal(claim!.corroboration?.[0]?.sourceId, "europepmc:PPRsupport");
+    assert.ok(claim!.corroboration![0]!.excerpt.includes("not systematically reducing dollar holdings"));
+    assert.equal(claim!.corroboration![0]!.workType, "preprint", "preprint weight disclosed");
+    assert.ok(claim!.evidenceSourceIds.includes("europepmc:PPRsupport"));
+  });
+
+  it("v5: Europe PMC fetcher is in production default fetchers", () => {
+    const providers = defaultGeneralFetchers({}).map((f) => f.provider);
+    assert.deepEqual(providers, ["openalex", "crossref", "europepmc"]);
+    assert.deepEqual(defaultGeneralFetchers({ RESEARCH_LIVE: "0" }), []);
   });
 });

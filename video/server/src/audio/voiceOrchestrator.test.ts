@@ -154,3 +154,69 @@ test("PR1 fails honestly when every eligible provider fails", async () => {
     /AUDIO_MODE_UNSATISFIABLE/
   );
 });
+
+test("publish gate: Piper fallback artifact is never commercial-publishable", async () => {
+  const { evaluateVoicePublishGate } = await import("./voiceOrchestrator.js");
+  const piper = evaluateVoicePublishGate([
+    { provider: "piper_tts", voice: "vi_VN-vivos-x_low#speaker55" },
+  ]);
+  assert.equal(piper.commercialPublishAllowed, false);
+  assert.match(piper.reasons.join(" "), /publish_blocked_noncommercial_fallback:piper_tts/);
+
+  const mixed = evaluateVoicePublishGate([
+    { provider: "vieneu_tts", voice: "vieneu-v3-turbo#Thái Sơn" },
+    { provider: "piper_tts", voice: "vi_VN-vivos-x_low#speaker55" },
+  ]);
+  assert.equal(mixed.commercialPublishAllowed, false);
+});
+
+test("publish gate: only v3 Turbo allowlisted presets pass; v2 pack and stray presets blocked", async () => {
+  const { evaluateVoicePublishGate } = await import("./voiceOrchestrator.js");
+  const ok = evaluateVoicePublishGate([
+    { provider: "vieneu_tts", voice: "vieneu-v3-turbo#Thái Sơn" },
+  ]);
+  assert.equal(ok.commercialPublishAllowed, true);
+  assert.deepEqual(ok.reasons, []);
+
+  const v2 = evaluateVoicePublishGate(
+    [{ provider: "vieneu_tts", voice: "vieneu-v3-turbo#Thái Sơn" }],
+    { modelRepo: "pnnbao-ump/VieNeu-TTS-v2" }
+  );
+  assert.equal(v2.commercialPublishAllowed, false);
+  assert.match(v2.reasons.join(" "), /publish_blocked_model_not_v3_turbo_allowlist/);
+
+  const stray = evaluateVoicePublishGate([
+    { provider: "vieneu_tts", voice: "vieneu-v3-turbo#Giọng Clone Lạ" },
+  ]);
+  assert.equal(stray.commercialPublishAllowed, false);
+  assert.match(stray.reasons.join(" "), /publish_blocked_preset_not_allowlisted/);
+
+  const sapi = evaluateVoicePublishGate([{ provider: "windows_sapi", voice: "vi-VN" }]);
+  assert.equal(sapi.commercialPublishAllowed, false);
+});
+
+test("requireProvider vieneu: synth failure fails loud, never falls back to Piper", async () => {
+  let piperCalled = false;
+  await assert.rejects(
+    synthesizeNarrationSegments({
+      segments: [{ id: "s1", text: "Đồng tiền ai cũng tin nhất đang lặng lẽ mất chỗ." }],
+      outputDir: tempDir(),
+      language: "vi",
+      env: {},
+      requireProvider: "vieneu_tts",
+      synthesize: {
+        vieneu_tts: async () => {
+          throw new Error("tokenizers encode missing");
+        },
+        piper_tts: async () => {
+          piperCalled = true;
+          throw new Error("should not be called");
+        },
+      },
+      probeDurationSec: async () => 2,
+      concatAudio: async () => {},
+    }),
+    /AUDIO_MODE_UNSATISFIABLE/
+  );
+  assert.equal(piperCalled, false);
+});

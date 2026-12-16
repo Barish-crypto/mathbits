@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
+import { buildVisualSyncEvents, type VisualSyncEvent } from "./musicBed.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -165,6 +166,71 @@ export function evaluateVoiceProviderGate(
   return { provider, allowed: reasons.length === 0, reasons, warnings };
 }
 
+/**
+ * Publish/commercial gate on the ACTUAL narration artifact (Paul QA
+ * quality round 2026-12-16, verdict 11aa392f). The synth-time commercial
+ * policy only applies when MATHBITS_VOICE_USE_POLICY=commercial; an
+ * internal render that fell back to Piper (VIVOS CC BY-NC-SA) must still
+ * never be publishable/monetizable. Consent evidence for VieNeu is at
+ * model-card level and covers ONLY the packaged v3 Turbo presets, so
+ * publish requires every segment to be vieneu_tts, model repo exactly
+ * v3 Turbo (never a v2 CC BY-NC pack), preset inside the male
+ * storytelling allowlist. Abigail still makes the final commercial-safe
+ * call; this gate only blocks the known-bad paths in code.
+ */
+export const COMMERCIAL_VOICE_MODEL_REPOS = [
+  "pnnbao-ump/VieNeu-TTS-v3-Turbo",
+  "ngoctham/VieNeu-TTS-v3-Turbo",
+] as const;
+export const COMMERCIAL_VOICE_PRESET_ALLOWLIST = [
+  "Thiện Minh",
+  "Thanh Bình",
+  "Thái Sơn",
+  "Thiền Tâm Đức",
+] as const;
+
+export interface VoicePublishGateDecision {
+  commercialPublishAllowed: boolean;
+  providersUsed: VoiceProviderId[];
+  reasons: string[];
+}
+
+export function evaluateVoicePublishGate(
+  entries: Array<{ provider: VoiceProviderId; voice: string }>,
+  opts: { modelRepo?: string } = {}
+): VoicePublishGateDecision {
+  const reasons: string[] = [];
+  const providersUsed = [...new Set(entries.map((e) => e.provider))];
+  if (entries.length === 0) reasons.push("publish_blocked_no_voice_segments");
+  for (const provider of providersUsed) {
+    if (provider === "piper_tts") {
+      reasons.push("publish_blocked_noncommercial_fallback:piper_tts");
+    } else if (provider !== "vieneu_tts") {
+      reasons.push(`publish_blocked_provider_not_commercial_cleared:${provider}`);
+    }
+  }
+  if (providersUsed.includes("vieneu_tts")) {
+    const repo = (opts.modelRepo || COMMERCIAL_VOICE_MODEL_REPOS[0]).trim();
+    if (!(COMMERCIAL_VOICE_MODEL_REPOS as readonly string[]).includes(repo)) {
+      reasons.push(`publish_blocked_model_not_v3_turbo_allowlist:${repo}`);
+    }
+    for (const entry of entries) {
+      if (entry.provider !== "vieneu_tts") continue;
+      const preset = entry.voice.startsWith("vieneu-v3-turbo#")
+        ? entry.voice.slice("vieneu-v3-turbo#".length)
+        : entry.voice;
+      if (!(COMMERCIAL_VOICE_PRESET_ALLOWLIST as readonly string[]).includes(preset)) {
+        reasons.push(`publish_blocked_preset_not_allowlisted:${preset}`);
+      }
+    }
+  }
+  return {
+    commercialPublishAllowed: reasons.length === 0,
+    providersUsed,
+    reasons: [...new Set(reasons)],
+  };
+}
+
 export function eligibleVoiceProviders(
   opts: {
     language?: string;
@@ -286,6 +352,10 @@ export interface VoiceTimingManifest {
     license: VoiceLicenseClass;
     identity: VoiceIdentityClass;
   }>;
+  /** Artifact-level publish gate on providers/presets actually used. */
+  publishGate: VoicePublishGateDecision;
+  /** Phrase-level visual events so motion follows narration (3Blue1Brown standard). */
+  visualEvents: VisualSyncEvent[];
 }
 
 export interface VoiceOrchestrationResult {
@@ -306,6 +376,12 @@ export interface VoiceOrchestratorOptions {
   maxConcurrency?: number;
   maxRetriesPerProvider?: number;
   health?: Partial<Record<VoiceProviderId, VoiceHealthState>>;
+  /**
+   * Abigail 2026-12-16 (hub 16883a74): VieNeu phải qua thật, không
+   * fallback Piper nữa. Khi đặt, chỉ provider này được synth; hỏng
+   * thì fail rõ lý do thay vì lặng lẽ đổi giọng.
+   */
+  requireProvider?: VoiceProviderId;
   env?: NodeJS.ProcessEnv;
   synthesize: Partial<Record<VoiceProviderId, VoiceSynthesizeFn>>;
   probeDurationSec?: (filePath: string) => Promise<number>;
@@ -439,7 +515,18 @@ export async function synthesizeNarrationSegments(
     health: options.health,
     env: options.env,
   });
-  const allowed = gates.filter((g) => g.allowed && options.synthesize[g.provider.id]);
+  const requireProvider =
+    options.requireProvider ||
+    ((options.env || process.env).MATHBITS_REQUIRE_VOICE_PROVIDER?.trim() as
+      | VoiceProviderId
+      | undefined) ||
+    undefined;
+  const allowed = gates.filter(
+    (g) =>
+      g.allowed &&
+      options.synthesize[g.provider.id] &&
+      (!requireProvider || g.provider.id === requireProvider)
+  );
   if (!options.segments.length) {
     throw new Error("AUDIO_MODE_UNSATISFIABLE: no narration segments");
   }
@@ -447,7 +534,9 @@ export async function synthesizeNarrationSegments(
     const detail = gates
       .map((g) => `${g.provider.id}:${g.allowed ? "no_synthesizer" : g.reasons.join(",")}`)
       .join(" | ");
-    throw new Error(`AUDIO_MODE_UNSATISFIABLE: no eligible voice provider (${detail})`);
+    throw new Error(
+      `AUDIO_MODE_UNSATISFIABLE: no eligible voice provider${requireProvider ? ` (required=${requireProvider}, fallback disabled)` : ""} (${detail})`
+    );
   }
 
   fs.mkdirSync(options.outputDir, { recursive: true });
@@ -590,6 +679,8 @@ export async function synthesizeNarrationSegments(
     totalDurationSec: Number(cursor.toFixed(3)),
     pauseBetweenSegmentsMs: pauseMs,
     entries,
+    publishGate: evaluateVoicePublishGate(entries),
+    visualEvents: buildVisualSyncEvents(entries),
     providerGates: gates.map((g) => ({
       provider: g.provider.id,
       allowed: g.allowed,

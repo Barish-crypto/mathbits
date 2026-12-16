@@ -16,6 +16,7 @@
  * provision venv + SDK ghim version + model cache trong data dir,
  * Abigail chỉ mở MO-DASHBOARD bấm CREATE.
  */
+import { randomUUID } from "node:crypto";
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
@@ -26,6 +27,16 @@ import { logger } from "../../utils/logger.js";
 const execFileAsync = promisify(execFile);
 
 export const VIENEU_SDK_VERSION = "3.8.7";
+/**
+ * Requirements ghim cho provisioning. `tokenizers<1` bắt buộc:
+ * tokenizers 1.0.0 bỏ `Tokenizer.encode` mà vieneu 3.8.7 gọi trong
+ * infer (AttributeError, tái hiện 2026-12-16 trên venv sạch) — import
+ * vieneu vẫn qua nên readiness phải kiểm cả encode, không chỉ version.
+ */
+export const VIENEU_PIP_REQUIREMENTS = [
+  `vieneu==${VIENEU_SDK_VERSION}`,
+  "tokenizers<1",
+] as const;
 export const VIENEU_MODEL_REPO = "pnnbao-ump/VieNeu-TTS-v3-Turbo";
 export const VIENEU_LICENSE_URL = "https://huggingface.co/ngoctham/VieNeu-TTS-v3-Turbo";
 /** Preset nam kể chuyện được phép (SDK 3.8.7 list_preset_voices). */
@@ -147,7 +158,7 @@ export async function ensureVieneuProvisioned(
             candidate,
             [
               "-c",
-              `import importlib.metadata as m; assert m.version("vieneu") == "${VIENEU_SDK_VERSION}"; import vieneu`,
+              `import importlib.metadata as m; assert m.version("vieneu") == "${VIENEU_SDK_VERSION}"; from tokenizers import Tokenizer; assert hasattr(Tokenizer, "encode"), "tokenizers>=1 breaks vieneu 3.8.7 infer"; import vieneu`,
             ],
             childEnv
           );
@@ -182,7 +193,7 @@ export async function ensureVieneuProvisioned(
           }
           await runCommand(
             venvPython,
-            ["-m", "pip", "install", `vieneu==${VIENEU_SDK_VERSION}`],
+            ["-m", "pip", "install", ...VIENEU_PIP_REQUIREMENTS],
             childEnv
           );
           python = await pythonReady();
@@ -427,7 +438,10 @@ export async function vieneuTtsSynthesize(
   if (!sidecar) sidecar = new VieneuSidecar(python, vieneuEnv(process.env, dataDir), dataDir);
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const tmpDir = path.join(path.dirname(outPath), `.vieneu_tts_${Date.now()}`);
+  // Orchestrator synth song song 2 segment: Date.now() trung ms lam hai
+  // segment dung chung tmpDir, segment xong truoc xoa wav cua segment kia
+  // (loi that 2026-12-16 product-path proof hook-02). UUID moi lan synth.
+  const tmpDir = path.join(path.dirname(outPath), `.vieneu_tts_${randomUUID()}`);
   fs.mkdirSync(tmpDir, { recursive: true });
   const wavPath = path.join(tmpDir, "voice.wav");
   try {

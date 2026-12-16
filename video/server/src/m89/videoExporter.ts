@@ -30,11 +30,12 @@ export {
   type LoudnessMeasurement,
 } from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
-import { vieneuTtsSynthesize } from "../providers/adapters/vieneuTtsAdapter.js";
+import { buildDuckedVoiceMusicFilter, renderProceduralCalmMusicBed } from "../audio/musicBed.js";
+import { ensureVieneuProvisioned, vieneuTtsSynthesize } from "../providers/adapters/vieneuTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
-import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
+import { piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "../audio/pronunciation.js";
-import { synthesizeNarrationSegments, type VoiceTimingManifest } from "../audio/voiceOrchestrator.js";
+import { synthesizeNarrationSegments, type VoicePublishGateDecision, type VoiceTimingManifest } from "../audio/voiceOrchestrator.js";
 import {
   buildLoudnessReport,
   buildLoudnormFilter,
@@ -334,6 +335,8 @@ export interface VideoExportOutput {
     fallbackReason?: string | null;
     voiceTimingManifestPath?: string;
     voiceTimingManifest?: VoiceTimingManifest;
+    /** Publish/commercial gate on the voice provider actually used. */
+    voicePublishGate?: VoicePublishGateDecision;
     musicTrackTitle?: string;
     musicProvider?: string;
     musicAuthor?: string;
@@ -914,10 +917,17 @@ export async function renderExperienceToMp4(params: {
 
     if (options.includeAudio !== false) {
       // Preflight giọng (Abigail: không làm thủ công): job cần giọng thì
-      // tự provisioning Piper trước render; edge/SAPI vẫn được thử sau.
+      // VieNeu primary (Abigail 2026-12-16, gói 16883a74): provision
+      // trước render và fail rõ nếu chưa ready — không rơi Piper lặng lẽ
+      // như bản b442987 (thiếu ghim tokenizers<1 làm infer vỡ venv sạch).
       if (audioMode === "voice_and_music" || audioMode === "voice_only") {
-        const piperStatus = await ensurePiperProvisioned();
-        console.warn("[m89] voice preflight piper:", piperStatus.state, piperStatus.detail);
+        const vieneuStatus = await ensureVieneuProvisioned();
+        console.warn("[m89] voice preflight vieneu:", vieneuStatus.state, vieneuStatus.detail);
+        if (vieneuStatus.state !== "ready") {
+          throw new Error(
+            `AUDIO_MODE_UNSATISFIABLE: VieNeu primary not ready (${vieneuStatus.state}: ${vieneuStatus.detail}); fallback Piper bị tắt theo chuẩn Abigail`
+          );
+        }
       }
       const rawVideoOnlyPath = path.join(tempDir, "video_only_raw.mp4");
       await buildVideoOnlyWithTransitions(rawVideoOnlyPath);
@@ -937,18 +947,30 @@ export async function renderExperienceToMp4(params: {
         RECENT_MUSIC_HISTORY_LIMIT
       );
       let musicRes;
-      try {
-        musicRes = await resolveTrendEpicMusic(musicBedPath, effectiveTotalDurationSec, {
-          excludeTracks: mergedExcludeTracks,
-          seed: experience.experienceId,
-        });
-      } catch {
-        musicRes = await renderMoodMusic(musicBedPath, "epic_trend", effectiveTotalDurationSec);
+      const bedFormat = findCuratedStemSpec(experience.topic || experience.title)?.contentFormat;
+      if (!isViralContentFormat(bedFormat)) {
+        // Explainer chuan 3Blue1Brown (hub 16883a74): pad am tu dung,
+        // khong ban quyen, luon co mat — ban b442987 khong nghe thay nhac.
+        musicRes = await renderProceduralCalmMusicBed(musicBedPath, effectiveTotalDurationSec);
+      } else {
+        try {
+          musicRes = await resolveTrendEpicMusic(musicBedPath, effectiveTotalDurationSec, {
+            excludeTracks: mergedExcludeTracks,
+            seed: experience.experienceId,
+          });
+        } catch {
+          try {
+            musicRes = await renderMoodMusic(musicBedPath, "epic_trend", effectiveTotalDurationSec);
+          } catch {
+            musicRes = await renderProceduralCalmMusicBed(musicBedPath, effectiveTotalDurationSec);
+          }
+        }
       }
-      musicTrackTitle = musicRes.attribution?.title || path.basename(musicRes.localPath);
+      musicTrackTitle =
+        musicRes.attribution?.title || musicRes.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
       musicAuthor = musicRes.attribution?.author;
-      musicLicense = musicRes.attribution?.license;
+      musicLicense = musicRes.attribution?.license || musicRes.license;
       musicLicenseUrl = musicRes.attribution?.licenseUrl;
       musicSourceUrl = musicRes.attribution?.sourceUrl;
       if (musicTrackTitle && musicProvider !== "ffmpeg_local") {
@@ -995,6 +1017,8 @@ export async function renderExperienceToMp4(params: {
                       }
                       const ratePercent = resolveViralTtsRatePercent(viralFormatForAudio);
                       const orchestrated = await synthesizeNarrationSegments({
+                        // Abigail 2026-12-16: VieNeu qua that, khong fallback Piper.
+                        requireProvider: "vieneu_tts",
                         segments,
                         outputDir: outputDir,
                         language: locale,
@@ -1071,21 +1095,18 @@ export async function renderExperienceToMp4(params: {
           { timeout: timeoutMs, signal }
         );
       } else if (voicePath) {
-        const bgmDuck = resolveViralBgmDuckVolume(viralFormat);
-        const filterParts: string[] = [
-          `[1:a]volume=${bgmDuck.toFixed(2)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
-          `[2:a]volume=1.0,apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[vo]`,
-        ];
-        let mixInputs = "[bgm][vo]";
-        let mixCount = 2;
-        if (sfxFilter) {
-          filterParts.push(sfxFilter);
-          mixInputs += "[sfx]";
-          mixCount = 3;
-        }
-        filterParts.push(
-          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,${buildLoudnormFilter(loudnessTargetLufs)}[aout]`
-        );
+        const duckFilter = buildDuckedVoiceMusicFilter({
+          musicInputIndex: 1,
+          voiceInputIndex: 2,
+          durationSec: effectiveTotalDurationSec,
+          loudnormFilter: buildLoudnormFilter(loudnessTargetLufs),
+          // Bed procedural da o muc nen; track library can ha truoc ducking.
+          musicBaseVolume:
+            musicProvider === "ffmpeg_local_procedural"
+              ? 1.5
+              : resolveViralBgmDuckVolume(viralFormat) * 2,
+          sfxFilter,
+        });
         await trackedExecFile(
           FFMPEG,
           [
@@ -1097,7 +1118,7 @@ export async function renderExperienceToMp4(params: {
             "-i",
             voicePath,
             "-filter_complex",
-            filterParts.join(";"),
+            duckFilter,
             "-map",
             "0:v:0",
             "-map",
@@ -1256,6 +1277,12 @@ export async function renderExperienceToMp4(params: {
         history,
         correctionPasses,
         correctionKinds,
+        // Every history entry was measured on mp4Path itself (AAC in
+        // MP4), re-measured after each correction encode. The manifest
+        // must say so: stacked MP3->AAC encode overshoot (Paul sim:
+        // TP -2.22 -> -0.76 dBTP) makes pre-encode numbers worthless.
+        measuredArtifact:
+          "experience.mp4 (final encoded MP4/AAC artifact, re-measured after every correction pass)",
       });
       loudnessManifestPath = path.join(outputDir, "loudness-manifest.json");
       fs.writeFileSync(
@@ -1376,6 +1403,7 @@ export async function renderExperienceToMp4(params: {
           fallbackReason,
           voiceTimingManifestPath,
           voiceTimingManifest,
+          voicePublishGate: voiceTimingManifest?.publishGate,
           musicTrackTitle,
           musicProvider,
           musicAuthor,

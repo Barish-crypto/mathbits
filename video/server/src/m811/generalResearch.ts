@@ -3,7 +3,7 @@
  *
  * Mục tiêu: mở rộng "hiểu đúng chủ đề bất kỳ" ngoài curated/executable bằng
  * research có nguồn thật, KHÔNG hạ chuẩn evidence gate:
- *  - Nguồn: OpenAlex + Crossref (API công khai miễn phí, không cần key,
+ *  - Nguồn: OpenAlex + Crossref + Europe PMC (API công khai miễn phí, không cần key,
  *    polite pool) và local corpus nếu caller cấp. RESEARCH_LIVE=0 tắt mạng.
  *  - Claim chỉ được coi là "sourced" khi truy được tới nguồn thật đã truy xuất
  *    (sourceId + tiêu đề + DOI/URL). Claim số liệu bắt buộc số phải xuất hiện
@@ -22,7 +22,7 @@ import { extractJson, freeAgentChat } from "../agents/freeLlmAssist.js";
 import { logger } from "../utils/logger.js";
 import { numbersIn } from "./numbers.js";
 
-export type GeneralResearchProvider = "openalex" | "crossref" | "local_corpus";
+export type GeneralResearchProvider = "openalex" | "crossref" | "europepmc" | "local_corpus";
 export type GeneralResearchStatus = "sufficient" | "insufficient" | "conflicting" | "unavailable";
 export type GeneralClaimSupport = "corroborated" | "single_source" | "conflicting" | "unsupported";
 
@@ -46,6 +46,21 @@ export interface GeneralResearchSource {
   retrievedAt: string;
 }
 
+export interface GeneralClaimCorroboration {
+  sourceId: string;
+  provider: GeneralResearchProvider;
+  doi: string | null;
+  url: string | null;
+  /** Trích đoạn nguyên văn (một câu) từ abstract nguồn thứ hai hỗ trợ cùng claim. */
+  excerpt: string;
+  /** Tỉ lệ thuật ngữ nội dung của claim xuất hiện trong chính excerpt đó. */
+  overlapRatio: number;
+  sharedTerms: string[];
+  /** Chất lượng/loại nguồn corroborator (preprint trọng lượng thấp, ghi thẳng). */
+  sourceQuality: number;
+  workType: string;
+}
+
 export interface GeneralResearchClaim {
   text: string;
   kind: "definition" | "mechanism" | "quantity" | "causal" | "historical" | "comparison";
@@ -53,6 +68,8 @@ export interface GeneralResearchClaim {
   support: GeneralClaimSupport;
   confidence: number;
   numericValues: string[];
+  /** Chỉ có khi support=corroborated: bằng chứng excerpt cùng-claim. */
+  corroboration?: GeneralClaimCorroboration[];
 }
 
 export interface GeneralResearchResult {
@@ -210,59 +227,156 @@ function claimKindOf(text: string): GeneralResearchClaim["kind"] {
 }
 
 /**
- * Đối chiếu chéo xác định: claim trích từ một nguồn được coi là corroborated
- * khi nguồn độc lập khác (khác DOI/provider) chứa cùng số liệu cốt lõi hoặc
- * chồng lấp token nội dung cao. Mâu thuẫn: hai nguồn đưa số khác nhau cho
- * cùng một đại lượng (cùng đơn vị/ngữ cảnh token) → conflicting.
+ * Đối chiếu chéo xác định (v5, sửa theo QA Paul vòng 4): claim chỉ là
+ * "corroborated" khi MỘT CÂU cụ thể trong abstract nguồn độc lập thứ hai
+ * hỗ trợ cùng mệnh đề — excerpt nguyên văn được lưu kèm để QA kiểm chứng.
+ * Chồng lấp token trên toàn abstract (khớp chủ đề) KHÔNG còn đủ: các thuật
+ * ngữ phải cùng xuất hiện trong một câu, đạt ngưỡng tỉ lệ + số thuật ngữ
+ * tối thiểu, và mọi số liệu của claim phải có trong chính câu đó.
+ * Không đạt → giữ single_source, ghi thẳng, không thổi phồng.
  */
+const GENERIC_TERMS = new Set([
+  "instead", "generally", "however", "importantly", "notably", "using", "used", "uses",
+  "study", "studies", "analysis", "evidence", "findings", "results", "result", "show",
+  "shows", "shown", "suggests", "suggest", "argue", "argues", "observe", "observed",
+  "examine", "examines", "data", "paper", "article", "research", "approach", "based",
+  "also", "more", "most", "much", "many", "often", "well", "within", "across", "among",
+  "recent", "period", "level", "role", "importance", "important", "become", "becomes",
+]);
+
+function stemToken(t: string): string {
+  let w = t;
+  if (w.length > 5 && w.endsWith("ies")) w = `${w.slice(0, -3)}i`;
+  else if (w.length > 6 && w.endsWith("ation")) w = w.slice(0, -5);
+  else if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
+  else if (w.length > 4 && w.endsWith("es")) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith("s")) w = w.slice(0, -1);
+  // diversify/diversification, reserve/reserves, purchase/purchases …
+  const canon: Record<string, string> = {
+    diversify: "diversif", diversific: "diversif", reserve: "reserv",
+    purchase: "purchas", country: "countri", crisis: "crisi", crises: "crisi",
+    reduce: "reduc", reduction: "reduc", accumulate: "accumul", accumulation: "accumul",
+    holding: "hold", holdings: "hold",
+  };
+  return canon[w] ?? w;
+}
+
+function contentTerms(text: string): Set<string> {
+  return new Set(tokens(text).filter((t) => !GENERIC_TERMS.has(t)).map(stemToken));
+}
+
+function excerptSentences(text: string): string[] {
+  // Bảo vệ viết tắt (U.S., e.g. …) khỏi bị cắt câu giữa chừng; khôi phục
+  // nguyên văn trong excerpt trả về.
+  const protectedText = text
+    .replace(/\s+/g, " ")
+    .replace(/\b(U\.S\.|U\.K\.|e\.g\.|i\.e\.|Dr\.|Mr\.|Mrs\.|vs\.)/g, (m) =>
+      m.replace(/\./g, "\u0001")
+    );
+  return protectedText
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.replace(/\u0001/g, ".").trim())
+    .filter((x) => x.length >= 30 && x.length <= 700);
+}
+
+const IRREGULAR_VERBS = new Set([
+  "rose", "risen", "fell", "fallen", "grew", "grown", "became", "led", "held",
+  "stood", "kept", "brought", "took", "gave", "made", "saw", "went", "came",
+]);
+
+/** Thuật ngữ vị ngữ của claim (dạng -ing/-ed hoặc động từ bất quy tắc). */
+function claimVerbStems(text: string): Set<string> {
+  return new Set(
+    tokens(text)
+      .filter((t) => /(ing|ed)$/.test(t) || IRREGULAR_VERBS.has(t))
+      .filter((t) => !GENERIC_TERMS.has(t))
+      .map(stemToken)
+  );
+}
+
 function crossCheckClaims(
   claims: GeneralResearchClaim[],
   sources: GeneralResearchSource[]
 ): GeneralResearchClaim[] {
   const byId = new Map(sources.map((s) => [s.sourceId, s]));
   return claims.map((claim) => {
-    const own = claim.evidenceSourceIds.map((id) => byId.get(id)).filter(Boolean) as GeneralResearchSource[];
-    const claimTokens = new Set(tokens(claim.text));
-    const corroborators: string[] = [];
+    const primary = claim.evidenceSourceIds[0] ? byId.get(claim.evidenceSourceIds[0]) : undefined;
+    const claimTerms = contentTerms(claim.text);
+    const verbStems = claimVerbStems(claim.text);
+    const corroboration: GeneralClaimCorroboration[] = [];
     let conflicting = false;
     for (const other of sources) {
-      if (own.some((o) => o.sourceId === other.sourceId)) continue;
-      if (own.some((o) => o.doi && other.doi && o.doi === other.doi)) continue;
-      const otherText = `${other.title}. ${other.abstract}`;
-      const otherTokens = new Set(tokens(otherText));
-      const overlap = [...claimTokens].filter((t) => otherTokens.has(t)).length;
-      const overlapRatio = claimTokens.size ? overlap / claimTokens.size : 0;
-      const otherNumbers = numbersIn(otherText);
-      const sharedNumbers = claim.numericValues.filter((n) => otherNumbers.includes(n));
-      if (claim.numericValues.length > 0 && sharedNumbers.length === claim.numericValues.length && overlapRatio >= 0.35) {
-        corroborators.push(other.sourceId);
-      } else if (claim.numericValues.length === 0 && overlapRatio >= 0.55) {
-        corroborators.push(other.sourceId);
+      if (primary && other.sourceId === primary.sourceId) continue;
+      if (primary?.doi && other.doi && primary.doi === other.doi) continue;
+      let best: GeneralClaimCorroboration | null = null;
+      for (const sentence of excerptSentences(other.abstract)) {
+        const sentTerms = contentTerms(sentence);
+        const shared = [...claimTerms].filter((t) => sentTerms.has(t));
+        const overlapRatio = claimTerms.size ? shared.length / claimTerms.size : 0;
+        const sentNumbers = numbersIn(sentence);
+        const allNumbersPresent =
+          claim.numericValues.length === 0 ||
+          claim.numericValues.every((n) => sentNumbers.includes(n));
+        // Cùng mệnh đề chứ không chỉ cùng danh từ chủ đề: excerpt phải chia
+        // sẻ thuật ngữ vị ngữ của claim (vd reducing/reduced). Claim không
+        // có vị ngữ nhận diện được thì đòi overlap cao hơn hẳn. Claim số
+        // liệu: mọi số phải nằm trong chính câu excerpt (đã kiểm ở trên).
+        const sharesPredicate =
+          claim.numericValues.length > 0
+            ? true
+            : verbStems.size > 0
+              ? shared.some((t) => verbStems.has(t))
+              : overlapRatio >= 0.5;
+        const supports =
+          allNumbersPresent &&
+          sharesPredicate &&
+          ((shared.length >= 4 && overlapRatio >= 0.3) ||
+            (shared.length >= 3 && overlapRatio >= 0.5));
+        if (supports && (!best || overlapRatio > best.overlapRatio)) {
+          best = {
+            sourceId: other.sourceId,
+            provider: other.provider,
+            doi: other.doi,
+            url: other.url,
+            excerpt: sentence,
+            overlapRatio: Number(overlapRatio.toFixed(3)),
+            sharedTerms: shared.sort(),
+            sourceQuality: other.quality,
+            workType: other.workType,
+          };
+        }
+        // Mâu thuẫn số liệu ở cấp câu: cùng mệnh đề (overlap cao) nhưng số khác.
+        const unsharedClaim = claim.numericValues.filter((n) => !sentNumbers.includes(n));
+        const unsharedSent = sentNumbers.filter((n) => !claim.numericValues.includes(n));
+        if (
+          claim.numericValues.length > 0 &&
+          unsharedClaim.length > 0 &&
+          unsharedSent.length > 0 &&
+          overlapRatio >= 0.55
+        ) {
+          conflicting = true;
+        }
       }
-      // Mâu thuẫn số liệu: cùng ngữ cảnh (overlap cao) nhưng số khác hẳn.
-      const unsharedClaim = claim.numericValues.filter((n) => !otherNumbers.includes(n));
-      const unsharedOther = otherNumbers.filter((n) => !claim.numericValues.includes(n));
-      if (
-        claim.numericValues.length > 0 &&
-        unsharedClaim.length > 0 &&
-        unsharedOther.length > 0 &&
-        overlapRatio >= 0.55
-      ) {
-        conflicting = true;
-      }
+      if (best) corroboration.push(best);
     }
-    if (conflicting) {
+    if (conflicting && corroboration.length === 0) {
       return { ...claim, support: "conflicting" as const, confidence: clamp01(claim.confidence * 0.4) };
     }
-    if (corroborators.length > 0) {
+    if (corroboration.length > 0) {
+      const top = corroboration
+        .sort((a, b) => b.overlapRatio - a.overlapRatio || b.sourceQuality - a.sourceQuality)
+        .slice(0, 2);
       return {
         ...claim,
         support: "corroborated" as const,
-        evidenceSourceIds: [...claim.evidenceSourceIds, ...corroborators.slice(0, 2)],
-        confidence: clamp01(claim.confidence + 0.15),
+        evidenceSourceIds: [...new Set([...claim.evidenceSourceIds, ...top.map((c) => c.sourceId)])],
+        corroboration: top,
+        // Preprint/nguồn chất lượng thấp cho boost nhỏ hơn, không ngang journal.
+        confidence: clamp01(claim.confidence + 0.15 * Math.max(...top.map((c) => c.sourceQuality))),
       };
     }
-    return claim;
+    return { ...claim, support: claim.support === "corroborated" ? ("single_source" as const) : claim.support };
   });
 }
 
@@ -357,7 +471,7 @@ async function synthesizeClaimsWithLlm(
       text,
       kind: nums.length ? "quantity" : kind,
       evidenceSourceIds: ids,
-      support: ids.length >= 2 ? "corroborated" : "single_source",
+      support: "single_source", // corroborated chỉ do crossCheck excerpt cùng-claim quyết định (v5)
       confidence: clamp01(0.35 + 0.35 * bestQuality + 0.2 * bestRelevance),
       numericValues: nums,
     });
@@ -491,9 +605,71 @@ export function createCrossrefFetcher(env: NodeJS.ProcessEnv = process.env): Gen
   };
 }
 
+/**
+ * Europe PMC (API công khai, không cần key) — đưa vào production ở v5 theo
+ * QA Paul vòng 4 (trước đây chỉ inject trong probe). Preprint (source PPR /
+ * pubType preprint) được ghi workType="preprint" để quality thấp và QA thấy
+ * trọng lượng nguồn khi corroboration dùng tới nó.
+ */
+export function createEuropePmcFetcher(env: NodeJS.ProcessEnv = process.env): GeneralSourceFetcher {
+  void env;
+  return {
+    provider: "europepmc",
+    async fetchSources(query, limit) {
+      const params = new URLSearchParams({
+        query,
+        format: "json",
+        pageSize: String(Math.min(10, Math.max(1, limit))),
+        resultType: "core",
+      });
+      // Europe PMC đôi khi chậm >12s: timeout dài hơn + thử lại 1 lần.
+      const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?${params}`;
+      let data: { resultList?: { result?: Array<Record<string, any>> } };
+      try {
+        data = (await fetchJson(url, 20_000)) as typeof data;
+      } catch {
+        data = (await fetchJson(url, 20_000)) as typeof data;
+      }
+      const now = new Date().toISOString();
+      return (data.resultList?.result ?? []).map((w, i) => {
+        const title = String(w.title ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const abstract = String(w.abstractText ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const doi = normalizeDoi(typeof w.doi === "string" ? w.doi : null);
+        const pubTypes: string[] = Array.isArray(w.pubTypeList?.pubType)
+          ? w.pubTypeList.pubType.map(String)
+          : [];
+        const isPreprint =
+          String(w.source ?? "").toUpperCase() === "PPR" ||
+          pubTypes.some((t) => /preprint/i.test(t));
+        const yearNum = Number(w.pubYear);
+        const source: GeneralResearchSource = {
+          sourceId: `europepmc:${String(w.id ?? i)}`,
+          provider: "europepmc",
+          title,
+          doi,
+          url: doi ? `https://doi.org/${doi}` : `https://europepmc.org/article/${w.source ?? "MED"}/${w.id ?? i}`,
+          year: Number.isFinite(yearNum) && yearNum > 0 ? yearNum : null,
+          authors: Array.isArray(w.authorList?.author)
+            ? w.authorList.author.slice(0, 4).map((a: any) => String(a?.fullName ?? "")).filter(Boolean)
+            : String(w.authorString ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 4),
+          venue: w.journalInfo?.journal?.title ?? (isPreprint ? "Preprints (Europe PMC PPR)" : null),
+          workType: isPreprint ? "preprint" : (pubTypes[0] ?? "article"),
+          citedByCount: typeof w.citedByCount === "number" ? w.citedByCount : null,
+          abstract,
+          relevance: 0,
+          quality: 0,
+          retrievedAt: now,
+        };
+        source.quality = qualityOf(source);
+        return source;
+      }).filter((s) => s.title);
+    },
+  };
+}
+
 export function defaultGeneralFetchers(env: NodeJS.ProcessEnv = process.env): GeneralSourceFetcher[] {
   if ((env.RESEARCH_LIVE || "").trim() === "0") return [];
-  return [createOpenAlexFetcher(env), createCrossrefFetcher(env)];
+  return [createOpenAlexFetcher(env), createCrossrefFetcher(env), createEuropePmcFetcher(env)];
 }
 
 /**
