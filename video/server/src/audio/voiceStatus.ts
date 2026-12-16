@@ -1,13 +1,15 @@
 /**
  * Trạng thái giọng theo tầng + voice smoke (issue #5, Vương Voice lane).
  *
- * Readiness thật từng tầng edge/SAPI/Piper cho health/dashboard:
- * - edge_tts: python import được edge_tts (giọng nam vi-VN-NamMinhNeural);
- *   endpoint có thể vẫn bị chặn lúc synth — job ghi fallbackReason và
- *   tầng dưới cứu, không báo ready giả cho endpoint chưa thử.
- * - windows_sapi: chỉ Windows, kiểm voice culture vi-VN thật qua SAPI.
- * - piper_tts: binary import được + model vi_VN-vivos-x_low speaker 55
+ * Readiness thật từng tầng VieNeu/Piper/SAPI cho health/dashboard:
+ * - vieneu_tts: PRIMARY (chốt 2026-12-16) — preset nam kể chuyện khóa
+ *   allowlist, SDK ghim version, model cache; provision=true thì tự
+ *   cài/tải trong giới hạn.
+ * - piper_tts: fallback offline, model vi_VN-vivos-x_low speaker 55
  *   đúng size/SHA-256; provision=true thì tự tải/cài trong giới hạn.
+ * - windows_sapi: chỉ Windows, kiểm voice culture vi-VN thật qua SAPI.
+ * - edge_tts: đã bỏ khỏi đường chính (endpoint bị chặn + monetize
+ *   không rõ), chỉ còn báo trạng thái disabled trung thực.
  *
  * Abigail không làm thủ công: chỉ mở MO-DASHBOARD và bấm CREATE.
  */
@@ -26,13 +28,21 @@ import {
   type PiperProvisionDeps,
 } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "./pronunciation.js";
+import {
+  defaultVieneuDataDir,
+  ensureVieneuProvisioned,
+  resolveVieneuPreset,
+  vieneuTtsSynthesize,
+  vieneuVenvPython,
+  type VieneuProvisionDeps,
+} from "../providers/adapters/vieneuTtsAdapter.js";
 
 const execFileAsync = promisify(execFile);
 
 export type VoiceTierState = "ready" | "downloading" | "missing" | "error" | "unsupported";
 
 export interface VoiceTierStatus {
-  tier: "edge_tts" | "windows_sapi" | "piper_tts";
+  tier: "vieneu_tts" | "edge_tts" | "windows_sapi" | "piper_tts";
   state: VoiceTierState;
   voice: string;
   detail: string;
@@ -47,6 +57,7 @@ export interface VoiceStatusProbes {
   edgeReady?: () => Promise<boolean>;
   sapiReady?: () => Promise<boolean>;
   piperDeps?: PiperProvisionDeps;
+  vieneuDeps?: VieneuProvisionDeps;
 }
 
 /** Giọng edge nam khóa cho lane Vương (không HoaiMy nữ). */
@@ -93,6 +104,31 @@ export async function probeWindowsSapiReady(): Promise<boolean> {
   }
 }
 
+function vieneuTierSync(): VoiceTierStatus {
+  const dataDir = defaultVieneuDataDir();
+  const pythonReady =
+    Boolean((process.env.VIENEU_PYTHON || "").trim()) || fs.existsSync(vieneuVenvPython(dataDir));
+  const hub = path.join(dataDir, "hf-cache", "hub");
+  let modelCached = false;
+  try {
+    modelCached = fs
+      .readdirSync(hub)
+      .some((name) => name.startsWith("models--pnnbao-ump--VieNeu-TTS-v3-Turbo"));
+  } catch {
+    modelCached = false;
+  }
+  const preset = resolveVieneuPreset();
+  return {
+    tier: "vieneu_tts",
+    state: pythonReady && modelCached ? "ready" : "missing",
+    voice: `vieneu-v3-turbo#${preset}`,
+    detail:
+      pythonReady && modelCached
+        ? `VieNeu primary sẵn sàng: preset nam kể chuyện ${preset}`
+        : "VieNeu chưa provision đủ — job cần giọng sẽ tự cài/tải (retry giới hạn) trước khi đọc",
+  };
+}
+
 function piperTierFromVerify(): VoiceTierStatus {
   const modelDir = defaultPiperModelDir();
   const modelPath =
@@ -125,13 +161,14 @@ export function getVoiceTierStatusSync(): VoiceStatusReport {
       break;
     }
   }
+  tiers.push(vieneuTierSync());
   tiers.push({
     tier: "edge_tts",
-    state: edgeReady ? "ready" : "missing",
+    state: "unsupported",
     voice: EDGE_TTS_VOICE_VI_MALE,
     detail: edgeReady
-      ? `edge-tts import được, giọng nam ${EDGE_TTS_VOICE_VI_MALE} (endpoint kiểm lúc synth)`
-      : "chưa có python import được edge_tts — SAPI/Piper sẽ cứu khi job chạy",
+      ? "edge-tts đã bỏ khỏi đường chính 2026-12-16 (monetize không rõ), không synth"
+      : "edge-tts đã bỏ khỏi đường chính 2026-12-16, không synth",
   });
   tiers.push(
     process.platform !== "win32"
@@ -160,24 +197,23 @@ export async function getVoiceTierStatus(
   opts: { provision?: boolean; probes?: VoiceStatusProbes } = {}
 ): Promise<VoiceStatusReport> {
   const tiers: VoiceTierStatus[] = [];
-  try {
-    const ready = opts.probes?.edgeReady ? await opts.probes.edgeReady() : await probeEdgeTtsReady();
+  if (opts.provision) {
+    const vieneu = await ensureVieneuProvisioned(process.env, process.cwd(), opts.probes?.vieneuDeps);
     tiers.push({
-      tier: "edge_tts",
-      state: ready ? "ready" : "missing",
-      voice: EDGE_TTS_VOICE_VI_MALE,
-      detail: ready
-        ? `edge-tts sẵn sàng (${EDGE_TTS_VOICE_VI_MALE}, endpoint kiểm lúc synth)`
-        : "chưa có python import được edge_tts — tầng dưới sẽ cứu",
+      tier: "vieneu_tts",
+      state: vieneu.state,
+      voice: `vieneu-v3-turbo#${vieneu.preset}`,
+      detail: vieneu.detail,
     });
-  } catch (e) {
-    tiers.push({
-      tier: "edge_tts",
-      state: "error",
-      voice: EDGE_TTS_VOICE_VI_MALE,
-      detail: e instanceof Error ? e.message : String(e),
-    });
+  } else {
+    tiers.push(vieneuTierSync());
   }
+  tiers.push({
+    tier: "edge_tts",
+    state: "unsupported",
+    voice: EDGE_TTS_VOICE_VI_MALE,
+    detail: "edge-tts đã bỏ khỏi đường chính 2026-12-16 (endpoint bị chặn + monetize không rõ)",
+  });
   if (process.platform !== "win32") {
     tiers.push({
       tier: "windows_sapi",
@@ -226,7 +262,7 @@ export async function ensureVoiceReadyForJob(
 
 export interface VoiceSmokeResult {
   voiceUsed: boolean;
-  tier: "piper_tts";
+  tier: "vieneu_tts" | "piper_tts";
   voice: string;
   bytes: number;
   fallbackReason: string | null;
@@ -234,38 +270,56 @@ export interface VoiceSmokeResult {
 
 /**
  * Voice smoke trong sản phẩm: tổng hợp thật một câu kinh tế ngắn bằng
- * Piper (tự provisioning trước), kiểm file audio thật. Không fake:
- * hỏng thì voiceUsed=false kèm lý do tầng Piper.
+ * VieNeu primary (tự provisioning trước), hỏng thì Piper fallback cứu.
+ * Không fake: cả hai hỏng thì voiceUsed=false kèm lý do từng tầng.
  */
 export async function runVoiceSmoke(
-  opts: { text?: string; synthesize?: typeof piperTtsSynthesize } = {}
+  opts: {
+    text?: string;
+    synthesize?: typeof piperTtsSynthesize;
+    synthesizeVieneu?: typeof vieneuTtsSynthesize;
+  } = {}
 ): Promise<VoiceSmokeResult> {
-  const voice = `${PIPER_DEFAULT_VOICE_VI}#speaker${PIPER_DEFAULT_SPEAKER_ID}`;
+  const piperVoice = `${PIPER_DEFAULT_VOICE_VI}#speaker${PIPER_DEFAULT_SPEAKER_ID}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mathbits-voice-smoke-"));
   const outPath = path.join(dir, "smoke.mp3");
+  const spoken = prepareTtsText(
+    opts.text || "Đô la chiếm 56,70% dự trữ ngoại hối toàn cầu.",
+    "vi"
+  );
+  let vieneuError = "";
+  try {
+    const synthVieneu = opts.synthesizeVieneu ?? vieneuTtsSynthesize;
+    const res = await synthVieneu(spoken, outPath, "vi");
+    const bytes = fs.existsSync(res.localPath) ? fs.statSync(res.localPath).size : 0;
+    if (bytes > 512) {
+      return { voiceUsed: true, tier: "vieneu_tts", voice: res.voice, bytes, fallbackReason: null };
+    }
+    vieneuError = "VIENEU_SMOKE_EMPTY_OUTPUT";
+  } catch (e) {
+    vieneuError = `VIENEU_SMOKE_FAILED:${e instanceof Error ? e.message.slice(0, 200) : String(e)}`;
+  }
   try {
     const synth = opts.synthesize ?? piperTtsSynthesize;
-    const res = await synth(
-      prepareTtsText(opts.text || "Đô la chiếm 56,70% dự trữ ngoại hối toàn cầu.", "vi"),
-      outPath,
-      "vi",
-      { ratePercent: -12 }
-    );
+    const res = await synth(spoken, outPath, "vi", { ratePercent: -12 });
     const bytes = fs.existsSync(res.localPath) ? fs.statSync(res.localPath).size : 0;
     return {
       voiceUsed: bytes > 512,
       tier: "piper_tts",
-      voice: res.voice || voice,
+      voice: res.voice || piperVoice,
       bytes,
-      fallbackReason: bytes > 512 ? null : "PIPER_SMOKE_EMPTY_OUTPUT",
+      fallbackReason:
+        bytes > 512
+          ? `VOICE_PROVIDER_FALLBACK:piper_tts (${vieneuError})`
+          : `PIPER_SMOKE_EMPTY_OUTPUT (${vieneuError})`,
     };
   } catch (e) {
     return {
       voiceUsed: false,
       tier: "piper_tts",
-      voice,
+      voice: piperVoice,
       bytes: 0,
-      fallbackReason: `PIPER_SMOKE_FAILED:${e instanceof Error ? e.message.slice(0, 240) : String(e)}`,
+      fallbackReason: `${vieneuError} | PIPER_SMOKE_FAILED:${e instanceof Error ? e.message.slice(0, 200) : String(e)}`,
     };
   } finally {
     try {

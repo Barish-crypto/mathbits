@@ -30,7 +30,7 @@ export {
   type LoudnessMeasurement,
 } from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
-import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
+import { vieneuTtsSynthesize } from "../providers/adapters/vieneuTtsAdapter.js";
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { ensurePiperProvisioned, piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "../audio/pronunciation.js";
@@ -1001,11 +1001,9 @@ export async function renderExperienceToMp4(params: {
                         ratePercent,
                         cacheDir: path.join(tempDir, "voice-cache"),
                         synthesize: {
-                          edge_tts: async ({ spokenText, outPath, language, ratePercent: rate }) => {
-                            const result = await edgeTtsSynthesize(spokenText, outPath, language, {
-                              ratePercent: rate,
-                              writeSubtitles: true,
-                            });
+                          // VieNeu primary (chốt 2026-12-16); Edge đã bỏ đường chính.
+                          vieneu_tts: async ({ spokenText, outPath, language }) => {
+                            const result = await vieneuTtsSynthesize(spokenText, outPath, language);
                             return { localPath: result.localPath, voice: result.voice };
                           },
                           windows_sapi: async ({ spokenText, outPath, language }) => {

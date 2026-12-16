@@ -25,7 +25,7 @@ function piperFixture() {
 }
 
 describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
-  it("báo đủ 3 tầng, Piper khóa speaker 55 giọng nam", async () => {
+  it("báo đủ 4 tầng, VieNeu primary + Piper khóa speaker 55 giọng nam", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "voice-status-"));
     const prev = process.env.PIPER_MODEL_DIR;
     process.env.PIPER_MODEL_DIR = dir;
@@ -33,7 +33,7 @@ describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
       const report = await getVoiceTierStatus({
         provision: true,
         probes: {
-          edgeReady: async () => false,
+          vieneuDeps: { maxAttempts: 1, runCommand: async () => {} },
           piperDeps: (() => {
             const fixture = piperFixture();
             return {
@@ -51,7 +51,10 @@ describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
           })(),
         },
       });
-      assert.equal(report.tiers.length, 3);
+      assert.equal(report.tiers.length, 4);
+      assert.equal(report.tiers[0]?.tier, "vieneu_tts");
+      assert.equal(report.tiers[0]?.state, "ready");
+      assert.equal(report.tiers.find((t) => t.tier === "edge_tts")?.state, "unsupported");
       assert.equal(report.anyReady, true);
       const piper = report.tiers.find((t) => t.tier === "piper_tts");
       assert.equal(piper?.state, "ready");
@@ -71,7 +74,10 @@ describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
       await assert.rejects(
         () => ensureVoiceReadyForJob({
           probes: {
-            edgeReady: async () => false,
+            vieneuDeps: {
+              maxAttempts: 1,
+              runCommand: async () => { throw new Error("no vieneu"); },
+            },
             piperDeps: {
               maxAttempts: 1,
               runCommand: async () => { throw new Error("no python"); },
@@ -79,7 +85,7 @@ describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
             },
           },
         }),
-/VOICE_UNAVAILABLE.*edge_tts=.*piper_tts=error/s
+/VOICE_UNAVAILABLE.*vieneu_tts=error.*piper_tts=error/s
       );
     } finally {
       if (prev === undefined) delete process.env.PIPER_MODEL_DIR;
@@ -89,6 +95,7 @@ describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
   });
   it("voice smoke chỉ báo voiceUsed=true khi có audio thật >512 byte", async () => {
     const ok = await runVoiceSmoke({
+      synthesizeVieneu: (async () => { throw new Error("vieneu hỏng"); }) as never,
       synthesize: (async (_text: string, outPath: string) => {
         fs.writeFileSync(outPath, Buffer.alloc(2048, 1));
         return {
@@ -102,9 +109,29 @@ describe("trạng thái giọng theo tầng (interface cho Barish)", () => {
     });
     assert.equal(ok.voiceUsed, true);
     assert.equal(ok.voice, "vi_VN-vivos-x_low#speaker55");
-    assert.equal(ok.fallbackReason, null);
+    assert.equal(ok.tier, "piper_tts");
+    assert.match(ok.fallbackReason || "", /VOICE_PROVIDER_FALLBACK:piper_tts/);
+
+    const primary = await runVoiceSmoke({
+      synthesizeVieneu: (async (_text: string, outPath: string) => {
+        fs.writeFileSync(outPath, Buffer.alloc(4096, 3));
+        return {
+          localPath: outPath,
+          provider: "vieneu_tts" as const,
+          mode: "real" as const,
+          voice: "vieneu-v3-turbo#Thái Sơn",
+          timingSource: "measured_segment" as const,
+          synthSec: 1,
+          durationSec: 2,
+        };
+      }) as never,
+    });
+    assert.equal(primary.voiceUsed, true);
+    assert.equal(primary.tier, "vieneu_tts");
+    assert.equal(primary.fallbackReason, null);
 
     const bad = await runVoiceSmoke({
+      synthesizeVieneu: (async () => { throw new Error("vieneu hỏng"); }) as never,
       synthesize: (async () => { throw new Error("model hỏng"); }) as never,
     });
     assert.equal(bad.voiceUsed, false);
