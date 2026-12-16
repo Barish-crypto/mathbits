@@ -55,7 +55,7 @@ import {
   type P1VerificationSummary,
 } from "./p1FrameVerification.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
-import { renderViralMotionVideoOnly } from "./viralMotionBridge.js";
+import { isBespokeReserveTopic, renderViralMotionVideoOnly } from "./viralMotionBridge.js";
 import { buildOverlayFilter, normalizeOverlayCues, scaleOverlayCuesToDuration } from "./textOverlay.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
@@ -869,11 +869,17 @@ export async function renderExperienceToMp4(params: {
 
     // Cues are authored on the planned timeline; xfade transitions shorten
     // the real MP4, so scale cues onto the effective timeline before QA.
-    const overlayCues = scaleOverlayCuesToDuration(
-      normalizeOverlayCues(options.textOverlay),
-      totalDurationSec,
-      effectiveTotalDurationSec
-    );
+    // Text budget: bespoke renderer already burns hero + labels + caption;
+    // milestone overlay cues would be a duplicating callout layer (the
+    // "Đô la 56,70% · 2026Q2" box over the bars in integrate2/caption run).
+    const bespokeTextBudget = height > width && isBespokeReserveTopic(experience.topic, experience.title);
+    const overlayCues = bespokeTextBudget
+      ? []
+      : scaleOverlayCuesToDuration(
+          normalizeOverlayCues(options.textOverlay),
+          totalDurationSec,
+          effectiveTotalDurationSec
+        );
     const applyTextOverlay = async (srcPath: string, destPath: string): Promise<void> => {
       const filter = buildOverlayFilter({
         cues: overlayCues,

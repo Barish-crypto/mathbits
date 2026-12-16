@@ -1,0 +1,1 @@
+{"description":"Trạm trung chuyển đồng bộ đội 5 Muse MathBits qua Tailscale. Zero-dependency, chạy bằng plain node.","engines":{"node":">=18"},"name":"mathbits-team-hub","private":true,"scripts":{"start":"node hub.mjs","test":"node --test \"test/*.test.mjs\""},"type":"module","version":"1.0.0"}

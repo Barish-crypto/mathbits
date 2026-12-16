@@ -326,9 +326,7 @@ def draw_chart(img, scene, t):
             size -= 10; fnt = font(size, "Black")
         tw = d.textlength(hero, font=fnt)
         d.text(((W - tw) / 2, 400), hero, font=fnt, fill=GOLD + (255,))
-        if ch.get("heroSub"):
-            f2 = font(40, "ExtraBold"); tw2 = d.textlength(ch["heroSub"], font=f2)
-            d.text(((W - tw2) / 2, 590), ch["heroSub"], font=f2, fill=INK + (255,))
+        # text budget: no hero subline restating the caption
     bars = ch.get("bars") or []
     if bars:
         maxv = max(b["value"] for b in bars) or 1
@@ -366,69 +364,41 @@ def draw_chart(img, scene, t):
             d.text((x-tw/2, y-86), lab, font=fnt, fill=INK + (255,))
             xl = pts[i].get("xLabel",""); f2 = font(32, "Bold"); tw2 = d.textlength(xl, font=f2)
             d.text((x-tw2/2, ybot+26), xl, font=f2, fill=MUTED + (255,))
-    if ch.get("note"):
-        fnt = font(40, "ExtraBold")
-        for j, line in enumerate(wrap(d, ch["note"], fnt, 880)[:2]):
-            tw = d.textlength(line, font=fnt)
-            d.text(((W-tw)/2, 1360 + j*56), line, font=fnt, fill=(255,214,120,255))
+    # text budget: no callout/note duplicating hero or caption
 
 def render_frame(scene, t):
     img = BACKGROUNDS.get(scene.get("templateId", scene["id"]), BACKGROUNDS["cofer-hook-vertical"]).copy()
     d = ImageDraw.Draw(img, "RGBA")
-    tz = PLAN["zones"]["title"]
-    y = tz["y"]
-    title_lines = scene["title"].split("\n") if "\n" in scene["title"] else wrap(d, scene["title"], font(66, "Black"), tz["w"])
-    for line in title_lines[:3]:
-        fnt = font(66, "Black")
-        d.text((tz["x"] + 3, y + 4), line, font=fnt, fill=(0, 0, 0, 140))
-        d.text((tz["x"], y), line, font=fnt, fill=INK + (255,))
-        y += 84
-    d.rounded_rectangle([tz["x"], y + 8, tz["x"] + 190, y + 20], radius=6, fill=GOLD + (255,))
+    # Text budget (Abigail 2026-12-17 / Paul G11): max 3 text elements per
+    # frame — hero, chart/node labels, ONE <=6-word one-line caption.
+    # No scene title when a hero exists.
+    has_hero = bool((scene.get("chart") or {}).get("hero")) or any(
+        el["kind"] == "hero_number" for el in scene["elements"])
+    if scene.get("title") and not has_hero:
+        tz = PLAN["zones"]["title"]
+        y = tz["y"]
+        title_lines = scene["title"].split("\n") if "\n" in scene["title"] else wrap(d, scene["title"], font(66, "Black"), tz["w"])
+        for line in title_lines[:2]:
+            fnt = font(66, "Black")
+            d.text((tz["x"] + 3, y + 4), line, font=fnt, fill=(0, 0, 0, 140))
+            d.text((tz["x"], y), line, font=fnt, fill=INK + (255,))
+            y += 84
+        d.rounded_rectangle([tz["x"], y + 8, tz["x"] + 190, y + 20], radius=6, fill=GOLD + (255,))
     for el in scene["elements"]:
         if el["kind"] in ("globe", "edge", "track", "beam"):
             draw_element(img, scene, el, t)
     for el in scene["elements"]:
+        # text budget: only short (<=2-word) bar labels survive as text;
+        # longer mechanism sentences are a 4th text layer and are dropped.
+        if el["kind"] == "text" and len(el.get("label", "").split()) > 2:
+            continue
         if el["kind"] not in ("globe", "edge", "track", "beam"):
             draw_element(img, scene, el, t)
-    # edge labels last so node boxes can never occlude mechanism text
-    for el in scene["elements"]:
-        if el["kind"] == "edge":
-            ax, ay = node_center(scene, el["fromId"])
-            bx, by = node_center(scene, el["toId"])
-            mx, my = (ax + bx) / 2, (ay + by) / 2
-            fnt = font(el.get("fontSize", 30), "Bold")
-            tw = d.textlength(el["label"], font=fnt)
-            d.rounded_rectangle([mx - tw/2 - 14, my - 26, mx + tw/2 + 14, my + 26], radius=14, fill=(10, 18, 42, 238), outline=(110, 150, 215, 255), width=2)
-            d.text((mx - tw/2, my - 21), el["label"], font=fnt, fill=(220, 233, 252, 255))
+    # text budget: edge lines/pulses stay, edge label chips are dropped
 
     if scene.get("chart"):
         draw_chart(img, scene, t)
-    # caption as narration: words light up in rhythm, inside caption zone only
-    cz = PLAN["zones"]["caption"]
-    d.rounded_rectangle([cz["x"], cz["y"], cz["x"] + cz["w"], cz["y"] + cz["h"]], radius=28, fill=(8, 14, 36, 196))
-    fnt = font(46, "ExtraBold")
-    words = scene["caption"].split()
-    lines, cur = [], []
-    for w in words:
-        trial = " ".join(cur + [w])
-        if d.textlength(trial, font=fnt) <= cz["w"] - 80 or not cur:
-            cur.append(w)
-        else:
-            lines.append(cur); cur = [w]
-    if cur:
-        lines.append(cur)
-    total = sum(len(l) for l in lines)
-    lit = int(clamp01(t / scene["durationSec"]) * total) + 2
-    idx = 0
-    y = cz["y"] + 34
-    for line in lines[:3]:
-        x = cz["x"] + 40
-        for w in line:
-            fill = (255, 214, 120, 255) if idx < lit else (225, 235, 250, 255)
-            d.text((x, y), w, font=fnt, fill=fill)
-            x += d.textlength(w + " ", font=fnt)
-            idx += 1
-        y += 62
+    # No caption burn-in (Abigail 2026-12-17): hero + chart labels only.
     return img
 
 def frame_change(frames):
@@ -452,8 +422,20 @@ def build_scenes():
             sc["templateId"] = kind_template[kind]
         else:
             sc = {"id": f"chart-{len(scenes)}", "templateId": "cofer-hook-vertical", "elements": [], "chart": spec.get("chart") or {}}
-        sc["title"] = spec.get("title") or sc.get("title", "")
-        sc["caption"] = spec.get("caption") or sc.get("caption", "")
+        sc["title"] = spec.get("title") or ""
+        dur = float(spec.get("durationSec") or 6)
+        cues = spec.get("captionCues") or []
+        if not cues and spec.get("caption"):
+            words = spec["caption"].split()
+            chunks = [" ".join(words[i:i + 6]) for i in range(0, len(words), 6)]
+            cues = [{"startSec": dur * i / max(1, len(chunks)),
+                     "endSec": dur * (i + 1) / max(1, len(chunks)), "text": c}
+                    for i, c in enumerate(chunks)]
+        sc["captionCues"] = [
+            {"startSec": float(c.get("startSec") or 0),
+             "endSec": float(c.get("endSec") or dur),
+             "text": " ".join(str(c.get("text") or "").split()[:6])}
+            for c in cues if str(c.get("text") or "").strip()]
         sc["durationSec"] = float(spec.get("durationSec") or 6)
         scale = sc["durationSec"] / 3.0
         for el in sc.get("elements", []):

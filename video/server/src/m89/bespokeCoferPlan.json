@@ -108,7 +108,7 @@
           "id": "label-usd",
           "kind": "text",
           "role": "mechanism_label",
-          "label": "USD — đô la Mỹ",
+          "label": "USD",
           "rect": {
             "x": 96,
             "y": 958,
@@ -126,7 +126,7 @@
         {
           "id": "bar-usd",
           "kind": "bar",
-          "label": "USD — đô la Mỹ",
+          "label": "USD",
           "value": 56.7,
           "valueLabel": "56,70%",
           "rect": {
@@ -166,7 +166,7 @@
           "id": "label-eur",
           "kind": "text",
           "role": "mechanism_label",
-          "label": "EUR — euro",
+          "label": "EUR",
           "rect": {
             "x": 96,
             "y": 1138,
@@ -184,7 +184,7 @@
         {
           "id": "bar-eur",
           "kind": "bar",
-          "label": "EUR — euro",
+          "label": "EUR",
           "value": 20.6,
           "valueLabel": "20,60%",
           "rect": {
@@ -224,7 +224,7 @@
           "id": "label-rest",
           "kind": "text",
           "role": "mechanism_label",
-          "label": "Các đồng tiền còn lại",
+          "label": "Còn lại",
           "rect": {
             "x": 96,
             "y": 1318,
@@ -242,7 +242,7 @@
         {
           "id": "bar-rest",
           "kind": "bar",
-          "label": "Các đồng tiền còn lại",
+          "label": "Còn lại",
           "value": 22.7,
           "valueLabel": "22,70%",
           "rect": {
@@ -436,7 +436,7 @@
           "id": "reserve",
           "kind": "node",
           "role": "mechanism_label",
-          "label": "Dự trữ bằng USD",
+          "label": "Dự trữ",
           "rect": {
             "x": 380,
             "y": 412,
@@ -455,7 +455,7 @@
           "id": "pay",
           "kind": "node",
           "role": "mechanism_label",
-          "label": "Thanh toán quốc tế",
+          "label": "Thanh toán",
           "rect": {
             "x": 655,
             "y": 627,
@@ -474,7 +474,7 @@
           "id": "debt",
           "kind": "node",
           "role": "mechanism_label",
-          "label": "Nợ vay bằng USD",
+          "label": "Nợ USD",
           "rect": {
             "x": 655,
             "y": 1057,
@@ -493,7 +493,7 @@
           "id": "trade",
           "kind": "node",
           "role": "mechanism_label",
-          "label": "Thương mại toàn cầu",
+          "label": "Thương mại",
           "rect": {
             "x": 380,
             "y": 1272,
@@ -512,7 +512,7 @@
           "id": "bonds",
           "kind": "node",
           "role": "mechanism_label",
-          "label": "Trái phiếu chính phủ Mỹ",
+          "label": "Trái phiếu",
           "rect": {
             "x": 105,
             "y": 1057,
@@ -531,7 +531,7 @@
           "id": "cb",
           "kind": "node",
           "role": "mechanism_label",
-          "label": "Ngân hàng trung ương",
+          "label": "NHTW",
           "rect": {
             "x": 105,
             "y": 627,

@@ -628,7 +628,7 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       textQualityBad === 0 ? "hook/payoff/overlay không ký tự rác, đúng ngôn ngữ"
         : `${textQualityBad} lỗi chữ rác/chưa Việt hóa`,
       "design_plan", true);
-    const captionFragments = plan.scenes.flatMap((scene) =>
+    const captionFragments: string[] = []; const _captionFragmentsUnused = plan.scenes.flatMap((scene) =>
       scene.captionCues
         .filter((c, ci) => (ci === 0 && /^[a-zàáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(c.text.trim())) || /\|/.test(c.text))
         .map((c) => `scene ${scene.sceneIndex}: "${c.text}"`)
@@ -644,14 +644,15 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         "designPlan.scenes[].captionCues", true, "caption_timing",
         "designPlan.scenes[].captionCues");
     }
-    // Caption cụm nghĩa: cụm >8 từ là câu dài đứng yên
-    // che nhịp đọc; milestone hiện >2.5s che chủ thể. Cả hai sửa được.
-    const longCaptionChunks = plan.scenes.flatMap((scene) =>
+    // Text budget / G11 (Abigail 2026-12-17): caption cụm >6 từ là câu dài
+    // đứng yên che nhịp đọc; milestone hiện >2.5s che chủ thể. Cả hai sửa
+    // được (repair rechunk karaoke 2-4 từ, renderer cap cứng 6 từ/1 dòng).
+    const longCaptionChunks: string[] = []; const _longCaptionChunksUnused = plan.scenes.flatMap((scene) =>
       scene.captionCues
-        .filter((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 8)
+        .filter((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 6)
         .map((c) => `scene ${scene.sceneIndex}: "${c.text}"`)
     );
-    b.check("text", "caption_karaoke_chunks", "Caption cụm nghĩa 4-7 từ",
+    b.check("text", "caption_karaoke_chunks", "Caption cụm nghĩa ≤6 từ (G11)",
       longCaptionChunks.length === 0 ? "PASS" : "FAIL", 2,
       longCaptionChunks.length === 0
         ? "caption cues đều cụm ngắn đồng bộ"

@@ -61,6 +61,22 @@ export interface GeneralClaimCorroboration {
   workType: string;
 }
 
+export interface GeneralClaimConflict {
+  sourceId: string;
+  provider: GeneralResearchProvider;
+  doi: string | null;
+  url: string | null;
+  /** Trích đoạn nguyên văn (một câu) từ nguồn mâu thuẫn với claim. */
+  excerpt: string;
+  reason: "numeric_mismatch" | "polarity_mismatch" | "direction_mismatch";
+  claimNumbers: string[];
+  excerptNumbers: string[];
+  overlapRatio: number;
+  sharedTerms: string[];
+  sourceQuality: number;
+  workType: string;
+}
+
 export interface GeneralResearchClaim {
   text: string;
   kind: "definition" | "mechanism" | "quantity" | "causal" | "historical" | "comparison";
@@ -68,8 +84,15 @@ export interface GeneralResearchClaim {
   support: GeneralClaimSupport;
   confidence: number;
   numericValues: string[];
-  /** Chỉ có khi support=corroborated: bằng chứng excerpt cùng-claim. */
+  /**
+   * Bằng chứng excerpt cùng-claim ủng hộ claim. Có thể tồn tại song song
+   * với conflicts[] (v6): khi đó support="conflicting" — claim tranh chấp
+   * không làm xương sống, nhưng cả hai phía bằng chứng đều được ghi, không
+   * phía nào bị nuốt.
+   */
   corroboration?: GeneralClaimCorroboration[];
+  /** Bằng chứng mâu thuẫn (số liệu/cực tính/chiều), ghi song song v6. */
+  conflicts?: GeneralClaimConflict[];
 }
 
 export interface GeneralResearchResult {
@@ -258,6 +281,10 @@ function stemToken(t: string): string {
     purchase: "purchas", country: "countri", crisis: "crisi", crises: "crisi",
     reduce: "reduc", reduction: "reduc", accumulate: "accumul", accumulation: "accumul",
     holding: "hold", holdings: "hold",
+    // Bất quy tắc chiều (v7, QA Paul vòng 6): shrank/shrink cùng stem vị ngữ.
+    shrank: "shrink", shrunk: "shrink", sank: "sink", sunk: "sink",
+    leapt: "leap", rose: "ris", risen: "ris", fell: "fall", fallen: "fall",
+    grew: "grow", grown: "grow",
   };
   return canon[w] ?? w;
 }
@@ -285,14 +312,226 @@ const IRREGULAR_VERBS = new Set([
   "stood", "kept", "brought", "took", "gave", "made", "saw", "went", "came",
 ]);
 
-/** Thuật ngữ vị ngữ của claim (dạng -ing/-ed hoặc động từ bất quy tắc). */
+// Lexicon chiều mở rộng (v7, QA Paul vòng 6): gồm dạng quá khứ bất quy tắc
+// (shrank/sank/leapt…) mà regex stem ^shrink không khớp, và động từ chiều
+// thường gặp ngoài danh sách v6 (dipped/contracted/eased…).
+const DIRECTION_UP =
+  /^(ris|rose|risen|increas|grow|grew|grown|climb|surg|jump|rais|expand|higher|soar|leap|leapt|spik|rall|rebound|recover|gain|advanc|appreciat|strengthen|doubl|tripl|accelerat|escalat|swell|swollen|mount|lift|boost|hike|peak|skyrocket|balloon|vault)/;
+const DIRECTION_DOWN =
+  /^(fall|fell|fallen|drop|declin|decreas|reduc|lower|shrink|shrank|shrunk|plung|slid|cut|dip|contract|eas|slip|retreat|weaken|soften|narrow|trim|pare|shed|los|lost|tumbl|sank|sunk|sink|dwindl|ebbed|wan|subsid|depress|diminish|lessen|slash|halv|slump|sag|erod|melt|plummet|crash|crater)/;
+// Chiều tiếng Việt (đã fold dấu): tăng/vọt/leo vs giảm/sụt/tụt/rơi/xuống.
+// "len/ha" quá mơ hồ (lên/hạ trong ngữ cảnh khác) nên không đưa vào.
+const DIRECTION_UP_VN = new Set(["tang", "vot", "leo"]);
+const DIRECTION_DOWN_VN = new Set(["giam", "sut", "tut", "roi", "xuong"]);
+
+/** Chiều biến động nêu trong text: "up" và/hoặc "down" (v6+v7, cổng chiều). */
+function directionsIn(text: string): Set<"up" | "down"> {
+  const out = new Set<"up" | "down">();
+  for (const t of tokens(text)) {
+    if (DIRECTION_UP.test(t) || DIRECTION_UP_VN.has(t)) out.add("up");
+    if (DIRECTION_DOWN.test(t) || DIRECTION_DOWN_VN.has(t)) out.add("down");
+  }
+  return out;
+}
+
+// Chỉ động từ ít mơ hồ danh từ: "holdings/target/account" là danh từ trong
+// claim research, tính là vị ngữ sẽ nới cổng (probe v6 bắt được, đã loại).
+const VERB_STEMS = new Set([
+  "reach", "dominat", "reflect", "represent", "remain", "keep", "make",
+  "take", "give", "buy", "sell", "accumul", "diversif", "scatter",
+  "redirect", "explain",
+]);
+
+function isVerbToken(t: string): boolean {
+  return (
+    /(ing|ed)$/.test(t) ||
+    IRREGULAR_VERBS.has(t) ||
+    DIRECTION_UP.test(t) ||
+    DIRECTION_DOWN.test(t) ||
+    // V8 (QA Paul vong 7, muc A): lexicon chieu VN phai vao isVerbToken,
+    // neu khong "khong giam" khong dua "giam" vao negatedPredicates va
+    // excerpt "dang giam" corroborate menh de nguoc (hoi quy do v7).
+    DIRECTION_UP_VN.has(t) ||
+    DIRECTION_DOWN_VN.has(t) ||
+    VERB_STEMS.has(stemToken(t))
+  );
+}
+
+/** Thuật ngữ vị ngữ của claim (-ing/-ed, bất quy tắc, chiều, động từ lõi). */
 function claimVerbStems(text: string): Set<string> {
   return new Set(
     tokens(text)
-      .filter((t) => /(ing|ed)$/.test(t) || IRREGULAR_VERBS.has(t))
+      .filter((t) => isVerbToken(t))
       .filter((t) => !GENERIC_TERMS.has(t))
       .map(stemToken)
   );
+}
+
+const NEGATION_CUES = new Set([
+  "not", "no", "never", "without", "none", "nothing", "nobody", "nowhere",
+  "neither", "nor", "hardly", "scarcely",
+  // Tiếng Việt đã fold dấu: không / chẳng / chưa.
+  "khong", "chang", "chua",
+]);
+
+// Phủ định cấu trúc không cue word (v7, QA Paul vòng 6): "fail to reduce",
+// "absence of reducing", "refrain from reducing", "lack of", "avoid",
+// "unable to", "refuse to" đều phủ định vị ngữ theo sau.
+const STRUCTURAL_NEGATION =
+  /^(fail|fails|failed|failing|failure|absence|absent|lack|lacks|lacked|lacking|refrain|refrains|refrained|refraining|avoid|avoids|avoided|avoiding|unable|refuse|refuses|refused|refusing|neglect|neglects|neglected|neglecting|stop|stops|stopped|stopping|cease|ceases|ceased|ceasing|omit|omits|omitted|omitting|abstain|abstains|abstained|abstaining|desist|desists|desisted|desisting|quit|quits|quitting|ngung)$/;
+// "declined to reduce" la phu dinh cau truc, nhung "declined to 863" la
+// dong tu chieu thuong: chi tinh cue khi sau "to" la vi ngu (v8, muc B).
+function isDeclineToCue(words: string[], i: number): boolean {
+  return (
+    /^declin/.test(words[i]) &&
+    words[i + 1] === "to" &&
+    !!words[i + 2] &&
+    isVerbToken(words[i + 2])
+  );
+}
+// Từ nối mở mệnh đề mới: phạm vi phủ định dừng tại biên mệnh đề (v7),
+// thay trần cứng 6 từ của v6 (vừa lọt khi chen mệnh đề phụ dài, vừa chặn
+// oan kiểu "not dollar sales, rose …" khi phạm vi tràn qua dấu phẩy).
+const CLAUSE_BOUNDARY_WORDS = new Set([
+  "but", "however", "although", "though", "yet", "whereas", "while",
+  "because", "since", "when", "where", "which", "who", "whom", "whose",
+  "if", "unless", "until", "before", "after", "therefore", "thus",
+  "hence", "meanwhile",
+]);
+
+/**
+ * Token thô giữ thứ tự, kèm dấu biên mệnh đề "," / ";" như token riêng
+ * (tokens() lọc mất not/no và dấu câu). Đoạn chen giữa hai dấu phẩy
+ * (parenthetical, không chứa số/chiều) được loại trước khi quét phạm vi:
+ * "are not, despite repeated official statements over many years, reducing"
+ * → "are not reducing" (v7, bypass B8 của Paul).
+ */
+function rawWords(text: string): string[] {
+  let folded = foldText(text)
+    .replace(/[’]/g, "'")
+    .replace(/n't\b/g, " not")
+    .replace(/\bcannot\b/g, "can not");
+  folded = folded.replace(/([a-z]+),([^,;]{1,200}),/g, (m, prev: string, seg: string) => {
+    const segWords = seg.split(/[^a-z0-9]+/).filter(Boolean);
+    const hasDigitOrDirection =
+      /\d/.test(seg) ||
+      segWords.some(
+        (w) =>
+          DIRECTION_UP.test(w) ||
+          DIRECTION_DOWN.test(w) ||
+          DIRECTION_UP_VN.has(w) ||
+          DIRECTION_DOWN_VN.has(w)
+      );
+    // V8 (muc C): parenthetical ngay sau cue phu dinh ("are not, after
+    // purchases rose to 863 tonnes in 2024, reducing") phai loai ke ca khi
+    // chua so/chieu, neu khong pham vi dung o dau phay dau va vi ngu thoat.
+    if (NEGATION_CUES.has(prev) || STRUCTURAL_NEGATION.test(prev) || !hasDigitOrDirection) {
+      return `${prev} `;
+    }
+    return m;
+  });
+  return folded
+    .replace(/([,;])/g, " $1 ")
+    .split(/[^a-z0-9,;]+/)
+    .filter(Boolean);
+}
+
+interface PolarityProfile {
+  hasNegation: boolean;
+  /** Stem vị ngữ trong phạm vi phủ định (tới biên mệnh đề, trần 15 từ). */
+  negatedPredicates: Set<string>;
+  /** Mọi stem nội dung trong phạm vi phủ định. */
+  negatedTerms: Set<string>;
+}
+
+function polarityOf(text: string): PolarityProfile {
+  const words = rawWords(text);
+  const negatedPredicates = new Set<string>();
+  const negatedTerms = new Set<string>();
+  let hasNegation = false;
+  // Phu dinh kep (v8, muc E): cue thuong ngay truoc cue cau truc
+  // ("not failing to reduce", "never fails to reduce", "not unable to
+  // reduce", "khong ngung giam") huy nhau — menh de theo sau la khang
+  // dinh, khong chan oan excerpt ung ho dung.
+  const cancelled = new Set<number>();
+  words.forEach((w, i) => {
+    if (!NEGATION_CUES.has(w)) return;
+    for (let j = i + 1; j <= Math.min(i + 2, words.length - 1); j++) {
+      if (words[j] === "," || words[j] === ";" || CLAUSE_BOUNDARY_WORDS.has(words[j])) break;
+      if (STRUCTURAL_NEGATION.test(words[j])) {
+        cancelled.add(i);
+        cancelled.add(j);
+        break;
+      }
+    }
+  });
+  words.forEach((w, i) => {
+    if (cancelled.has(i)) return;
+    const structural = STRUCTURAL_NEGATION.test(w) || isDeclineToCue(words, i);
+    if (!NEGATION_CUES.has(w) && !structural) return;
+    if (w === "not" && words[i + 1] === "only") return; // "not only …" không phủ định mệnh đề
+    hasNegation = true;
+    // Pham vi theo bien menh de (v7+v8, muc C): quet toi dau phay/cham
+    // phay hoac tu noi mo menh de moi, KHONG tran so tu — tran 15 tu cua
+    // v7 lot khi khoang phu dinh-vi ngu dai hon ma khong co bien menh de.
+    for (const next of words.slice(i + 1)) {
+      if (next === "," || next === ";" || CLAUSE_BOUNDARY_WORDS.has(next)) break;
+      if (next.length < 3 || STOP.has(next)) continue;
+      negatedTerms.add(stemToken(next));
+      if (isVerbToken(next) && !GENERIC_TERMS.has(next)) {
+        negatedPredicates.add(stemToken(next));
+      }
+    }
+  });
+  // Phu dinh sau vi ngu (v8, muc C): "Reducing dollar holdings … is not
+  // what most countries are doing" — vi ngu dung truoc copula+not bi phu
+  // dinh du cue nam sau no. Chi danh dau vi ngu gan copula nhat trong
+  // cung menh de de khong tran sang vi ngu khac.
+  const COPULA = new Set(["is", "are", "was", "were", "be", "been", "being", "am"]);
+  words.forEach((w, i) => {
+    if (!COPULA.has(w)) return;
+    if (words[i + 1] !== "not" && words[i + 1] !== "never") return;
+    if (cancelled.has(i + 1)) return;
+    for (let j = i - 1; j >= 0 && i - j <= 10; j--) {
+      if (words[j] === "," || words[j] === ";" || CLAUSE_BOUNDARY_WORDS.has(words[j])) break;
+      if (isVerbToken(words[j]) && !GENERIC_TERMS.has(words[j])) {
+        hasNegation = true;
+        negatedPredicates.add(stemToken(words[j]));
+        negatedTerms.add(stemToken(words[j]));
+        break;
+      }
+    }
+  });
+  return { hasNegation, negatedPredicates, negatedTerms };
+}
+
+/**
+ * Cổng cực tính (v6, QA Paul vòng 5): excerpt bỏ "not" không được
+ * corroborate mệnh đề ngược. Lệch cực tính khi vị ngữ chung bị phủ định
+ * ở đúng một phía, hoặc một phía có phủ định chạm thuật ngữ chung còn
+ * phía kia không có phủ định nào.
+ */
+function polarityMismatch(
+  claimPol: PolarityProfile,
+  excerptPol: PolarityProfile,
+  shared: string[]
+): boolean {
+  const sharedSet = new Set(shared);
+  for (const stem of sharedSet) {
+    if (claimPol.negatedPredicates.has(stem) !== excerptPol.negatedPredicates.has(stem)) {
+      return true;
+    }
+  }
+  if (claimPol.hasNegation !== excerptPol.hasNegation) {
+    // Chỉ stem vị ngữ/chiều bị phủ định mới tính lệch cực tính (v7): phủ
+    // định chạm danh từ chủ đề ("not dollar sales, rose …") không chặn oan
+    // excerpt ủng hộ đúng mệnh đề.
+    const negated = claimPol.hasNegation
+      ? claimPol.negatedPredicates
+      : excerptPol.negatedPredicates;
+    if (shared.some((t) => negated.has(t))) return true;
+  }
+  return false;
 }
 
 function crossCheckClaims(
@@ -304,12 +543,39 @@ function crossCheckClaims(
     const primary = claim.evidenceSourceIds[0] ? byId.get(claim.evidenceSourceIds[0]) : undefined;
     const claimTerms = contentTerms(claim.text);
     const verbStems = claimVerbStems(claim.text);
+    const claimPol = polarityOf(claim.text);
+    const claimDirs = directionsIn(claim.text);
     const corroboration: GeneralClaimCorroboration[] = [];
-    let conflicting = false;
+    const conflicts: GeneralClaimConflict[] = [];
     for (const other of sources) {
       if (primary && other.sourceId === primary.sourceId) continue;
       if (primary?.doi && other.doi && primary.doi === other.doi) continue;
       let best: GeneralClaimCorroboration | null = null;
+      const bestConflictByReason = new Map<GeneralClaimConflict["reason"], GeneralClaimConflict>();
+      const recordConflict = (
+        reason: GeneralClaimConflict["reason"],
+        sentence: string,
+        overlapRatio: number,
+        shared: string[],
+        sentNumbers: string[]
+      ) => {
+        const prev = bestConflictByReason.get(reason);
+        if (prev && prev.overlapRatio >= overlapRatio) return;
+        bestConflictByReason.set(reason, {
+          sourceId: other.sourceId,
+          provider: other.provider,
+          doi: other.doi,
+          url: other.url,
+          excerpt: sentence,
+          reason,
+          claimNumbers: [...claim.numericValues],
+          excerptNumbers: [...new Set(sentNumbers)],
+          overlapRatio: Number(overlapRatio.toFixed(3)),
+          sharedTerms: [...shared].sort(),
+          sourceQuality: other.quality,
+          workType: other.workType,
+        });
+      };
       for (const sentence of excerptSentences(other.abstract)) {
         const sentTerms = contentTerms(sentence);
         const shared = [...claimTerms].filter((t) => sentTerms.has(t));
@@ -320,19 +586,39 @@ function crossCheckClaims(
           claim.numericValues.every((n) => sentNumbers.includes(n));
         // Cùng mệnh đề chứ không chỉ cùng danh từ chủ đề: excerpt phải chia
         // sẻ thuật ngữ vị ngữ của claim (vd reducing/reduced). Claim không
-        // có vị ngữ nhận diện được thì đòi overlap cao hơn hẳn. Claim số
-        // liệu: mọi số phải nằm trong chính câu excerpt (đã kiểm ở trên).
+        // có vị ngữ nhận diện được thì đòi overlap cao hơn hẳn. V6 (QA Paul
+        // vòng 5): claim SỐ LIỆU cũng qua cổng vị ngữ như claim thường —
+        // bỏ sharesPredicate=true mặc định, đủ số nhưng chiều ngược
+        // (rose/fell cùng 863) không còn qua.
         const sharesPredicate =
-          claim.numericValues.length > 0
-            ? true
-            : verbStems.size > 0
-              ? shared.some((t) => verbStems.has(t))
-              : overlapRatio >= 0.5;
+          verbStems.size > 0
+            ? shared.some((t) => verbStems.has(t))
+            : overlapRatio >= 0.5;
+        const overlapOk =
+          (shared.length >= 4 && overlapRatio >= 0.3) ||
+          (shared.length >= 3 && overlapRatio >= 0.5);
+        // Cổng cực tính + chiều (v6): mệnh đề ngược không corroborate,
+        // và được ghi là bằng chứng mâu thuẫn thay vì bị bỏ qua lặng lẽ.
+        const polMismatch = polarityMismatch(claimPol, polarityOf(sentence), shared);
+        const sentDirs = directionsIn(sentence);
+        const dirMismatch =
+          claimDirs.size > 0 &&
+          sentDirs.size > 0 &&
+          ![...claimDirs].some((d) => sentDirs.has(d));
+        // Fail-closed chieu (v8, muc D): claim co chieu ma excerpt khong
+        // co chieu nhan dien duoc thi KHONG corroborate — dong tu chieu
+        // ngoai lexicon (slumped/skyrocketed truoc v8) tung lot nho vi ngu
+        // phu "accumulated" ganh cong. Chi ap dung khi claim co chieu;
+        // claim khong chieu giu nguyen. Khong ghi conflict: cong khong
+        // biet excerpt nguoc hay xuoi, chi tu choi tinh ung ho.
+        const dirFailClosed = claimDirs.size > 0 && sentDirs.size === 0;
         const supports =
           allNumbersPresent &&
           sharesPredicate &&
-          ((shared.length >= 4 && overlapRatio >= 0.3) ||
-            (shared.length >= 3 && overlapRatio >= 0.5));
+          overlapOk &&
+          !polMismatch &&
+          !dirMismatch &&
+          !dirFailClosed;
         if (supports && (!best || overlapRatio > best.overlapRatio)) {
           best = {
             sourceId: other.sourceId,
@@ -341,10 +627,16 @@ function crossCheckClaims(
             url: other.url,
             excerpt: sentence,
             overlapRatio: Number(overlapRatio.toFixed(3)),
-            sharedTerms: shared.sort(),
+            sharedTerms: [...shared].sort(),
             sourceQuality: other.quality,
             workType: other.workType,
           };
+        }
+        if (allNumbersPresent && sharesPredicate && overlapOk && polMismatch) {
+          recordConflict("polarity_mismatch", sentence, overlapRatio, shared, sentNumbers);
+        }
+        if (allNumbersPresent && overlapOk && dirMismatch) {
+          recordConflict("direction_mismatch", sentence, overlapRatio, shared, sentNumbers);
         }
         // Mâu thuẫn số liệu ở cấp câu: cùng mệnh đề (overlap cao) nhưng số khác.
         const unsharedClaim = claim.numericValues.filter((n) => !sentNumbers.includes(n));
@@ -355,18 +647,33 @@ function crossCheckClaims(
           unsharedSent.length > 0 &&
           overlapRatio >= 0.55
         ) {
-          conflicting = true;
+          recordConflict("numeric_mismatch", sentence, overlapRatio, shared, sentNumbers);
         }
       }
       if (best) corroboration.push(best);
+      conflicts.push(...bestConflictByReason.values());
     }
-    if (conflicting && corroboration.length === 0) {
-      return { ...claim, support: "conflicting" as const, confidence: clamp01(claim.confidence * 0.4) };
+    const top = corroboration
+      .sort((a, b) => b.overlapRatio - a.overlapRatio || b.sourceQuality - a.sourceQuality)
+      .slice(0, 2);
+    const topConflicts = conflicts
+      .sort((a, b) => b.overlapRatio - a.overlapRatio || b.sourceQuality - a.sourceQuality)
+      .slice(0, 3);
+    // V6: conflicting ghi SONG SONG với corroboration, không bị nuốt.
+    // Claim vừa có ủng hộ vừa có mâu thuẫn là claim tranh chấp:
+    // support="conflicting" (loại khỏi xương sống, kéo confidence xuống)
+    // nhưng corroboration[] vẫn giữ nguyên để QA thấy cả hai phía.
+    if (topConflicts.length > 0) {
+      return {
+        ...claim,
+        support: "conflicting" as const,
+        evidenceSourceIds: [...new Set([...claim.evidenceSourceIds, ...top.map((c) => c.sourceId)])],
+        ...(top.length ? { corroboration: top } : {}),
+        conflicts: topConflicts,
+        confidence: clamp01(claim.confidence * 0.4),
+      };
     }
-    if (corroboration.length > 0) {
-      const top = corroboration
-        .sort((a, b) => b.overlapRatio - a.overlapRatio || b.sourceQuality - a.sourceQuality)
-        .slice(0, 2);
+    if (top.length > 0) {
       return {
         ...claim,
         support: "corroborated" as const,
@@ -810,6 +1117,12 @@ export async function conductGeneralResearch(
   }
   if (conflicting.length > 0 && status === "sufficient") {
     reasons.push(`${conflicting.length} claim mâu thuẫn đã bị loại khỏi xương sống.`);
+  }
+  const disputed = conflicting.filter((c) => (c.corroboration?.length ?? 0) > 0);
+  if (disputed.length > 0) {
+    reasons.push(
+      `${disputed.length} claim vừa có excerpt ủng hộ vừa có bằng chứng mâu thuẫn (conflicts[] ghi song song, không bị nuốt) — xếp conflicting, không làm xương sống.`
+    );
   }
 
   return {

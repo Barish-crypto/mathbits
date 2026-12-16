@@ -1813,7 +1813,7 @@ export class M811AutonomousCreatorService {
                     height: 1920,
                     fps: resolveM811RenderFps(),
                     bitrateKbps: 5500,
-                    includeSubtitles: true,
+                    includeSubtitles: false, // no caption/subtitle (Abigail 2026-12-17)
                     includeAudio: true,
                                         locale: agentLanguage === "en" ? "en" : "vi",
                                         excludeMusicTracks: recentMusicTracks,
@@ -2148,7 +2148,7 @@ export class M811AutonomousCreatorService {
                       height: 1920,
                       fps: resolveM811RenderFps(),
                       bitrateKbps: 5500,
-                      includeSubtitles: true,
+                      includeSubtitles: false, // no caption/subtitle (Abigail 2026-12-17)
                       includeAudio: true,
                       locale: agentLanguage === "en" ? "en" : "vi",
                       excludeMusicTracks: recentMusicTracks,
@@ -2479,7 +2479,7 @@ export class M811AutonomousCreatorService {
                   height: 1920,
                   fps: resolveM811RenderFps(),
                   bitrateKbps: 5500,
-                  includeSubtitles: true,
+                  includeSubtitles: false, // no caption/subtitle (Abigail 2026-12-17)
                   includeAudio: true,
                   locale: agentLanguage === "en" ? "en" : "vi",
                   excludeMusicTracks: recentMusicTracks,
@@ -2685,7 +2685,7 @@ export class M811AutonomousCreatorService {
         actor: { id: job.tenantId, role: "owner" },
         formatId: "standalone_offline",
         options: {
-          includeSubtitles: true,
+          includeSubtitles: false, // no caption/subtitle (Abigail 2026-12-17)
           includeQualityReport: true,
           acknowledgeWarnings: true,
         },

@@ -1246,7 +1246,7 @@ export function auditCaptionCueFragments(
  * sau đó mới tới biên từ an toàn gần mục tiêu nhất. Timing chia theo tỉ lệ
  * số từ trong cue gốc — không bịa timing từng từ khi nguồn không có.
  */
-export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] {
+export function splitKaraokeCaptionChunks(text: string, maxWords = 6): string[] {
   const clean = text.replace(/\s+[—–-]\s+/g, ", ").replace(/^[—–-]\s*/, "").replace(/\s+/g, " ").trim();
   if (!clean) return [];
   const ws = clean.split(" ");
@@ -1257,8 +1257,15 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
   let i = 0;
   while (i < ws.length) {
     const remaining = ws.length - i;
-    if (remaining <= cap + 1 && ws.slice(i).join(" ").length <= 52) {
-      // Phần còn lại vừa một cụm đầy (nới 1 từ) thay vì tách mảnh cuối.
+    if (remaining > cap && remaining <= cap + 3) {
+      // 7-9 từ còn lại: chia cân bằng 2 cụm, tránh mảnh đuôi 1-3 từ.
+      const first = Math.ceil(remaining / 2);
+      chunks.push(ws.slice(i, i + first).join(" "));
+      chunks.push(ws.slice(i + first).join(" "));
+      break;
+    }
+    if (remaining <= cap && ws.slice(i).join(" ").length <= 52) {
+      // Phần còn lại vừa một cụm đầy thay vì tách mảnh cuối (cap cứng 6 từ G11).
       chunks.push(ws.slice(i).join(" "));
       break;
     }
@@ -1289,7 +1296,18 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
     chunks.push(ws.slice(i, i + take).join(" "));
     i += take;
   }
-  return chunks.map((c) => {
+  // Backstop G11: không cụm nào vượt cap (kể cả khi nới qua cụm ghép).
+  const capped = chunks.flatMap((c) => {
+    const w = c.split(" ");
+    if (w.length <= cap) return [c];
+    // Chia cân bằng (7 -> 4+3) để không sinh mảnh 1 từ cụt.
+    const nParts = Math.ceil(w.length / cap);
+    const per = Math.ceil(w.length / nParts);
+    const parts: string[] = [];
+    for (let k = 0; k < w.length; k += per) parts.push(w.slice(k, k + per).join(" "));
+    return parts;
+  });
+  return capped.map((c) => {
     const t = c.trim();
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }).filter(Boolean);

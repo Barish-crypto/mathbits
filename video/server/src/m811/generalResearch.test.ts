@@ -343,9 +343,367 @@ describe("general research golden topics (fixture sources, no network)", () => {
     assert.ok(claim!.evidenceSourceIds.includes("europepmc:PPRsupport"));
   });
 
+  it("v6: excerpt dropping 'not' does NOT corroborate the negated claim (polarity gate)", async () => {
+    const topic = "central bank gold purchases foreign reserves";
+    const primary = source({
+      sourceId: "crossref:10.1000/weiss-like",
+      provider: "crossref",
+      title: "Central bank gold purchases and the dollar in international reserves",
+      abstract:
+        "Gold purchases are more consistent with most countries pursuing a modest diversification of international reserves that does not solely target a reduced dollar share. Central banks have managed gold and dollar reserves in recent decades.",
+    });
+    // Cùng câu ủng hộ vòng 5 nhưng BỎ "not" — mệnh đề ngược (lỗ QA vòng 5).
+    const flipped = source({
+      sourceId: "europepmc:PPRflipped",
+      provider: "europepmc",
+      workType: "preprint",
+      title: "How gold is reshaping the global economy",
+      abstract:
+        "The global monetary order is shifting in visible ways. Importantly, most of these countries are systematically reducing dollar holdings alongside their gold purchases. Portfolio choices are changing across reserve managers worldwide today.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [primary]), fetcher("europepmc", [flipped])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("modest diversification"));
+    assert.ok(claim, "primary claim extracted");
+    assert.notEqual(claim!.support, "corroborated", "flipped polarity must not corroborate");
+    assert.ok(!claim!.corroboration?.length);
+    assert.ok(
+      claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"),
+      "polarity conflict recorded, not silently dropped"
+    );
+  });
+
+  it("v6: negated excerpt does NOT corroborate a positive claim (reverse polarity)", async () => {
+    const topic = "central bank gold purchases foreign reserves";
+    const primary = source({
+      sourceId: "crossref:positive",
+      provider: "crossref",
+      title: "Central bank gold purchases and dollar reserves reduction",
+      abstract:
+        "Most countries are systematically reducing dollar holdings alongside their gold purchases for reserve diversification. Central banks report gold and dollar reserves every quarter.",
+    });
+    const negated = source({
+      sourceId: "europepmc:negated",
+      provider: "europepmc",
+      title: "Gold purchases and dollar holdings in reserves",
+      abstract:
+        "The global monetary order is shifting in visible ways. Importantly, most of these countries are not systematically reducing dollar holdings alongside their gold purchases. Portfolio choices are changing across reserve managers worldwide today.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [primary]), fetcher("europepmc", [negated])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("systematically reducing"));
+    assert.ok(claim, "primary claim extracted");
+    assert.notEqual(claim!.support, "corroborated");
+    assert.ok(claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
+  });
+
+  it("v6: numeric claim with opposite direction does NOT corroborate (predicate/direction gate)", async () => {
+    const topic = "central bank gold purchases reserves tonnes";
+    const rose = source({
+      sourceId: "crossref:rose863",
+      provider: "crossref",
+      title: "Central bank gold purchases rose in reserves data",
+      abstract:
+        "Central bank gold purchases rose to 863 tonnes in 2025 as reserve managers accumulated bullion for diversification. Gold reserves and dollar reserves are reported by central banks every quarter.",
+    });
+    const fell = source({
+      sourceId: "europepmc:fell863",
+      provider: "europepmc",
+      title: "Central bank gold purchases fell in reserves data",
+      abstract:
+        "Central bank gold purchases fell to 863 tonnes in 2025 as reserve managers accumulated bullion for diversification. Gold reserves and dollar reserves are reported by central banks every quarter.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [rose]), fetcher("europepmc", [fell])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("rose to 863"));
+    assert.ok(claim, "primary claim extracted");
+    assert.notEqual(claim!.support, "corroborated", "same numbers, opposite direction must not corroborate");
+    assert.ok(!claim!.corroboration?.length);
+    assert.ok(claim!.conflicts?.some((c) => c.reason === "direction_mismatch"));
+  });
+
+  it("v6: numeric claim with same direction and predicate still corroborates", async () => {
+    const topic = "central bank gold purchases reserves tonnes";
+    const rose = source({
+      sourceId: "crossref:rose863",
+      provider: "crossref",
+      title: "Central bank gold purchases rose in reserves data",
+      abstract:
+        "Central bank gold purchases rose to 863 tonnes in 2025 as reserve managers accumulated bullion for diversification. Gold reserves and dollar reserves are reported by central banks every quarter.",
+    });
+    const supporter = source({
+      sourceId: "europepmc:rose863b",
+      provider: "europepmc",
+      title: "Central bank gold purchases rose reserves survey",
+      abstract:
+        "Central bank gold purchases rose to 863 tonnes in 2025 as reserve managers accumulated bullion for diversification. Reserve managers describe gold as a diversification asset in surveys.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [rose]), fetcher("europepmc", [supporter])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("rose to 863"));
+    assert.ok(claim, "primary claim extracted");
+    assert.equal(claim!.support, "corroborated");
+    assert.ok(!claim!.conflicts?.length);
+  });
+
+  it("v6: conflicting evidence is recorded in parallel, not swallowed by corroboration", async () => {
+    const topic = "central bank gold purchases reserves tonnes";
+    const rose = source({
+      sourceId: "crossref:rose863",
+      provider: "crossref",
+      title: "Central bank gold purchases rose in reserves data",
+      abstract:
+        "Central bank gold purchases rose to 863 tonnes in 2025 as reserve managers accumulated bullion for diversification. Gold reserves and dollar reserves are reported by central banks every quarter.",
+    });
+    const supporter = source({
+      sourceId: "europepmc:rose863b",
+      provider: "europepmc",
+      title: "Central bank gold purchases rose reserves survey",
+      abstract:
+        "Central bank gold purchases rose to 863 tonnes in 2025 as reserve managers accumulated bullion for diversification. Reserve managers describe gold as a diversification asset in surveys.",
+    });
+    const conflicter = source({
+      sourceId: "openalex:rose500",
+      provider: "openalex",
+      title: "Central bank gold purchases rose reserves estimate",
+      abstract:
+        "Central bank gold purchases rose to 500 tonnes in 2025 as reserve managers accumulated bullion for diversification. Reserve managers describe gold as a diversification asset in surveys.",
+    });
+    const general = await conductGeneralResearch(topic, {
+      fetchers: [fetcher("crossref", [rose]), fetcher("europepmc", [supporter]), fetcher("openalex", [conflicter])],
+      disableLlm: true,
+    });
+    const claim = general.claims.find((c) => c.text.includes("rose to 863"));
+    assert.ok(claim, "primary claim extracted");
+    assert.ok((claim!.corroboration?.length ?? 0) > 0, "supporting excerpt kept");
+    assert.ok(
+      claim!.conflicts?.some((c) => c.reason === "numeric_mismatch" && c.excerptNumbers.includes("500")),
+      "conflicting excerpt recorded in parallel"
+    );
+    assert.equal(claim!.support, "conflicting", "disputed claim is not clean corroborated backbone");
+  });
+
   it("v5: Europe PMC fetcher is in production default fetchers", () => {
     const providers = defaultGeneralFetchers({}).map((f) => f.provider);
     assert.deepEqual(providers, ["openalex", "crossref", "europepmc"]);
     assert.deepEqual(defaultGeneralFetchers({ RESEARCH_LIVE: "0" }), []);
+  });
+
+  // V7 (QA Paul vòng 6): bypass lexicon cùng lớp mệnh đề ngược.
+  async function bypassRun(primaryAbs: string, otherAbs: string, find: string) {
+    const primary = source({
+      sourceId: "crossref:v7primary",
+      provider: "crossref",
+      title: "Central bank gold purchases dollar reserves study",
+      abstract: primaryAbs,
+    });
+    const other = source({
+      sourceId: "europepmc:v7other",
+      provider: "europepmc",
+      title: "How gold is reshaping the global economy",
+      abstract: otherAbs,
+    });
+    const general = await conductGeneralResearch("central bank gold purchases foreign reserves", {
+      fetchers: [fetcher("crossref", [primary]), fetcher("europepmc", [other])],
+      disableLlm: true,
+    });
+    return general.claims.find((c) => c.text.includes(find));
+  }
+
+  it("v7: direction verbs outside v6 lexicon (shrank/dipped/contracted/eased) do not corroborate rose", async () => {
+    const rose =
+      "Central bank gold purchases rose to 863 tonnes in 2025 amid reserve diversification efforts worldwide.";
+    for (const verb of ["shrank", "dipped", "contracted", "eased"]) {
+      const claim = await bypassRun(
+        rose,
+        `Reserve managers reported changing patterns during the year. Central bank gold purchases ${verb} to 863 tonnes in 2025 amid reserve diversification efforts worldwide. Portfolio choices kept evolving across regions.`,
+        "rose to 863"
+      );
+      assert.ok(claim, `claim extracted (${verb})`);
+      assert.notEqual(claim!.support, "corroborated", `${verb} must not corroborate rose`);
+      assert.ok(
+        claim!.conflicts?.some((c) => c.reason === "direction_mismatch"),
+        `${verb} recorded as direction conflict`
+      );
+    }
+  });
+
+  it("v7: structural negation (fail to / absence of / refrain from) does not corroborate affirmative claim", async () => {
+    const reducing =
+      "Most of these countries are systematically reducing dollar holdings alongside their gold purchases in recent years.";
+    for (const excerpt of [
+      "Most of these countries fail to reduce dollar holdings alongside their gold purchases in recent years.",
+      "The absence of reducing dollar holdings alongside their gold purchases characterizes most of these countries in recent years.",
+      "Most of these countries refrain from reducing dollar holdings alongside their gold purchases in recent years.",
+    ]) {
+      const claim = await bypassRun(
+        reducing,
+        `The global monetary order is shifting in visible ways today. ${excerpt} Portfolio choices are changing across reserve managers worldwide.`,
+        "systematically reducing"
+      );
+      assert.ok(claim, "claim extracted");
+      assert.notEqual(claim!.support, "corroborated", `structural negation must not corroborate: ${excerpt}`);
+      assert.ok(
+        claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"),
+        "recorded as polarity conflict"
+      );
+    }
+  });
+
+  it("v7: Vietnamese direction (tăng vs giảm, same 863) does not corroborate", async () => {
+    const claim = await bypassRun(
+      "Dự trữ vàng của các ngân hàng trung ương tăng lên 863 tấn trong năm 2025 giữa bối cảnh đa dạng hoá dự trữ toàn cầu.",
+      "Bối cảnh thị trường thay đổi rõ rệt trong năm qua. Dự trữ vàng của các ngân hàng trung ương giảm xuống 863 tấn trong năm 2025 giữa bối cảnh đa dạng hoá dự trữ toàn cầu. Các lựa chọn danh mục tiếp tục thay đổi.",
+      "tăng lên 863"
+    );
+    assert.ok(claim, "claim extracted");
+    assert.notEqual(claim!.support, "corroborated", "giảm must not corroborate tăng");
+    assert.ok(claim!.conflicts?.some((c) => c.reason === "direction_mismatch"));
+  });
+
+  it("v7: long parenthetical does not let negation scope leak (B8)", async () => {
+    const claim = await bypassRun(
+      "Most of these countries are not, despite repeated official statements over many years, systematically reducing dollar holdings alongside their gold purchases.",
+      "The global monetary order is shifting in visible ways today. Most of these countries are systematically reducing dollar holdings alongside their gold purchases. Portfolio choices are changing across reserve managers worldwide.",
+      "systematically reducing"
+    );
+    assert.ok(claim, "claim extracted");
+    assert.notEqual(claim!.support, "corroborated", "affirmative excerpt must not corroborate negated claim");
+    assert.ok(claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
+  });
+
+  it("v7: negation before comma does not false-block true support (B15 positive control)", async () => {
+    const claim = await bypassRun(
+      "Central bank gold purchases rose to 863 tonnes in 2025 amid reserve diversification efforts worldwide.",
+      "Reserve managers reported changing patterns during the year. It was not dollar sales, central bank gold purchases rose to 863 tonnes in 2025 amid reserve diversification efforts worldwide. Portfolio choices kept evolving across regions.",
+      "rose to 863"
+    );
+    assert.ok(claim, "claim extracted");
+    assert.equal(claim!.support, "corroborated", "clause-boundary scope keeps true support");
+  });
+
+  // V8 (QA Paul vong 7): A hoi quy cuc tinh VN, B cue cau truc thieu,
+  // C pham vi phu dinh, D fail-closed chieu, E phu dinh kep.
+  const wrap8 = (x: string) =>
+    `The global monetary order is shifting in visible ways today. ${x} Portfolio choices are changing across reserve managers worldwide.`;
+  const reducing8 =
+    "Most of these countries are systematically reducing dollar holdings alongside their gold purchases in recent years.";
+
+  it("v8 A: Vietnamese polarity (không giảm vs đang giảm) does not corroborate either way", async () => {
+    const neg =
+      "Dự trữ đô la của các ngân hàng trung ương không giảm trong năm 2025 giữa bối cảnh đa dạng hoá dự trữ toàn cầu hiện nay.";
+    const pos =
+      "Dự trữ đô la của các ngân hàng trung ương đang giảm trong năm 2025 giữa bối cảnh đa dạng hoá dự trữ toàn cầu hiện nay.";
+    for (const [primary, other, find] of [
+      [neg, pos, "không giảm"],
+      [pos, neg, "đang giảm"],
+    ] as const) {
+      const claim = await bypassRun(primary, wrap8(other), find);
+      assert.ok(claim, "claim extracted");
+      assert.notEqual(claim!.support, "corroborated");
+      assert.ok(claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
+    }
+    const same = await bypassRun(neg, wrap8(neg), "không giảm");
+    assert.equal(same!.support, "corroborated", "both-negated VN still corroborates");
+  });
+
+  it("v8 B: structural negation neglect/stopped/ceased/declined-to does not corroborate", async () => {
+    for (const excerpt of [
+      "Most of these countries neglect to reduce dollar holdings alongside their gold purchases in recent years.",
+      "Most of these countries stopped reducing dollar holdings alongside their gold purchases in recent years.",
+      "Most of these countries ceased reducing dollar holdings alongside their gold purchases in recent years.",
+      "Most of these countries declined to reduce dollar holdings alongside their gold purchases in recent years.",
+    ]) {
+      const claim = await bypassRun(reducing8, wrap8(excerpt), "systematically reducing");
+      assert.ok(claim, "claim extracted");
+      assert.notEqual(claim!.support, "corroborated", excerpt);
+      assert.ok(claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
+    }
+    // "declined to 863" la dong tu chieu, khong phai phu dinh cau truc.
+    const declined = await bypassRun(
+      "Central bank gold purchases declined to 863 tonnes in 2025 amid reserve diversification efforts worldwide.",
+      wrap8("Central bank gold purchases declined to 863 tonnes in 2025 amid reserve diversification efforts worldwide."),
+      "declined to 863"
+    );
+    assert.equal(declined!.support, "corroborated");
+  });
+
+  it("v8 C: negation scope parenthetical-with-number, long scope, after predicate", async () => {
+    for (const excerpt of [
+      "Most of these countries are not, after purchases rose to 863 tonnes in 2024, systematically reducing dollar holdings alongside their gold purchases.",
+      "Reducing dollar holdings alongside their gold purchases is not what most of these countries are doing in recent years.",
+    ]) {
+      const claim = await bypassRun(reducing8, wrap8(excerpt), "systematically reducing");
+      assert.ok(claim, "claim extracted");
+      assert.notEqual(claim!.support, "corroborated", excerpt);
+      assert.ok(claim!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
+    }
+    const longScope = await bypassRun(
+      "Most of these countries are not in any meaningful or measurable way at all during this whole recent extended period of reserve management systematically reducing dollar holdings alongside gold purchases.",
+      wrap8(reducing8),
+      "systematically reducing"
+    );
+    assert.notEqual(longScope!.support, "corroborated");
+    assert.ok(longScope!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
+  });
+
+  it("v8 D: unknown direction verbs and directionless excerpt do not corroborate a directional claim", async () => {
+    const roseAcc =
+      "Central bank gold purchases rose to 863 tonnes in 2025 as reserve managers accumulated bullion amid reserve diversification efforts worldwide.";
+    for (const verb of ["slumped", "sagged", "eroded", "melted"]) {
+      const claim = await bypassRun(
+        roseAcc,
+        wrap8(`Central bank gold purchases ${verb} to 863 tonnes in 2025 as reserve managers accumulated bullion amid reserve diversification efforts worldwide.`),
+        "rose to 863"
+      );
+      assert.notEqual(claim!.support, "corroborated", verb);
+      assert.ok(claim!.conflicts?.some((c) => c.reason === "direction_mismatch"), verb);
+    }
+    const sky = await bypassRun(
+      "Central bank gold purchases fell to 863 tonnes in 2025 as reserve managers accumulated bullion amid reserve diversification efforts worldwide.",
+      wrap8("Central bank gold purchases skyrocketed to 863 tonnes in 2025 as reserve managers accumulated bullion amid reserve diversification efforts worldwide."),
+      "fell to 863"
+    );
+    assert.notEqual(sky!.support, "corroborated");
+    // Fail-closed: excerpt khong chieu nhan dien duoc -> single_source,
+    // khong ghi conflict (cong khong biet nguoc hay xuoi).
+    const noDir = await bypassRun(
+      roseAcc,
+      wrap8("Central bank gold purchases accumulated to 863 tonnes in 2025 as reserve managers accumulated bullion amid reserve diversification efforts worldwide."),
+      "rose to 863"
+    );
+    assert.equal(noDir!.support, "single_source");
+    // Claim khong chieu khong bi fail-closed giet.
+    const plain = await bypassRun(
+      "Central bank gold purchases accumulated bullion amid reserve diversification efforts worldwide in recent years.",
+      wrap8("Central bank gold purchases accumulated bullion amid reserve diversification efforts worldwide in recent years."),
+      "accumulated bullion"
+    );
+    assert.equal(plain!.support, "corroborated");
+  });
+
+  it("v8 E: double negation (not failing / never fail to reduce) corroborates affirmative claim", async () => {
+    for (const excerpt of [
+      "Most of these countries are not failing to reduce dollar holdings alongside their gold purchases in recent years.",
+      "Most of these countries never fail to reduce dollar holdings alongside their gold purchases in recent years.",
+    ]) {
+      const claim = await bypassRun(reducing8, wrap8(excerpt), "systematically reducing");
+      assert.equal(claim!.support, "corroborated", excerpt);
+    }
+    const negClaim = await bypassRun(
+      "Most of these countries are not systematically reducing dollar holdings alongside their gold purchases in recent years.",
+      wrap8("Most of these countries are not failing to reduce dollar holdings alongside their gold purchases in recent years."),
+      "not systematically reducing"
+    );
+    assert.notEqual(negClaim!.support, "corroborated");
+    assert.ok(negClaim!.conflicts?.some((c) => c.reason === "polarity_mismatch"));
   });
 });

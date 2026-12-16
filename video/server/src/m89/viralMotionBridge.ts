@@ -557,43 +557,38 @@ export function isBespokeReserveTopic(topic: string, title: string): boolean {
 }
 
 const BESPOKE_SCENE_PLAN: Array<{ kind: string; title: string; chart?: unknown }> = [
-  { kind: "hook", title: "Hơn nửa dự trữ thế giới\nchỉ nằm trong USD" },
-  { kind: "chart", title: "Ngôi vương đang mòn dần", chart: { hero: "57,18% xuống 56,70%", heroSub: "chỉ trong một quý, 2026Q1 xuống 2026Q2", bars: [
-    { label: "USD — đô la Mỹ", value: 56.7, valueLabel: "56,70%", color: "#ffb62e" },
-    { label: "EUR — euro", value: 20.6, valueLabel: "20,60%", color: "#38b6ff" },
-    { label: "Các đồng tiền còn lại", value: 22.7, valueLabel: "22,70%", color: "#aebbd2" } ] } },
-  { kind: "chart", title: "Một cú rơi tưởng như bán tháo", chart: { hero: "-1,47 điểm", heroSub: "tỷ trọng USD trong một quý 2025Q2", points: [
-    { value: 57.79, label: "57,79%", xLabel: "đầu 2025Q2" }, { value: 56.32, label: "56,32%", xLabel: "cuối 2025Q2" } ],
-    note: "Ngân hàng trung ương bán tháo đô la thật sao?" } },
-  { kind: "peg", title: "Giữ tỷ giá đứng yên\nkhông hề miễn phí" },
-  { kind: "chart", title: "Thủ phạm là tỷ giá", chart: { hero: "92%", heroSub: "cú giảm do định giá tỷ giá, không phải bán tháo", bars: [
-    { label: "Phần do tỷ giá", value: 92, valueLabel: "92%", color: "#38b6ff" },
-    { label: "Phần bán thật", value: 8, valueLabel: "8%", color: "#ffb62e" } ],
-    note: "Hằng tỷ giá, tỷ trọng chỉ giảm 0,12 điểm phần trăm." } },
-  { kind: "chart", title: "Bóc lớp tỷ giá ra", chart: { hero: "Hằng tỷ giá", heroSub: "giữ nguyên tỷ giá để nhìn phần nắm giữ thật", points: [
+  { kind: "hook", title: "" },
+  { kind: "chart", title: "Ngôi vương đang mòn dần", chart: { hero: "57,18% xuống 56,70%", bars: [
+    { label: "USD", value: 56.7, valueLabel: "56,70%", color: "#ffb62e" },
+    { label: "EUR", value: 20.6, valueLabel: "20,60%", color: "#38b6ff" },
+    { label: "Còn lại", value: 22.7, valueLabel: "22,70%", color: "#aebbd2" } ] } },
+  { kind: "chart", title: "Một cú rơi tưởng như bán tháo", chart: { hero: "-1,47 điểm", points: [
+    { value: 57.79, label: "57,79%", xLabel: "đầu 2025Q2" }, { value: 56.32, label: "56,32%", xLabel: "cuối 2025Q2" } ] } },
+  { kind: "peg", title: "Giữ tỷ giá không miễn phí" },
+  { kind: "chart", title: "Thủ phạm là tỷ giá", chart: { hero: "92%", bars: [
+    { label: "Do tỷ giá", value: 92, valueLabel: "92%", color: "#38b6ff" },
+    { label: "Bán thật", value: 8, valueLabel: "8%", color: "#ffb62e" } ] } },
+  { kind: "chart", title: "Bóc lớp tỷ giá ra", chart: { hero: "Hằng tỷ giá", points: [
     { value: 58.62, label: "58,62%", xLabel: "2024Q1" }, { value: 57.6, label: "mòn chậm", xLabel: "2025" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ] } },
-  { kind: "chart", title: "Đường mòn không ồn ào", chart: { hero: "58,62% xuống 56,52%", heroSub: "ở hằng tỷ giá, 2024Q1 xuống 2026Q2", points: [
+  { kind: "chart", title: "Đường mòn không ồn ào", chart: { hero: "58,62% xuống 56,52%", points: [
     { value: 58.62, label: "58,62%", xLabel: "2024Q1" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ] } },
-  { kind: "chart", title: "Mòn khoảng một điểm mỗi năm", chart: { hero: "0,8–0,9 điểm", heroSub: "phần trăm mỗi năm trong giai đoạn này", bars: [
-    { label: "Mòn chủ động mỗi năm", value: 0.85, valueLabel: "0,8–0,9", color: "#ffb62e" },
-    { label: "Cú rơi do tỷ giá một quý", value: 1.47, valueLabel: "1,47", color: "#38b6ff" } ],
-    note: "Chậm hơn một cú sốc tỷ giá, nhưng đều đặn." } },
-  { kind: "lockin", title: "Càng nhiều người dùng USD,\ncàng khó rời bỏ" },
-  { kind: "chart", title: "Vẫn hơn một nửa thế giới", chart: { hero: "2,75 lần", heroSub: "USD gấp khoảng 2,75 lần euro", bars: [
-    { label: "USD — đô la Mỹ", value: 56.7, valueLabel: "56,70%", color: "#ffb62e" },
-    { label: "EUR — euro", value: 20.6, valueLabel: "20,60%", color: "#38b6ff" } ] } },
-  { kind: "chart", title: "Vàng lặng lẽ được gom", chart: { hero: "863,3 tấn", heroSub: "vàng ngân hàng trung ương mua ròng năm 2025", bars: [
+  { kind: "chart", title: "Mòn khoảng một điểm mỗi năm", chart: { hero: "0,8–0,9 điểm", bars: [
+    { label: "Mòn mỗi năm", value: 0.85, valueLabel: "0,8–0,9", color: "#ffb62e" },
+    { label: "Cú rơi một quý", value: 1.47, valueLabel: "1,47", color: "#38b6ff" } ] } },
+  { kind: "lockin", title: "" },
+  { kind: "chart", title: "Vẫn hơn một nửa thế giới", chart: { hero: "2,75 lần", bars: [
+    { label: "USD", value: 56.7, valueLabel: "56,70%", color: "#ffb62e" },
+    { label: "EUR", value: 20.6, valueLabel: "20,60%", color: "#38b6ff" } ] } },
+  { kind: "chart", title: "Vàng lặng lẽ được gom", chart: { hero: "863,3 tấn", bars: [
     { label: "Mua ròng 2024", value: 1092.4, valueLabel: "1.092,4 tấn", color: "#aebbd2" },
     { label: "Mua ròng 2025", value: 863.3, valueLabel: "863,3 tấn", color: "#ffb62e" } ] } },
-  { kind: "chart", title: "Đa dạng hóa, nhưng chậm", chart: { hero: "Ngoài COFER", heroSub: "vàng không nằm trong thống kê dự trữ COFER", bars: [
-    { label: "Vàng mua ròng 2025", value: 863.3, valueLabel: "863,3 tấn", color: "#ffb62e" },
-    { label: "Vàng mua ròng 2024", value: 1092.4, valueLabel: "1.092,4 tấn", color: "#aebbd2" } ],
-    note: "Gợi ý đa dạng hóa chậm, chưa phải bằng chứng trực tiếp." } },
-  { kind: "lockin", title: "Khóa mạng lưới vẫn giữ ngôi" },
-  { kind: "chart", title: "Nhưng đường mòn có lúc quay lên", chart: { hero: "Không thẳng tắp", heroSub: "tỷ trọng hằng tỷ giá từng quay lên 2024Q4–2025Q2", points: [
-    { value: 57.4, label: "2024Q4", xLabel: "2024Q4" }, { value: 57.9, label: "quay lên", xLabel: "2025Q2" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ],
-    note: "Tốc độ mòn nhạy với điểm đầu và điểm cuối." } },
-  { kind: "hook", title: "Chưa mất ngôi,\nnhưng đang mòn" },
+  { kind: "chart", title: "Đa dạng hóa, nhưng chậm", chart: { hero: "Ngoài COFER", bars: [
+    { label: "Mua ròng 2025", value: 863.3, valueLabel: "863,3 tấn", color: "#ffb62e" },
+    { label: "Mua ròng 2024", value: 1092.4, valueLabel: "1.092,4 tấn", color: "#aebbd2" } ] } },
+  { kind: "lockin", title: "" },
+  { kind: "chart", title: "Nhưng đường mòn có lúc quay lên", chart: { hero: "Không thẳng tắp", points: [
+    { value: 57.4, label: "2024Q4", xLabel: "2024Q4" }, { value: 57.9, label: "quay lên", xLabel: "2025Q2" }, { value: 56.52, label: "56,52%", xLabel: "2026Q2" } ] } },
+  { kind: "hook", title: "" },
 ];
 
 function cleanBespokeCaption(text: string): string {
@@ -605,6 +600,51 @@ function cleanBespokeCaption(text: string): string {
     .replace(/^key:\s*/i, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Text budget (Abigail 2026-12-17, Paul G11): on-screen caption is ONE
+ * keyword phrase of at most 6 words on one line, shown by timestamp —
+ * never the full narration sentence. Phrases are verbatim slices of the
+ * narration cues (negation kept, nothing extracted away), merged from the
+ * karaoke chunks up to the word cap; any single cue over the cap is split
+ * with proportional timing as a backstop. */
+export const BESPOKE_CAPTION_MAX_WORDS = 6;
+
+export function buildBespokeCaptionCues(
+  cues: Array<{ startSec: number; endSec: number; text: string }>
+): Array<{ startSec: number; endSec: number; text: string }> {
+  const cleaned = cues
+    .map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: cleanBespokeCaption(c.text) }))
+    .filter((c) => c.text.length > 0);
+  const split: typeof cleaned = [];
+  for (const cue of cleaned) {
+    const words = cue.text.split(/\s+/);
+    if (words.length <= BESPOKE_CAPTION_MAX_WORDS) { split.push(cue); continue; }
+    const span = Math.max(0.1, cue.endSec - cue.startSec);
+    for (let i = 0; i < words.length; i += BESPOKE_CAPTION_MAX_WORDS) {
+      const chunk = words.slice(i, i + BESPOKE_CAPTION_MAX_WORDS);
+      split.push({
+        startSec: Number((cue.startSec + (span * i) / words.length).toFixed(3)),
+        endSec: Number((cue.startSec + (span * (i + chunk.length)) / words.length).toFixed(3)),
+        text: chunk.join(" "),
+      });
+    }
+  }
+  const merged: typeof cleaned = [];
+  for (const cue of split) {
+    const last = merged[merged.length - 1];
+    const lastWords = last ? last.text.split(/\s+/).length : 0;
+    const words = cue.text.split(/\s+/).length;
+    // Merge short karaoke chunks into one readable phrase, but never across
+    // a sentence boundary and never past the 6-word cap.
+    if (last && lastWords + words <= BESPOKE_CAPTION_MAX_WORDS && !/[.!?…]$/.test(last.text)) {
+      last.text = `${last.text} ${cue.text}`;
+      last.endSec = cue.endSec;
+    } else {
+      merged.push({ ...cue });
+    }
+  }
+  return merged;
 }
 
 export async function renderViralMotionVideoOnly(params: {
@@ -891,8 +931,15 @@ export async function renderViralMotionVideoOnly(params: {
       bitrateKbps,
       scenes: scenesPayload.map((scene, i) => {
         const plan = BESPOKE_SCENE_PLAN[Math.min(i, BESPOKE_SCENE_PLAN.length - 1)]!;
-        const caption = cleanBespokeCaption(scene.cues.map((c) => c.text).join(" "));
-        return { kind: plan.kind, title: plan.title, chart: plan.chart, caption, durationSec: scene.durationSec };
+        // Text budget: chart scenes already carry a hero, so no scene title;
+        // caption is timed <=6-word phrases, never the joined narration.
+        return {
+          kind: plan.kind,
+          title: plan.kind === "chart" ? "" : plan.title,
+          chart: plan.chart,
+          captionCues: [], // no caption burn-in (Abigail 2026-12-17)
+          durationSec: scene.durationSec,
+        };
       }),
     };
     fs.writeFileSync(payloadPath, JSON.stringify(bespokePayload), "utf8");

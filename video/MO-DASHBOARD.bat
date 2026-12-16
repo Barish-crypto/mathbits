@@ -12,7 +12,8 @@ REM Demo mint auto-disables on non-loopback HOST; dashboard uses the token file.
 REM Audio default: music_only (-14 LUFS epic tracks, no voice/TTS).
 
 set "PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%PATH%"
-set "ROOT=C:\Project\video"
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 set "DASH=%ROOT%\dashboard"
 set "SERVER=%ROOT%\server"
 set "TOKEN_FILE=%SERVER%\data\.nightly_api_token"
@@ -84,6 +85,14 @@ if not exist "%DASH%\package.json" (
   echo [ERROR] Missing dashboard: %DASH%
   pause
   exit /b 1
+)
+if not exist "%SERVER%\node_modules" (
+  echo [SETUP] server node_modules missing - npm install...
+  pushd "%SERVER%" && call npm install && popd
+)
+if not exist "%DASH%\node_modules" (
+  echo [SETUP] dashboard node_modules missing - npm install...
+  pushd "%DASH%" && call npm install && popd
 )
 call :ensure_secrets
 if errorlevel 1 (
@@ -167,8 +176,8 @@ if exist "%PROMPTS_CHAT_KEY_FILE%" (
 REM Version handshake: stamp code dang chay de preflight doi chieu git HEAD.
 set "GIT_SHA="
 set "GIT_BRANCH="
-for /f "usebackq delims=" %%I in (`git -C C:\Project rev-parse HEAD 2^>nul`) do set "GIT_SHA=%%I"
-for /f "usebackq delims=" %%I in (`git -C C:\Project rev-parse --abbrev-ref HEAD 2^>nul`) do set "GIT_BRANCH=%%I"
+for /f "usebackq delims=" %%I in (`git -C "%~dp0.." rev-parse HEAD 2^>nul`) do set "GIT_SHA=%%I"
+for /f "usebackq delims=" %%I in (`git -C "%~dp0.." rev-parse --abbrev-ref HEAD 2^>nul`) do set "GIT_BRANCH=%%I"
 echo [VERSION] branch=%GIT_BRANCH% sha=%GIT_SHA%
 
 REM Cleanly stop previous MathBits BE/FE windows & node listeners (without killing Cursor)
