@@ -113,3 +113,27 @@ describe("true-peak ceiling enforcement (Paul re-QA -1.23 dBTP)", () => {
     assert.equal(loudnessWithinTolerance({ loudnessLufs: -14, truePeakDbtp: -1.49 }, -14), false);
   });
 });
+
+describe("final-artifact measurement evidence (Paul quality round)", () => {
+  it("manifest records that numbers were measured on the final MP4/AAC artifact", () => {
+    const report = buildLoudnessReport({
+      targetLufs: -14,
+      correctionPasses: 1,
+      correctionKinds: ["true_peak_limiter"],
+      measuredArtifact:
+        "experience.mp4 (final encoded MP4/AAC artifact, re-measured after every correction pass)",
+      history: [
+        { loudnessLufs: -14.25, truePeakDbtp: -1.23 },
+        { loudnessLufs: -14.4, truePeakDbtp: -2.1 },
+      ],
+    });
+    assert.match(report.measuredArtifact ?? "", /final encoded MP4\/AAC/);
+    assert.equal(report.final?.truePeakDbtp, -2.1);
+    assert.equal(report.withinTolerance, true);
+    // Stacked-encode overshoot fixture: a pre-encode TP of -2.22 became
+    // -0.76 after MP3->AAC in Paul's simulation; that final-artifact
+    // number must never pass the ceiling check.
+    assert.equal(loudnessWithinTolerance({ loudnessLufs: -14.2, truePeakDbtp: -0.76 }, -14), false);
+    assert.equal(planLoudnessCorrection({ loudnessLufs: -14.2, truePeakDbtp: -0.76 }, -14, 0)?.kind, "true_peak_limiter");
+  });
+});

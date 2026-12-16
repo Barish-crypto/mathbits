@@ -966,13 +966,14 @@ export async function renderExperienceToMp4(params: {
           }
         }
       }
+      const musicResAny = musicRes as any;
       musicTrackTitle =
-        musicRes.attribution?.title || musicRes.title || path.basename(musicRes.localPath);
+        musicResAny.attribution?.title || musicResAny.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
-      musicAuthor = musicRes.attribution?.author;
-      musicLicense = musicRes.attribution?.license || musicRes.license;
-      musicLicenseUrl = musicRes.attribution?.licenseUrl;
-      musicSourceUrl = musicRes.attribution?.sourceUrl;
+      musicAuthor = musicResAny.attribution?.author;
+      musicLicense = musicResAny.attribution?.license || musicResAny.license;
+      musicLicenseUrl = musicResAny.attribution?.licenseUrl;
+      musicSourceUrl = musicResAny.attribution?.sourceUrl;
       if (musicTrackTitle && musicProvider !== "ffmpeg_local") {
         recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
       }
