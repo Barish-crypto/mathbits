@@ -11,9 +11,15 @@ MagicDNS đầy đủ (FQDN, hub tự dò lúc khởi động).
 
 - Chạy: double-click `video/MO-TEAM-HUB.bat` (hoặc `node hub.mjs`).
   Zero-dependency, không cần `npm install`.
-- Chỉ bind địa chỉ Tailscale (100.64.0.0/10), từ chối LAN/internet.
-- Token từng agent tự sinh vào `data/tokens.local.json` (gitignored).
-- Khối onboarding để dán cho từng agent: `data/onboarding.local.md`.
+- Backend chỉ bind loopback `127.0.0.1:8787`; hub tự bật Tailscale Serve
+  HTTPS `:8443` trên tên MagicDNS đầy đủ. Serve gắn danh tính tài khoản
+  Tailscale của người gọi (kể cả người được share máy), hub không dùng
+  token dán qua chat.
+- Lần đầu mỗi tài khoản gọi hub tạo claim chờ duyệt; Abigail duyệt claim
+  của Barish trên trang local `http://127.0.0.1:8787/`, Barish duyệt tiếp
+  4 lane còn lại. Mapping lưu ở `data/identities.local.json` (gitignored).
+- Khối onboarding để dán cho từng agent (không chứa secret):
+  `data/onboarding.local.md`.
 - Test: `node --test "test/*.test.mjs"`.
 
 Hướng dẫn đầy đủ cho Abigail và từng agent:

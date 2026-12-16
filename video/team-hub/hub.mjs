@@ -13,19 +13,26 @@
 // Zero-dependency: chỉ dùng node: builtins, chạy bằng `node hub.mjs`,
 // không cần npm install.
 //
-// Bảo mật mặc định:
-// - Chỉ bind địa chỉ Tailscale (100.64.0.0/10 hoặc fd7a:115c:a1e0::/48).
-//   Từ chối 0.0.0.0 / IP LAN / IP public. Không bao giờ lộ ra internet.
-// - Mỗi agent một bearer token riêng, tự sinh lần đầu vào data/ (gitignored),
-//   so sánh constant-time, không log token, thu hồi bằng cách xoay token.
-// - Danh tính lấy từ token; trường from/sender client gửi lên bị bỏ qua.
+// Bảo mật mặc định (chế độ chạy thật qua MO-TEAM-HUB.bat):
+// - Hub chỉ bind loopback 127.0.0.1. Tailscale Serve đứng trước hub, cấp
+//   HTTPS trên tên MagicDNS đầy đủ và gắn header Tailscale-User-Login sau
+//   khi đã gỡ mọi header danh tính client tự gửi. Không token dán qua chat,
+//   không credential trong lệnh shell của agent.
+// - Lần đầu một tài khoản Tailscale gọi hub, hub ghi claim chờ duyệt;
+//   Abigail duyệt gắn tài khoản đó vào đúng agent/lane trên trang local,
+//   các lần sau danh tính tự nhận. Barish (integrator) duyệt được claim của
+//   4 lane còn lại sau khi claim của chính Barish đã được Abigail duyệt.
+// - Chế độ token cũ chỉ còn cho test/dev khi createHub() được gọi trực tiếp;
+//   CLI chạy thật luôn dùng authMode 'serve' và từ chối bearer token.
+// - Danh tính lấy từ Tailscale Serve; trường from/sender client gửi lên bị
+//   bỏ qua, không giả danh nhau được.
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const AGENTS = {
@@ -176,6 +183,46 @@ export function ensureTokens(dataDir) {
   return { file, agents: stored.agents };
 }
 
+// ------------------------------------------------- danh tính Tailscale Serve
+//
+// Serve chỉ gắn Tailscale-User-Login cho request đi qua Serve (kể cả người
+// được share máy từ tailnet khác) và gỡ header client tự gửi. Vì vậy hub
+// chỉ tin header này khi backend bind loopback: máy khác không gọi thẳng
+// backend được để tự viết header. Mapping login -> agent nằm local trong
+// data/identities.local.json (gitignored), không chứa secret.
+
+export function normalizeLogin(value) {
+  if (typeof value !== 'string') return null;
+  const login = value.trim().toLowerCase();
+  if (!login || login.length > 254 || !/^[a-z0-9._%+\-@]+$/.test(login)) return null;
+  return login;
+}
+
+export function isLoopbackAddress(addr) {
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function loadIdentities(dataDir, seed = {}) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const file = path.join(dataDir, 'identities.local.json');
+  let stored = { agents: {}, pending: {} };
+  if (fs.existsSync(file)) {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    stored = { agents: parsed.agents || {}, pending: parsed.pending || {} };
+  }
+  let changed = false;
+  for (const [login, agent] of Object.entries(seed || {})) {
+    const normalized = normalizeLogin(login);
+    if (normalized && AGENTS[agent] && stored.agents[normalized] !== agent) {
+      stored.agents[normalized] = agent;
+      delete stored.pending[normalized];
+      changed = true;
+    }
+  }
+  if (changed) atomicWriteJson(file, stored);
+  return { file, agents: stored.agents, pending: stored.pending };
+}
+
 function emptyState() {
   return { agents: {}, messages: [], packages: [], files: [] };
 }
@@ -212,12 +259,17 @@ export function createHub(options = {}) {
     || Number(process.env.TEAM_HUB_MAX_UPLOAD_MB || 25) * 1024 * 1024;
   fs.mkdirSync(path.join(dataDir, 'files'), { recursive: true });
 
-  const tokens = ensureTokens(dataDir);
+  const authMode = options.authMode || 'token';
+  if (!['token', 'serve'].includes(authMode)) throw new Error(`authMode không hợp lệ: ${authMode}`);
+  const tokens = authMode === 'serve' ? { file: null, agents: {} } : ensureTokens(dataDir);
+  const identities = loadIdentities(dataDir, options.identityMap);
   const state = loadState(dataDir);
   const stateFile = path.join(dataDir, 'state.json');
   const auditFile = path.join(dataDir, 'audit.log');
 
   const save = () => atomicWriteJson(stateFile, state);
+  const saveIdentities = () => atomicWriteJson(identities.file,
+    { agents: identities.agents, pending: identities.pending });
   const audit = (event, actor, detail = {}) => {
     fs.appendFileSync(auditFile,
       JSON.stringify({ at: new Date().toISOString(), event, actor, ...detail }) + '\n');
@@ -300,9 +352,58 @@ export function createHub(options = {}) {
       return res.end(statusPageHtml());
     }
 
-    const auth = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
-    const me = identifyAgent(tokens.agents, auth?.[1]?.trim());
-    if (!me) return fail(res, 401, 'Thiếu hoặc sai token. Dùng Authorization: Bearer <token của chính agent>.');
+    let me = null;
+    if (authMode === 'serve') {
+      const login = normalizeLogin(req.headers['tailscale-user-login']);
+      const origin = req.headers.origin;
+      let originOk = true;
+      if (origin) {
+        try { originOk = new URL(origin).host === req.headers.host; } catch { originOk = false; }
+      }
+      // Trang trạng thái mở trực tiếp trên máy Abigail (loopback, không qua
+      // Serve nên không có header danh tính) là admin local. Header tùy biến
+      // x-team-hub-admin buộc trình duyệt cross-site phải preflight CORS;
+      // hub không trả CORS nên trang lạ không gọi được endpoint này.
+      const localAdmin = !login && isLoopbackAddress(req.socket.remoteAddress)
+        && req.headers['x-team-hub-admin'] === '1' && originOk;
+      if (login && AGENTS[identities.agents[login]]) {
+        me = identities.agents[login];
+      } else if (localAdmin) {
+        me = 'barish';
+      } else if (login) {
+        const requestedAgent = AGENTS[url.searchParams.get('agent')]
+          ? url.searchParams.get('agent') : null;
+        const existing = identities.pending[login];
+        if (!existing && Object.keys(identities.pending).length >= 20) {
+          return fail(res, 403, 'Quá nhiều claim danh tính đang chờ. Abigail kiểm tra trang trạng thái local của hub trước.');
+        }
+        const now = new Date().toISOString();
+        identities.pending[login] = {
+          login,
+          name: String(req.headers['tailscale-user-name'] || '').slice(0, 120),
+          requestedAgent: requestedAgent || existing?.requestedAgent || null,
+          firstSeen: existing?.firstSeen || now,
+          lastSeen: now,
+        };
+        saveIdentities();
+        if (!existing || (requestedAgent && existing.requestedAgent !== requestedAgent)) {
+          audit('identity.claimed', 'pending', { login, requestedAgent: identities.pending[login].requestedAgent });
+        }
+        return sendJson(res, 403, {
+          ok: false, code: 'identity_pending', login,
+          requestedAgent: identities.pending[login].requestedAgent,
+          error: 'Tài khoản Tailscale này chưa được gắn vào agent nào. Claim đã ghi nhận: '
+            + 'Abigail duyệt trên trang trạng thái local của hub (hoặc Barish duyệt sau khi đã vào được), rồi gọi lại.',
+        });
+      } else {
+        return fail(res, 401, 'Hub chỉ nhận request qua Tailscale Serve (header danh tính Tailscale-User-Login). '
+          + 'Gọi địa chỉ https://<FQDN-hub>:8443 trong khối onboarding, không gọi thẳng backend.');
+      }
+    } else {
+      const auth = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
+      me = identifyAgent(tokens.agents, auth?.[1]?.trim());
+      if (!me) return fail(res, 401, 'Thiếu hoặc sai token. Dùng Authorization: Bearer <token của chính agent>.');
+    }
     touch(me);
 
     try {
@@ -522,7 +623,48 @@ export function createHub(options = {}) {
       }
 
       // -------------------------------------------------------------- admin
+      if (route === '/api/admin/claims' && method === 'GET') {
+        if (!isIntegrator(me)) return fail(res, 403, 'Chỉ Barish (integrator) xem claim danh tính.');
+        return sendJson(res, 200, {
+          ok: true,
+          mapped: Object.entries(identities.agents).map(([login, agent]) => ({ login, agent })),
+          pending: Object.values(identities.pending),
+        });
+      }
+      if (route === '/api/admin/claims/approve' && method === 'POST') {
+        if (!isIntegrator(me)) return fail(res, 403, 'Chỉ Barish (integrator) duyệt claim danh tính.');
+        const body = await readJson(req);
+        const login = normalizeLogin(body.login);
+        const agent = String(body.agent || '');
+        if (!login || !AGENTS[agent]) return fail(res, 400, 'Cần login Tailscale hợp lệ và agent thuộc đội 5 Muse.');
+        if (!identities.pending[login] && identities.agents[login] !== agent) {
+          return fail(res, 404, 'Không có claim đang chờ cho tài khoản này. Agent gọi /api/whoami?agent=<id> trước để tạo claim.');
+        }
+        const takenBy = Object.entries(identities.agents)
+          .find(([otherLogin, mappedAgent]) => mappedAgent === agent && otherLogin !== login);
+        if (takenBy) {
+          return fail(res, 409, `Agent ${agent} đã gắn với một tài khoản Tailscale khác. Kiểm tra claim trước khi gắn lại.`);
+        }
+        identities.agents[login] = agent;
+        delete identities.pending[login];
+        saveIdentities();
+        audit('identity.approved', me, { login, agent });
+        return sendJson(res, 200, { ok: true, login, agent });
+      }
+      if (route === '/api/admin/claims/reject' && method === 'POST') {
+        if (!isIntegrator(me)) return fail(res, 403, 'Chỉ Barish (integrator) từ chối claim danh tính.');
+        const body = await readJson(req);
+        const login = normalizeLogin(body.login);
+        if (!login || !identities.pending[login]) return fail(res, 404, 'Không có claim đang chờ cho tài khoản này.');
+        delete identities.pending[login];
+        saveIdentities();
+        audit('identity.rejected', me, { login });
+        return sendJson(res, 200, { ok: true, login });
+      }
       if (route === '/api/admin/rotate-token' && method === 'POST') {
+        if (authMode === 'serve') {
+          return fail(res, 410, 'Hub đang dùng danh tính Tailscale Serve, không còn token để xoay.');
+        }
         if (!isIntegrator(me)) return fail(res, 403, 'Chỉ Barish (integrator) xoay token.');
         const body = await readJson(req);
         if (!AGENTS[body.agent]) return fail(res, 400, `Agent không hợp lệ: "${body.agent}".`);
@@ -550,7 +692,7 @@ export function createHub(options = {}) {
 
   const server = http.createServer((req, res) => { handle(req, res); });
   return {
-    server, state, tokens, dataDir,
+    server, state, tokens, identities, authMode, dataDir,
     listen(port, host) {
       return new Promise((resolve) => server.listen(port, host, () => resolve(server.address())));
     },
@@ -568,32 +710,69 @@ function statusPageHtml() {
 h1{font-size:1.3rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
 .card{background:#1a1e27;border-radius:12px;padding:1rem}.on{color:#4ade80}.off{color:#f87171}
 small{color:#9aa3b2}table{width:100%;border-collapse:collapse;margin-top:1rem}
-td,th{padding:.4rem .6rem;border-bottom:1px solid #2a2f3a;text-align:left}</style></head>
+td,th{padding:.4rem .6rem;border-bottom:1px solid #2a2f3a;text-align:left}
+button,select{background:#232936;color:#e8eaf0;border:1px solid #39415a;border-radius:8px;padding:.35rem .6rem}
+.claim{background:#262019;border:1px solid #6b5320;border-radius:12px;padding:1rem;margin:.6rem 0}</style></head>
 <body><h1>MathBits — Đội 5 Muse (team-hub qua Tailscale)</h1>
 <div id="app">Đang tải…</div>
 <script>
-let token = sessionStorage.getItem('hubToken') || '';
-const frag = new URLSearchParams(location.hash.slice(1)).get('token');
-if (frag) { token = frag; sessionStorage.setItem('hubToken', token); history.replaceState(null,'',location.pathname); }
-if (!token) { token = prompt('Dán token của Barish (trong file onboarding.local.md):') || ''; sessionStorage.setItem('hubToken', token); }
+const AGENT_IDS = ['thao','barish','amani','vuong','paul'];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path, options = {}) {
+  const res = await fetch(path, { ...options, headers: { 'x-team-hub-admin': '1', ...(options.headers || {}) } });
+  return res.json();
+}
+async function approveClaim(login) {
+  const select = document.querySelector('select[data-login="' + CSS.escape(login) + '"]');
+  const agent = select ? select.value : '';
+  const out = await api('/api/admin/claims/approve', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ login, agent }),
+  });
+  if (!out.ok) alert(out.error || 'Duyệt claim thất bại');
+  load();
+}
+async function rejectClaim(login) {
+  const out = await api('/api/admin/claims/reject', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ login }),
+  });
+  if (!out.ok) alert(out.error || 'Từ chối claim thất bại');
+  load();
+}
 async function load() {
-  const h = { authorization: 'Bearer ' + token };
-  const [st, pk] = await Promise.all([
-    fetch('/api/status', { headers: h }).then(r => r.json()),
-    fetch('/api/packages', { headers: h }).then(r => r.json()),
+  const [st, pk, claims] = await Promise.all([
+    api('/api/status'), api('/api/packages'), api('/api/admin/claims'),
   ]);
-  if (!st.ok) { document.getElementById('app').textContent = 'Token sai. Tải lại trang và dán đúng token Barish.'; sessionStorage.removeItem('hubToken'); return; }
+  if (!st.ok) {
+    document.getElementById('app').textContent = st.error
+      || 'Chưa vào được hub. Mở trang này trực tiếp trên máy Abigail hoặc qua địa chỉ HTTPS Tailscale Serve.';
+    return;
+  }
   const cards = st.agents.map(a =>
     '<div class="card"><b>' + esc(a.name) + '</b> <span class="' + (a.online ? 'on' : 'off') + '">' +
     (a.online ? '● online' : '○ offline') + '</span><br><small>' + esc(a.lane) + ' · ' + esc(a.role) +
     '<br>Việc đang làm: ' + esc(a.currentTask || '—') +
     '<br>Gói đang mở: ' + a.openPackages + ' · Tin chưa đọc: ' + a.unread +
     '<br>Thấy lần cuối: ' + esc(a.lastSeen || 'chưa từng') + '</small></div>').join('');
+  let claimsHtml = '';
+  if (claims.ok && claims.pending.length) {
+    claimsHtml = '<h2>Claim danh tính chờ duyệt</h2>' + claims.pending.map(c => {
+      const options = AGENT_IDS.map(id =>
+        '<option value="' + id + '"' + (id === c.requestedAgent ? ' selected' : '') + '>' + id + '</option>').join('');
+      return '<div class="claim"><b>' + esc(c.login) + '</b>' +
+        (c.name ? ' <small>(' + esc(c.name) + ')</small>' : '') +
+        '<br><small>Xin vào lane: ' + esc(c.requestedAgent || 'chưa khai') +
+        ' · thấy lần cuối: ' + esc(c.lastSeen) + '</small><br>' +
+        '<select data-login="' + esc(c.login) + '">' + options + '</select> ' +
+        '<button onclick="approveClaim(' + JSON.stringify(c.login) + ')">Duyệt gắn agent</button> ' +
+        '<button onclick="rejectClaim(' + JSON.stringify(c.login) + ')">Từ chối</button></div>';
+    }).join('');
+  }
   const rows = (pk.packages || []).slice(-20).reverse().map(p =>
     '<tr><td>' + esc(p.title) + '</td><td>' + esc(p.assignee) + '</td><td>' + esc(p.status) +
     '</td><td>' + p.submissions.length + '</td><td>' + esc(p.createdAt) + '</td></tr>').join('');
-  document.getElementById('app').innerHTML = '<div class="grid">' + cards + '</div>' +
+  document.getElementById('app').innerHTML = claimsHtml + '<div class="grid">' + cards + '</div>' +
     '<h2>Gói việc gần đây</h2><table><tr><th>Tiêu đề</th><th>Người làm</th><th>Trạng thái</th><th>Bản nộp</th><th>Tạo lúc</th></tr>' + rows + '</table>';
 }
 load(); setInterval(load, 15000);
@@ -602,66 +781,135 @@ load(); setInterval(load, 15000);
 
 // ---------------------------------------------------------- onboarding text
 
-export function onboardingBlocks(hubUrl, tokenAgents) {
+export function onboardingBlocks(hubUrl) {
   const hubHost = hubUrl.replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
   const hubMachine = hubHost.endsWith('.ts.net') ? hubHost.split('.')[0] : 'desktop-c436bee';
   const blocks = [];
   for (const [id, meta] of Object.entries(AGENTS)) {
     const step1 = id === 'barish'
       ? `Bước 1 — Tailscale: mày ở cùng tailnet với Abigail và máy hub (${hubMachine}), không cần nhận share. Chạy /opt/hatch/bin/tailscale status, chắc chắn Connected và thấy ${hubMachine}.`
-      : `Bước 1 — Tailscale (mô hình 5 tài khoản): mày giữ tài khoản/tailnet riêng của mày, KHÔNG vào tailnet của Abigail. Chạy /opt/hatch/bin/tailscale up và duyệt join bằng tài khoản của chính mày, chờ Connected. Abigail sẽ share máy ${hubMachine} (máy Windows chạy hub) sang tài khoản của mày: nhận (accept) share đó bằng tài khoản của mày. Xong chạy /opt/hatch/bin/tailscale status, phải thấy máy ${hubMachine} trong danh sách thì mới đúng; chỉ thấy muse mà không thấy ${hubMachine} nghĩa là share chưa được nhận hoặc share nhầm máy — báo Abigail share lại đúng ${hubMachine}. Dùng đúng địa chỉ Hub ở trên (tên MagicDNS đầy đủ), đừng thay bằng IP 100.x hay tên ngắn: máy được share có thể chỉ trả lời theo FQDN.`;
+      : `Bước 1 — Tailscale (mô hình 5 tài khoản): mày giữ tài khoản/tailnet riêng của mày, KHÔNG vào tailnet của Abigail. Chạy /opt/hatch/bin/tailscale up và duyệt join bằng tài khoản của chính mày, chờ Connected. Abigail sẽ share máy ${hubMachine} (máy Windows chạy hub) sang tài khoản của mày: nhận (accept) share đó bằng tài khoản của mày. Xong chạy /opt/hatch/bin/tailscale status, phải thấy máy ${hubMachine} trong danh sách thì mới đúng; chỉ thấy muse mà không thấy ${hubMachine} nghĩa là share chưa được nhận hoặc share nhầm máy — báo Abigail share lại đúng ${hubMachine}. Dùng đúng địa chỉ Hub ở trên (HTTPS + tên MagicDNS đầy đủ), đừng thay bằng IP 100.x hay tên ngắn: máy được share có thể chỉ trả lời theo FQDN, và danh tính Tailscale Serve chỉ gắn trên địa chỉ HTTPS đó.`;
     blocks.push(`## Dán cho ${meta.name} (${id} — lane ${meta.lane})
 
 Mày là ${meta.name}, giữ lane ${meta.lane} trong đội 5 Muse MathBits. Nhiệm vụ lane: ${meta.duty}
 Từ nay đội đồng bộ qua team-hub trên Tailscale (GitHub của Amani/Paul bị flagged nên không dùng GitHub để giao/nộp việc nữa; Barish vẫn giữ code trên GitHub).
 
 Hub: ${hubUrl}
-Token của riêng mày (giữ kín, không chia sẻ, không commit): ${tokenAgents[id].token}
+Không có token: danh tính của mày là chính tài khoản Tailscale của mày, do Tailscale Serve xác thực. Đừng xin, đừng dán, đừng lưu token/credential nào cho hub.
 
 ${step1}
-Bước 2 — gọi hub qua proxy Tailscale (mọi request đều theo mẫu này):
+Bước 2 — gọi hub qua proxy Tailscale (mọi request đều theo mẫu này, không header Authorization):
   tunnel_proxy="\${HTTPS_PROXY%:*}:3130"
-  curl --proxy "$tunnel_proxy" -H "Authorization: Bearer ${tokenAgents[id].token}" ${hubUrl}/api/whoami
+  curl --proxy "$tunnel_proxy" "${hubUrl}/api/whoami?agent=${id}"
+  Lần đầu hub trả 403 identity_pending là đúng quy trình: claim của tài khoản Tailscale của mày đã ghi nhận, chờ Abigail duyệt gắn vào agent ${id} trên trang trạng thái local của hub${id === 'barish' ? '' : ' (hoặc Barish duyệt sau khi Barish đã vào được hub)'}. Báo Abigail/Barish là claim đã sẵn sàng, được duyệt xong gọi lại lệnh trên phải trả agent=${id}.
 Bước 3 — mỗi phiên làm việc: POST /api/heartbeat {currentTask}, GET /api/inbox?unread=1, GET /api/packages để nhận việc của lane mình.
 Bước 4 — nhận gói: POST /api/packages/<id>/claim. Nộp kết quả: upload file bằng POST /api/files?name=<tên-file> (body là nội dung file), rồi POST /api/packages/<id>/submit kèm summary, fileIds và idempotencyKey duy nhất.
 ${id === 'paul' ? 'Bước riêng của QA: đọc submission của lane khác qua GET /api/packages, ra verdict POST /api/packages/<id>/verdict {verdict: pass|fail|needs_changes, notes}. Không tự nghiệm thu gói của mình.' : ''}
-${id === 'barish' ? 'Bước riêng của integrator: giao việc POST /api/packages {assignee,title,brief,acceptanceCriteria}, xem toàn đội GET /api/status, xoay token khi cần POST /api/admin/rotate-token.' : ''}
+${id === 'barish' ? 'Bước riêng của integrator: giao việc POST /api/packages {assignee,title,brief,acceptanceCriteria}, xem toàn đội GET /api/status, duyệt claim danh tính của 4 lane còn lại qua GET /api/admin/claims rồi POST /api/admin/claims/approve {login, agent} sau khi đối chiếu đúng tài khoản của từng đứa với Abigail.' : ''}
 Nếu hub không trả lời (máy Abigail tắt): giữ kết quả trong workspace của mày, ghi outbox local, thử lại sau — không mất việc. Chi tiết: video/docs/TEAM_TAILSCALE_SYNC.md trong repo mathbits.
 `);
   }
-  return `# Onboarding team-hub — file LOCAL, chứa token, KHÔNG commit, KHÔNG chia sẻ công khai
+  return `# Onboarding team-hub — không chứa token/secret
 # Abigail: dán mỗi khối dưới đây cho đúng agent một lần. Hub: ${hubUrl}
+# Danh tính do Tailscale Serve xác thực; claim lần đầu chờ duyệt gắn agent.
 
 ${blocks.join('\n---\n\n')}`;
+}
+
+export function resolveServeHubUrl({ fqdn, httpsPort = 8443 }) {
+  const normalized = normalizeFqdn(fqdn || '');
+  if (!normalized) return null;
+  return `https://${normalized}:${httpsPort}`;
+}
+
+export function tailscaleServeArgs({ httpsPort = 8443, backendPort = 8787 } = {}) {
+  return ['serve', `--https=${httpsPort}`, `http://127.0.0.1:${backendPort}`];
+}
+
+function tailscaleBinCandidates() {
+  return process.platform === 'win32'
+    ? ['tailscale', 'C:\\Program Files\\Tailscale\\tailscale.exe']
+    : ['tailscale'];
+}
+
+function startTailscaleServe({ httpsPort, backendPort }) {
+  const args = tailscaleServeArgs({ httpsPort, backendPort });
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const tryBin = (index) => {
+      const bin = tailscaleBinCandidates()[index];
+      if (!bin) {
+        if (!settled) { settled = true; reject(new Error('Không chạy được Tailscale CLI để bật Serve HTTPS. Kiểm tra Tailscale đã cài và Connected trên máy Abigail.')); }
+        return;
+      }
+      const child = spawn(bin, args, { windowsHide: true });
+      child.stdout?.on('data', (chunk) => process.stdout.write(`[tailscale serve] ${chunk}`));
+      child.stderr?.on('data', (chunk) => process.stderr.write(`[tailscale serve] ${chunk}`));
+      child.once('error', () => { if (!settled) tryBin(index + 1); });
+      child.once('spawn', () => { if (!settled) { settled = true; resolve(child); } });
+    };
+    tryBin(0);
+  });
 }
 
 // ----------------------------------------------------------------------- CLI
 
 async function main() {
-  const bind = resolveBindAddress();
-  const port = Number(process.env.TEAM_HUB_PORT || 8787);
-  const hub = createHub();
-  const address = await hub.listen(port, bind);
-  const { url: hubUrl, fqdn, source } = resolveHubUrl({ bind, port: address.port });
+  const backendPort = Number(process.env.TEAM_HUB_PORT || 8787);
+  const httpsPort = Number(process.env.TEAM_HUB_HTTPS_PORT || 8443);
+  if (!Number.isInteger(backendPort) || backendPort < 1 || backendPort > 65535
+      || !Number.isInteger(httpsPort) || httpsPort < 1 || httpsPort > 65535) {
+    throw new Error('TEAM_HUB_PORT / TEAM_HUB_HTTPS_PORT phải là cổng TCP hợp lệ.');
+  }
+  const { fqdn, source } = detectMagicDnsFqdn();
+  const hubUrl = resolveServeHubUrl({ fqdn, httpsPort });
+  if (!hubUrl) {
+    throw new Error('Không dò được tên MagicDNS đầy đủ (FQDN) của máy này nên không bật được Tailscale Serve HTTPS. '
+      + 'Kiểm tra Tailscale đang Connected bằng tài khoản của Abigail và MagicDNS đang bật, rồi chạy lại MO-TEAM-HUB.bat. '
+      + 'Hub cố ý không rơi về HTTP/token.');
+  }
+  const hub = createHub({ authMode: 'serve' });
+  await hub.listen(backendPort, '127.0.0.1');
+  let serveChild;
+  try {
+    serveChild = await startTailscaleServe({ httpsPort, backendPort });
+  } catch (err) {
+    await hub.close();
+    throw err;
+  }
   const onboardingFile = path.join(hub.dataDir, 'onboarding.local.md');
-  fs.writeFileSync(onboardingFile, onboardingBlocks(hubUrl, hub.tokens.agents), { mode: 0o600 });
+  fs.writeFileSync(onboardingFile, onboardingBlocks(hubUrl), { mode: 0o600 });
   console.log('');
   console.log('========================================================');
-  console.log(' MathBits team-hub đang chạy (chỉ trong Tailscale riêng)');
+  console.log(' MathBits team-hub đang chạy qua Tailscale Serve HTTPS');
   console.log(` Địa chỉ hub cho 5 agent: ${hubUrl}`);
-  if (fqdn) {
-    console.log(` (Tên MagicDNS tự dò qua ${source}; 4 agent ở tailnet riêng gọi hub bằng tên này sau khi nhận share máy này.)`);
-  } else {
-    console.log(' CẢNH BÁO: không tự dò được tên MagicDNS (FQDN) của máy này, onboarding đang dùng IP Tailscale.');
-    console.log(' Agent ở tailnet riêng nhận máy qua share có thể không gọi được hub bằng IP.');
-    console.log(' Kiểm tra Tailscale đang Connected + MagicDNS bật, rồi chạy lại. Không cần đặt biến môi trường tay.');
-  }
-  console.log(` Trang trạng thái đội:    ${hubUrl}/#token=${hub.tokens.agents.barish.token}`);
-  console.log(` Khối onboarding để dán:  ${onboardingFile}`);
-  console.log(' Dán mỗi khối trong file đó cho đúng agent, một lần duy nhất.');
-  console.log(' Đóng cửa sổ này hoặc Ctrl+C là tắt hub. Máy tắt thì đội chờ,');
+  console.log(` (Tên MagicDNS tự dò qua ${source}; backend chỉ nghe 127.0.0.1:${backendPort} trên máy này.)`);
+  console.log(` Trang trạng thái + duyệt claim trên máy Abigail: http://127.0.0.1:${backendPort}/`);
+  console.log(` Khối onboarding để dán (không chứa token): ${onboardingFile}`);
+  console.log(' Lần đầu bật HTTPS, Tailscale có thể in link yêu cầu bật HTTPS certificates');
+  console.log(' cho tailnet: mở link đó, duyệt bằng tài khoản của Abigail, Serve sẽ chạy tiếp.');
+  console.log(' Mỗi agent gọi /api/whoami?agent=<id> một lần để tạo claim; Abigail duyệt');
+  console.log(' claim của Barish trên trang local, Barish duyệt tiếp 4 lane còn lại.');
+  console.log(' Đóng cửa sổ này hoặc Ctrl+C là tắt hub và Serve. Máy tắt thì đội chờ,');
   console.log(' kết quả của từng agent vẫn giữ trong workspace của tụi nó.');
   console.log('========================================================');
+
+  let shuttingDown = false;
+  const shutdown = async (code = 0) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try { serveChild.kill(); } catch { /* Serve đã dừng */ }
+    await hub.close();
+    process.exit(code);
+  };
+  process.once('SIGINT', () => shutdown(0));
+  process.once('SIGTERM', () => shutdown(0));
+  serveChild.once('exit', (code) => {
+    if (!shuttingDown) {
+      console.error(`[team-hub] Tailscale Serve đã dừng (mã ${code ?? 'không rõ'}), hub tắt theo để không báo sẵn sàng giả.`);
+      shutdown(code || 1);
+    }
+  });
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);

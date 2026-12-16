@@ -2,9 +2,9 @@
 setlocal EnableExtensions
 title MathBits - MO Team Hub (dong bo doi 5 Muse qua Tailscale)
 REM One double-click starter for video/team-hub. Zero-dependency plain node.
-REM Hub chi bind dia chi Tailscale (100.64.0.0/10) - khong lo ra LAN/internet.
-REM Token tung agent + khoi onboarding tu sinh vao team-hub\data\ (gitignored),
-REM giong convention MO-DASHBOARD.bat: secret local, khong nam trong repo.
+REM Backend chi bind loopback; hub tu bat Tailscale Serve HTTPS tren FQDN.
+REM Danh tinh lay tu tai khoan Tailscale qua Serve - khong token dan qua chat.
+REM Mapping danh tinh + onboarding tu sinh vao team-hub\data\ (gitignored).
 
 set "PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%PATH%"
 set "ROOT=%~dp0"
@@ -47,13 +47,15 @@ if not defined TS_IP (
 )
 echo [OK] Tailscale: %TS_IP%
 echo.
-echo Hub sap chay tren dia chi Tailscale %TS_IP%:8787
-echo Dia chi FQDN cho 4 agent o tailnet rieng se hien trong cua so hub
+echo Hub sap chay: backend loopback 127.0.0.1:8787 + Tailscale Serve HTTPS :8443
+echo Dia chi HTTPS/FQDN cho 5 agent se hien trong cua so hub
 echo (hub tu do ten MagicDNS; nho share dung may desktop nay cho 4 tai
 echo khoan cua Thao/Amani/Vuong/Paul tren web Tailscale, khong share muse)
-echo Khoi onboarding de dan cho tung agent se nam o:
+echo Lan dau Tailscale co the in link bat HTTPS certificates cho tailnet:
+echo mo link do, duyet bang tai khoan cua Abigail, Serve se chay tiep.
+echo Khoi onboarding de dan cho tung agent (khong chua token) se nam o:
 echo   %ROOT%team-hub\data\onboarding.local.md
-echo Trang trang thai doi hien trong cua so nay khi hub len.
+echo Trang trang thai + duyet claim tren may nay: http://127.0.0.1:8787/
 echo Dong cua so nay hoac Ctrl+C la tat hub.
 echo.
 

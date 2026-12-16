@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import {
   createHub, resolveBindAddress, isTailnetAddress,
   onboardingBlocks, normalizeFqdn, detectMagicDnsFqdn, resolveHubUrl,
+  resolveServeHubUrl, tailscaleServeArgs, normalizeLogin,
 } from '../hub.mjs';
 
 let hub; let base; let dataDir; let tokens;
@@ -220,9 +221,7 @@ test('state + token sống qua restart hub', async () => {
 });
 
 test('onboarding 5 tài khoản: agent ngoài nhận share desktop, Barish cùng tailnet', () => {
-  const fakeTokens = Object.fromEntries(
-    ['thao', 'barish', 'amani', 'vuong', 'paul'].map((id) => [id, { token: `tok-${id}` }]));
-  const text = onboardingBlocks('http://desktop-c436bee.taild1bd6a.ts.net:8787', fakeTokens);
+  const text = onboardingBlocks('https://desktop-c436bee.taild1bd6a.ts.net:8443');
   const blockFor = (id) => text.split('## Dán cho ').find((b) => b.includes(`(${id} —`));
   for (const id of ['thao', 'amani', 'vuong', 'paul']) {
     const block = blockFor(id);
@@ -237,7 +236,10 @@ test('onboarding 5 tài khoản: agent ngoài nhận share desktop, Barish cùng
   const barish = blockFor('barish');
   assert.match(barish, /cùng tailnet với Abigail/);
   assert.match(barish, /không cần nhận share/);
-  assert.ok(text.includes('http://desktop-c436bee.taild1bd6a.ts.net:8787/api/whoami'));
+  assert.ok(text.includes('https://desktop-c436bee.taild1bd6a.ts.net:8443/api/whoami?agent=thao'));
+  assert.match(text, /Không có token/);
+  assert.ok(!text.includes('Authorization: Bearer'), 'onboarding không còn bearer token');
+  assert.ok(!/tok-(thao|barish|amani|vuong|paul)/.test(text));
 });
 
 test('FQDN: tự dò Self.DNSName, env ghi đè, fallback IP trung thực', () => {
@@ -271,4 +273,95 @@ test('FQDN: tự dò Self.DNSName, env ghi đè, fallback IP trung thực', () =
   assert.equal(fallback.fqdn, null);
 
   assert.equal(detectMagicDnsFqdn({}, () => '{"Self":{}}').fqdn, null);
+});
+
+
+test('Serve identity: claim lần đầu chờ duyệt, duyệt xong nhận đúng lane, bearer bị từ chối', async () => {
+  const dir = tmpDir();
+  const serveHub = createHub({ dataDir: dir, authMode: 'serve' });
+  const addr = await serveHub.listen(0, '127.0.0.1');
+  const root = `http://127.0.0.1:${addr.port}`;
+  const asLogin = (login, route, options = {}) => fetch(root + route, {
+    ...options,
+    headers: { 'tailscale-user-login': login, ...(options.headers || {}) },
+  });
+  try {
+    // Chưa gắn agent: tạo claim, chưa vào được API.
+    const claim = await asLogin('Thao@Example.com', '/api/whoami?agent=thao');
+    assert.equal(claim.status, 403);
+    const claimJson = await claim.json();
+    assert.equal(claimJson.code, 'identity_pending');
+    assert.equal(claimJson.login, 'thao@example.com');
+    assert.equal(claimJson.requestedAgent, 'thao');
+
+    // Không header danh tính (gọi thẳng backend) và bearer token đều không qua.
+    assert.equal((await fetch(root + '/api/status')).status, 401);
+    assert.equal((await fetch(root + '/api/status', {
+      headers: { authorization: 'Bearer bat-ky' },
+    })).status, 401);
+    // Claim chưa duyệt không tự duyệt được, lane thường cũng không.
+    assert.equal((await asLogin('thao@example.com', '/api/admin/claims/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ login: 'thao@example.com', agent: 'thao' }),
+    })).status, 403);
+
+    // Admin local trên máy Abigail duyệt claim của Barish trước.
+    const barishClaim = await asLogin('abigail@example.com', '/api/whoami?agent=barish');
+    assert.equal(barishClaim.status, 403);
+    const approveBarish = await fetch(root + '/api/admin/claims/approve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-team-hub-admin': '1' },
+      body: JSON.stringify({ login: 'abigail@example.com', agent: 'barish' }),
+    });
+    assert.equal(approveBarish.status, 200);
+
+    // Barish đã vào được thì duyệt tiếp claim của Thảo; sau đó Thảo nhận đúng lane.
+    const approveThao = await asLogin('abigail@example.com', '/api/admin/claims/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ login: 'thao@example.com', agent: 'thao' }),
+    });
+    assert.equal(approveThao.status, 200);
+    const who = await asLogin('thao@example.com', '/api/whoami').then((r) => r.json());
+    assert.equal(who.agent, 'thao');
+    assert.equal(who.lane, 'research');
+
+    // Một agent không gắn hai tài khoản; xoay token bị tắt ở chế độ Serve.
+    await asLogin('ke-la@example.com', '/api/whoami?agent=thao');
+    const dup = await asLogin('abigail@example.com', '/api/admin/claims/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ login: 'ke-la@example.com', agent: 'thao' }),
+    });
+    assert.equal(dup.status, 409);
+    assert.equal((await asLogin('abigail@example.com', '/api/admin/rotate-token', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ agent: 'thao' }),
+    })).status, 410);
+    assert.ok(!fs.existsSync(path.join(dir, 'tokens.local.json')),
+      'chế độ Serve không sinh file token');
+  } finally {
+    await serveHub.close();
+  }
+
+  // Mapping sống qua restart.
+  const reopened = createHub({ dataDir: dir, authMode: 'serve' });
+  const addr2 = await reopened.listen(0, '127.0.0.1');
+  try {
+    const who = await fetch(`http://127.0.0.1:${addr2.port}/api/whoami`, {
+      headers: { 'tailscale-user-login': 'thao@example.com' },
+    }).then((r) => r.json());
+    assert.equal(who.agent, 'thao');
+  } finally {
+    await reopened.close();
+  }
+});
+
+test('Serve URL/args: HTTPS trên FQDN, backend loopback, login chuẩn hoá', () => {
+  assert.equal(resolveServeHubUrl({ fqdn: 'desktop-c436bee.taild1bd6a.ts.net.', httpsPort: 8443 }),
+    'https://desktop-c436bee.taild1bd6a.ts.net:8443');
+  assert.equal(resolveServeHubUrl({ fqdn: '100.94.105.126' }), null);
+  assert.deepEqual(tailscaleServeArgs({ httpsPort: 8443, backendPort: 8787 }),
+    ['serve', '--https=8443', 'http://127.0.0.1:8787']);
+  assert.equal(normalizeLogin(' Thao@Example.COM '), 'thao@example.com');
+  assert.equal(normalizeLogin('a b@example.com'), null);
+  assert.equal(normalizeLogin('x"y@example.com'), null);
 });

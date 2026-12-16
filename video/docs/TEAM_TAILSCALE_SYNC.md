@@ -24,7 +24,7 @@ Không ai vào tailnet của Abigail ngoài Barish.
 Thảo (research) ──┐  tailnet riêng ─┐
 Amani (visual) ───┤  tailnet riêng ─┤  nhận share desktop-c436bee
 Vương (voice) ────┤  tailnet riêng ─┼──► team-hub trên desktop-c436bee
-Paul (QA) ────────┘  tailnet riêng ─┘     http://desktop-c436bee.<tailnet>.ts.net:8787
+Paul (QA) ────────┘  tailnet riêng ─┘     https://desktop-c436bee.<tailnet>.ts.net:8443 (Tailscale Serve)
 Barish (core) ─────── cùng tailnet với Abigail ──► hub
 ```
 
@@ -45,17 +45,26 @@ qua Tailscale. Hub không có dependency: `node hub.mjs` là chạy, không
    **không** share máy `muse`; nếu trước đây đã share `muse` thì revoke
    share đó đi cho sạch. Mỗi agent tự nhận share bằng tài khoản của mình —
    Abigail không duyệt join vào tailnet của mình cho 4 đứa này.
-4. **Double-click `video\MO-TEAM-HUB.bat`**. Hub tự tìm địa chỉ Tailscale,
-   tự dò tên MagicDNS đầy đủ (FQDN) của máy, tự sinh token cho 5 agent, tự
-   viết file onboarding với địa chỉ FQDN đó. Cửa sổ hiện địa chỉ hub và link
-   trang trạng thái đội. Không phải đặt biến môi trường hay chạy lệnh tay
-   nào. Nếu hub báo không dò được FQDN và phải dùng IP, kiểm tra Tailscale
-   Connected + MagicDNS đang bật rồi chạy lại — agent ngoài tailnet có thể
-   không gọi được hub bằng IP.
+4. **Double-click `video\MO-TEAM-HUB.bat`**. Hub tự dò tên MagicDNS đầy đủ
+   (FQDN) của máy, chạy backend chỉ trên loopback `127.0.0.1:8787`, tự bật
+   Tailscale Serve HTTPS `:8443` trước backend và tự viết file onboarding
+   với địa chỉ HTTPS đó. Không token, không biến môi trường, không lệnh tay.
+   Lần đầu, Tailscale có thể in link yêu cầu bật **HTTPS certificates** cho
+   tailnet: mở link, duyệt bằng tài khoản của Abigail, Serve chạy tiếp.
+   Lưu ý đánh đổi: chứng chỉ HTTPS công khai ghi tên máy + tên tailnet vào
+   sổ Certificate Transparency công khai; không bật nếu tên máy chứa thông
+   tin nhạy cảm. Nếu hub báo không dò được FQDN, kiểm tra Tailscale
+   Connected + MagicDNS đang bật rồi chạy lại — hub cố ý không rơi về
+   HTTP/token.
 5. **Dán onboarding một lần cho mỗi agent**: mở
    `video\team-hub\data\onboarding.local.md`, dán khối của ai cho đúng người
-   đó (Thảo, Amani, Vương, Paul; khối Barish để Barish tự dùng). File này
-   chứa token nên chỉ nằm trên máy Abigail, không commit, không gửi công khai.
+   đó (Thảo, Amani, Vương, Paul; khối Barish để Barish tự dùng). File không
+   chứa secret. Mỗi agent gọi `/api/whoami?agent=<id>` lần đầu sẽ tạo
+   **claim danh tính** chờ duyệt (hub trả 403 `identity_pending` là đúng
+   quy trình). Abigail mở trang local `http://127.0.0.1:8787/` trên chính
+   máy này, duyệt claim của Barish gắn vào agent `barish`; sau đó Barish
+   duyệt tiếp claim của 4 lane còn lại qua API sau khi đối chiếu đúng tài
+   khoản của từng đứa. Từ đó danh tính tự nhận theo tài khoản Tailscale.
 
 Từ đó về sau: muốn đội đồng bộ thì mở `MO-TEAM-HUB.bat` và để cửa sổ đó chạy.
 Đóng cửa sổ hoặc tắt máy thì hub nghỉ (xem mục dự phòng bên dưới).
@@ -78,14 +87,17 @@ Từ đó về sau: muốn đội đồng bộ thì mở `MO-TEAM-HUB.bat` và �
    ```sh
    tunnel_proxy="${HTTPS_PROXY%:*}:3130"
    curl --proxy "$tunnel_proxy" \
-     -H "Authorization: Bearer <token của chính mình>" \
-     http://<FQDN-hub-trong-onboarding>:8787/api/whoami
+     "https://<FQDN-hub-trong-onboarding>:8443/api/whoami?agent=<id-của-mình>"
    ```
 
-   Dùng đúng FQDN trong khối onboarding, đừng thay bằng IP 100.x hay tên
-   ngắn: máy được share sang tailnet khác có thể chỉ trả lời theo tên
-   MagicDNS đầy đủ. Lần đầu gọi tới địa chỉ hub sẽ có thẻ duyệt kết nối —
-   chờ Abigail duyệt, đừng retry dồn dập.
+   Không header Authorization, không token: Tailscale Serve xác thực tài
+   khoản Tailscale của người gọi và gắn danh tính vào request. Dùng đúng
+   địa chỉ HTTPS/FQDN trong khối onboarding, đừng thay bằng IP 100.x hay
+   tên ngắn: máy được share sang tailnet khác có thể chỉ trả lời theo tên
+   MagicDNS đầy đủ, và header danh tính chỉ gắn trên đường Serve HTTPS.
+   Lần đầu hub trả 403 `identity_pending` nghĩa là claim đã ghi nhận, chờ
+   duyệt gắn agent rồi gọi lại. Lần đầu gọi tới địa chỉ hub cũng có thể có
+   thẻ duyệt kết nối — chờ Abigail duyệt, đừng retry dồn dập.
 3. Mỗi phiên làm việc: `POST /api/heartbeat` kèm `currentTask`,
    `GET /api/inbox?unread=1`, `GET /api/packages` để nhận việc của lane mình.
 4. Nhận gói: `POST /api/packages/<id>/claim`. Làm xong: upload file kết quả
@@ -99,7 +111,7 @@ Từ đó về sau: muốn đội đồng bộ thì mở `MO-TEAM-HUB.bat` và �
    thu gói của chính mình.
 6. Barish (integrator): giao việc `POST /api/packages`
    (`assignee, title, brief, acceptanceCriteria`), xem toàn đội
-   `GET /api/status`, đóng gói, xoay token khi cần.
+   `GET /api/status`, đóng gói, duyệt claim danh tính của 4 lane còn lại.
 
 Amani và Paul **không cần GitHub nữa** cho việc nhận/nộp/nghiệm thu: gói việc,
 file, báo cáo, patch đều đi qua hub. Barish tích hợp kết quả vào code và đẩy
@@ -114,29 +126,32 @@ GitHub như cũ.
 | Đọc gói việc | của mình | tất cả (nghiệm thu) | tất cả |
 | Claim + nộp kết quả | gói của mình | gói của mình | gói của mình |
 | Verdict nghiệm thu | ✗ | ✓ (không phải gói của mình) | ✓ |
-| Giao gói, đóng gói, xoay token | ✗ | ✗ | ✓ |
+| Giao gói, đóng gói, duyệt claim danh tính | ✗ | ✗ | ✓ |
 
-Danh tính lấy từ token: trường `from`/`sender` client gửi lên bị bỏ qua, không
-giả danh nhau được.
+Danh tính lấy từ tài khoản Tailscale do Serve xác thực, gắn vào agent qua
+claim được duyệt một lần: trường `from`/`sender` client gửi lên bị bỏ qua,
+không giả danh nhau được.
 
 ## Bảo mật
 
-- Hub **chỉ bind địa chỉ Tailscale** (100.64.0.0/10), tự từ chối `0.0.0.0`,
-  IP LAN và IP public. Không lộ ra mạng nhà hay internet.
-- Share máy chỉ cho người nhận quyền gọi tới đúng máy `desktop-c436bee`,
-  không vào được phần còn lại của tailnet Abigail; máy được share bị cách
-  ly mặc định (nhận kết nối từ tailnet người nhận, không tự gọi ngược vào
-  tailnet của họ). Token hub vẫn là lớp danh tính theo lane như cũ.
-- Mỗi agent một token riêng, sinh ngẫu nhiên lần chạy đầu, lưu ở
-  `team-hub/data/tokens.local.json` (gitignored, không log token). Lộ token
-  của ai thì Barish xoay token người đó (`POST /api/admin/rotate-token`),
-  token cũ chết ngay, không ảnh hưởng 4 người còn lại.
-- v1 chạy HTTP **bên trong** tailnet: lưu lượng đã được WireGuard mã hoá
-  đầu-cuối giữa máy Abigail và từng Muse, nên HTTP ở đây không phơi ra
-  internet như HTTP thường. Nâng cấp sau nếu muốn: bật `tailscale serve` trên
-  máy Abigail để hub có HTTPS với chứng chỉ tin cậy trên tên MagicDNS
-  (`<máy>.<tailnet>.ts.net`) — khi đó agent còn gắn được credential lưu sẵn
-  qua custom connector thay vì dán token trong onboarding.
+- Backend hub **chỉ bind loopback** `127.0.0.1:8787`: máy khác không gọi
+  thẳng backend được. Đường vào duy nhất là Tailscale Serve HTTPS `:8443`
+  trên tên MagicDNS đầy đủ, chỉ tới được từ tailnet của Abigail và 4 tài
+  khoản được share máy `desktop-c436bee`. Không lộ ra mạng nhà hay internet
+  (Serve khác Funnel: Funnel mới là public, hub không dùng Funnel).
+- Serve gỡ mọi header `Tailscale-User-*` client tự gửi rồi gắn danh tính
+  thật của tài khoản gọi, kể cả người được share máy từ tailnet khác. Hub
+  chỉ tin header này vì backend loopback — đúng khuyến nghị của Tailscale.
+  Mapping tài khoản → agent lưu ở `team-hub/data/identities.local.json`
+  (gitignored, không chứa secret). Một agent chỉ gắn một tài khoản; claim
+  lạ bị giữ ở trạng thái chờ duyệt, không tự vào được lane nào.
+- Không còn token dán qua chat hay credential trong lệnh shell của agent.
+  Thu hồi một agent: gỡ mapping của tài khoản đó trong
+  `identities.local.json` (hoặc revoke share máy trên web Tailscale) là
+  tài khoản đó mất quyền ngay, không ảnh hưởng 4 người còn lại.
+- Bật HTTPS certificates ghi tên máy + tên tailnet vào sổ Certificate
+  Transparency công khai (đánh đổi của chứng chỉ tin cậy công khai). Tên
+  máy hiện tại `desktop-c436bee` không chứa thông tin nhạy cảm.
 - File upload có trần dung lượng, danh sách đuôi file cho phép, chặn path
   traversal, ghi hash SHA-256; mọi giao/nộp/verdict ghi vào audit log
   append-only (`team-hub/data/audit.log`).
@@ -156,10 +171,12 @@ Muốn đội chạy 24/7 thì sau này chuyển hub lên một máy luôn bật
 ## Kiểm chứng
 
 - Test tự động: `cd video/team-hub && node --test "test/*.test.mjs"` —
-  auth, chống giả danh, ranh giới lane, vòng đời gói
-  giao → claim → nộp → QA verdict, nộp trùng idempotent, path traversal,
-  file quá lớn, từ chối bind ngoài tailnet, state sống qua restart.
-- Chưa kiểm chứng live cho tới khi Abigail share `desktop-c436bee` cho 4
-  tài khoản, chạy `MO-TEAM-HUB.bat`, và một agent ở tailnet riêng nhận share
-  rồi gọi `/api/whoami` thành công bằng FQDN + token của nó. Test xanh không
+  claim/duyệt danh tính Serve, bearer bị từ chối ở chế độ Serve, chống giả
+  danh, ranh giới lane, vòng đời gói giao → claim → nộp → QA verdict, nộp
+  trùng idempotent, path traversal, file quá lớn, mapping + state sống qua
+  restart.
+- Chưa kiểm chứng live cho tới khi Abigail bật HTTPS certificates (nếu
+  Tailscale yêu cầu), chạy `MO-TEAM-HUB.bat`, duyệt claim của Barish, và một
+  agent ở tailnet riêng nhận share rồi gọi `/api/whoami?agent=<id>` thành
+  công qua địa chỉ HTTPS/FQDN sau khi claim được duyệt. Test xanh không
   thay cho bước đó.
