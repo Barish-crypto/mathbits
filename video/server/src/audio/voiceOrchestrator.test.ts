@@ -194,3 +194,29 @@ test("publish gate: only v3 Turbo allowlisted presets pass; v2 pack and stray pr
   const sapi = evaluateVoicePublishGate([{ provider: "windows_sapi", voice: "vi-VN" }]);
   assert.equal(sapi.commercialPublishAllowed, false);
 });
+
+test("requireProvider vieneu: synth failure fails loud, never falls back to Piper", async () => {
+  let piperCalled = false;
+  await assert.rejects(
+    synthesizeNarrationSegments({
+      segments: [{ id: "s1", text: "Đồng tiền ai cũng tin nhất đang lặng lẽ mất chỗ." }],
+      outputDir: tempDir(),
+      language: "vi",
+      env: {},
+      requireProvider: "vieneu_tts",
+      synthesize: {
+        vieneu_tts: async () => {
+          throw new Error("tokenizers encode missing");
+        },
+        piper_tts: async () => {
+          piperCalled = true;
+          throw new Error("should not be called");
+        },
+      },
+      probeDurationSec: async () => 2,
+      concatAudio: async () => {},
+    }),
+    /AUDIO_MODE_UNSATISFIABLE/
+  );
+  assert.equal(piperCalled, false);
+});

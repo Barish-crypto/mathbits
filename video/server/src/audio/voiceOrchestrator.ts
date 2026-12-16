@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
+import { buildVisualSyncEvents, type VisualSyncEvent } from "./musicBed.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -353,6 +354,8 @@ export interface VoiceTimingManifest {
   }>;
   /** Artifact-level publish gate on providers/presets actually used. */
   publishGate: VoicePublishGateDecision;
+  /** Phrase-level visual events so motion follows narration (3Blue1Brown standard). */
+  visualEvents: VisualSyncEvent[];
 }
 
 export interface VoiceOrchestrationResult {
@@ -373,6 +376,12 @@ export interface VoiceOrchestratorOptions {
   maxConcurrency?: number;
   maxRetriesPerProvider?: number;
   health?: Partial<Record<VoiceProviderId, VoiceHealthState>>;
+  /**
+   * Abigail 2026-12-16 (hub 16883a74): VieNeu phải qua thật, không
+   * fallback Piper nữa. Khi đặt, chỉ provider này được synth; hỏng
+   * thì fail rõ lý do thay vì lặng lẽ đổi giọng.
+   */
+  requireProvider?: VoiceProviderId;
   env?: NodeJS.ProcessEnv;
   synthesize: Partial<Record<VoiceProviderId, VoiceSynthesizeFn>>;
   probeDurationSec?: (filePath: string) => Promise<number>;
@@ -506,7 +515,18 @@ export async function synthesizeNarrationSegments(
     health: options.health,
     env: options.env,
   });
-  const allowed = gates.filter((g) => g.allowed && options.synthesize[g.provider.id]);
+  const requireProvider =
+    options.requireProvider ||
+    ((options.env || process.env).MATHBITS_REQUIRE_VOICE_PROVIDER?.trim() as
+      | VoiceProviderId
+      | undefined) ||
+    undefined;
+  const allowed = gates.filter(
+    (g) =>
+      g.allowed &&
+      options.synthesize[g.provider.id] &&
+      (!requireProvider || g.provider.id === requireProvider)
+  );
   if (!options.segments.length) {
     throw new Error("AUDIO_MODE_UNSATISFIABLE: no narration segments");
   }
@@ -514,7 +534,9 @@ export async function synthesizeNarrationSegments(
     const detail = gates
       .map((g) => `${g.provider.id}:${g.allowed ? "no_synthesizer" : g.reasons.join(",")}`)
       .join(" | ");
-    throw new Error(`AUDIO_MODE_UNSATISFIABLE: no eligible voice provider (${detail})`);
+    throw new Error(
+      `AUDIO_MODE_UNSATISFIABLE: no eligible voice provider${requireProvider ? ` (required=${requireProvider}, fallback disabled)` : ""} (${detail})`
+    );
   }
 
   fs.mkdirSync(options.outputDir, { recursive: true });
@@ -658,6 +680,7 @@ export async function synthesizeNarrationSegments(
     pauseBetweenSegmentsMs: pauseMs,
     entries,
     publishGate: evaluateVoicePublishGate(entries),
+    visualEvents: buildVisualSyncEvents(entries),
     providerGates: gates.map((g) => ({
       provider: g.provider.id,
       allowed: g.allowed,

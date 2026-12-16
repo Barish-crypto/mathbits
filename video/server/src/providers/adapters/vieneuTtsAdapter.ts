@@ -16,6 +16,7 @@
  * provision venv + SDK ghim version + model cache trong data dir,
  * Abigail chỉ mở MO-DASHBOARD bấm CREATE.
  */
+import { randomUUID } from "node:crypto";
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
@@ -437,7 +438,10 @@ export async function vieneuTtsSynthesize(
   if (!sidecar) sidecar = new VieneuSidecar(python, vieneuEnv(process.env, dataDir), dataDir);
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const tmpDir = path.join(path.dirname(outPath), `.vieneu_tts_${Date.now()}`);
+  // Orchestrator synth song song 2 segment: Date.now() trung ms lam hai
+  // segment dung chung tmpDir, segment xong truoc xoa wav cua segment kia
+  // (loi that 2026-12-16 product-path proof hook-02). UUID moi lan synth.
+  const tmpDir = path.join(path.dirname(outPath), `.vieneu_tts_${randomUUID()}`);
   fs.mkdirSync(tmpDir, { recursive: true });
   const wavPath = path.join(tmpDir, "voice.wav");
   try {
