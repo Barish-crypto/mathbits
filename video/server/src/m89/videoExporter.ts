@@ -39,6 +39,7 @@ import { ensureVieneuProvisioned, vieneuTtsSynthesize } from "../providers/adapt
 import { windowsSapiSynthesize } from "../providers/adapters/windowsSapiAdapter.js";
 import { piperTtsSynthesize } from "../providers/adapters/piperTtsAdapter.js";
 import { prepareTtsText } from "../audio/pronunciation.js";
+import { assertCaptionDisplayCues } from "../audio/captionPhrase.js";
 import { synthesizeNarrationSegments, type VoicePublishGateDecision, type VoiceTimingManifest } from "../audio/voiceOrchestrator.js";
 import {
   buildLoudnessReport,
@@ -518,6 +519,16 @@ export async function renderExperienceToMp4(params: {
   // Scene durations follow authored proportions; optional targetDurationSec scales the full experience.
   const sceneDurs = resolveExportSceneDurations(experience, options);
   const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
+  // Gate G11 (Paul 2026-12-16, gói 0acf4788): cụm caption HIỂN THỊ
+  // trên frame tối đa 7 từ, một cụm tại một thời điểm. Chặn ngay
+  // đầu exporter, trước render/CREATE, thay vì để QA bắt trên MP4.
+  // Renderer karaoke hiện cả câu cũng vi phạm dù spec cue <=7 từ —
+  // display cue đưa vào đây phải là cụm hiển thị thật.
+  assertCaptionDisplayCues(
+    (options.captionCues ?? []).filter(
+      (c) => c.text.trim().length > 0 && c.endSec > c.startSec
+    )
+  );
   // Timeout mỗi lệnh ffmpeg phải scale theo thời lượng video: cap cố
   // định 120s giết render 60s 1080x1920/60fps trên máy chậm/CI không
   // numpy (fallback lavfi) và cả vòng repair re-render, biến video tốt
@@ -878,6 +889,25 @@ export async function renderExperienceToMp4(params: {
       totalDurationSec,
       effectiveTotalDurationSec
     );
+    // G11 chống chồng lớp chữ: caption không hiện cùng lúc overlay.
+    // Takeaway layer (Amani 58b56a2a) nối cùng validator này khi
+    // exporter nhận được timing của nó.
+    const overlayTextLayers = overlayCues.map((cue) => ({
+      layer: `overlay:${cue.role}`,
+      startSec: cue.fromSec,
+      endSec: cue.toSec,
+      text: cue.text,
+    }));
+    assertCaptionDisplayCues(
+      scaleCaptionCuesToDuration(
+        (options.captionCues ?? []).filter(
+          (c) => c.text.trim().length > 0 && c.endSec > c.startSec
+        ),
+        totalDurationSec,
+        effectiveTotalDurationSec
+      ),
+      overlayTextLayers
+    );
     const applyTextOverlay = async (srcPath: string, destPath: string): Promise<void> => {
       const filter = buildOverlayFilter({
         cues: overlayCues,
@@ -1053,6 +1083,15 @@ export async function renderExperienceToMp4(params: {
                       fallbackReason = orchestrated.fallbackReason;
                       voiceTimingManifest = orchestrated.manifest;
                       voiceTimingManifestPath = path.join(outputDir, "voice-timing-manifest.json");
+                      // G11 trên caption bám thoại thật: cụm hiển thị
+                      // 5-7 từ, không chồng nhau, không chồng overlay.
+                      // Chặn trước mux/SRT, không giao artifact vi phạm.
+                      assertCaptionDisplayCues(
+                        buildCaptionCuesFromVisualEvents(
+                          orchestrated.manifest.visualEvents
+                        ),
+                        overlayTextLayers
+                      );
                     }
                   }
 

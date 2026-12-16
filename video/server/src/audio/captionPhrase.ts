@@ -33,6 +33,21 @@ const MODIFIER_WORDS = new Set([
   "nhất", "lặng", "lẽ", "dần", "mạnh", "yếu", "nhanh", "chậm", "sâu",
 ]);
 
+/**
+ * Phủ định: token không-bỏ-được (Paul re-QA 2026-12-16T17:39Z,
+ * gói 0acf4788). Bỏ "không" đảo ngược nghĩa câu ("không giảm dự
+ * trữ" thành "dự trữ"), nên phủ định ngang hàng số liệu.
+ */
+export const CAPTION_NEGATION_WORDS = new Set([
+  "không", "chưa", "chẳng", "chả", "đừng", "khỏi",
+]);
+
+/** Động từ chiều: bỏ là mất hướng biến động của claim. */
+const DIRECTIONAL_WORDS = new Set([
+  "tăng", "giảm", "lên", "xuống", "mất", "rơi", "sụt", "vọt",
+  "vượt", "thua", "thắng", "chìm", "nổi", "lao", "trượt", "đảo",
+]);
+
 /** Cụm ghép không được vỡ khi chia caption (charter: không vỡ cụm danh từ). */
 const COMPOUNDS: readonly (readonly string[])[] = [
   ["đồng", "tiền"], ["đô", "la"], ["dự", "trữ"], ["ngoại", "hối"],
@@ -64,6 +79,8 @@ function tokenScore(text: string): number {
   if (/^[\p{Lu}]{2,}$/u.test(text)) return 95; // acronym COFER/IMF
   if (/^\p{Lu}/u.test(text)) return 90; // tên riêng Euro, Mỹ (không dùng khoảng À-Ỹ: nó nuốt cả đ/ơ thường)
   const lower = text.toLowerCase();
+  if (CAPTION_NEGATION_WORDS.has(lower)) return 98; // phủ định: không bao giờ bỏ
+  if (DIRECTIONAL_WORDS.has(lower)) return 92; // động từ chiều: không bao giờ bỏ
   if (WEAK_WORDS.has(lower)) return 20;
   if (MODIFIER_WORDS.has(lower)) return 35;
   return 50;
@@ -143,10 +160,73 @@ function partitionTokens(tokens: CaptionToken[]): Partition | null {
 }
 
 /**
+ * Chia fallback khi không chia 5–7 đều được (vd 8 acronym / 9 số,
+ * mọi token đều không-bỏ-được): vẫn tôn trọng trần 7 từ G11, cụm
+ * ngắn hơn 5 từ chấp nhận được (G11 fail ở >7, không fail ở <5).
+ * DP phạt cụm <5 để chia cân (8 -> 4+4, 9 -> 5+4) thay vì 7+1.
+ */
+function partitionTokensFallback(tokens: CaptionToken[]): Partition {
+  const n = tokens.length;
+  const INF = Number.POSITIVE_INFINITY;
+  const dp = new Array<number>(n + 1).fill(INF);
+  const prevCut = new Array<number>(n + 1).fill(-1);
+  dp[0] = 0;
+  for (let end = 1; end <= n; end++) {
+    for (let size = 1; size <= CAPTION_PHRASE_MAX_WORDS; size++) {
+      const start = end - size;
+      if (start < 0 || dp[start] === INF) continue;
+      const shortPenalty =
+        size < CAPTION_PHRASE_MIN_WORDS
+          ? (CAPTION_PHRASE_MIN_WORDS - size) * 10
+          : 0;
+      const cost =
+        dp[start]! +
+        (start > 0 ? breakPenalty(tokens, start) : 0) +
+        shortPenalty +
+        Math.abs(size - 6);
+      if (cost < dp[end]!) {
+        dp[end] = cost;
+        prevCut[end] = start;
+      }
+    }
+  }
+  const groups: CaptionToken[][] = [];
+  for (let end = n; end > 0; end = prevCut[end]!) {
+    groups.unshift(tokens.slice(prevCut[end]!, end));
+  }
+  return { groups, cost: dp[n]! };
+}
+
+/** Phạt bỏ một token: từ yếu rẻ, từ thường đắt, vỡ cụm ghép đắt nhất. */
+function dropPenalty(kept: CaptionToken[], token: CaptionToken): number {
+  let penalty = token.score <= 20 ? 2 : token.score <= 35 ? 4 : 8;
+  const idx = kept.indexOf(token);
+  const neighbours = [kept[idx - 1], kept[idx + 1]].filter(Boolean);
+  for (const neighbour of neighbours) {
+    const a = token.text.toLowerCase();
+    const b = neighbour!.text.toLowerCase();
+    for (const compound of COMPOUNDS) {
+      for (let k = 0; k + 1 < compound.length; k++) {
+        if (
+          (compound[k] === a && compound[k + 1] === b) ||
+          (compound[k] === b && compound[k + 1] === a)
+        ) {
+          penalty += 30;
+        }
+      }
+    }
+  }
+  return penalty;
+}
+
+/**
  * Rút keyword phrase 5–7 từ từ một câu narration. Narration gốc
  * ngắn hơn 5 từ thì giữ nguyên (không bịa chữ cho đủ số). Khi số
  * từ khóa còn lại không chia đều 5–7 được (8, 9, 15...), bỏ thêm
- * từ yếu nhất thay vì vỡ cụm danh từ hoặc để cụm 4 từ.
+ * từ yếu nhất thay vì vỡ cụm danh từ hoặc để cụm 4 từ. Phủ định,
+ * động từ chiều, số liệu, acronym, tên riêng (score >= 90) không
+ * bao giờ bị bỏ; nếu toàn token không-bỏ-được mà vẫn không chia
+ * 5–7 được thì fallback chia trần 7, cụm cuối 1–4 từ.
  */
 export function extractCaptionPhraseGroups(text: string): CaptionToken[][] {
   const all = tokenize(text);
@@ -157,31 +237,38 @@ export function extractCaptionPhraseGroups(text: string): CaptionToken[][] {
   if (kept.length < CAPTION_PHRASE_MIN_WORDS) kept = all;
   if (kept.length <= CAPTION_PHRASE_MAX_WORDS) return [kept];
 
+  const removable = kept.filter((t) => t.score < 90);
   let best: Partition | null = null;
-  // Thử bỏ 0..4 từ yếu nhất; mỗi từ bỏ thêm phạt 6 để chỉ bỏ khi
-  // nó tránh được vỡ cụm / cụm lệch hẳn 5–7.
-  for (let trim = 0; trim <= 4 && kept.length - trim >= CAPTION_PHRASE_MIN_WORDS; trim++) {
-    const removable = [...kept]
-      .filter((t) => t.score < 90)
-      .sort((a, b) => a.score - b.score || a.sourceIndex - b.sourceIndex)
-      .slice(0, trim);
-    const drop = new Set(removable.map((t) => t.sourceIndex));
+  // Thử bỏ 0..4 token bỏ-được, xét mọi tổ hợp: bỏ từ thường/vỡ cụm
+  // ghép bị phạt nặng hơn hẳn phạt ngắt cụm, nên DP không còn bỏ
+  // phủ định/động từ (đã khóa score >= 90) hay xé cụm danh từ chỉ
+  // để tránh một điểm ngắt.
+  const consider = (dropTokens: CaptionToken[]) => {
+    const drop = new Set(dropTokens.map((t) => t.sourceIndex));
     const candidate = kept.filter((t) => !drop.has(t.sourceIndex));
+    if (candidate.length < CAPTION_PHRASE_MIN_WORDS) return;
     const partition = partitionTokens(candidate);
-    if (!partition) continue;
-    const cost = partition.cost + trim * 6;
+    if (!partition) return;
+    const cost =
+      partition.cost +
+      dropTokens.reduce((sum, t) => sum + dropPenalty(kept, t), 0);
     if (!best || cost < best.cost) best = { groups: partition.groups, cost };
-  }
-  if (best) return best.groups;
-  // Không chia 5–7 được (hiếm): cắt cứng 7 từ, cụm cuối gộp vào cụm trước.
-  const groups: CaptionToken[][] = [];
-  for (let i = 0; i < kept.length; i += CAPTION_PHRASE_MAX_WORDS) {
-    groups.push(kept.slice(i, i + CAPTION_PHRASE_MAX_WORDS));
-  }
-  if (groups.length > 1 && groups.at(-1)!.length < CAPTION_PHRASE_MIN_WORDS) {
-    groups.at(-2)!.push(...groups.pop()!);
-  }
-  return groups;
+  };
+  consider([]);
+  const maxTrim = Math.min(4, removable.length);
+  const chosen: CaptionToken[] = [];
+  const walk = (start: number) => {
+    if (chosen.length > 0) consider([...chosen]);
+    if (chosen.length >= maxTrim) return;
+    for (let i = start; i < removable.length; i++) {
+      chosen.push(removable[i]!);
+      walk(i + 1);
+      chosen.pop();
+    }
+  };
+  walk(0);
+  if (best) return (best as Partition).groups;
+  return partitionTokensFallback(kept).groups;
 }
 
 export function extractCaptionPhrases(text: string): string[] {
@@ -233,16 +320,23 @@ export function buildShortCaptionCues(
         ? entry.startSec
         : entry.startSec + (span * group[0]!.sourceIndex) / totalSourceTokens;
       // Cue giữ tới lúc cụm sau bắt đầu (kể cả token yếu đã bỏ ở
-      // giữa) để caption không trống giữa câu.
-      const endSec = isLast
+      // giữa) để caption không trống giữa câu. Sàn hiển thị 0.3s
+      // bị kẹp theo start cue kế + biên segment (Paul 2026-12-16:
+      // segment 0.6s/3 cụm, sàn 0.3s gây chồng cue và end vượt
+      // sang segment kế — hai lớp chữ cùng lúc, vi phạm G11).
+      const nextStartSec = isLast
         ? entry.endSec
         : entry.startSec +
           (span * groups[index + 1]![0]!.sourceIndex) / totalSourceTokens;
+      const endSec = Math.min(
+        Math.max(nextStartSec, Math.min(startSec + 0.3, nextStartSec)),
+        entry.endSec
+      );
       cues.push({
         segmentId: entry.segmentId,
         sceneId: entry.sceneId,
         startSec: Number(startSec.toFixed(3)),
-        endSec: Number(Math.max(endSec, startSec + 0.3).toFixed(3)),
+        endSec: Number(endSec.toFixed(3)),
         text: group.map((t) => t.text).join(" "),
         wordCount: group.length,
         sourceText: entry.displayText,
@@ -251,4 +345,172 @@ export function buildShortCaptionCues(
     });
   }
   return cues.sort((a, b) => a.startSec - b.startSec);
+}
+
+/**
+ * Gate G11 (Paul, hub 2026-12-16T17:30Z, gói 0acf4788): đơn vị xét
+ * là cụm chữ HIỂN THỊ trên frame, không phải cue con trong spec.
+ * Mỗi cụm caption hiển thị riêng theo timestamp của nó, cụm cũ tắt
+ * trước khi cụm mới hiện, và tại một thời điểm chỉ một lớp chữ
+ * (caption / takeaway / overlay) được hiện. Validator production
+ * chặn CREATE khi cue hiển thị >7 từ hoặc chồng lớp; renderer
+ * karaoke hiện cả câu là vi phạm dù spec cue đều <=7 từ.
+ */
+export const CAPTION_DISPLAY_RULE =
+  "one_caption_phrase_at_a_time_max_7_words_no_text_layer_overlap";
+
+export interface CaptionDisplayCue {
+  startSec: number;
+  endSec: number;
+  text: string;
+  /** Narration gốc của segment; có thì validator giữ phủ định. */
+  sourceText?: string;
+}
+
+export interface CaptionOtherTextLayer {
+  /** Tên lớp chữ khác: "takeaway" | "overlay" | ... */
+  layer: string;
+  startSec: number;
+  endSec: number;
+  text?: string;
+}
+
+export interface CaptionDisplayViolation {
+  kind:
+    | "too_many_words"
+    | "overlap"
+    | "invalid_interval"
+    | "empty_text"
+    | "negation_dropped";
+  cueIndex: number;
+  detail: string;
+}
+
+export interface CaptionDisplayValidation {
+  ok: boolean;
+  cueCount: number;
+  maxWordCount: number;
+  wordCounts: number[];
+  violations: CaptionDisplayViolation[];
+}
+
+/** Đếm từ hiển thị: cùng cách tách token với extractCaptionPhrases. */
+export function countCaptionWords(text: string): number {
+  return tokenize(text).length;
+}
+
+const OVERLAP_EPSILON_SEC = 0.001;
+
+function intervalsOverlap(
+  a: { startSec: number; endSec: number },
+  b: { startSec: number; endSec: number }
+): boolean {
+  // Chạm biên (cụm cũ tắt đúng lúc cụm mới hiện) không phải chồng.
+  return (
+    Math.min(a.endSec, b.endSec) - Math.max(a.startSec, b.startSec) >
+    OVERLAP_EPSILON_SEC
+  );
+}
+
+export function validateCaptionDisplayCues(
+  cues: readonly CaptionDisplayCue[],
+  otherLayers: readonly CaptionOtherTextLayer[] = [],
+  maxWords: number = CAPTION_PHRASE_MAX_WORDS
+): CaptionDisplayValidation {
+  const violations: CaptionDisplayViolation[] = [];
+  const wordCounts = cues.map((cue) => countCaptionWords(cue.text));
+  cues.forEach((cue, i) => {
+    if (
+      !Number.isFinite(cue.startSec) ||
+      !Number.isFinite(cue.endSec) ||
+      cue.endSec <= cue.startSec
+    ) {
+      violations.push({
+        kind: "invalid_interval",
+        cueIndex: i,
+        detail: `cue[${i}] khoảng hiển thị không hợp lệ ${cue.startSec}..${cue.endSec}`,
+      });
+    }
+    if (wordCounts[i] === 0) {
+      violations.push({
+        kind: "empty_text",
+        cueIndex: i,
+        detail: `cue[${i}] text rỗng`,
+      });
+    } else if (wordCounts[i]! > maxWords) {
+      violations.push({
+        kind: "too_many_words",
+        cueIndex: i,
+        detail: `cue[${i}] "${cue.text}" có ${wordCounts[i]} từ > ${maxWords} (G11)`,
+      });
+    }
+    // Phủ định của narration gốc phải còn trong cụm caption của
+    // segment đó (xét gộp mọi cue cùng sourceText, vì phủ định chỉ
+    // nằm ở một cụm). Bỏ phủ định là đảo nghĩa claim.
+    if (cue.sourceText) {
+      const sourceNegations = tokenize(cue.sourceText)
+        .map((t) => t.text.toLowerCase())
+        .filter((w) => CAPTION_NEGATION_WORDS.has(w));
+      if (sourceNegations.length > 0) {
+        const siblingText = cues
+          .filter((c) => c.sourceText === cue.sourceText)
+          .map((c) => c.text.toLowerCase())
+          .join(" ");
+        const missing = sourceNegations.filter(
+          (w) => !siblingText.split(/\s+/).includes(w)
+        );
+        const firstOfSegment =
+          cues.findIndex((c) => c.sourceText === cue.sourceText) === i;
+        if (missing.length > 0 && firstOfSegment) {
+          violations.push({
+            kind: "negation_dropped",
+            cueIndex: i,
+            detail: `cue[${i}] segment "${cue.sourceText}" mất phủ định "${missing.join(", ")}" trong caption hiển thị (đảo nghĩa)`,
+          });
+        }
+      }
+    }
+  });
+  for (let i = 0; i < cues.length; i++) {
+    for (let j = i + 1; j < cues.length; j++) {
+      if (intervalsOverlap(cues[i]!, cues[j]!)) {
+        violations.push({
+          kind: "overlap",
+          cueIndex: j,
+          detail: `cue[${i}] ${cues[i]!.startSec}..${cues[i]!.endSec} chồng cue[${j}] ${cues[j]!.startSec}..${cues[j]!.endSec} (một cụm caption tại một thời điểm)`,
+        });
+      }
+    }
+    for (const other of otherLayers) {
+      if (intervalsOverlap(cues[i]!, other)) {
+        violations.push({
+          kind: "overlap",
+          cueIndex: i,
+          detail: `cue[${i}] ${cues[i]!.startSec}..${cues[i]!.endSec} chồng lớp ${other.layer} ${other.startSec}..${other.endSec} (một lớp chữ tại một thời điểm, G11)`,
+        });
+      }
+    }
+  }
+  return {
+    ok: violations.length === 0,
+    cueCount: cues.length,
+    maxWordCount: wordCounts.length ? Math.max(...wordCounts) : 0,
+    wordCounts,
+    violations,
+  };
+}
+
+/** Chặn production (trước CREATE/mux) khi caption hiển thị vi phạm G11. */
+export function assertCaptionDisplayCues(
+  cues: readonly CaptionDisplayCue[],
+  otherLayers: readonly CaptionOtherTextLayer[] = []
+): CaptionDisplayValidation {
+  const validation = validateCaptionDisplayCues(cues, otherLayers);
+  if (!validation.ok) {
+    throw new Error(
+      "CAPTION_G11_VIOLATION: " +
+        validation.violations.map((v) => v.detail).join("; ")
+    );
+  }
+  return validation;
 }
