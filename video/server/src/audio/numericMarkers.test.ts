@@ -84,7 +84,7 @@ test("quantity có hệ số tỷ/triệu và số nghìn chấm: absoluteValue 
       endSec: 10,
     },
   ]);
-  const ty = markers.find((m) => m.unit === "tỷ")!;
+  const ty = markers.find((m) => m.unit === "tỷ USD")!;
   assert.equal(ty.numericValue, 1092.4);
   assert.equal(ty.absoluteValue, 1092.4e9);
   const trieu = markers.find((m) => m.unit === "triệu")!;
@@ -131,4 +131,109 @@ test("parse không đếm trùng: quý không sinh thêm số 2 và 2026 riêng"
     parsed.map((p) => p.displayValue),
     ["Quý 2/2026", "56,70%", "57,18%"]
   );
+});
+
+test("Paul hook0457 Q3/Q5/Q6: giữ unit tấn (kể cả số nghìn chấm), điểm phần trăm = pp", () => {
+  const parsed = parseNarrationNumbers(
+    "Vàng đạt 1.092,4 tấn, tăng 0,12 điểm phần trăm, thêm 863 tấn nữa."
+  );
+  assert.deepEqual(
+    parsed.map((p) => [p.displayValue, p.kind, p.numericValue, p.unit]),
+    [
+      ["1.092,4 tấn", "quantity", 1092.4, "tấn"],
+      ["0,12 điểm phần trăm", "percentage_point", 0.12, "pp"],
+      ["863 tấn", "quantity", 863, "tấn"],
+    ]
+  );
+  const markers = buildNumericMarkers([
+    {
+      segmentId: "s1",
+      claimIds: ["c1"],
+      displayText: "Tỉ trọng tăng 0,12 điểm phần trăm.",
+      spokenText: "Tỉ trọng tăng không phẩy mười hai điểm phần trăm.",
+      startSec: 0,
+      endSec: 6,
+    },
+  ]);
+  assert.equal(markers[0]!.fraction, 0.0012);
+  assert.equal(markers[0]!.spokenMatch, true);
+});
+
+test("Paul hook0457 W2-W5: validator bắt cửa sổ đầu segment, fraction lệch, displayValue sai, unit sai", () => {
+  const markers = buildNumericMarkers(COFER_ENTRIES);
+  const usd = markers.find((m) => m.displayValue === "56,70%")!;
+  const mutate = (patch: Partial<typeof usd>) =>
+    markers.map((m) => (m === usd ? { ...m, ...patch } : m));
+  // W2: cửa sổ dời về đầu segment hook-02 (3,28s) dù số đọc giữa segment.
+  assert.ok(
+    validateNumericMarkers(COFER_ENTRIES, mutate({ startSec: 3.28, endSec: 3.6 })).some((v) =>
+      v.includes("không chứa mốc đọc")
+    )
+  );
+  // W3: fraction lệch 0,01.
+  assert.ok(
+    validateNumericMarkers(COFER_ENTRIES, mutate({ fraction: 0.577 })).some((v) =>
+      v.includes("fraction")
+    )
+  );
+  // W4: displayValue 57,18% thay vì 56,70%.
+  assert.ok(
+    validateNumericMarkers(
+      COFER_ENTRIES,
+      mutate({ displayValue: "57,18%", numericValue: 57.18, fraction: 0.5718 })
+    ).length > 0
+  );
+  // W5: unit % -> tấn.
+  assert.ok(
+    validateNumericMarkers(COFER_ENTRIES, mutate({ unit: "tấn" })).some((v) =>
+      v.includes("unit")
+    )
+  );
+});
+
+test("neo ASR word timestamps thật: mốc lấy từ token ASR, validator chặn lệch >0,5s", () => {
+  const entry = {
+    segmentId: "s1",
+    claimIds: ["c1"],
+    displayText: "Dự trữ còn 863 tấn vàng.",
+    spokenText: "Dự trữ còn tám trăm sáu mươi ba tấn vàng.",
+    startSec: 10,
+    endSec: 16,
+    wordTimestamps: [
+      { word: "Dự", startSec: 10.1, endSec: 10.4 },
+      { word: "trữ", startSec: 10.4, endSec: 10.8 },
+      { word: "còn", startSec: 10.8, endSec: 11.1 },
+      { word: "tám", startSec: 12.5, endSec: 12.8 },
+      { word: "trăm", startSec: 12.8, endSec: 13.1 },
+      { word: "sáu", startSec: 13.1, endSec: 13.4 },
+      { word: "mươi", startSec: 13.4, endSec: 13.7 },
+      { word: "ba", startSec: 13.7, endSec: 14.0 },
+      { word: "tấn", startSec: 14.0, endSec: 14.4 },
+      { word: "vàng", startSec: 14.4, endSec: 15.0 },
+    ],
+  };
+  const markers = buildNumericMarkers([entry]);
+  assert.equal(markers[0]!.timingBasis, "asr_word");
+  assert.equal(markers[0]!.timingSource, "asr_word_timestamps");
+  assert.equal(markers[0]!.startSec, 12.5);
+  assert.equal(markers[0]!.endSec, 14.4);
+  assert.deepEqual(validateNumericMarkers([entry], markers), []);
+  const shifted = markers.map((m) => ({ ...m, startSec: 11.5, endSec: 13.4 }));
+  assert.ok(
+    validateNumericMarkers([entry], shifted).some((v) => v.includes("lệch mốc ASR"))
+  );
+});
+
+test("số trùng trong segment neo vào lần đọc tương ứng", () => {
+  const markers = buildNumericMarkers([
+    {
+      segmentId: "s1",
+      displayText: "Từ 863 tấn lên 863 tấn.",
+      spokenText: "Từ tám trăm sáu mươi ba tấn lên tám trăm sáu mươi ba tấn.",
+      startSec: 0,
+      endSec: 10,
+    },
+  ]);
+  assert.equal(markers.length, 2);
+  assert.ok(markers[1]!.startSec > markers[0]!.startSec);
 });
