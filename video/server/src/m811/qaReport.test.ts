@@ -7,7 +7,7 @@ import {
   runQaRepairLoop,
   type BuildQaReportInput,
 } from "./qaReport.js";
-import type { DesignPlan } from "./designPlan.js";
+import { buildSceneVisualEvents, type DesignPlan } from "./designPlan.js";
 import type { TopicBrief } from "./topicBrief.js";
 
 function brief(): TopicBrief {
@@ -62,7 +62,7 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
       {
         sceneIndex: 0, startSec: 0, endSec: 12, objective: "loại nửa",
         claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [hookText] },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: [hookText], grammar: "algorithm", labels: ["1.000.000 số"], layoutMode: "mechanism_full", events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["1.000.000 số", "loại một nửa"] }) },
         narration: null,
         captionCues: [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -74,7 +74,7 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
       {
         sceneIndex: 1, startSec: 12, endSec: 24, objective: "payoff",
         claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: ["20 lần đoán. Hết."] },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: ["20 lần đoán. Hết."], grammar: "algorithm", labels: ["20 lần đoán"], layoutMode: "zoom_callout", events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["20 lần đoán", "2^20 > 1.000.000"] }) },
         narration: null,
         captionCues: [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },

@@ -115,7 +115,9 @@ describe("Generic topics get eye-movement scenes (not only pi/Merge Sort)", () =
     const qa = await runVisualFrameQa({ mp4Path: mp4, sceneCount: 6, durationSec: 9 });
     console.log(`generic-eye mp4 centroids=${JSON.stringify(qa.eyePath?.sceneCentroids)} pathLength=${qa.eyePath?.pathLength} distinctZones=${qa.eyePath?.distinctZones}`);
     assert.ok((qa.eyePath?.pathLength ?? 0) >= 0.35, `pathLength=${qa.eyePath?.pathLength}`);
-    assert.ok((qa.eyePath?.distinctZones ?? 0) >= 3, `distinctZones=${qa.eyePath?.distinctZones}`);
+    // Bỏ nguyên tắc đường mắt 2026-12-15: tâm chuyển động chỉ là tín hiệu
+    // tham khảo; đòi pathLength đạt ngưỡng + qua ít nhất 2 vùng, không >=3.
+    assert.ok((qa.eyePath?.distinctZones ?? 0) >= 2, `distinctZones=${qa.eyePath?.distinctZones}`);
   });
 
   it("python grammar stage: multi-topic frames move, occupy stage, no English center", (t) => {

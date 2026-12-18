@@ -9,12 +9,40 @@ import { describe, it } from "node:test";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 
+// Giảm tải render như singularitySmoke: hai test này kiểm chứng thứ tự
+// pipeline Grok QA / bỏ qua TikTok publish, không kiểm chứng mặc định
+// 90s/15 cảnh/60fps. Job ngắn 8s/2 cảnh + 30fps + ultrafast + overlay
+// nhãn (tránh vòng repair render lại toàn bộ) giữ nguyên đường pipeline
+// thật mà không nhân thời gian render lên nhiều phút mỗi job.
+const SHORT_JOB = {
+  durationTargetSec: 8,
+  sceneCount: 2,
+  audioMode: "music_only" as const,
+  textOverlay: [
+    { role: "label" as const, text: "Chia để trị", fromSec: 0, toSec: 3 },
+    { role: "label" as const, text: "O(n log n)", fromSec: 5, toSec: 7.5 },
+  ],
+};
+function reduceRenderLoad(): () => void {
+  const prevFps = process.env.M811_RENDER_FPS;
+  const prevPreset = process.env.M89_X264_PRESET;
+  process.env.M811_RENDER_FPS = "30";
+  process.env.M89_X264_PRESET = "ultrafast";
+  return () => {
+    if (prevFps === undefined) delete process.env.M811_RENDER_FPS;
+    else process.env.M811_RENDER_FPS = prevFps;
+    if (prevPreset === undefined) delete process.env.M89_X264_PRESET;
+    else process.env.M89_X264_PRESET = prevPreset;
+  };
+}
+
 describe("M8.11 — Grok Vision QA pipeline ordering", () => {
   it("fails with GROK_VISION_QA_BLOCKED in RENDERING before EXPORTING packages offline zip", async () => {
     const prevAgentLlm = process.env.AGENT_LLM;
     const prevGrokOff = process.env.M811_GROK_VISION_QA;
     process.env.AGENT_LLM = "off";
     process.env.M811_GROK_VISION_QA = "0";
+    const restoreRenderLoad = reduceRenderLoad();
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-grok-order-"));
 
     try {
@@ -30,6 +58,7 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
         topic: "Merge Sort Algorithm",
         async: false,
         produceVideo: true,
+        ...SHORT_JOB,
         _testGrokVisionBlocked: true,
       });
 
@@ -55,6 +84,7 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
       else process.env.AGENT_LLM = prevAgentLlm;
       if (prevGrokOff === undefined) delete process.env.M811_GROK_VISION_QA;
       else process.env.M811_GROK_VISION_QA = prevGrokOff;
+      restoreRenderLoad();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
@@ -70,6 +100,7 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
     process.env.M811_GROK_VISION_QA = "0";
     process.env.M811_TIKTOK_AUTO_PUBLISH = "1";
     process.env.TIKTOK_PRIVACY_LEVEL = "SELF_ONLY";
+    const restoreRenderLoad = reduceRenderLoad();
 
     let tiktokFetchCalls = 0;
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -95,6 +126,7 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
         topic: "Merge Sort Algorithm",
         async: false,
         produceVideo: true,
+        ...SHORT_JOB,
         _testGrokVisionHighWarn: true,
       });
 
@@ -146,6 +178,7 @@ describe("M8.11 — Grok Vision QA pipeline ordering", () => {
       else process.env.M811_TIKTOK_AUTO_PUBLISH = prevTtAuto;
       if (prevTtPrivacy === undefined) delete process.env.TIKTOK_PRIVACY_LEVEL;
       else process.env.TIKTOK_PRIVACY_LEVEL = prevTtPrivacy;
+      restoreRenderLoad();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

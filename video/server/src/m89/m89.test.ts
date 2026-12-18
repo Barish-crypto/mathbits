@@ -389,10 +389,12 @@ describe("M8.9 — Universal Experience Exporter", () => {
         width: 720,
         height: 1280,
         fps: 24,
+        // LEVEL/SCENES là metadata generic, panel số liệu cố ý lọc bỏ
+        // (chỉ hiện metric phục vụ claim của cảnh); dùng metric nội dung
+        // để kiểm chứng bản địa hóa nhãn/giá trị.
         metrics: [
-          ["LEVEL", "INTERMEDIATE"],
-          ["SCENES", String(exp.scenes.length)],
-          ["isValidBlock", "TRUE"],
+          ["complexity", "INTERMEDIATE"],
+          ["verified", "TRUE"],
         ],
       });
 
@@ -401,7 +403,7 @@ describe("M8.9 — Universal Experience Exporter", () => {
       assert.ok(joined.includes("CẢNH 1/"), `Expected CẢNH 1/N header in ${c.topic}, got: ${joined}`);
       assert.ok(joined.includes(c.expectedBadge), `Expected Vietnamese badge ${c.expectedBadge} in ${c.topic}`);
       assert.ok(joined.includes(c.expectedTitlePart), `Expected Vietnamese title part "${c.expectedTitlePart}" in ${c.topic}`);
-      assert.ok(joined.includes("CẤP ĐỘ"), `Expected localized metric label CẤP ĐỘ in ${c.topic}`);
+      assert.ok(joined.includes("ĐỘ PHỨC TẠP"), `Expected localized metric label ĐỘ PHỨC TẠP in ${c.topic}`);
       assert.ok(joined.includes("TRUNG CẤP"), `Expected localized metric value TRUNG CẤP in ${c.topic}`);
       assert.ok(joined.includes("ĐÚNG"), `Expected localized boolean value ĐÚNG in ${c.topic}`);
       assert.ok(joined.includes("MathBits"), `Expected MathBits brand badge to remain intact in ${c.topic}`);

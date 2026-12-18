@@ -1,7 +1,7 @@
 # MathBits (AI Knowledge Universe)
 
 > Product: **Autonomous Universal Education Creator** — nhập chủ đề bất kỳ → AI hiểu đúng (TopicBrief, cổng bằng chứng) → tự thiết kế (DesignPlan format A/B/C) → tự xem lại/tự sửa (QAReport 100 điểm, repair ≤3 vòng) → xuất MP4 hoàn chỉnh.
-> Orchestrator duy nhất: **M8.11** (`server/src/m811`). Create UI: brand + niche + topic.
+> Orchestrator duy nhất: **M8.11** (`server/src/m811`). Create UI: một nút **CREATE** ở `/create` (không form cấu hình; ngoại lệ duy nhất là form trả lời clarification khi job chờ làm rõ chủ đề).
 
 Legacy name: AI Reel Factory. Learning UI at `/knowledge`; export at `/create`.
 
@@ -9,7 +9,9 @@ Pipeline (M8.11):
 
 `TOPIC → TopicBrief → DesignPlan → M8.10 compose (storyboard lái scene/timing/representation) → M8.9 render → QAReport/repair → MP4 + cover/caption/provenance`
 
-Chủ đề general ngoài curated đi đường general research có nguồn thật (OpenAlex/Crossref) → explainer Format C; claim sourced tiếng Anh được bản địa hóa có validator. Chủ đề không kiểm chứng được bị refuse/hỏi lại/sửa tiền đề. Đăng bài luôn cần đồng ý riêng của chủ tài khoản.
+Chủ đề general ngoài curated đi đường general research có nguồn thật (OpenAlex/Crossref) → explainer Format C; claim sourced tiếng Anh được bản địa hóa có validator. Chủ đề không kiểm chứng được bị refuse/hỏi lại/sửa tiền đề. Đăng bài luôn cần đồng ý riêng của chủ tài khoản (auto-publish TikTok là opt-in `M811_TIKTOK_AUTO_PUBLISH=1`, mặc định tắt).
+
+Luồng tạo tay: mở dashboard `/create` → nhấn **CREATE** → job chạy 15 trạng thái (QUEUED → … → COMPLETED/FAILED/CANCELLED), dashboard poll trạng thái mỗi 2 giây, lỗi hiện kèm mã/stage ngay trên trang. Hook/board/caption của DesignPlan đi trọn cả đường render viral/Python lẫn fallback FFmpeg lavfi. Job lỗi bất ngờ trong handler vẫn về FAILED kèm `error` hiển thị được, không kẹt trạng thái active; restart server khôi phục job dở dang thành FAILED (`RECOVERY_BACKEND_RESTART`) và giữ lock cho job đang chờ clarification.
 
 - **Board kinds + niches:** Merge Sort / Bubble Sort / Binary Search from Algorithm Engine; graph / hash_map / concept cells from Simulation. Niches (VI): Sắp xếp · Tìm kiếm · Độ phức tạp · Cấu trúc dữ liệu · Đồ thị & ML. Topic title wins over niche for kind detect. UI locale VI/EN (`mathbits.uiLang`).
 

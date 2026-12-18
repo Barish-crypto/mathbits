@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { resolveDomainTheme } from "../m89/motionGraphics.js";
+import { resolveDomainCenterpieceRenderer } from "../m89/renderers/index.js";
 import { splitKaraokeCaptionChunks } from "../m89/videoLocalization.js";
 import { chooseVisualGrammar } from "../m89/visualGrammar.js";
-import { buildDesignPlan, labeledNumbers, validateDesignPlan } from "./designPlan.js";
+import { buildDesignPlan, buildSceneVisualEvents, labeledNumbers, maxVisualEventGapSec, validateDesignPlan } from "./designPlan.js";
 import { adaptGhiPackageToTopicBrief, GHI_COFER_EXAMPLE_PACKAGE } from "./ghiTopicAdapter.js";
 
 /**
@@ -20,6 +21,13 @@ describe("visual intuitive regression (COFER live)", () => {
     // Kể cả khi domain truyền vào sai/trống, topic kinh tế vẫn thắng regex pH.
     assert.equal(resolveDomainTheme("", GHI_COFER_EXAMPLE_PACKAGE.topic, "vi").badge, "KINH TẾ");
     assert.equal(resolveDomainTheme("chemistry", "Thang đo pH của axit", "vi").badge, "HÓA HỌC");
+  });
+
+  it("economics theme resolves a centerpiece renderer via fallback", () => {
+    const theme = resolveDomainTheme("economics", GHI_COFER_EXAMPLE_PACKAGE.topic, "vi");
+    assert.equal(theme.kind, "economics");
+    // No dedicated economics centerpiece yet: registry must fall back, not crash.
+    assert.equal(resolveDomainCenterpieceRenderer(theme.kind).domainKind, "algorithms");
   });
 
   it("share claims choose ratio_area, not timeline from year mentions", () => {
@@ -45,6 +53,27 @@ describe("visual intuitive regression (COFER live)", () => {
     const joined = chunks.join(" | ");
     assert.ok(!/(^|\| )La |(^|\| )Trữ |(^|\| )Hối /.test(joined), joined);
     assert.ok(chunks.some((c) => /đô la/i.test(c)), joined);
+  });
+
+  it("caption chunks handle a short word count that still exceeds the char limit", () => {
+    // 7 words (<= cap) but > 52 chars: the boundary scorer must not read
+    // past the last word (regression: Bayes Theorem job FAILED in PLANNING).
+    const chunks = splitKaraokeCaptionChunks(
+      "aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggg"
+    );
+    assert.ok(chunks.length >= 2, chunks.join(" | "));
+    assert.equal(chunks.join(" ").toLowerCase().split(/\s+/).length, 7);
+  });
+
+  it("visual events keep <=2.2s gap even in a long explicit scene", () => {
+    // 60s/3 cảnh -> cảnh thân 48s: cap 16 sự kiện cũ cho gap 3s và
+    // planner tự chặn LOW_VISUAL_EVENT_DENSITY.
+    const events = buildSceneVisualEvents({
+      spanSec: 48,
+      grammar: "flow",
+      labels: ["trạm ISS rơi tự do", "quỹ đạo quanh Trái Đất"],
+    });
+    assert.ok(maxVisualEventGapSec(48, events) <= 2.2, JSON.stringify(events));
   });
 
   it("COFER plan: KINH TẾ domain, no planning text, diverse mechanism grammars", () => {

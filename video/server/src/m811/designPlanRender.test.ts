@@ -38,7 +38,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
     scenes: [
       {
         sceneIndex: 0, startSec: 0, endSec: 2, objective: "hook", claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: [], grammar: "algorithm", labels: ["1.000.000 số"] },
         narration: isC ? "Một triệu số, chỉ hai mươi lần đoán." : null,
         captionCues: isC ? [{ startSec: 0, endSec: 2, text: "Một triệu số, 20 lần đoán" }] : [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -49,7 +49,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
       },
       {
         sceneIndex: 1, startSec: 2, endSec: payoffAt, objective: "loại nửa", claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: [], grammar: "algorithm", labels: ["loại một nửa"] },
         narration: isC ? "Mỗi lần đoán loại bỏ một nửa còn lại." : null,
         captionCues: isC ? [{ startSec: 2, endSec: 6, text: "Mỗi lần đoán loại một nửa" }] : [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -57,7 +57,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
       },
       {
         sceneIndex: 2, startSec: payoffAt, endSec: duration - 3, objective: "payoff", claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: [], grammar: "algorithm", labels: ["2^20 > 1.000.000"] },
         narration: isC ? "Hai mũ hai mươi lớn hơn một triệu." : null,
         captionCues: isC ? [{ startSec: payoffAt, endSec: payoffAt + 2, text: "2^20 > 1.000.000" }] : [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -68,7 +68,7 @@ function plan(format: DesignPlan["format"]): DesignPlan {
       },
       {
         sceneIndex: 3, startSec: duration - 3, endSec: duration, objective: "comment", claimIds: [],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [] },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: [], grammar: "algorithm", labels: ["20 lần đoán"] },
         narration: isC ? "Số của bạn cần mấy lần đoán?" : null,
         captionCues: isC ? [{ startSec: duration - 3, endSec: duration, text: "Số của bạn cần mấy lần?" }] : [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },

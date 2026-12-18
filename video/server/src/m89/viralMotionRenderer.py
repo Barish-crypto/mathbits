@@ -10416,6 +10416,62 @@ def build_fonts(scale: float) -> Dict[str, ImageFont.FreeTypeFont]:
     }
 
 
+
+def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
+    """Board số/chữ từ DesignPlan (onScreenText đã verified).
+
+    Hình generic của stage chỉ là nền; panel này mã hoá đúng ví dụ của
+    cảnh: mỗi dòng plan là một hàng, token tách bằng '·' thành ô số.
+    Không tự sinh số — chỉ vẽ đúng chuỗi plan đưa xuống.
+    """
+    lines = [str(x).strip() for x in (board_lines or []) if str(x).strip()][:3]
+    if not lines:
+        return
+    x0, y0, x1, y1 = stage_rect
+    panel_w = int((x1 - x0) * 0.92)
+    px0 = x0 + ((x1 - x0) - panel_w) // 2
+    row_h = 92
+    panel_h = 28 + row_h * len(lines)
+    py1 = y1 - 96
+    py0 = py1 - panel_h
+    draw.rounded_rectangle([px0, py0, px0 + panel_w, py1], radius=24,
+                           fill=(8, 15, 32), outline=accent, width=3)
+    # Reveal từng hàng theo tiến trình cảnh (hàng đầu hiện ngay).
+    visible = max(1, int(round(t_norm * len(lines) + 0.5)))
+    for li, line in enumerate(lines[:visible]):
+        cy = py0 + 14 + li * row_h + row_h // 2
+        cells = [c.strip() for c in line.replace("→", "·").split("·") if c.strip()]
+        if len(cells) >= 2 and all(len(c) <= 14 for c in cells):
+            gap = 12
+            cell_w = min(150, (panel_w - 48 - gap * (len(cells) - 1)) // len(cells))
+            total_w = cell_w * len(cells) + gap * (len(cells) - 1)
+            cx = px0 + (panel_w - total_w) // 2
+            for ci, cell in enumerate(cells):
+                # Ô cuối của hàng hiện tại sáng lên theo nhịp reveal.
+                hot = li == visible - 1 and ci == min(len(cells) - 1, int(t_norm * len(cells)))
+                draw.rounded_rectangle([cx, cy - 36, cx + cell_w, cy + 36], radius=16,
+                                       fill=(250, 204, 21) if hot else (15, 23, 42),
+                                       outline=accent, width=2)
+                fnt = fonts["bold_md"]
+                bb = draw.textbbox((0, 0), cell, font=fnt)
+                for cand in (fonts["bold_sm"], fonts["bold_xs"], fonts["reg_xs"]):
+                    if bb[2] - bb[0] <= cell_w - 12:
+                        break
+                    fnt = cand
+                    bb = draw.textbbox((0, 0), cell, font=fnt)
+                draw.text((cx + (cell_w - (bb[2] - bb[0])) // 2, cy - (bb[3] - bb[1]) // 2 - 2),
+                          cell, font=fnt, fill=(8, 15, 32) if hot else (255, 255, 255))
+                cx += cell_w + gap
+        else:
+            fnt = fonts["bold_md"]
+            bb = draw.textbbox((0, 0), line, font=fnt)
+            if bb[2] - bb[0] > panel_w - 48:
+                fnt = fonts["bold_sm"]
+                bb = draw.textbbox((0, 0), line, font=fnt)
+            draw.text((px0 + (panel_w - (bb[2] - bb[0])) // 2, cy - (bb[3] - bb[1]) // 2 - 2),
+                      line, font=fnt, fill=(255, 255, 255))
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -10742,6 +10798,9 @@ def main() -> None:
             draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts, sc)
         else:
             live_comps, live_swaps = draw_sorting_stage(draw, stage_rect, t, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts)
+
+        # Board số của DesignPlan đè lên hình generic: đúng ví dụ/claim của cảnh.
+        draw_plan_board(draw, stage_rect, sc.get("boardLines") or [], t_norm, accent, fonts)
 
         # Crisp neon horizontal transition wipe across the stage when entering a new scene!
         if s_idx > 0 and t_local < 0.28:

@@ -19,7 +19,12 @@ import { prepareTikTokReadyVideo } from "./tiktokReadiness.js";
 const tmpDirs: string[] = [];
 
 describe("M8.11 singularity real-job smoke", () => {
-  test("renders a short job and passes the TikTok readiness/optimization gate", { timeout: 180_000 }, async () => {
+  // Timeout 600s: chạy riêng smoke này ~110s trên máy 1.5 CPU, nhưng trong
+  // full suite nhiều file render FFmpeg chạy song song tranh CPU (test 4
+  // m811: 225s riêng -> 639s trong suite) nên trần 180s cũ bị chạm dù job
+  // vẫn tiến triển bình thường. Đây là giới hạn vô lý so với việc test làm
+  // (render thật + readiness re-encode), không phải treo/deadlock.
+  test("renders a short job and passes the TikTok readiness/optimization gate", { timeout: 600_000 }, async () => {
     const prevAgentLlm = process.env.AGENT_LLM;
     const prevGrok = process.env.M811_GROK_VISION_QA;
     const prevTt = process.env.M811_TIKTOK_AUTO_PUBLISH;

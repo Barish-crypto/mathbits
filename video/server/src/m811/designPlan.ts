@@ -118,7 +118,10 @@ export function buildSceneVisualEvents(input: {
   layoutMode?: SceneLayoutMode;
 }): SceneVisualEvent[] {
   const span = Math.max(0.5, input.spanSec);
-  const count = Math.max(2, Math.min(16, Math.ceil(span / 1.8)));
+  // Không cap cứng 16: cảnh dài tường minh (vd 60s/3 cảnh, thân 48s) cần
+  // ~27 sự kiện mới giữ gap <=2.2s của validator; cap cũ làm planner tự
+  // chặn chính plan của mình (LOW_VISUAL_EVENT_DENSITY gap 3s).
+  const count = Math.max(2, Math.ceil(span / 1.8));
   const kinds = EVENT_KINDS_BY_GRAMMAR[input.grammar] ?? EVENT_KINDS_BY_GRAMMAR.flow;
   const cleanLabels = input.labels.map((l) => shorten(l.replace(/[.;:]$/, ""), 6)).filter(Boolean);
   const events: SceneVisualEvent[] = [];
@@ -636,7 +639,7 @@ export function labeledNumbers(claimText: string): string[] {
 function chunkCaption(text: string): string[] {
   // Caption karaoke cụm 2-4 từ (hướng video mẫu π): nhịp đọc đồng bộ thay
   // câu dài đứng yên; timing chia đều theo cụm trong scene ở dưới.
-  const chunks = splitKaraokeCaptionChunks(sanitizeOnScreenText(text));
+  const chunks = splitKaraokeCaptionChunks(sanitizeOnScreenText(text), 4);
   // Cụm karaoke đầu câu viết hoa; cụm nối tiếp viết thường là hợp lệ
   // (nó là nhịp đọc của cùng một câu, không phải mảnh cụt).
   if (chunks[0]) chunks[0] = chunks[0].charAt(0).toUpperCase() + chunks[0].slice(1);
@@ -905,6 +908,13 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     "Ứng dụng thực tế",
     "Điều kiện quyết định",
     "Chuỗi nhân quả",
+    // Đủ beat riêng cho tối đa 15 cảnh thân (18 cảnh tổng): objective
+    // không được trùng khi headline claim quay vòng.
+    "Mốc so sánh",
+    "Điều kiện biên",
+    "Chuỗi hệ quả",
+    "Bằng chứng bổ sung",
+    "Kết luận từng phần",
   ];
   const bodyObjectiveFor = (b: number): string =>
     `${viewerBeats[b % viewerBeats.length]}: ${headlineForClaim(sceneClaimFor(b), shorten(displayObjective, 9))}`;

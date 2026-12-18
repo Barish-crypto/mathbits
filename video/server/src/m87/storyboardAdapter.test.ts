@@ -139,6 +139,32 @@ describe("storyboard adapter (DesignPlan lái compose)", () => {
     assert.deepEqual(adapted.scenes.map((s) => s.durationSec), [2, 15, 4, 3]);
   });
 
+
+  it("music-only: caption từ onScreenText của plan, không kế thừa narration template tiếng Anh; hook nguyên văn cảnh đầu", () => {
+    const exp = experience(4);
+    for (const s of exp.scenes) {
+      s.narrationSegments[0]!.text =
+        "Welcome to the interactive lesson. We connect the core concepts back to real-world systems.";
+    }
+    const { experience: adapted, applied } = applyStoryboardDirective(exp, {
+      ...directive,
+      hookText: "Xếp số mà không so sánh?",
+      scenes: directive.scenes.map((s, i) =>
+        i === 1 ? { ...s, onScreenText: ["Đếm: 1→2 · 2→1 · 3→1"] } : s
+      ),
+    });
+    assert.equal(applied, true);
+    assert.equal(adapted.scenes[0]!.title, "Xếp số mà không so sánh?");
+    assert.equal(adapted.scenes[0]!.visualComposition.primaryVisualElement, "Xếp số mà không so sánh?");
+    for (const s of adapted.scenes) {
+      assert.ok(s.narrationSegments.every((n) => !/Welcome|We connect|real-world/i.test(n.text)),
+        "segment text-only phải là chữ plan, không phải template");
+      const caption = s.subtitleCues.map((c) => c.text).join(" ");
+      assert.ok(!/Welcome|We connect|real-world/i.test(caption), `caption lọt template: ${caption}`);
+    }
+    assert.match(adapted.scenes[1]!.subtitleCues.map((c) => c.text).join(" "), /Đếm: 1→2/);
+  });
+
   it("directive hỏng/thiếu: giữ nguyên compose, applied=false trung thực", () => {
     const exp = experience(3);
     assert.equal(applyStoryboardDirective(exp, null).applied, false);

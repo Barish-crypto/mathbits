@@ -26,6 +26,8 @@ export interface StoryboardDirectiveScene {
   objective: string;
   claimIds: string[];
   onScreenText: string[];
+  /** Nhãn số/đối tượng của cảnh từ DesignPlan (board/caption). */
+  labels?: string[];
   narration: string | null;
   /** Đường mắt scene (mọi chủ đề generic/explainer/sourced đều có từ DesignPlan). */
   eyePath?: SceneEyePath;
@@ -34,6 +36,8 @@ export interface StoryboardDirectiveScene {
 export interface StoryboardDirective {
   representation: string;
   format?: string;
+  /** Hook đã duyệt của DesignPlan: hiện nguyên văn ở cảnh đầu. */
+  hookText?: string;
   scenes: StoryboardDirectiveScene[];
 }
 
@@ -62,20 +66,24 @@ function rebuildNarration(
   sceneId: string,
   text: string,
   durationSec: number,
-  base: M87ComposedScene
+  base: M87ComposedScene,
+  captionText?: string
 ): { narrationSegments: M87NarrationSegment[]; subtitleCues: M87SubtitleCueRecord[] } {
   const clean = text.replace(/\s+/g, " ").trim();
-  if (!clean) return { narrationSegments: [], subtitleCues: [] };
+  // Caption tách khỏi narration: format music-only không có lời dẫn nhưng
+  // vẫn phải hiện chữ của plan (onScreenText/hook), không kế thừa template.
+  const caption = (captionText ?? clean).replace(/\s+/g, " ").trim();
+  if (!clean && !caption) return { narrationSegments: [], subtitleCues: [] };
   const prev = base.narrationSegments[0];
   const segmentId = `${sceneId}-nar-1`;
-  const chunks = chunkText(clean);
+  const chunks = chunkText(caption);
   return {
     narrationSegments: [
       {
         segmentId,
         sceneId,
         order: 1,
-        text: clean,
+        text: clean || caption,
         startSec: 0,
         endSec: durationSec,
         voiceProfile: prev?.voiceProfile ?? "default",
@@ -138,16 +146,34 @@ export function applyStoryboardDirective(
       : `${base.sceneId}-dp${i + 1}`;
     while (usedIds.has(sceneId)) sceneId = `${sceneId}-x`;
     usedIds.add(sceneId);
+    // Chỉ format có giọng đọc mới được kế thừa narration template khi plan
+    // thiếu narration. Format music-only/hook-board: narration template
+    // (tiếng Anh) lọt thành caption là lỗi đã thấy ở bản thử A02/A05 —
+    // caption phải đến từ onScreenText/hook/objective của chính plan.
+    const isVoiceFormat = directive.format === "C_explainer_voice";
     const narrationText =
       plan.narration?.trim() ||
-      group.flatMap((s) => s.narrationSegments.map((n) => n.text)).join(" ").trim();
-    const { narrationSegments, subtitleCues } = rebuildNarration(sceneId, narrationText, durationSec, base);
+      (isVoiceFormat
+        ? group.flatMap((s) => s.narrationSegments.map((n) => n.text)).join(" ").trim()
+        : "");
+    const hookText = directive.hookText?.replace(/\s+/g, " ").trim() || "";
+    const captionText =
+      narrationText ||
+      plan.onScreenText.map((t) => t.trim()).filter(Boolean).join(" · ") ||
+      (i === 0 ? hookText : "") ||
+      plan.objective;
+    const { narrationSegments, subtitleCues } = rebuildNarration(
+      sceneId, narrationText, durationSec, base, captionText
+    );
     const concepts = [...new Set(group.flatMap((s) => s.conceptsCovered))];
     return {
       ...structuredClone(base),
       sceneId,
       order: i + 1,
-      title: plan.objective.replace(/\s+/g, " ").trim().slice(0, 90) || base.title,
+      // Cảnh đầu mang hook nguyên văn làm headline; các cảnh sau theo objective.
+      title:
+        (i === 0 && hookText ? hookText : plan.objective.replace(/\s+/g, " ").trim()).slice(0, 90) ||
+        base.title,
       purpose: plan.objective || base.purpose,
       conceptsCovered: concepts.length ? concepts : base.conceptsCovered,
       durationSec,
@@ -155,7 +181,8 @@ export function applyStoryboardDirective(
         ...structuredClone(base.visualComposition),
         visualizationType: directive.representation || base.visualComposition.visualizationType,
         primaryVisualElement:
-          plan.onScreenText[0]?.trim() || base.visualComposition.primaryVisualElement,
+          (i === 0 && hookText ? hookText : plan.onScreenText[0]?.trim()) ||
+          base.visualComposition.primaryVisualElement,
       },
       narrationSegments,
       subtitleCues,

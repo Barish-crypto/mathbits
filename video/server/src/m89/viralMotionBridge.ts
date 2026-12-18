@@ -544,6 +544,17 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
   return [localized];
 }
 
+/** Hook của DesignPlan đã duyệt thắng hook suy từ topic/template. */
+export function resolvePlanHookLines(
+  hookText: string | undefined,
+  topic: string,
+  title: string,
+  locale: M89VideoLocale
+): string[] {
+  const hook = hookText?.replace(/\s+/g, " ").trim();
+  return hook ? [hook] : getViralHookLines(topic, title, locale);
+}
+
 export async function renderViralMotionVideoOnly(params: {
   experience: M87ComposedExperience;
   sceneSnapshots: SceneSimulationSnapshot[] | null;
@@ -557,6 +568,8 @@ export async function renderViralMotionVideoOnly(params: {
   visualGrammar?: string;
   visualGrammars?: string[];
   visualLabels?: string[][];
+  hookText?: string;
+  visualOnScreenText?: string[][];
   visualLayouts?: string[];
   visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
   eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
@@ -588,7 +601,7 @@ export async function renderViralMotionVideoOnly(params: {
     experience.title,
     theme.kind
   );
-  const hookLines = getViralHookLines(experience.topic, experience.title, locale);
+  const hookLines = resolvePlanHookLines(params.hookText, experience.topic, experience.title, locale);
 
   const activeSession = experience.activeControllerSessionId
     ? experience.controllerSessions[experience.activeControllerSessionId]
@@ -666,12 +679,22 @@ export async function renderViralMotionVideoOnly(params: {
       localizedTopic.length <= 26
         ? localizedTopic
         : localizedTopic.slice(0, 26).replace(/\s+\S*$/, "").trim() || localizedTopic.slice(0, 26);
+    const boardLines = (params.visualOnScreenText?.[Math.min(i, Math.max(0, (params.visualOnScreenText?.length ?? 1) - 1))] ?? [])
+      .map((x) => String(x || "").trim()).filter(Boolean);
+    const planLabels = (params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [])
+      .map((x) => String(x || "").trim()).filter(Boolean);
     const conceptCards: string[] = curatedScene
       ? curatedScene.cards.map((_, ci) =>
           curatedScene.cards[(ci + (curatedBeat?.subBeat ?? 0)) % curatedScene.cards.length]!)
       : [];
     if (!curatedScene) {
-      if (i === 0 && hookFull) conceptCards.push(hookFull);
+      // Plan đã duyệt là nguồn sự thật cho card/pill: số/chữ của cảnh
+      // thắng concept template và fallback generic.
+      for (const line of [...boardLines, ...planLabels]) {
+        if (conceptCards.length >= 3) break;
+        if (!conceptCards.some((x) => x.toLowerCase() === line.toLowerCase())) conceptCards.push(line);
+      }
+      if (i === 0 && hookFull && conceptCards.length < 3) conceptCards.push(hookFull);
       for (const c of cleanConcepts) {
         if (conceptCards.length >= 3) break;
         if (!conceptCards.some((x) => x.toLowerCase() === c.toLowerCase())) conceptCards.push(c);
@@ -755,8 +778,8 @@ export async function renderViralMotionVideoOnly(params: {
         params.visualGrammars?.[Math.min(i, Math.max(0, (params.visualGrammars?.length ?? 1) - 1))] ??
         params.visualGrammar ??
         chooseVisualGrammar(`${experience.topic} ${loc.title} ${loc.purpose} ${conceptCards.join(" ")}`),
-      visualLabels:
-        params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [],
+      visualLabels: planLabels,
+      boardLines,
       // Bố cục + sự kiện hình từ DesignPlan; thiếu plan thì luân phiên
       // layout theo cảnh và suy sự kiện từ caption cues của chính cảnh.
       layoutMode:

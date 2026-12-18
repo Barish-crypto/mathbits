@@ -34,6 +34,10 @@ export interface DesignPlanRenderBinding {
   visualGrammar?: string;
   visualGrammars: string[];
   visualLabels: string[][];
+  /** Hook đã duyệt: renderer hiện nguyên văn ở khung/cảnh đầu. */
+  hookText: string;
+  /** Chữ/số trên board từng cảnh từ plan (onScreenText) cho renderer mã hoá đúng ví dụ. */
+  visualOnScreenText: string[][];
   /** Bố cục từng cảnh luân phiên theo beat (khung hình động). */
   visualLayouts: string[];
   /** Sự kiện hình từng cảnh renderer thực thi reveal mỗi ~1.2-2s. */
@@ -130,6 +134,8 @@ export function buildDesignPlanRenderBinding(
     visualGrammar: plan.visualGrammar,
     visualGrammars: plan.scenes.map((s) => s.visual.grammar),
     visualLabels: plan.scenes.map((s) => [...s.visual.labels]),
+    hookText: plan.hook.text,
+    visualOnScreenText: plan.scenes.map((s) => [...s.visual.onScreenText]),
     visualLayouts: plan.scenes.map((s) => s.visual.layoutMode ?? "mechanism_full"),
     visualEvents: plan.scenes.map((s) => (s.visual.events ?? []).map((e) => ({ ...e }))),
     overlayCues:
@@ -142,6 +148,7 @@ export function buildDesignPlanRenderBinding(
     storyboard: {
       representation: plan.representation,
       format: plan.format,
+      hookText: plan.hook.text,
       scenes: plan.scenes.map((s) => ({
         sceneIndex: s.sceneIndex,
         startSec: s.startSec,
@@ -149,6 +156,7 @@ export function buildDesignPlanRenderBinding(
         objective: s.objective,
         claimIds: [...s.claimIds],
         onScreenText: [...s.visual.onScreenText],
+        labels: [...s.visual.labels],
         narration: s.narration,
         eyePath: s.eyePath,
       })),
@@ -173,6 +181,8 @@ export function designPlanExportOptions(
   | "visualGrammar"
   | "visualGrammars"
   | "visualLabels"
+  | "hookText"
+  | "visualOnScreenText"
   | "visualLayouts"
   | "visualEvents"
   | "textOverlay"
@@ -189,6 +199,8 @@ export function designPlanExportOptions(
     ...(binding.visualGrammar ? { visualGrammar: binding.visualGrammar } : {}),
     visualGrammars: binding.visualGrammars,
     visualLabels: binding.visualLabels,
+    hookText: binding.hookText,
+    visualOnScreenText: binding.visualOnScreenText,
     visualLayouts: binding.visualLayouts,
     visualEvents: binding.visualEvents,
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),

@@ -137,7 +137,10 @@ describe("mirror golden: 90s + cảnh gương + repair eye", () => {
       "    print('SKIP:' + str(e)); sys.exit(0)",
       "fonts = v.build_fonts(1.0)",
       "cents=[]; occs=[]",
-      "for sc in range(3):",
+      // Tiến triển 15 cảnh: cảnh 0 mới 2 người (thưa có chủ đích), cảnh 8
+      // là mốc 23 người/253 cặp/50.7%, cảnh 13 là 70 người. Lấy mẫu 3 mốc
+      // này thay 3 cảnh đầu của arc cũ.
+      "for sc in (0, 8, 13):",
       "    for step in (0.1, 0.55, 1.0):",
       "        im = Image.new('RGB',(1080,1920),(8,12,24)); dr=ImageDraw.Draw(im)",
       "        rect=(52,420,1028,1290)",

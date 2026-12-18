@@ -1249,18 +1249,28 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
     // mệnh đề, phạt nặng khi cắt giữa cụm ghép/từ treo/đầu nối.
     let bestTake = target;
     let bestScore = -Infinity;
-    for (let take = 4; take <= cap; take++) {
+    // A short remainder that is over the char limit must split balanced
+    // (e.g. 3+4), never 6+1 leaving a one-word fragment cue.
+    const minTake = remaining > cap + 1 ? 4 : remaining >= 4 ? 2 : 1;
+    const maxTake = remaining >= 4 ? Math.min(cap, remaining - 2) : remaining - 1;
+    for (let take = minTake; take <= maxTake; take++) {
       const left = ws[i + take - 1]!;
-      const right = ws[i + take]!;
+      // Remaining words can be <= cap yet exceed the 52-char cue limit, so
+      // take === remaining has no right-hand word: taking the rest is a
+      // valid boundary, not a compound split.
+      const right = ws[i + take];
       let score = -Math.abs(take - target);
       // Trần ký tự 2 dòng caption: cụm đầy nhưng không tràn khung.
       const chunkChars = ws.slice(i, i + take).join(" ").length;
       if (chunkChars > 48) score -= (chunkChars - 48) * 2;
+      // 52 chars is the caption-cue hard limit: never keep an over-long
+      // remainder as one chunk just to avoid a short final fragment.
+      if (chunkChars > 52) score -= 1000;
       if (/[,;:]$/.test(left)) score += 3;
       if (/[.!?]$/.test(left)) score += 5;
-      if (isSplitInsideViCompound(left, right)) score -= 100;
+      if (right && isSplitInsideViCompound(left, right)) score -= 100;
       if (DANGLING_VI_ENDINGS.has(left.toLowerCase().replace(/[,:;.!?]+$/, ""))) score -= 50;
-      if (/^(và|nhưng|mà|thì|nên|vì|rồi|là|để|khi|với)$/i.test(right.replace(/[,:;.!?]+$/, ""))) score -= 20;
+      if (right && /^(và|nhưng|mà|thì|nên|vì|rồi|là|để|khi|với)$/i.test(right.replace(/[,:;.!?]+$/, ""))) score -= 20;
       // Không để phần còn lại thành mảnh 1-3 từ.
       const rest = remaining - take;
       if (rest > 0 && rest < 4) score -= 60;
@@ -1268,7 +1278,7 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
     }
     // Biên vẫn vướng cụm ghép (mọi lựa chọn đều xấu): nới qua cụm ghép.
     let take = bestTake;
-    while (i + take < ws.length && isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!)) take += 1;
+    while (ws.length - (i + take) > 2 && isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!)) take += 1;
     chunks.push(ws.slice(i, i + take).join(" "));
     i += take;
   }
@@ -1526,53 +1536,54 @@ export function localizeSceneContent(
   // Probe ONLY the topic & title — never experience.domain — so e.g. Gravitational Lensing (astronomy)
   // never gets hijacked by Solar System/Kepler scripts, and Catalyst/Battery (chemistry) never gets Bohr/pH scripts.
   const topicProbe = `${experience.topic} ${experience.title}`.toLowerCase();
+  const totalScenes = experience.scenes?.length ?? 3;
   const domainFallbackKey =
     /\brsa\b|public\s*key|asymmetric\s*encrypt|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicProbe)
-      ? (["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+      ? (["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
       : /chaos\s*theory|butterfly\s*effect|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(topicProbe)
-        ? (["chaos_butterfly_sensitivity", "chaos_lorenz_attractor", "chaos_lyapunov_horizon"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+        ? (["chaos_butterfly_sensitivity", "chaos_lorenz_attractor", "chaos_lyapunov_horizon"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
         : /game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|lý thuyết trò chơi|ly thuyet tro choi|tù nhân/.test(topicProbe)
-      ? (["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+      ? (["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
       : /double\s*slit|two\s*slit|hai khe|khe kép|khe kep/.test(topicProbe)
-        ? (["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+        ? (["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
         : /transformer|self-?attention|neural\s*attention|chú ý|chu y/.test(topicProbe)
-          ? (["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+          ? (["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
           : /fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicProbe)
-      ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+      ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
       : /action\s*potential|neuron\s*action|xung\s*thần\s*kinh|điện\s*thế\s*hoạt\s*động/.test(topicProbe)
-        ? (["action_potential_resting", "action_potential_depolarization", "action_potential_myelin"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+        ? (["action_potential_resting", "action_potential_depolarization", "action_potential_myelin"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
       : /crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicProbe)
-        ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+        ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
         : /entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(topicProbe)
-          ? (["qe_spooky_pair", "qe_bell_inequality", "qe_no_ftl_limit"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+          ? (["qe_spooky_pair", "qe_bell_inequality", "qe_no_ftl_limit"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
           : /bayes|bayesian|xác suất có điều kiện|định lý bayes/.test(topicProbe)
-      ? (["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+      ? (["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
       : /black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(topicProbe)
-        ? (["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+        ? (["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
         : /pagerank|page\s*rank|xếp hạng trang/.test(topicProbe)
-          ? (["pr_link_votes", "pr_damping_surfer", "pr_power_iteration"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+          ? (["pr_link_votes", "pr_damping_surfer", "pr_power_iteration"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
           : /\bdna\b|adn|double helix|nhân đôi dna/.test(topicProbe)
-            ? (["dna_helix_pairing", "dna_strand_separation", "dna_interactive_translation"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+            ? (["dna_helix_pairing", "dna_strand_separation", "dna_interactive_translation"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
             : /dijkstra/.test(topicProbe)
-              ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+              ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
               : /fourier/.test(topicProbe)
-                ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                 : /ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(topicProbe)
-                  ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                  ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                   : /pendulum|con lắc/.test(topicProbe)
-                    ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                    ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                     : /photosynthesis|quang hợp/.test(topicProbe)
-                      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                       : /genetic\s*algorithm|di truyền/.test(topicProbe)
-                        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                         : /newton|cơ học newton/.test(topicProbe)
-                          ? (["newton_first_law", "newton_second_law", "newton_third_law"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                          ? (["newton_first_law", "newton_second_law", "newton_third_law"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                           : isChemistryOrbitalTopic(topicProbe)
-                            ? (["chem_atomic_orbitals", "chem_molecular_bonding", "chem_orbital_hybridization"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                            ? (["chem_atomic_orbitals", "chem_molecular_bonding", "chem_orbital_hybridization"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                             : /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(topicProbe)
-                              ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                              ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                               : !isChemistryOrbitalTopic(topicProbe) && /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
-                                ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][curatedBeatForScene(sceneIndex, experience.scenes.length, 3).beat] ?? null)
+                                ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                                 : null;
   const curatedByKey = findCuratedStemSceneByKey(key ?? undefined);
   const exactTplKey = key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null;
@@ -1592,7 +1603,7 @@ export function localizeSceneContent(
     // Beat tiến triển 1->2->3 theo đoạn cảnh + sub-beat riêng từng cảnh:
     // không quay vòng 3 beat năm lần ở video 15 cảnh (ca dơi 2026-12-15).
     const { beat, subBeat, subBeatCount } = curatedBeatForScene(
-      sceneIndex, experience.scenes.length, curatedByTopic.scenes.length
+      sceneIndex, totalScenes, curatedByTopic.scenes.length
     );
     const scSpec = curatedByTopic.scenes[beat]!;
     // Sub-beat vượt số card: trọng tâm lấy từ mệnh đề script của chính

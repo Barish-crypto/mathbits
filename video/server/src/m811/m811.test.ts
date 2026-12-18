@@ -43,10 +43,27 @@ import type { M87ComposedExperience } from "../m87/types.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { resolveCoverAccentColor } from "./visualFrameQa.js";
 import { normalizeM811CreateOptions } from "./createOptions.js";
-import { setSharedM811AutonomousCreatorForTests } from "./autonomousCreator.js";
+import { resolveM811RenderFps, setSharedM811AutonomousCreatorForTests } from "./autonomousCreator.js";
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+// Giảm tải render như singularitySmoke (30fps + ultrafast qua env vận
+// hành): job thật vẫn render MP4 1080x1920 đầy đủ, chỉ bớt số frame/preset
+// encode trên runner chậm. Mặc định production 60fps kiểm chứng riêng
+// bằng resolveM811RenderFps({}) ở test 4.
+function reduceRenderLoad(): () => void {
+  const prevFps = process.env.M811_RENDER_FPS;
+  const prevPreset = process.env.M89_X264_PRESET;
+  process.env.M811_RENDER_FPS = "30";
+  process.env.M89_X264_PRESET = "ultrafast";
+  return () => {
+    if (prevFps === undefined) delete process.env.M811_RENDER_FPS;
+    else process.env.M811_RENDER_FPS = prevFps;
+    if (prevPreset === undefined) delete process.env.M89_X264_PRESET;
+    else process.env.M89_X264_PRESET = prevPreset;
+  };
 }
 
 function makeService(dir: string): M811AutonomousCreatorService {
@@ -133,12 +150,19 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     const dir = tmpDir("m811-e2e-");
     const svc = makeService(dir);
 
-    const res = await svc.triggerAutonomousCreate({
-      tenantId: "tenant-alpha",
-      ownerId: "tenant-alpha",
-      async: false,
-      produceVideo: true,
-    });
+    assert.equal(resolveM811RenderFps({}), 60, "mặc định production vẫn 60fps");
+    const restoreRenderLoad = reduceRenderLoad();
+    let res;
+    try {
+      res = await svc.triggerAutonomousCreate({
+        tenantId: "tenant-alpha",
+        ownerId: "tenant-alpha",
+        async: false,
+        produceVideo: true,
+      });
+    } finally {
+      restoreRenderLoad();
+    }
 
     assert.equal(res.deduplicated, false);
     assert.equal(res.job.state, "COMPLETED");
@@ -201,7 +225,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(mp4.bytes > 10_000, `MP4 too small: ${mp4.bytes}`);
     assert.equal(mp4.mediaDetails?.width, 1080);
     assert.equal(mp4.mediaDetails?.height, 1920);
-    assert.equal(mp4.mediaDetails?.fps, 60);
+    assert.equal(mp4.mediaDetails?.fps, 30); // env giảm tải test; mặc định 60 đã assert ở trên
     assert.equal(mp4.mediaDetails?.loudnormApplied, true);
     assert.equal(mp4.mediaDetails?.loudnormTargetLufs, -14);
     assert.equal(mp4.mediaDetails?.tiktokSafeZoneCompliant, true);
@@ -285,7 +309,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         const dir = tmpDir("m811-e2e-60s-");
         const svc = makeService(dir);
 
-        const res = await svc.triggerAutonomousCreate({
+        const restoreRenderLoad = reduceRenderLoad();
+        let res;
+        try {
+          res = await svc.triggerAutonomousCreate({
           tenantId: "tenant-alpha",
           ownerId: "tenant-alpha",
           async: false,
@@ -294,7 +321,16 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
                 language: "vi",
                 sceneCount: 3,
                 audioMode: "music_only",
-        });
+                // Overlay nhãn ngắn tránh vòng repair render lại toàn bộ
+                // (như singularitySmoke); duration 60s vẫn kiểm chứng thật.
+                textOverlay: [
+                  { role: "label", text: "Mở đầu", fromSec: 0, toSec: 3 },
+                  { role: "label", text: "Cơ chế", fromSec: 30, toSec: 33 },
+                ],
+          });
+        } finally {
+          restoreRenderLoad();
+        }
 
         assert.equal(res.job.state, "COMPLETED");
         assert.equal(res.job.audioSubtitleStatus.audioMode, "music_only");
@@ -1395,7 +1431,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
                       it("21. VOICE_ONLY fails explicitly when TTS is unavailable and records the unsatisfied audio state", async () => {
                         const dir = tmpDir("m811-voice-only-tts-");
                         const service = makeService(dir);
-                        const res = await service.triggerAutonomousCreate({
+                        const restoreRenderLoad = reduceRenderLoad();
+                        let res;
+                        try {
+                          res = await service.triggerAutonomousCreate({
                           tenantId: "tenant-voice-only-tts",
                           ownerId: "owner-voice-only-tts",
                           topic: "Merge Sort Algorithm",
@@ -1406,7 +1445,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
                           sceneCount: 3,
                           audioMode: "voice_only",
                           _testTtsUnavailable: true,
-                        });
+                          });
+                        } finally {
+                          restoreRenderLoad();
+                        }
 
                         assert.equal(res.job.state, "FAILED");
                         assert.match(res.job.error?.message ?? "", /AUDIO_MODE_UNSATISFIABLE/);

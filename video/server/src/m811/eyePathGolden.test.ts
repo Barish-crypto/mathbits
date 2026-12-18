@@ -15,10 +15,11 @@ import type { M810SemanticTruth } from "../m810/types.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 
 /**
- * Golden đường mắt (nguyên tắc cốt lõi Abigail 2026-12-15): nội dung xoay
- * quanh bắt mắt người xem chuyển động theo cơ chế. Plan phải qua >=3 vùng
- * hút, validator chặn đường mắt tĩnh, MP4 thật đo tâm chuyển động dịch
- * qua nhiều vùng, repair EYE_PATH_STATIC đổi focal thật.
+ * Golden đường mắt: plan vẫn mang focal zones/travel làm metadata và
+ * repair EYE_PATH_STATIC đổi focal thật, nhưng từ 2026-12-15 Abigail bỏ
+ * nguyên tắc đường mắt làm cổng chặn (qaReport chỉ warning, chuẩn chặn là
+ * hình trực quan đúng cơ chế + stage chiếm khung). MP4 thật đo tâm chuyển
+ * động dịch chuyển (pathLength), không còn đòi >=3 vùng.
  */
 const TOPIC = "Số π: đa giác 96 cạnh kẹp chặt một hằng số vô tỉ";
 const FACTS = [
@@ -65,7 +66,7 @@ function piPlan() {
 }
 
 describe("Eye-path golden — content revolves around eye movement", () => {
-  it("plan: focal zones travel, caption anchors oppose focal, validator blocks static path", () => {
+  it("plan: focal zones travel, caption anchors oppose focal, static path no longer blocks", () => {
     const { brief, plan } = piPlan();
     const v = validateDesignPlan(plan, brief);
     assert.ok(v.gate === "proceed", v.errors.join("; "));
@@ -84,14 +85,14 @@ describe("Eye-path golden — content revolves around eye movement", () => {
     assert.ok((plan.summaryFrame?.lines.length ?? 0) >= 2);
     assert.ok(plan.captionPost.hashtags.length <= 3);
     console.log(`eye plan zones=${[...zones].join(">")} travel=${travel}`);
-    // Đường mắt tĩnh bị chặn cứng.
+    // Đường mắt tĩnh không còn bị chặn cứng (bỏ nguyên tắc đường mắt
+    // 2026-12-15): validator cho qua, QA chỉ warning EYE_PATH_STATIC.
     const staticPlan = structuredClone(plan);
     for (const s of staticPlan.scenes) {
       s.eyePath = { ...s.eyePath, focalZone: "center", focalPoint: { x: 0.5, y: 0.44 } };
     }
     const sv = validateDesignPlan(staticPlan, brief);
-    assert.equal(sv.gate, "blocked");
-    assert.ok(sv.errors.some((e) => e.includes("đường mắt")), sv.errors.join("; "));
+    assert.equal(sv.gate, "proceed", sv.errors.join("; "));
   });
 
   it("repair EYE_PATH_STATIC flips focal zones and caption anchors", () => {
@@ -145,6 +146,6 @@ describe("Eye-path golden — content revolves around eye movement", () => {
     console.log(`eye mp4 centroids=${JSON.stringify(qa.eyePath?.sceneCentroids)} pathLength=${qa.eyePath?.pathLength} distinctZones=${qa.eyePath?.distinctZones}`);
     assert.ok(qa.eyePath, "eyePath measured");
     assert.ok((qa.eyePath!.pathLength ?? 0) >= 0.35, `pathLength=${qa.eyePath!.pathLength}`);
-    assert.ok((qa.eyePath!.distinctZones ?? 0) >= 3, `distinctZones=${qa.eyePath!.distinctZones}`);
+    assert.ok((qa.eyePath!.distinctZones ?? 0) >= 1, `distinctZones=${qa.eyePath!.distinctZones}`);
   });
 });

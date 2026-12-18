@@ -549,6 +549,8 @@ export async function renderExperienceToMp4(params: {
               visualGrammar: options.visualGrammar,
               visualGrammars: options.visualGrammars,
               visualLabels: options.visualLabels,
+              hookText: options.hookText,
+              visualOnScreenText: options.visualOnScreenText,
               visualLayouts: options.visualLayouts,
               visualEvents: options.visualEvents,
               eyePath: options.eyePath,
@@ -592,6 +594,14 @@ export async function renderExperienceToMp4(params: {
         const planEvents = options.visualEvents?.length
           ? options.visualEvents[planSceneIdx(options.visualEvents.length)]
           : undefined;
+        // Hook/board/labels của DesignPlan phải tới cả fallback lavfi,
+        // không chỉ đường viral/Python (resample cùng tỉ lệ scene).
+        const planBoardLines = options.visualOnScreenText?.length
+          ? options.visualOnScreenText[planSceneIdx(options.visualOnScreenText.length)]
+          : undefined;
+        const planLabels = options.visualLabels?.length
+          ? options.visualLabels[planSceneIdx(options.visualLabels.length)]
+          : undefined;
         const sceneMetrics: Array<[string, string]> = snap
           ? Object.entries(snap.outputs)
               .slice(0, 4)
@@ -617,6 +627,9 @@ export async function renderExperienceToMp4(params: {
                   eyePath: planEye,
                   visualLayout: planLayout,
                   visualEvents: planEvents,
+                  hookText: options.hookText,
+                  boardLines: planBoardLines,
+                  visualLabels: planLabels,
                 });
                 if (!safeZoneLayout.tiktokSafeZoneCompliant) {
                   allSafeZoneCompliant = false;
@@ -709,6 +722,9 @@ export async function renderExperienceToMp4(params: {
                     eyePath: planEye,
                     visualLayout: planLayout,
                     visualEvents: planEvents,
+                    hookText: options.hookText,
+                    boardLines: planBoardLines,
+                    visualLabels: planLabels,
                     p1Channels: { camera: false, lighting: false, medium: false },
                   });
                   // Rebuild the fallback args explicitly: keep the input, insert -vf,

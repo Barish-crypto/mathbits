@@ -87,6 +87,10 @@ export interface M89ExportOptions {
   visualGrammars?: string[];
   /** Nhãn số kèm đối tượng/đơn vị/mốc từng cảnh cho renderer vẽ cột có nhãn. */
   visualLabels?: string[][];
+  /** Hook đã duyệt từ DesignPlan: hiện nguyên văn ở cảnh đầu, thắng hook suy từ topic. */
+  hookText?: string;
+  /** Chữ/số board từng cảnh từ DesignPlan (onScreenText) để renderer mã hoá đúng ví dụ/claim. */
+  visualOnScreenText?: string[][];
   /** Bố cục từng cảnh luân phiên theo beat (mechanism_full/comparison_split/step_build/zoom_callout). */
   visualLayouts?: string[];
   /** Sự kiện hình từng cảnh (atSec từ đầu cảnh) renderer thực thi reveal mỗi ~1.2-2s. */

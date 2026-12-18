@@ -549,6 +549,12 @@ export interface SceneFilterGraphInput {
     visualLayout?: string;
     /** Sự kiện hình/nhãn reveal theo nhịp trong cảnh (atSec từ đầu cảnh). */
     visualEvents?: Array<{ atSec: number; kind: string; label: string }>;
+    /** Hook DesignPlan đã duyệt: hiện nguyên văn ở cảnh đầu, thắng tiêu đề suy từ topic. */
+    hookText?: string;
+    /** Dòng board (visual.onScreenText) của cảnh này: số/chữ đúng contract, vẽ panel trên stage. */
+    boardLines?: string[];
+    /** Nhãn hình của cảnh này từ DesignPlan, hiện cùng panel board. */
+    visualLabels?: string[];
   }
 
 export interface SceneFilterGraphResult {
@@ -689,7 +695,10 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
 
   const titleFontSize = Math.max(24, Math.round((isPortrait ? width : height) * (isPortrait ? 0.050 : 0.050)));
   const titleY = pillY + pillH + Math.round(height * 0.018);
-  const titleLines = wrapTextLines(localizedTitle, isPortrait ? 28 : 46, 2);
+  // Fallback lavfi cũng phải mở bằng hook nguyên văn của plan như đường
+  // viral/Python; thiếu hook mới dùng tiêu đề topic đã localize.
+  const planHook = sceneIndex === 0 ? input.hookText?.replace(/\s+/g, " ").trim() : undefined;
+  const titleLines = wrapTextLines(planHook || localizedTitle, isPortrait ? 28 : 46, 2);
   titleLines.forEach((line, idx) => {
     const dt = drawTextFilter(ctx, fontBold, line, {
       x: padX,
@@ -869,6 +878,37 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
       if (kDt) filters.push(kDt);
       if (vDt) filters.push(vDt);
     });
+  }
+
+  // Panel board của DesignPlan trên fallback lavfi: số/chữ đúng contract
+  // thắng hình generic phía sau (cùng nguyên tắc draw_plan_board của
+  // renderer Python). Dòng board hiện dần theo nhịp cảnh; nhãn plan đi kèm.
+  {
+    const boardLines = [...(input.boardLines ?? []), ...(input.visualLabels ?? [])]
+      .map((x) => String(x || "").replace(/\s+/g, " ").trim())
+      .filter((x, idx, arr) => x && arr.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === idx)
+      .slice(0, 4);
+    if (boardLines.length > 0) {
+      const panelW = isPortrait ? safeContentW : Math.round(contentW * 0.60);
+      const rowH = Math.max(40, Math.round(height * 0.034));
+      const panelH = rowH * boardLines.length + 24;
+      const panelY = Math.max(stageTop, captionTop - panelH - Math.round(height * 0.055));
+      filters.push(`drawbox=x=${padX}:y=${panelY}:w=${panelW}:h=${panelH}:color=0x020617@0.88:t=fill`);
+      filters.push(`drawbox=x=${padX}:y=${panelY}:w=5:h=${panelH}:color=0xfacc15@0.98:t=fill`);
+      const boardFontSize = Math.max(18, Math.round(rowH * 0.52));
+      boardLines.forEach((line, idx) => {
+        const revealAt = (sceneDurationSec * idx) / Math.max(1, boardLines.length);
+        const dt = drawTextFilter(ctx, fontBold, line, {
+          x: padX + 20,
+          y: panelY + 12 + idx * rowH + Math.round((rowH - boardFontSize) / 2),
+          fontsize: boardFontSize,
+          fontcolor: idx === boardLines.length - 1 ? "0xfacc15" : "0xffffff",
+          shadow: true,
+          enable: `gte(t,${revealAt.toFixed(2)})`,
+        });
+        if (dt) filters.push(dt);
+      });
+    }
   }
 
   // Continuous stage motion: fallback board scenes (no Python viral engine)

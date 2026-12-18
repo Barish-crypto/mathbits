@@ -119,7 +119,7 @@ describe("Pi karaoke golden — sample direction on 9:16", () => {
     // Chữ Hán sót bị chặn ở audit chữ trên hình.
     assert.ok(auditOnScreenText("Số π 圆周率", "vi").length > 0);
     // Chunker không cắt giữa cụm từ ghép.
-    const chunks = splitKaraokeCaptionChunks("Đa giác nội tiếp kẹp chặt hằng số pi từ hai phía");
+    const chunks = splitKaraokeCaptionChunks("Đa giác nội tiếp kẹp chặt hằng số pi từ hai phía", 4);
     assert.ok(chunks.every((c) => c.split(/\s+/).length <= 4), chunks.join(" / "));
   });
 

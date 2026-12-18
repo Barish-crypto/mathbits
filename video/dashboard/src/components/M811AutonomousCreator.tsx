@@ -671,6 +671,9 @@ export function M811AutonomousCreator() {
       try {
         const res = await fetch(`/api/v1/autonomous-creator/jobs/${encodeURIComponent(jobId)}`, {
           cache: "no-store",
+          // Thiếu timeout thì một fetch treo giữ pollInFlight=true mãi,
+          // dashboard đứng yên ở trạng thái cũ và nút CREATE khóa theo.
+          signal: AbortSignal.timeout(15000),
         });
         if (res.status === 429) {
           pollBackoffUntilRef.current = Date.now() + 5000;

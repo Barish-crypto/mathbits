@@ -33,7 +33,9 @@ export type DrawTextHelper = (
 ) => string | null;
 
 export interface CenterpieceThemeView {
-  kind: "algorithms" | "mathematics" | "physics" | "cryptography" | "ai" | "biology";
+  // "economics" has a domain theme but no dedicated centerpiece renderer yet;
+  // the registry falls back to the algorithms renderer for it.
+  kind: "algorithms" | "mathematics" | "physics" | "cryptography" | "ai" | "biology" | "economics";
   badgeKey: string;
   accent: string;
   accentAlt: string;

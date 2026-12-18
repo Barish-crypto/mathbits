@@ -118,6 +118,7 @@ import {
 import {
   assertValidM811Transition,
   M811_ACTIVE_STATES,
+  M811_TERMINAL_STATES,
   M811_SCHEMA_VERSION,
   type M811ArtifactRecord,
   type M811AutonomousJob,
@@ -384,6 +385,16 @@ export class M811AutonomousCreatorService {
           recoveredAny = true;
         }
         this.jobs.set(job.jobId, job);
+        // Job chờ clarification sống qua restart: khôi phục lock tenant để
+        // CREATE mới dedup về đúng job này thay vì chạy song song trong
+        // khi dashboard vẫn khóa nút vì job đang chờ trả lời.
+        if (
+          job.state === "AWAITING_CLARIFICATION" &&
+          job.tenantId &&
+          !this.activeJobByTenant.has(job.tenantId)
+        ) {
+          this.activeJobByTenant.set(job.tenantId, job.jobId);
+        }
         if (job.idempotencyKey) {
           const expired =
             job.idempotencyExpiresAt && Date.parse(job.idempotencyExpiresAt) <= Date.now();
@@ -395,8 +406,21 @@ export class M811AutonomousCreatorService {
       if (recoveredAny) {
         this.persistStore();
       }
-    } catch {
-      /* ignore corrupt disk store */
+    } catch (err) {
+      // Store hỏng không được nuốt im lặng: lịch sử job biến mất mà
+      // không ai biết. Giữ file gốc làm bằng chứng, log rõ, chạy tiếp
+      // với store rỗng để nút CREATE vẫn dùng được.
+      console.error(
+        `[m811] job store unreadable (${this.jobsPath}); starting with empty history:`,
+        err instanceof Error ? err.message : String(err)
+      );
+      try {
+        if (fs.existsSync(this.jobsPath)) {
+          fs.renameSync(this.jobsPath, `${this.jobsPath}.corrupt-${Date.now()}`);
+        }
+      } catch {
+        /* rename best-effort; log ở trên là tín hiệu chính */
+      }
     }
   }
 
@@ -651,7 +675,7 @@ export class M811AutonomousCreatorService {
       performance.now(),
       `Clarification answered: "${cleanAnswer}" — resuming same job`
     );
-    const runPromise = this.executeJobLifecycle(
+    const runPromise = this.runLifecycleGuarded(
       job,
       { ...job.requestOptions, async: opts?.async ?? job.requestOptions.async ?? true },
       { skipRenderCredit: true }
@@ -853,7 +877,7 @@ export class M811AutonomousCreatorService {
       "Valid 9:16 CREATE lock acquired; job queued"
     );
 
-    const runPromise = this.executeJobLifecycle(job, opts).finally(() => {
+    const runPromise = this.runLifecycleGuarded(job, opts).finally(() => {
       this.releaseTenantLock(tenantId, jobId);
       this.runningPromises.delete(jobId);
     });
@@ -910,12 +934,61 @@ export class M811AutonomousCreatorService {
           _testForceTopic: job.topicSelection?.selectedTopic ?? job.requestOptions?.topic,
         };
 
-    const runPromise = this.executeJobLifecycle(job, retryOpts, { skipRenderCredit: true }).finally(() => {
+    const runPromise = this.runLifecycleGuarded(job, retryOpts, { skipRenderCredit: true }).finally(() => {
       this.releaseTenantLock(tenantId, jobId);
       this.runningPromises.delete(jobId);
     });
     this.runningPromises.set(jobId, runPromise);
     return opts?.async ? job : runPromise;
+  }
+
+  /**
+   * Lưới an toàn cuối cho mọi đường chạy job (create/retry/clarification):
+   * executeJobLifecycle tự bắt lỗi stage, nhưng lỗi trong chính handler
+   * (persistStore đĩa đầy, transition không hợp lệ) từng làm promise
+   * reject không ai nghe — job kẹt ở trạng thái active trên dashboard,
+   * nút CREATE khóa mãi dù lock server đã thả. Guard này ép job về
+   * FAILED kèm error hiển thị được và không bao giờ reject.
+   */
+  private async runLifecycleGuarded(
+    job: M811AutonomousJob,
+    opts: M811TriggerOptions,
+    internal?: { skipRenderCredit?: boolean }
+  ): Promise<M811AutonomousJob> {
+    try {
+      return await this.executeJobLifecycle(job, opts, internal);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[m811] lifecycle guard forced FAILED for ${job.jobId}:`, message);
+      if (!M811_TERMINAL_STATES.has(job.state)) {
+        const prev = job.state;
+        const now = new Date().toISOString();
+        job.error = job.error ?? {
+          code: "LIFECYCLE_UNHANDLED",
+          message: `Valid 9:16 CREATE failed unexpectedly at ${prev}: ${message} — press CREATE for a fresh job.`,
+          stage: prev,
+          recoverable: true,
+        };
+        job.outcome = "failed";
+        job.stateHistory = Array.isArray(job.stateHistory) ? job.stateHistory : [];
+        job.stateHistory.push({
+          from: prev,
+          to: "FAILED",
+          at: now,
+          durationMs: 0,
+          detail: job.error.message,
+        });
+        job.state = "FAILED";
+        job.updatedAt = now;
+        job.completedAt = now;
+        try {
+          this.persistStore();
+        } catch {
+          /* đĩa lỗi là nguyên nhân gốc có thể có; trạng thái trong bộ nhớ vẫn đúng cho dashboard */
+        }
+      }
+      return job;
+    }
   }
 
   private async executeJobLifecycle(
