@@ -424,13 +424,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     const raw = fs.readFileSync(path.join(m811Dir, "autonomousCreator.ts"), "utf8");
     assert.match(
       raw,
-      /\.\.\.job\.audioSubtitleStatus,[\s\S]*?requestedAudioMode:\s*plannedAudioMode/,
-      "Mid-pipeline audioSubtitleStatus refresh must keep requestedAudioMode"
+      /\.\.\.job\.audioSubtitleStatus,[\s\S]*?requestedAudioMode:\s*voiceDowngraded\s*\?\s*\(job\.audioSubtitleStatus\.requestedAudioMode \?\? "voice_and_music"\)\s*:\s*plannedAudioMode/,
+      "Mid-pipeline audioSubtitleStatus refresh must keep the original requestedAudioMode when voice preflight downgraded the plan, otherwise the planned mode"
     );
     assert.match(
       raw,
-      /const requestedAudioMode = resolveM811AudioMode\(\{[\s\S]*?preferViralFormats,/,
-      "RENDERING resolveM811AudioMode must pass preferViralFormats"
+      /const requestedAudioMode = voiceDowngraded\s*\?\s*"music_only"\s*:\s*resolveM811AudioMode\(\{[\s\S]*?preferViralFormats,/,
+      "RENDERING resolveM811AudioMode must pass preferViralFormats unless voice preflight downgraded to music_only"
     );
   });
 

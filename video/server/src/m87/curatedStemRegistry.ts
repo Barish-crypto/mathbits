@@ -1775,7 +1775,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       {
         title: "1. Thử thách 2 giây: Nước ấm có thể đông nhanh hơn nước lạnh?",
         purpose: "Đặt câu hỏi về Hiệu ứng Mpemba — hiện tượng vật lý nổi tiếng và vẫn được nghiên cứu sâu.",
-        script: "Nước ấm đông nhanh hơn không? Đổ hai cốc nước 70 độ C và 20 độ C vào tủ đông cùng lúc — liệu cốc nước nóng có bao giờ đóng băng trước?",
+        script: "Nước ấm đông nhanh hơn không? Đổ hai cốc nước ấm và nước lạnh vào tủ đông cùng lúc — liệu cốc nước nóng có bao giờ đóng băng trước?",
         cards: ["Trực giác nhiệt học: nước nóng phải nguội qua 20°C nên luôn chậm hơn", "Năm 1963, Erasto Mpemba thấy hỗn hợp kem nóng đông trước", "Vậy điều này luôn đúng, luôn sai, hay chỉ xảy ra trong điều kiện đặc biệt?"],
       },
       {

@@ -21,6 +21,9 @@ import {
   buildSceneVisualEvents,
   layoutModeForScene,
   maxVisualEventGapSec,
+  isTruncatedText,
+  deriveSceneMechanism,
+  buildSceneTextAnchors,
   SCENE_LAYOUT_MODES,
   type DesignPlan,
 } from "./designPlan.js";
@@ -536,6 +539,160 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         "Các scene không đủ khác biệt hình ảnh", "visualFrameQa.avgSceneDelta", false);
     }
   }
+  // ── Cổng sát nội dung / chữ phải sát visual (Abigail 2026-12-18) ──────
+  // Hình 13/15, Chữ 14/15 cho video Mpemba là QA không đo độ sát: scene
+  // thiếu mechanism gắn claim, chữ treo không neo phần tử, hình lặp qua
+  // nhiều claim, chữ cắt cụt/chồng, caption vỡ cụm đều trừ điểm/chặn.
+  if (plan) {
+    const scenes = plan.scenes ?? [];
+    const mechMissing = scenes.filter((sc) => !sc.visual?.mechanism);
+    const anchorBad = scenes.filter((sc) => {
+      const mech = sc.visual?.mechanism;
+      if (!mech) return false;
+      const anchors = sc.visual?.textAnchors ?? [];
+      return anchors.length === 0 || anchors.some((a) => !mech.elements.includes(a.element));
+    });
+    const mechOk = mechMissing.length === 0 && anchorBad.length === 0;
+    b.check("visual", "text_visual_anchoring", "Chữ neo đúng phần tử visual theo claim",
+      mechOk ? "PASS" : "FAIL", 3,
+      mechOk
+        ? `${scenes.length} scene đều có mechanism + textAnchors neo phần tử`
+        : `thiếu mechanism scene ${mechMissing.map((s) => s.sceneIndex).join(",") || "-"}; anchor lệch scene ${anchorBad.map((s) => s.sceneIndex).join(",") || "-"}`,
+      "design_plan", true);
+    if (mechMissing.length > 0) {
+      b.issue("visual", "critical", "VISUAL_MECHANISM_MISSING",
+        `${mechMissing.length}/${scenes.length} scene không có visual mechanism gắn claim — hình generic không mã hoá cơ chế đang nói`,
+        "designPlan.scenes[].visual.mechanism", true, "visual_grammar", "designPlan.scenes[].visual.mechanism");
+    }
+    if (anchorBad.length > 0) {
+      b.issue("visual", "critical", "TEXT_VISUAL_MISMATCH",
+        `Scene ${anchorBad.map((s) => s.sceneIndex).join(",")}: chữ cơ chế không neo phần tử visual đang hiện (chữ mô tả cơ chế không có trên hình)`,
+        "designPlan.scenes[].visual.textAnchors", true, "visual_grammar", "designPlan.scenes[].visual.textAnchors");
+    }
+    // Hình lặp nguyên xi qua nhiều scene trong khi claim đổi: mechanism
+    // giống hệt + sceneDelta thấp (bằng chứng frame 1 frame/giây).
+    const mechKeys = scenes.map((sc) =>
+      sc.visual?.mechanism
+        ? `${sc.visual.mechanism.primitive}|${sc.visual.mechanism.elements.join(",")}|${sc.visual.mechanism.process}`
+        : "");
+    const distinctMech = new Set(mechKeys.filter(Boolean)).size;
+    const distinctClaims = new Set(scenes.flatMap((sc) => sc.claimIds ?? [])).size;
+    const lowMotionRatio =
+      visual?.sampledFrameCount && visual.lowMotionSeconds
+        ? visual.lowMotionSeconds.length / Math.max(1, visual.sampledFrameCount)
+        : 0;
+    const repeatedVisual =
+      scenes.length >= 6 && distinctClaims >= 3 && distinctMech <= 2 &&
+      (visual?.scenesVisuallyDistinct === false || lowMotionRatio >= 0.25);
+    b.check("visual", "visual_follows_claim", "Hình đổi theo claim từng scene",
+      repeatedVisual ? "FAIL" : "PASS", 2,
+      `${distinctMech} mechanism / ${distinctClaims} claim, lowMotion=${Math.round(lowMotionRatio * 100)}% giây, sceneDelta=${visual?.avgSceneDelta ?? "?"}`,
+      "design_plan+visual_frame_qa", true);
+    if (repeatedVisual) {
+      b.issue("visual", "error", "VISUAL_REPEATED_ACROSS_CLAIMS",
+        `Hình/mechanism lặp qua ${scenes.length} scene trong khi claim đổi (${distinctMech} mechanism cho ${distinctClaims} claim)`,
+        "designPlan.scenes[].visual.mechanism", true, "visual_grammar", "designPlan.scenes[].visual.mechanism");
+    }
+    // QA frame 1 frame/giây: black/freeze theo giây.
+    if (visual && visual.sampledFrameCount) {
+      const blackMid = (visual.blackSeconds ?? []).filter(
+        (t) => t > 1 && t < (input.durationSec ?? 999) - 1);
+      const freezeLong = (visual.freezeSegments ?? []).filter((seg) => seg.durationSec >= 3);
+      const frameOk = blackMid.length === 0 && freezeLong.length === 0;
+      b.check("visual", "frame_qa_1fps", "QA frame 1 frame/giây (black/freeze theo giây)",
+        frameOk ? "PASS" : "FAIL", 2,
+        `${visual.sampledFrameCount} frame đã kiểm tra; black giây ${blackMid.join(",") || "0"}; freeze ${freezeLong.map((x) => `${x.startSec}-${x.endSec}s`).join(",") || "0"}; lowMotion ${(visual.lowMotionSeconds ?? []).length} giây`,
+        "visual_frame_qa", true);
+      if (blackMid.length > 0) {
+        b.issue("visual", "error", "BLACK_SECONDS_1FPS",
+          `Frame đen ở giây ${blackMid.join(", ")} (QA 1 frame/giây)`,
+          "visualFrameQa.blackSeconds", false);
+      }
+      if (freezeLong.length > 0) {
+        b.issue("visual", "error", "FREEZE_SEGMENTS_1FPS",
+          `Hình đứng yên ${freezeLong.map((x) => `${x.startSec}s-${x.endSec}s`).join(", ")} (QA 1 frame/giây)`,
+          "visualFrameQa.freezeSegments", false);
+      }
+    }
+    // Chữ cắt cụt/chồng + caption vỡ cụm + hook generic/payoff cụt.
+    const truncatedLabels = scenes.flatMap((sc) =>
+      (sc.visual?.events ?? []).filter((e) => isTruncatedText(e.label) || /\.\.\.|…/.test(e.label))
+        .map((e) => `scene ${sc.sceneIndex}: "${e.label}"`));
+    const layoutTruncated = visual?.layoutQa?.truncatedCount ?? 0;
+    const textFitOk = truncatedLabels.length === 0 && layoutTruncated === 0;
+    b.check("text", "text_not_truncated", "Chữ không cắt cụt/chồng (nhãn bước + layout)",
+      textFitOk ? "PASS" : "FAIL", 2,
+      textFitOk ? "nhãn bước trọn nghĩa, layout không truncated"
+        : `nhãn cụt ${truncatedLabels.slice(0, 4).join("; ") || "-"}; layout truncated=${layoutTruncated}`,
+      "design_plan+visual_frame_qa", true);
+    if (!textFitOk) {
+      b.issue("text", "error", "TEXT_TRUNCATED_OR_OVERLAP",
+        `Chữ cắt cụt/chồng: ${truncatedLabels.slice(0, 4).join("; ")}${layoutTruncated ? `; layout truncated ${layoutTruncated} mẫu` : ""}`,
+        "designPlan.scenes[].visual.events", true, "overlay_text", "designPlan.scenes[].visual.events");
+    }
+    const brokenCaptions: string[] = [];
+    for (const sc of scenes) {
+      (sc.captionCues ?? []).forEach((cue, ci) => {
+        const t = cue.text.trim();
+        const next = sc.captionCues[ci + 1]?.text.trim() ?? "";
+        if (/^(độ\s*[CF]\b|°[CF]\b)/i.test(t)) brokenCaptions.push(`scene ${sc.sceneIndex}: "${t}"`);
+        if (/\d$/.test(t) && /^(độ|°|%|phần trăm|giây)/i.test(next)) {
+          brokenCaptions.push(`scene ${sc.sceneIndex}: "${t}" | "${next}"`);
+        }
+        if (/hiệu ứng$/i.test(t) && /^[A-ZÀ-Ỹ]/.test(next)) {
+          brokenCaptions.push(`scene ${sc.sceneIndex}: "${t}" | "${next}"`);
+        }
+      });
+    }
+    b.check("text", "caption_phrase_integrity", "Caption không vỡ cụm số+đơn vị/tên riêng",
+      brokenCaptions.length === 0 ? "PASS" : "FAIL", 2,
+      brokenCaptions.length === 0 ? "caption giữ cụm nghĩa" : brokenCaptions.slice(0, 4).join("; "),
+      "design_plan", true);
+    if (brokenCaptions.length > 0) {
+      b.issue("text", "error", "CAPTION_PHRASE_SPLIT",
+        `Caption vỡ cụm: ${brokenCaptions.slice(0, 4).join("; ")}`,
+        "designPlan.scenes[].captionCues", true, "caption_timing", "designPlan.scenes[].captionCues");
+    }
+    // Số trong narration/script không truy về claim/evidence/chủ đề.
+    if (brief) {
+      const allowedNums = new Set<string>();
+      const collect = (t: string) => (t.match(/\d[\d.,]*/g) ?? []).forEach((n) => allowedNums.add(n.replace(/[.,]$/, "")));
+      collect(brief.rawTopic); collect(brief.coreIdea);
+      for (const c of brief.claims) { collect(c.text); collect(c.localizedText ?? ""); }
+      const untraceable: string[] = [];
+      for (const sc of scenes) {
+        if (!sc.narration) continue;
+        for (const n of sc.narration.match(/\d[\d.,]*/g) ?? []) {
+          const clean = n.replace(/[.,]$/, "");
+          if (!allowedNums.has(clean) && Number(clean.replace(",", ".")) > 10) {
+            untraceable.push(`scene ${sc.sceneIndex}: "${clean}"`);
+          }
+        }
+      }
+      if (untraceable.length > 0) {
+        b.issue("academic", "error", "UNTRACEABLE_NUMBER_IN_SCRIPT",
+          `Số trong script không truy về claim/evidence: ${[...new Set(untraceable)].slice(0, 6).join("; ")}`,
+          "designPlan.scenes[].narration", true, "progression_rewrite", "designPlan.scenes[].narration");
+      }
+    }
+    const genericHook = /^điều này hoạt động thế nào\??$/i.test(plan.hook.text.trim());
+    const payoffTrunc = isTruncatedText(plan.payoff.text) || isTruncatedText(plan.cover.title);
+    b.check("text", "hook_payoff_complete", "Hook sát nội dung, payoff/cover trọn nghĩa",
+      !genericHook && !payoffTrunc ? "PASS" : "FAIL", 2,
+      `hook "${plan.hook.text}"; payoff "${plan.payoff.text}"; cover "${plan.cover.title}"`,
+      "design_plan", true);
+    if (genericHook) {
+      b.issue("text", "error", "HOOK_SCRIPT_MISMATCH",
+        `Hook plan generic "${plan.hook.text}" lệch nội dung/script`,
+        "designPlan.hook.text", true, "hook_rewrite", "designPlan.hook.text");
+    }
+    if (payoffTrunc) {
+      b.issue("text", "error", "PAYOFF_OR_COVER_TRUNCATED",
+        `Payoff/cover cắt cụt: payoff "${plan.payoff.text}", cover "${plan.cover.title}"`,
+        "designPlan.payoff.text", true, "hook_rewrite", "designPlan.payoff.text");
+    }
+  }
+
   if (p1) {
     const status: QaCheckStatus = p1.failedFields > 0 ? "FAIL"
       : p1.unavailableFields > 0 && p1.passedFields === 0 ? "UNAVAILABLE" : "PASS";
@@ -1347,13 +1504,28 @@ export function applyRepairActions(
           const genericLabel = /thế hệ|thích nghi|chuỗi gen|fitness|cấu trúc phân tử|liên kết động/i;
           scene.visual.labels = scene.visual.labels.filter((l) => !genericLabel.test(l));
           scene.visual.onScreenText = scene.visual.onScreenText.filter((l) => !genericLabel.test(l));
+          // Dựng lại mechanism + textAnchors từ claim của scene: chữ
+          // neo đúng phần tử visual sau repair, không chỉ đổi grammar.
+          const claim = (brief?.claims ?? []).find((c) => scene.claimIds.includes(c.claimId));
+          scene.visual.mechanism = deriveSceneMechanism({
+            claimText: claim?.localizedText ?? claim?.text ?? scene.objective,
+            objective: scene.objective,
+            grammar: scene.visual.grammar,
+            claimId: scene.claimIds[0] ?? claim?.claimId ?? "claim_unknown",
+            boardLines: [...scene.visual.labels, scene.objective],
+            sceneIndex: i,
+          });
+          scene.visual.textAnchors = buildSceneTextAnchors({
+            texts: [scene.objective, ...scene.overlayTexts.map((o) => o.text)],
+            mechanism: scene.visual.mechanism,
+          });
           scene.visual.events = buildSceneVisualEvents({
             spanSec: Math.max(0.5, scene.endSec - scene.startSec),
             grammar: scene.visual.grammar,
             layoutMode: scene.visual.layoutMode,
             labels: [
+              ...scene.visual.textAnchors.map((a) => `${a.element}: ${a.mechanism}`),
               ...scene.visual.labels,
-              ...scene.captionCues.map((c) => c.text),
               scene.objective,
             ],
           });

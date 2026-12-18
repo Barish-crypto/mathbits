@@ -123,7 +123,9 @@ export function buildSceneVisualEvents(input: {
   // chặn chính plan của mình (LOW_VISUAL_EVENT_DENSITY gap 3s).
   const count = Math.max(2, Math.ceil(span / 1.8));
   const kinds = EVENT_KINDS_BY_GRAMMAR[input.grammar] ?? EVENT_KINDS_BY_GRAMMAR.flow;
-  const cleanLabels = input.labels.map((l) => shorten(l.replace(/[.;:]$/, ""), 6)).filter(Boolean);
+  const cleanLabels = input.labels
+    .map((l) => shortenCompleteClause(l.replace(/[.;:]$/, ""), 7))
+    .filter((l) => l && !isTruncatedText(l));
   const events: SceneVisualEvent[] = [];
   for (let i = 0; i < count; i++) {
     events.push({
@@ -144,6 +146,36 @@ export function maxVisualEventGapSec(spanSec: number, events: SceneVisualEvent[]
   return Number(gap.toFixed(2));
 }
 
+/** Primitive visual mã hoá cơ chế của scene (chữ phải sát visual). */
+export type SceneMechanismPrimitive =
+  | "two_state_comparison"
+  | "process_flow"
+  | "transformation"
+  | "ratio_board"
+  | "structure_diagram"
+  | "timeline_board"
+  | "algorithm_board"
+  | "text_board_fallback";
+
+/** Cặp chữ–visual: chữ này chỉ đúng phần tử visual đang hiện, truy về claim. */
+export interface SceneTextAnchor {
+  text: string;
+  /** Phần tử visual chữ neo vào (phải nằm trong mechanism.elements). */
+  element: string;
+  /** Cơ chế đang diễn ra trên phần tử đó lúc chữ hiện. */
+  mechanism: string;
+  claimId: string;
+}
+
+export interface SceneMechanism {
+  primitive: SceneMechanismPrimitive;
+  claimId: string;
+  /** Phần tử visual chính hiện trên khung (vd "cốc nóng", "cốc lạnh"). */
+  elements: string[];
+  /** Quá trình/biến đổi đang diễn ra (vd "hơi bay, mực nước giảm"). */
+  process: string;
+}
+
 export interface DesignPlanScene {
   sceneIndex: number;
   startSec: number;
@@ -162,6 +194,10 @@ export interface DesignPlanScene {
     layoutMode?: SceneLayoutMode;
     /** Sự kiện hình trong cảnh (nhịp ~1.2-2s), renderer thực thi reveal. */
     events?: SceneVisualEvent[];
+    /** Cơ chế visual của scene: primitive + phần tử + quá trình, gắn claim. */
+    mechanism?: SceneMechanism;
+    /** Mọi chữ cơ chế của scene neo vào phần tử visual tương ứng. */
+    textAnchors?: SceneTextAnchor[];
   };
   narration: string | null;
   captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: DesignPlanEyePath["captionAnchor"]; highlight?: string }>;
@@ -253,6 +289,8 @@ export interface BuildDesignPlanInput {
    * có thoại và không đổi đường sourced_research/voice.
    */
   formatWeights?: Record<M811FormatId, number>;
+  /** Hook script/curated đã duyệt: một nguồn duy nhất cho hook plan. */
+  scriptHook?: string | null;
   now?: Date;
 }
 
@@ -362,6 +400,60 @@ function shorten(text: string, maxWords: number): string {
     picked.pop();
   }
   return picked.join(" ").replace(/[.;:]$/, "");
+}
+
+const DANGLING_END_WORDS = new Set([
+  "trong", "của", "và", "là", "để", "khi", "với", "cho", "vào", "ở", "tại",
+  "theo", "bằng", "qua", "từ", "đến", "hay", "hoặc", "nhưng", "nên", "thì",
+  "mà", "vì", "các", "một", "này", "đó", "=>", "—", "–", "-",
+]);
+
+/** Chữ cắt cụt: kết thúc bằng từ treo/dấu phân đoạn/placeholder. */
+export function isTruncatedText(text: string): boolean {
+  const t = String(text || "").trim();
+  if (!t) return true;
+  if (/(\.\.\.|…)$/.test(t)) return true;
+  if (/hoạt động thế$/i.test(t.replace(/[?.!,;:]+$/, ""))) return true;
+  const ws = words(t.replace(/[?.!,;:]+$/, ""));
+  const last = (ws[ws.length - 1] ?? "").toLowerCase();
+  // Câu hỏi kết thúc "thì?/sao?/không?" là trọn nghĩa, không phải cụt.
+  if (/\?$/.test(t) && ["thì", "sao", "không", "nào", "chưa"].includes(last)) return false;
+  return DANGLING_END_WORDS.has(last);
+}
+
+/**
+ * Rút gọn giữ mệnh đề trọn: cắt tại biên mệnh đề (=>, dấu phẩy, ngoặc)
+ * thay vì cắt ngang câu thành payoff/cover cụt ("...trong điều kiện.").
+ */
+export function shortenCompleteClause(text: string, maxWords: number): string {
+  const clean = sanitizeOnScreenText(text)
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\s+([?.!,;:])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean.includes("=>") && words(clean).length <= maxWords && !isTruncatedText(clean)) return clean;
+  // Ưu tiên vế sau "=>" nếu trọn và vừa (KEY: X => Y -> payoff là Y).
+  const arrow = clean.split(/=>/).map((x) => x.trim()).filter(Boolean);
+  if (arrow.length > 1) {
+    const rhs = arrow[arrow.length - 1]!.replace(/\([^)]*\)\s*$/, "").trim();
+    if (words(rhs).length <= maxWords && !isTruncatedText(rhs)) return rhs;
+  }
+  const clauses = clean
+    .replace(/\([^)]*\)/g, "")
+    .split(/(?<=[,;:])\s+|\s+—\s+/)
+    .map((c) => c.trim().replace(/[,;:]$/, ""))
+    .filter(Boolean);
+  let picked = "";
+  for (const clause of clauses) {
+    const cand = picked ? `${picked}, ${clause}` : clause;
+    if (words(cand).length > maxWords) break;
+    picked = cand;
+  }
+  if (picked && !isTruncatedText(picked)) return picked;
+  // Không mệnh đề nào vừa: rút gọn rồi lùi tới khi hết từ treo.
+  const ws = words(clean.replace(/\([^)]*\)/g, "")).slice(0, maxWords);
+  while (ws.length > 2 && isTruncatedText(ws.join(" "))) ws.pop();
+  return ws.join(" ").replace(/[,;:]$/, "");
 }
 
 /** Đoạn hiển thị đầu tiên có tiếng Việt; tránh lấy nguyên title/KEY ghép. */
@@ -483,18 +575,35 @@ function numbersTraceable(
   return numbersIn(text).every((n) => allowed.has(n));
 }
 
-function deriveHook(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
+function deriveHook(
+  brief: TopicBrief,
+  coreClaim: TopicBriefClaim,
+  scriptHook?: string | null
+): string {
   const clean = (text: string) =>
     auditOnScreenText(text, brief.language).length === 0 &&
+    !isTruncatedText(text) &&
     numbersTraceable(text, brief, coreClaim);
   // Fallback tiếng Việt khi mọi nguồn curated đều là tiếng Anh nội bộ:
   // hook chỉ còn ở cover/caption, nhưng cover/caption vẫn phải tiếng Việt.
   const fallback = (): string => {
     const topicRaw = shorten(brief.normalizedTopic, 8).replace(/[?.!]$/, "");
     const topicQ = `${topicRaw.charAt(0).toUpperCase()}${topicRaw.slice(1)}?`;
-    return clean(topicQ) ? topicQ : "Điều này hoạt động thế nào?";
+    // Cấm hook generic không nói gì về nội dung (lỗi Mpemba): fallback
+    // cuối là câu hỏi từ learningObjective/claim của chính chủ đề.
+    const objectiveQ = `${shortenCompleteClause(firstSentence(brief.learningObjective), 8).replace(/[?.!]$/, "")}?`;
+    if (clean(objectiveQ) && words(objectiveQ).length >= 3) return objectiveQ;
+    const claimQ = `${shortenCompleteClause(firstSentence(displaySegment(claimDisplayText(coreClaim))), 8).replace(/[?.!]$/, "")}?`;
+    return clean(claimQ) ? claimQ : topicQ;
   };
   const ensure = (candidate: string): string => (clean(candidate) ? candidate : fallback());
+  // Một nguồn hook duy nhất: hook script/curated đã duyệt thắng hook suy
+  // từ topic (lỗi Mpemba: plan "Điều này hoạt động thế nào?" lệch script
+  // "Nước ấm đông nhanh hơn không?").
+  const script = (scriptHook ?? "").replace(/\s+/g, " ").trim();
+  if (script && words(script).length <= 9 && clean(script) && !isTruncatedText(script)) {
+    return /[?.!]$/.test(script) ? script : `${script}?`;
+  }
   if (brief.intent === "myth_bust" && brief.misconceptions[0]) {
     return ensure(`${shorten(brief.misconceptions[0].replace(/[.?]$/, ""), 8)}?`);
   }
@@ -533,7 +642,7 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     const payoff = `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
     if (numbersTraceable(payoff, brief, coreClaim)) return payoff;
   }
-  const candidate = `${shorten(firstSentence(displaySegment(claimDisplayText(coreClaim))), 9)}.`;
+  const candidate = `${shortenCompleteClause(firstSentence(displaySegment(claimDisplayText(coreClaim))), 12).replace(/[.]$/, "")}.`;
   if (
     auditOnScreenText(candidate, brief.language).length === 0 &&
     numbersTraceable(candidate, brief, coreClaim)
@@ -545,7 +654,7 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
   // làm fallback nên validator chặn chết job. Chuỗi fallback: objective
   // sạch tiếng Việt -> claim verified khác có đoạn tiếng Việt -> câu payoff
   // tiếng Việt trung tính không số liệu (không hứa quá bằng chứng).
-  const objective = `${shorten(firstSentence(brief.learningObjective), 9)}.`;
+  const objective = `${shortenCompleteClause(firstSentence(brief.learningObjective), 12).replace(/[.]$/, "")}.`;
   if (
     auditOnScreenText(objective, brief.language).length === 0 &&
     numbersTraceable(objective, brief, coreClaim)
@@ -553,7 +662,7 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     return objective;
   }
   for (const claim of verifiedClaims(brief)) {
-    const text = `${shorten(firstSentence(displaySegment(claimDisplayText(claim))), 9)}.`;
+    const text = `${shortenCompleteClause(firstSentence(displaySegment(claimDisplayText(claim))), 12).replace(/[.]$/, "")}.`;
     if (
       auditOnScreenText(text, brief.language).length === 0 &&
       numbersTraceable(text, brief, coreClaim)
@@ -740,6 +849,144 @@ export function eyePathTravel(scenes: Array<{ eyePath?: DesignPlanEyePath }>): n
   return Number(travel.toFixed(3));
 }
 
+
+/**
+ * Cơ chế visual của scene từ claim của chính scene (chữ phải sát visual,
+ * Abigail 2026-12-18): so sánh hai trạng thái khi claim có cặp đối lập,
+ * quá trình vật lý/khoa học khi claim nêu cơ chế, còn lại board chữ/số
+ * đúng plan — cấm hình generic không liên quan tới chữ đang hiện.
+ */
+const CONTRAST_PAIRS: Array<[RegExp, string, string]> = [
+  [/nóng.*lạnh|lạnh.*nóng|ấm.*lạnh/i, "cốc nóng", "cốc lạnh"],
+  [/trước.*sau|sau.*trước/i, "trước", "sau"],
+  [/tăng.*giảm|giảm.*tăng/i, "tăng", "giảm"],
+  [/nhanh.*chậm|chậm.*nhanh/i, "nhanh", "chậm"],
+  [/đúng.*sai|sai.*đúng/i, "đúng", "sai"],
+  [/lớn.*nhỏ|nhỏ.*lớn/i, "lớn", "nhỏ"],
+  [/mở.*đóng|đóng.*mở|đậy kín/i, "mở", "đậy kín"],
+];
+const PROCESS_KEYWORDS: Array<[RegExp, string, string]> = [
+  [/bay hơi|bốc hơi/i, "mặt thoáng", "hơi bay lên, mực nước giảm"],
+  [/đối lưu/i, "dòng đối lưu", "đối lưu đưa nước nóng lên mặt thoáng"],
+  [/siêu lạnh/i, "cốc lạnh", "dưới 0°C chưa kết tinh"],
+  [/đậy kín|kín nắp|khuấy đều/i, "nắp kín", "chặn bay hơi, lạnh đóng trước"],
+  [/kết tinh|đóng băng|đông/i, "mặt nước", "tinh thể băng lan dần"],
+  [/hấp thụ|quang hợp/i, "lá cây", "ánh sáng được hấp thụ"],
+  [/phản ứng|oxy hóa/i, "chất phản ứng", "biến đổi thành sản phẩm"],
+  [/truyền nhiệt|dẫn nhiệt|tỏa nhiệt/i, "bề mặt tiếp xúc", "nhiệt truyền qua bề mặt"],
+  [/áp suất/i, "cột áp suất", "áp suất thay đổi theo trạng thái"],
+  [/sóng|dao động/i, "nguồn sóng", "sóng lan ra môi trường"],
+  [/dòng điện|điện áp/i, "mạch điện", "dòng điện chạy qua mạch"],
+  [/lực|gia tốc|trọng lực/i, "vật thể", "lực làm vật đổi chuyển động"],
+];
+
+export function deriveSceneMechanism(params: {
+  claimText: string;
+  objective: string;
+  grammar: VisualGrammar;
+  claimId: string;
+  boardLines: string[];
+  sceneIndex?: number;
+}): SceneMechanism {
+  // Scene tiến triển theo mệnh đề claim: mỗi scene tập trung một mệnh đề
+  // cơ chế (bay hơi -> đối lưu -> siêu lạnh -> đậy kín) thay vì lặp một
+  // mechanism tổng hợp nguyên xi mọi cảnh.
+  const clauses = params.claimText
+    .split(/;|,(?=\s*(?:bay hơi|đối lưu|siêu lạnh|đậy kín|khuấy|kết tinh|đóng băng))/)
+    .map((c) => c.trim())
+    .filter((c) => c.length > 8);
+  const focus =
+    clauses.length > 1 && typeof params.sceneIndex === "number"
+      ? clauses[params.sceneIndex % clauses.length]!
+      : params.claimText;
+  const text = `${focus} ${params.objective}`;
+  const fullText = `${params.claimText} ${params.objective}`;
+  const processes = PROCESS_KEYWORDS.filter(([re]) => re.test(text));
+  const contrast = CONTRAST_PAIRS.find(([re]) => re.test(fullText));
+  const elements: string[] = [];
+  if (contrast) elements.push(contrast[1], contrast[2]);
+  for (const [, element] of processes) {
+    if (!elements.includes(element)) elements.push(element);
+  }
+  const process = processes.length
+    ? processes.map(([, , p]) => p).join("; ")
+    : contrast
+      ? `so sánh ${contrast[1]} với ${contrast[2]} theo thời gian`
+      : "";
+  if (contrast || processes.length > 0) {
+    return {
+      primitive: contrast ? "two_state_comparison" : "process_flow",
+      claimId: params.claimId,
+      elements: elements.slice(0, 4),
+      process,
+    };
+  }
+  const byGrammar: Partial<Record<VisualGrammar, SceneMechanismPrimitive>> = {
+    comparison: "two_state_comparison",
+    transformation: "transformation",
+    ratio_area: "ratio_board",
+    structure: "structure_diagram",
+    timeline: "timeline_board",
+    algorithm: "algorithm_board",
+    flow: "process_flow",
+    cycle: "process_flow",
+    force_motion: "process_flow",
+  };
+  const primitive = byGrammar[params.grammar] ?? "text_board_fallback";
+  const boardElements = params.boardLines
+    .map((l) => shortenCompleteClause(l, 6))
+    .filter((l) => l && !isTruncatedText(l))
+    .slice(0, 3);
+  return {
+    primitive: boardElements.length ? primitive : "text_board_fallback",
+    claimId: params.claimId,
+    elements: boardElements.length ? boardElements : [shortenCompleteClause(params.objective, 6)],
+    process: process || "board chữ/số đúng plan hiện dần theo scene",
+  };
+}
+
+/** Neo từng chữ cơ chế của scene vào phần tử visual nó gọi tên. */
+export function buildSceneTextAnchors(params: {
+  texts: string[];
+  mechanism: SceneMechanism;
+}): SceneTextAnchor[] {
+  const anchors: SceneTextAnchor[] = [];
+  for (const raw of params.texts) {
+    const text = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!text || isTruncatedText(text)) continue;
+    const folded = fold(text);
+    const matched =
+      params.mechanism.elements.find((el) => folded.includes(fold(el))) ??
+      PROCESS_KEYWORDS.find(([re]) => re.test(text))?.[1];
+    const element =
+      matched && params.mechanism.elements.includes(matched)
+        ? matched
+        : params.mechanism.elements[0]!;
+    if (!anchors.some((a) => a.text === text)) {
+      anchors.push({
+        text,
+        element,
+        mechanism: params.mechanism.process,
+        claimId: params.mechanism.claimId,
+      });
+    }
+  }
+  if (anchors.length === 0) {
+    // Objective/overlay đều cụt: neo bằng chính cơ chế đang hiện thay vì
+    // để scene chữ treo không anchor.
+    anchors.push({
+      text: shortenCompleteClause(
+        `${params.mechanism.elements[0]}: ${params.mechanism.process}`,
+        10
+      ),
+      element: params.mechanism.elements[0]!,
+      mechanism: params.mechanism.process,
+      claimId: params.mechanism.claimId,
+    });
+  }
+  return anchors;
+}
+
 /**
  * Dựng DesignPlan từ TopicBrief. Trả null khi brief bị chặn
  * (refuse / needs_clarification / không claim kiểm chứng được):
@@ -766,7 +1013,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         : "voice_and_music"
       : "music_only";
 
-  const hookText = deriveHook(brief, coreClaim);
+  const hookText = deriveHook(brief, coreClaim, input.scriptHook);
   const payoffText = derivePayoff(brief, coreClaim);
   const label = format === "A_music_only" ? null : deriveLabel(brief, coreClaim);
   const labelText = label?.text ?? null;
@@ -827,7 +1074,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     claimId: coreClaim.claimId,
   };
   const summaryFrame = {
-    lines: [payoffText, anchorBadge ? `Mốc nhớ: ${anchorBadge.text}` : shorten(displayObjective, 8)],
+    lines: [payoffText, anchorBadge ? `Mốc nhớ: ${anchorBadge.text}` : shortenCompleteClause(displayObjective, 8)],
     claimIds: [coreClaim.claimId],
   };
   const creative = input.p1Creative ?? null;
@@ -893,7 +1140,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     return cycle[b % Math.max(1, cycle.length)] ?? coreClaim;
   };
   const headlineForClaim = (claim: TopicBriefClaim, fallback: string): string => {
-    const text = shorten(firstSentence(claimDisplayText(claim)), 9).replace(/[.;:]$/, "");
+    const text = shortenCompleteClause(firstSentence(claimDisplayText(claim)), 9).replace(/[.;:]$/, "");
     return text && auditOnScreenText(text, brief.language).length === 0 ? text : fallback;
   };
   const viewerBeats = [
@@ -917,7 +1164,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     "Kết luận từng phần",
   ];
   const bodyObjectiveFor = (b: number): string =>
-    `${viewerBeats[b % viewerBeats.length]}: ${headlineForClaim(sceneClaimFor(b), shorten(displayObjective, 9))}`;
+    `${viewerBeats[b % viewerBeats.length]}: ${headlineForClaim(sceneClaimFor(b), shortenCompleteClause(displayObjective, 9))}`;
   const bodyObjective = bodyObjectiveFor(0);
   const hookObjective = shorten(firstSentence(hookText), 10).replace(/[?.!]$/, "");
   const payoffObjective = shorten(firstSentence(payoffText), 10).replace(/[.]$/, "");
@@ -1117,13 +1364,41 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       return bodySentences.slice(pos * per, (pos + 1) * per).join(" ") || null;
     };
     const narration = narrationForScene();
-    const captionChunks = narration ? chunkCaption(narration) : [];
+    // Music-only (Format B, gồm hạ cấp từ C khi thoại không dùng được)
+    // vẫn cần caption đọc được: lấy từ objective của cảnh — chữ neo đúng
+    // mechanism đang hiện — thay vì để trống rồi compose tự suy template.
+    const captionChunks = narration
+      ? chunkCaption(narration)
+      : format === "B_hook_board"
+        ? chunkCaption(sceneObjectives[i]!)
+        : [];
     const sceneClaim = i === 0 || i >= payoffSceneIndex ? coreClaim : sceneClaimFor(i - 1);
     const sceneGrammar = chooseSceneVisualGrammar(
       claimDisplayText(sceneClaim), i, brief.normalizedTopic
     );
     const sceneLabels = labeledNumbers(claimDisplayText(sceneClaim));
     const span = Math.max(0.5, endSec - startSec);
+    const mechanism = deriveSceneMechanism({
+      claimText: claimDisplayText(sceneClaim),
+      objective: sceneObjectives[i]!,
+      grammar: sceneGrammar,
+      claimId: sceneClaim.claimId,
+      boardLines: [...sceneLabels, sceneObjectives[i]!],
+      sceneIndex: i,
+    });
+    const textAnchors = buildSceneTextAnchors({
+      texts: [
+        sceneObjectives[i]!,
+        ...overlayTexts.map((o) => o.text),
+        ...(narration ? [shortenCompleteClause(firstSentence(narration), 10)] : []),
+      ],
+      mechanism,
+    });
+    // Nhãn bước/sự kiện là cụm trọn nghĩa neo phần tử, không mảnh caption.
+    const eventLabels = [
+      ...textAnchors.map((a) => shortenCompleteClause(`${a.element}: ${a.mechanism}`, 7)),
+      ...sceneLabels,
+    ].filter((l, idx, arr) => l && !isTruncatedText(l) && arr.indexOf(l) === idx);
     return {
       sceneIndex: i,
       startSec: round2(startSec),
@@ -1140,14 +1415,13 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         grammar: sceneGrammar,
         labels: sceneLabels,
         layoutMode: layoutModeForScene(i),
+        mechanism,
+        textAnchors,
         events: buildSceneVisualEvents({
           spanSec: span,
           grammar: sceneGrammar,
           layoutMode: layoutModeForScene(i),
-          labels: [
-            ...sceneLabels,
-            ...(captionChunks.length ? captionChunks : [sceneObjectives[i]!]),
-          ],
+          labels: eventLabels.length ? eventLabels : [sceneObjectives[i]!],
         }),
       },
       narration,
@@ -1234,7 +1508,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       loudnessTargetLufs: -14,
     },
     cover: {
-      title: shorten(hookText.replace(/[?.!]$/, ""), 5),
+      title: shortenCompleteClause(hookText.replace(/[?.!]$/, ""), 5),
       subtitle: shorten(brief.normalizedTopic.split(":")[0]!, 5) || null,
     },
     captionPost: {
@@ -1268,6 +1542,40 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   };
 }
 
+/**
+ * Hạ cấp có chủ đích Format C → B_hook_board khi preflight thoại thất bại
+ * TRƯỚC compose/render. Giữ nguyên thời lượng, số cảnh, hook đã duyệt và
+ * toàn bộ claim/mechanism; chỉ bỏ narration, audio thành music_only và
+ * caption sinh từ objective từng cảnh. Nhờ vậy job vẫn ra video xem được
+ * với plan/QA nhất quán, thay vì render dài rồi fail critical
+ * FORMAT_C_VOICE_MISSING (job Mpemba 2026-12-18). Trả null nếu plan gốc
+ * không phải Format C hoặc rebuild không qua được builder.
+ */
+export function downgradeDesignPlanToMusicOnly(
+  plan: DesignPlan,
+  input: Omit<BuildDesignPlanInput, "formatOverride" | "audioMode" | "durationTargetSec" | "sceneCount" | "scriptHook">
+): DesignPlan | null {
+  if (plan.format !== "C_explainer_voice") return null;
+  const downgraded = buildDesignPlan({
+    ...input,
+    formatOverride: "B_hook_board",
+    audioMode: "music_only",
+    durationTargetSec: plan.durationTargetSec,
+    sceneCount: plan.scenes.length,
+    scriptHook: plan.hook.text,
+  });
+  if (!downgraded) return null;
+  downgraded.accuracyNotes = [
+    ...downgraded.accuracyNotes,
+    "Hạ cấp Format C → B (music-only) trước render vì provider thoại không dùng được; caption chữ thay narration.",
+  ];
+  downgraded.provenance = [
+    ...downgraded.provenance,
+    { sourceId: "voice_preflight_downgrade", kind: "contract", label: "C_explainer_voice → B_hook_board (voice unavailable)" },
+  ];
+  return downgraded;
+}
+
 export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignPlanValidation {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -1290,6 +1598,18 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   }
   if (!(plan.confidence >= 0 && plan.confidence <= 1)) errors.push("confidence ngoài [0,1]");
   if (words(plan.cover.title).length > 5) errors.push("cover.title vượt 5 từ");
+  if (isTruncatedText(plan.cover.title)) {
+    errors.push(`cover.title cắt cụt: "${plan.cover.title}"`);
+  }
+  if (/^điều này hoạt động thế nào\??$/i.test(plan.hook.text.trim())) {
+    errors.push("hook generic không sát nội dung: hook phải là câu hỏi của chính chủ đề/script");
+  }
+  if (isTruncatedText(plan.payoff.text)) {
+    errors.push(`payoff cắt cụt: "${plan.payoff.text}"`);
+  }
+  if (isTruncatedText(plan.hook.text)) {
+    errors.push(`hook cắt cụt: "${plan.hook.text}"`);
+  }
   if (plan.format !== "A_music_only" && words(plan.hook.text).length > 9) {
     errors.push("hook vượt 9 từ (spec Format B/C)");
   }
@@ -1481,6 +1801,87 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   for (const scene of plan.scenes) {
     if (!scene.visual.grammar) {
       errors.push(`scene ${scene.sceneIndex}: thiếu visual.grammar hình trực quan theo cơ chế`);
+    }
+    // Chữ phải sát visual: mechanism gắn claim của scene, phần tử thật,
+    // mọi anchor neo vào phần tử đang hiện; chữ cơ chế không có visual
+    // tương ứng hoặc nhãn treo/cụt đều bị chặn ở planner.
+    const mech = scene.visual.mechanism;
+    if (!mech) {
+      errors.push(`scene ${scene.sceneIndex}: thiếu visual.mechanism (chữ không neo visual)`);
+    } else {
+      if (!scene.claimIds.includes(mech.claimId)) {
+        errors.push(`scene ${scene.sceneIndex}: mechanism claimId ${mech.claimId} không thuộc claim của scene`);
+      }
+      if (!mech.elements.length || mech.elements.some((e) => !e.trim() || isTruncatedText(e))) {
+        errors.push(`scene ${scene.sceneIndex}: mechanism.elements trống/cụt`);
+      }
+      if (!mech.process.trim() || isTruncatedText(mech.process)) {
+        errors.push(`scene ${scene.sceneIndex}: mechanism.process trống/cụt`);
+      }
+      const anchors = scene.visual.textAnchors ?? [];
+      if (anchors.length === 0) {
+        errors.push(`scene ${scene.sceneIndex}: thiếu textAnchors (chữ treo không neo phần tử visual)`);
+      }
+      for (const anchor of anchors) {
+        if (!mech.elements.includes(anchor.element)) {
+          errors.push(
+            `scene ${scene.sceneIndex}: chữ "${anchor.text}" neo phần tử "${anchor.element}" không có trên visual (${mech.elements.join(", ")})`
+          );
+        }
+        if (anchor.claimId !== mech.claimId) {
+          errors.push(`scene ${scene.sceneIndex}: textAnchor claimId lệch mechanism claimId`);
+        }
+        if (isTruncatedText(anchor.text)) {
+          errors.push(`scene ${scene.sceneIndex}: textAnchor cắt cụt: "${anchor.text}"`);
+        }
+      }
+    }
+    for (const ev of scene.visual.events ?? []) {
+      if (isTruncatedText(ev.label) || /\.\.\.|…/.test(ev.label)) {
+        errors.push(`scene ${scene.sceneIndex}: nhãn bước cụt/placeholder: "${ev.label}"`);
+      }
+    }
+    // Caption vỡ cụm: bắt đầu bằng mảnh đơn vị, hoặc số tách khỏi đơn vị.
+    scene.captionCues.forEach((cue, cueIdx) => {
+      const t = cue.text.trim();
+      if (/^(độ\s*[CF]\b|°[CF]\b|phần trăm\b)/i.test(t)) {
+        errors.push(`scene ${scene.sceneIndex}: caption vỡ cụm số+đơn vị: "${t}"`);
+      }
+      const next = scene.captionCues[cueIdx + 1]?.text.trim() ?? "";
+      if (/\d$/.test(t) && /^(độ|°|%|phần trăm|giây|phút|lần|bước)/i.test(next)) {
+        errors.push(`scene ${scene.sceneIndex}: caption tách số khỏi đơn vị: "${t}" | "${next}"`);
+      }
+      if (/hiệu ứng$/i.test(t) && /^[A-ZÀ-Ỹ]/.test(next)) {
+        errors.push(`scene ${scene.sceneIndex}: caption tách tên riêng: "${t}" | "${next}"`);
+      }
+    });
+    // Số trong narration phải truy về claim của scene/chủ đề.
+    if (scene.narration) {
+      const allowed = new Set<string>([...allowedNumbers]);
+      // Số truy về bất kỳ claim nào của brief (narration được nhắc số
+      // của claim khác trong cùng video), không chỉ claim của scene.
+      for (const claim of brief.claims) {
+        numbersIn(claim.text).forEach((n) => allowed.add(n));
+        numbersIn(claim.localizedText ?? "").forEach((n) => allowed.add(n));
+      }
+      // Số ví dụ suy ra trong plan (board/milestone/label đã qua cổng
+      // claim) được narration nhắc lại; số chỉ có trong script mà không
+      // ở claim/board nào (70°C Mpemba) vẫn bị chặn.
+      for (const sc of plan.scenes) {
+        for (const t of [...sc.visual.labels, ...sc.visual.onScreenText]) {
+          numbersIn(t).forEach((n) => allowed.add(n));
+        }
+      }
+      for (const m of plan.milestones ?? []) numbersIn(m.text).forEach((n) => allowed.add(n));
+      for (const n of numbersIn(scene.narration)) {
+        if (!allowed.has(n)) {
+          // Cảnh báo ở planner (số ví dụ suy ra có thể hợp lệ), cổng QA
+          // sát nội dung chặn publishable nếu không truy được evidence.
+          warnings.push(
+            `scene ${scene.sceneIndex}: số "${n}" trong narration không truy về claim/evidence`
+          );
+        }
+      }
     }
     for (const text of [scene.objective, ...scene.visual.onScreenText]) {
       if (PLANNING_TEXT.test(text)) {

@@ -240,7 +240,10 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     const r = await deepInspectMp4(black, out);
     assert.ok(r.gateFailed || r.failReasons.some((x) => /black/i.test(x)));
     assert.notEqual(r.envelope.score, 90);
-    assert.ok(r.frames.length >= 4);
+    // QA 1 frame/giây: video 3s -> đúng 3 frame, không đệm frame giả.
+    assert.equal(r.sampledFrameCount, 3);
+    assert.equal(r.frames.length, 3);
+    assert.equal(r.blackSeconds.length, 3);
   });
 
   it("MP4 without audio is detected", async () => {

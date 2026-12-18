@@ -95,6 +95,10 @@ export interface M89ExportOptions {
   visualLayouts?: string[];
   /** Sự kiện hình từng cảnh (atSec từ đầu cảnh) renderer thực thi reveal mỗi ~1.2-2s. */
   visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
+  /** Cơ chế visual từng scene (primitive/elements/process) gắn claim. */
+  visualMechanisms?: Array<{ primitive: string; elements: string[]; process: string } | null>;
+  /** Cặp chữ–visual từng scene: chữ neo phần tử đang hiện. */
+  visualTextAnchors?: Array<Array<{ text: string; element: string; mechanism: string }>>;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair

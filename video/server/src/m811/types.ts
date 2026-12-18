@@ -296,6 +296,23 @@ export interface M811AutonomousJob {
       musicAvailable?: boolean;
       /** Set when the requested mode cannot be fully satisfied; never silent. */
       fallbackReason?: string | null;
+      /**
+       * Real TTS preflight verdict taken BEFORE compose/render when the
+       * plan needs voice. ok=false + downgraded=true means Format C was
+       * deliberately downgraded to B music-only up front (dashboard shows
+       * this before rendering starts, QA sees a consistent plan).
+       */
+      voicePreflight?: {
+        ok: boolean;
+        voice: string;
+        reason?: string;
+        error?: string;
+        cached: boolean;
+        checkedAt: string;
+        downgraded: boolean;
+        fromFormat?: string;
+        toFormat?: string;
+      } | null;
       musicTrackTitle?: string | null;
       musicProvider?: string | null;
       narrationTracks: number;

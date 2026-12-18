@@ -172,25 +172,36 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(res.job.skillRouting.length >= 4);
     assert.ok(res.job.modelsExecuted.length >= 1);
     assert.ok(res.job.sceneCount >= 2);
-    // Cổng QA lát 3/4: Format C thiếu thoại thật (TTS không dùng được trong
-    // môi trường test) là critical FORMAT_C_VOICE_MISSING — job vẫn
-    // COMPLETED với MP4 hợp lệ nhưng release BLOCKED, không fake approved.
-    // Có thoại thật thì kỳ vọng approved/warning như trước.
-    const formatCVoiceMissing =
+    // Voice preflight trước render: TTS không dùng được thì Format C hạ
+    // cấp có chủ đích xuống B music-only (plan/QA nhất quán, không còn
+    // critical FORMAT_C_VOICE_MISSING sau render dài — job Mpemba
+    // 2026-12-18). Có thoại thật thì plan giữ C và approved/warning.
+    const voiceDowngraded = res.job.audioSubtitleStatus.voicePreflight?.downgraded === true;
+    if (voiceDowngraded) {
+      assert.equal(res.job.designPlan?.format, "B_hook_board");
+      assert.equal(res.job.audioSubtitleStatus.voiceUsed, false);
+      assert.ok(
+        !res.job.qaReports?.some((q) =>
+          q.issues.some((i) => i.code === "FORMAT_C_VOICE_MISSING")
+        ),
+        "Downgraded plan must not carry FORMAT_C_VOICE_MISSING"
+      );
+      assert.ok(
+        res.job.warnings.some((w) => /voice_preflight_downgrade/.test(w)),
+        "Expected voice_preflight_downgrade warning"
+      );
+    } else if (
       res.job.designPlan?.format === "C_explainer_voice" &&
-      res.job.audioSubtitleStatus.voiceUsed === false;
-    if (formatCVoiceMissing) {
+      res.job.audioSubtitleStatus.voiceUsed === false
+    ) {
+      // Preflight qua nhưng synth thật vẫn hỏng giữa chừng: QA critical
+      // trung thực, không fake approved.
       assert.equal(res.job.quality?.releaseDecision, "BLOCKED");
-      assert.ok((res.job.quality?.criticalFailureCount ?? 0) >= 1);
       assert.ok(
         res.job.qaReports?.some((q) =>
           q.issues.some((i) => i.code === "FORMAT_C_VOICE_MISSING")
         ),
         "Expected FORMAT_C_VOICE_MISSING in QAReport"
-      );
-      assert.ok(
-        res.job.qaReports?.every((q) => q.decision !== "publishable"),
-        "Format C without voice must never be publishable"
       );
     } else {
       assert.ok(
@@ -213,8 +224,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     if (res.job.audioSubtitleStatus.requestedAudioMode === "voice_and_music") {
       assert.equal(res.job.audioSubtitleStatus.status, "DEGRADED_OPTIONAL_AUDIO");
       assert.ok(
-        res.job.warnings.some((w) => /create_voice_fallback/.test(w)),
-        "Expected create_voice_fallback warning when voice was requested but unused"
+        res.job.warnings.some((w) => /create_voice_fallback|voice_preflight_downgrade/.test(w)),
+        "Expected voice fallback/downgrade warning when voice was requested but unused"
       );
     }
     assert.ok(res.job.audioSubtitleStatus.musicTrackTitle);

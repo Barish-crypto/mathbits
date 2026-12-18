@@ -20,6 +20,11 @@ import { getFFmpegCommand } from "../utils/platform.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { isViralContentFormat } from "../agents/manager.js";
 import { resolvePythonInterpreter } from "../m89/pythonRuntime.js";
+import {
+  extractFrameSeries1Fps,
+  sampleTimestamps1Fps,
+  type FreezeSegment,
+} from "../analysis/frameSeries.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -37,6 +42,14 @@ export interface M811VisualFrameQaResult {
   motionDelta: number | null;
   motionDetected: boolean | null;
   sampledTimestampsSec: number[];
+  /** QA frame 1 frame/giây: số frame đã kiểm tra + mốc giây lỗi. */
+  sampledFrameCount?: number;
+  blackSeconds?: number[];
+  duplicateSeconds?: number[];
+  lowMotionSeconds?: number[];
+  freezeSegments?: FreezeSegment[];
+  longestFreezeSec?: number;
+  frozenRatio?: number;
   layoutQa?: M811LayoutQaResult | null;
   /** Vùng board bão hòa màu lớn kiểu mosaic/checkerboard placeholder. */
   placeholderMosaic?: boolean | null;
@@ -63,30 +76,6 @@ export interface M811VisualFrameQaResult {
 
 const FRAME_W = 270;
 const FRAME_H = 480;
-
-/** Decode one scaled RGB24 frame via FFmpeg; null when undecodable. */
-async function grabFrameRgb(mp4Path: string, ts: number): Promise<Buffer | null> {
-  try {
-    const { stdout } = await execFileAsync(
-      getFFmpegCommand(),
-      [
-        "-v", "error",
-        "-ss", ts.toFixed(3),
-        "-i", mp4Path,
-        "-frames:v", "1",
-        "-vf", `scale=${FRAME_W}:${FRAME_H}`,
-        "-f", "rawvideo",
-        "-pix_fmt", "rgb24",
-        "pipe:1",
-      ],
-      { timeout: 15_000, maxBuffer: FRAME_W * FRAME_H * 3 + 1024, encoding: "buffer" }
-    );
-    const buf = stdout as unknown as Buffer;
-    return buf.length >= FRAME_W * FRAME_H * 3 ? buf : null;
-  } catch {
-    return null;
-  }
-}
 
 function meanLuma(frame: Buffer): number {
   let sum = 0;
@@ -211,42 +200,63 @@ export function eyePathMetrics(centroids: Array<{ x: number; y: number } | null>
 
 async function measureFrames(
   mp4Path: string,
-  timestamps: number[]
-, sceneCount: number): Promise<{ openingLuma: number | null; motionDelta: number | null; avgSceneDelta: number | null; saturatedBoardFraction: number | null; stageOccupancyFraction: number | null; eyePath: M811VisualFrameQaResult["eyePath"] }> {
-  const frames = new Map<number, Buffer>();
-  for (const ts of timestamps) {
-    const frame = await grabFrameRgb(mp4Path, ts);
-    if (frame) frames.set(ts, frame);
+  durationSec: number,
+  sceneCount: number
+): Promise<{
+  openingLuma: number | null;
+  motionDelta: number | null;
+  avgSceneDelta: number | null;
+  saturatedBoardFraction: number | null;
+  stageOccupancyFraction: number | null;
+  eyePath: M811VisualFrameQaResult["eyePath"];
+  sampledTimestampsSec: number[];
+  sampledFrameCount: number;
+  blackSeconds: number[];
+  duplicateSeconds: number[];
+  lowMotionSeconds: number[];
+  freezeSegments: FreezeSegment[];
+  longestFreezeSec: number;
+  frozenRatio: number;
+} | null> {
+  // QA frame 1 frame/giây một lượt ffmpeg (Abigail 2026-12-18): mọi kiểm
+  // tra frame-based dùng chung chuỗi này thay vì ~3 frame/scene rời rạc.
+  const series = await extractFrameSeries1Fps({ mp4Path, durationSec });
+  if (!series || series.frames.length === 0) return null;
+  const frames = series.frames;
+  const a = series.analysis;
+  const at = (sec: number): Buffer | undefined =>
+    frames[Math.max(0, Math.min(frames.length - 1, Math.round(sec - 0.5)))];
+  const openingLuma = frames[0] ? Number(meanLuma(frames[0]).toFixed(2)) : null;
+  const m1 = at(1.0);
+  const m2 = at(2.2);
+  const motionDelta = m1 && m2 && m1 !== m2 ? Number(meanAbsDelta(m1, m2).toFixed(2)) : a.avgDelta;
+  const sceneDur = durationSec / Math.max(1, sceneCount);
+  const sceneFrames: Buffer[] = [];
+  for (let i = 0; i < sceneCount; i++) {
+    const f = at(i * sceneDur + sceneDur * 0.5);
+    if (f) sceneFrames.push(f);
   }
-  const opening = timestamps[0] !== undefined ? frames.get(timestamps[0]) : undefined;
-  const openingLuma = opening ? Number(meanLuma(opening).toFixed(2)) : null;
-  const m1 = timestamps[1] !== undefined ? frames.get(timestamps[1]) : undefined;
-  const m2 = timestamps[2] !== undefined ? frames.get(timestamps[2]) : undefined;
-  const motionDelta = m1 && m2 ? Number(meanAbsDelta(m1, m2).toFixed(2)) : null;
-  const sceneFrames = timestamps
-    .slice(3)
-    .map((ts) => frames.get(ts))
-    .filter((f): f is Buffer => Boolean(f));
   const sceneDeltas: number[] = [];
   for (let i = 0; i + 1 < sceneFrames.length; i++) {
     sceneDeltas.push(meanAbsDelta(sceneFrames[i]!, sceneFrames[i + 1]!));
   }
   const avgSceneDelta = sceneDeltas.length
-    ? Number((sceneDeltas.reduce((a, b) => a + b, 0) / sceneDeltas.length).toFixed(2))
+    ? Number((sceneDeltas.reduce((x, y) => x + y, 0) / sceneDeltas.length).toFixed(2))
     : null;
-  const satFracs = [...frames.values()].map((f) => saturatedBoardFraction(f));
-  // Cặp frame đầu/cuối mỗi scene nằm sau 3+sceneCount mốc đầu tiên.
+  const satFracs = frames.map((f) => saturatedBoardFraction(f));
   const eyeCentroids: Array<{ x: number; y: number } | null> = [];
   let withinSceneTravel = 0;
-  for (let s = 0; s < sceneCount; s++) {
-    const a = frames.get(timestamps[3 + sceneCount + s * 2]!);
-    const b = frames.get(timestamps[3 + sceneCount + s * 2 + 1]!);
-    const c = a && b ? motionCentroid(a, b) : null;
-    // Tâm scene = tâm nổi bật cuối scene (nơi mắt kết thúc scene);
-    // within travel = quãng tâm nổi bật đi trong scene.
-    const startC = a ? salienceCentroid(a) : null;
-    const endC = b ? salienceCentroid(b) : null;
-    eyeCentroids.push(c ? { x: c.x, y: c.y } : endC);
+  for (let sc = 0; sc < sceneCount; sc++) {
+    const fa = at(sc * sceneDur + Math.min(0.4, sceneDur * 0.2));
+    const fb = at((sc + 1) * sceneDur - Math.min(0.4, sceneDur * 0.2));
+    const c = fa && fb && fa !== fb ? motionCentroid(fa, fb) : null;
+    const startC = fa ? salienceCentroid(fa) : null;
+    const endC = fb ? salienceCentroid(fb) : null;
+    // Tâm mắt của scene = tâm nổi bật giữa scene (phần tử focal đang
+    // hiện); motion centroid giữa hai mốc 1fps dễ bị caption/chữ kéo về
+    // giữa khung nên chỉ làm fallback.
+    const midC = sceneFrames[sc] ? salienceCentroid(sceneFrames[sc]!) : null;
+    eyeCentroids.push(midC ?? (c ? { x: c.x, y: c.y } : endC));
     if (startC && endC) withinSceneTravel += Math.hypot(endC.x - startC.x, endC.y - startC.y);
     else if (c) withinSceneTravel += c.changedFraction;
   }
@@ -262,9 +272,17 @@ async function measureFrames(
     motionDelta,
     avgSceneDelta,
     saturatedBoardFraction: satFracs.length ? Math.max(...satFracs) : null,
-    stageOccupancyFraction: frames.size
-      ? Number(([...frames.values()].reduce((a, f) => a + stageOccupancyFraction(f), 0) / frames.size).toFixed(3))
+    stageOccupancyFraction: frames.length
+      ? Number((frames.reduce((x, f) => x + stageOccupancyFraction(f), 0) / frames.length).toFixed(3))
       : null,
+    sampledTimestampsSec: a.samples.map((x) => x.timestampSec),
+    sampledFrameCount: a.sampledFrameCount,
+    blackSeconds: a.blackSeconds,
+    duplicateSeconds: a.duplicateSeconds,
+    lowMotionSeconds: a.lowMotionSeconds,
+    freezeSegments: a.freezeSegments,
+    longestFreezeSec: a.longestFreezeSec,
+    frozenRatio: a.frozenRatio,
   };
 }
 
@@ -696,28 +714,12 @@ export async function runVisualFrameQa(params: {
 
   const dur = Math.max(2, params.durationSec || 90);
   const scenes = Math.max(1, params.sceneCount || 15);
-  const sceneDur = dur / scenes;
-
-  // Sample the opening after a short fade-in window so intentional 0.32s fade-ins are not
-      // mistaken for a permanent black lead-in; mid-video black is still caught below.
-      const timestamps: number[] = [
-        Number(Math.min(0.5, Math.max(0.25, dur / 2)).toFixed(2)),
-        Number(Math.min(dur - 0.5, 1.0).toFixed(2)),
-        Number(Math.min(dur - 0.2, 2.2).toFixed(2)),
-      ];
-  for (let i = 0; i < scenes; i++) {
-    timestamps.push(Number(Math.min(dur - 0.2, i * sceneDur + sceneDur * 0.5).toFixed(2)));
-  }
-  // Cặp frame đo tâm chuyển động từng scene (đầu scene + cuối scene).
-  for (let i = 0; i < scenes; i++) {
-    timestamps.push(Number(Math.min(dur - 0.2, i * sceneDur + Math.min(0.4, sceneDur * 0.2)).toFixed(2)));
-    timestamps.push(Number(Math.min(dur - 0.15, (i + 1) * sceneDur - Math.min(0.4, sceneDur * 0.2)).toFixed(2)));
-  }
+  const timestamps = sampleTimestamps1Fps(dur);
 
   try {
-    const parsed = await measureFrames(params.mp4Path, timestamps, scenes);
+    const parsed = await measureFrames(params.mp4Path, dur, scenes);
 
-    if (parsed.openingLuma === null && parsed.motionDelta === null && parsed.avgSceneDelta === null) {
+    if (!parsed || (parsed.openingLuma === null && parsed.motionDelta === null && parsed.avgSceneDelta === null)) {
       return {
         status: "SKIPPED",
         openingLuma: null,
@@ -727,6 +729,8 @@ export async function runVisualFrameQa(params: {
         motionDelta: null,
         motionDetected: null,
         sampledTimestampsSec: timestamps,
+        sampledFrameCount: 0,
+        layoutQa,
         warnings: ["Visual Frame QA: No frames could be decoded from MP4"],
         checkedAt,
       };
@@ -757,6 +761,20 @@ export async function runVisualFrameQa(params: {
         `Visual Frame QA: Stage gần như trống, hình không chiếm khung (stageOccupancyFraction=${parsed.stageOccupancyFraction})`
       );
     }
+    for (const seg of parsed.freezeSegments) {
+      warnings.push(
+        `Visual Frame QA: Hình đứng yên ${seg.startSec}s-${seg.endSec}s (${seg.durationSec}s, 1 frame/giây)`
+      );
+    }
+    const midBlack = parsed.blackSeconds.filter((t) => t > dur * 0.05 && t < dur * 0.95);
+    if (midBlack.length > 0) {
+      warnings.push(`Visual Frame QA: Frame đen ở giây ${midBlack.slice(0, 20).join(", ")}`);
+    }
+    if (parsed.lowMotionSeconds.length >= Math.max(4, Math.floor(parsed.sampledFrameCount * 0.25))) {
+      warnings.push(
+        `Visual Frame QA: ${parsed.lowMotionSeconds.length}/${parsed.sampledFrameCount} giây hình gần như đứng yên (chỉ chữ/thanh nhỏ đổi) tại ${parsed.lowMotionSeconds.slice(0, 12).join(", ")}s`
+      );
+    }
     // Bỏ nguyên tắc đường mắt (Abigail 2026-12-15): không cảnh báo tâm
     // chuyển động nữa; chuẩn là hình trực quan chiếm khung đúng cơ chế.
     if (layoutQa && layoutQa.truncatedCount > 0) {
@@ -774,7 +792,14 @@ export async function runVisualFrameQa(params: {
       scenesVisuallyDistinct,
       motionDelta: parsed.motionDelta,
       motionDetected,
-      sampledTimestampsSec: timestamps,
+      sampledTimestampsSec: parsed.sampledTimestampsSec,
+      sampledFrameCount: parsed.sampledFrameCount,
+      blackSeconds: parsed.blackSeconds,
+      duplicateSeconds: parsed.duplicateSeconds,
+      lowMotionSeconds: parsed.lowMotionSeconds,
+      freezeSegments: parsed.freezeSegments,
+      longestFreezeSec: parsed.longestFreezeSec,
+      frozenRatio: parsed.frozenRatio,
       layoutQa,
       placeholderMosaic,
       saturatedBoardFraction: parsed.saturatedBoardFraction,

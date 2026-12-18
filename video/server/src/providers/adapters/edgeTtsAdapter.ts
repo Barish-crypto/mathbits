@@ -1,6 +1,7 @@
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
 import { parsePositiveDurationSec } from "../../utils/finiteNumber.js";
@@ -150,8 +151,19 @@ async function synthesizeOneChunk(
       child.stderr.on("data", (d) => {
         stderr += String(d);
       });
-      child.on("error", reject);
+      // Không timeout thì mạng treo = job treo: preflight/render đều phải
+      // fail có hạn để hạ cấp/dừng sớm thay vì chờ vô hạn.
+      const timeoutMs = Math.max(
+        5_000,
+        Number(process.env.EDGE_TTS_TIMEOUT_MS) || 45_000
+      );
+      const timer = setTimeout(() => {
+        try { child.kill("SIGKILL"); } catch { /* already gone */ }
+        reject(new Error(`edge-tts timeout after ${timeoutMs}ms (websocket try again later)`));
+      }, timeoutMs);
+      child.on("error", (e) => { clearTimeout(timer); reject(e); });
       child.on("close", (code) => {
+        clearTimeout(timer);
         if (code === 0 && fs.existsSync(outPath) && fs.statSync(outPath).size > 100) {
           resolve();
         } else {
@@ -510,4 +522,107 @@ async function edgeTtsSynthesizeWithVoice(
     vttPath: fs.existsSync(vttPath) ? vttPath : undefined,
     phrases,
   };
+}
+
+export interface EdgeTtsPreflightResult {
+  ok: boolean;
+  voice: string;
+  /** Machine-readable failure class when ok=false. */
+  reason?: "EDGE_TTS_CIRCUIT_OPEN" | "EDGE_TTS_MODULE_MISSING" | "EDGE_TTS_UNAVAILABLE";
+  error?: string;
+  /** True when served from the process-local cache (no new synthesis). */
+  cached: boolean;
+  checkedAt: string;
+}
+
+const PREFLIGHT_OK_TTL_MS = 10 * 60_000;
+const PREFLIGHT_FAIL_TTL_MS = 60_000;
+const preflightCache = new Map<string, { result: EdgeTtsPreflightResult; expiresAt: number }>();
+
+/** Test helper — clears cached preflight verdicts. */
+export function resetEdgeTtsPreflightCache(): void {
+  preflightCache.clear();
+}
+
+/**
+ * Real voice preflight: synthesizes a short phrase with the exact voice
+ * the render would use, BEFORE compose/render burns minutes producing a
+ * Format C video that then fails QA with FORMAT_C_VOICE_MISSING (Mpemba
+ * job 2026-12-18: 297.9s render, then critical). Reading env or importing
+ * the module is not enough — the failure modes are a missing python
+ * package, a blocked egress IP, and websocket flakes, all of which only
+ * a real synthesis exposes. Verdicts are cached briefly so a burst of
+ * CREATE jobs does not hammer the provider.
+ */
+export async function edgeTtsPreflight(
+  language = "vi",
+  opts?: { voice?: string; force?: boolean }
+): Promise<EdgeTtsPreflightResult> {
+  const voice = pickEdgeVoice(language, opts?.voice);
+  const cacheKey = `${language.toLowerCase()}:${voice}`;
+  const now = Date.now();
+  if (!opts?.force) {
+    const hit = preflightCache.get(cacheKey);
+    if (hit && now < hit.expiresAt) return { ...hit.result, cached: true };
+  }
+  const checkedAt = new Date(now).toISOString();
+  let result: EdgeTtsPreflightResult;
+  if (isEdgeTtsCircuitOpen(now)) {
+    result = {
+      ok: false,
+      voice,
+      reason: "EDGE_TTS_CIRCUIT_OPEN",
+      error: "edge-tts circuit open (IP/rate soft-ban)",
+      cached: false,
+      checkedAt,
+    };
+  } else {
+    const probeDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), "mathbits-tts-preflight-")
+    );
+    const probePath = path.join(probeDir, "probe.mp3");
+    try {
+      const phrase = language.toLowerCase().startsWith("vi")
+        ? "Kiểm tra giọng đọc."
+        : "Voice check.";
+      await edgeTtsSynthesize(phrase, probePath, language, {
+        voice,
+        writeSubtitles: false,
+      });
+      const ok = fs.existsSync(probePath) && fs.statSync(probePath).size > 512;
+      result = ok
+        ? { ok: true, voice, cached: false, checkedAt }
+        : {
+            ok: false,
+            voice,
+            reason: "EDGE_TTS_UNAVAILABLE",
+            error: "edge-tts probe produced empty audio",
+            cached: false,
+            checkedAt,
+          };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      result = {
+        ok: false,
+        voice,
+        reason: /No module named|ModuleNotFoundError|edge_tts/i.test(message)
+          ? "EDGE_TTS_MODULE_MISSING"
+          : "EDGE_TTS_UNAVAILABLE",
+        error: message.slice(0, 300),
+        cached: false,
+        checkedAt,
+      };
+    } finally {
+      try {
+        fs.rmSync(probeDir, { recursive: true, force: true });
+      } catch {
+        /* best effort */
+      }
+    }
+  }
+  preflightCache.set(cacheKey, {
+    result,
+    expiresAt: now + (result.ok ? PREFLIGHT_OK_TTL_MS : PREFLIGHT_FAIL_TTL_MS),
+  });
+  return result;
 }

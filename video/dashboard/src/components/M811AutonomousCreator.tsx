@@ -232,6 +232,15 @@ interface M811AutonomousJob {
     narrationTracks: number;
     subtitleCues: number;
     status: string;
+    voicePreflight?: {
+      ok: boolean;
+      voice: string;
+      reason?: string;
+      error?: string;
+      downgraded: boolean;
+      fromFormat?: string;
+      toFormat?: string;
+    } | null;
   };
   quality: {
     reportId: string;
@@ -267,6 +276,12 @@ interface M811AutonomousJob {
     openingLuma: number | null;
     avgSceneDelta: number | null;
     motionDelta: number | null;
+    sampledFrameCount?: number;
+    blackSeconds?: number[];
+    duplicateSeconds?: number[];
+    lowMotionSeconds?: number[];
+    freezeSegments?: Array<{ startSec: number; endSec: number; durationSec: number }>;
+    longestFreezeSec?: number;
   } | null;
   grokVisionQa?: {
     status: "PASSED" | "WARN" | "BLOCKED" | "SKIPPED";
@@ -2154,6 +2169,14 @@ export function M811AutonomousCreator() {
                         }
                       >
                         <div>{activeAudioLabel || "Valid 9:16 CREATE audio pending"}</div>
+                        {currentJob.audioSubtitleStatus?.voicePreflight &&
+                          !currentJob.audioSubtitleStatus.voicePreflight.ok && (
+                            <p data-testid="m811-voice-preflight" className="text-[11px] opacity-90">
+                              {currentJob.audioSubtitleStatus.voicePreflight.downgraded
+                                ? `Thoại không dùng được (${currentJob.audioSubtitleStatus.voicePreflight.reason ?? "EDGE_TTS_UNAVAILABLE"}) — đã hạ cấp Format C → B music-only trước render, caption chữ thay narration. Muốn có thoại: pip install edge-tts rồi tạo lại.`
+                                : `Thoại không dùng được (${currentJob.audioSubtitleStatus.voicePreflight.reason ?? "EDGE_TTS_UNAVAILABLE"}). Muốn có thoại: pip install edge-tts rồi tạo lại.`}
+                            </p>
+                          )}
                         {currentJob.audioSubtitleStatus && (
                           <p
                             data-testid="m811-create-audio-tracks"
@@ -2280,6 +2303,13 @@ export function M811AutonomousCreator() {
                           : ""}
                         {currentJob.visualFrameQa.motionDelta !== null
                           ? ` · CREATE motion delta ${currentJob.visualFrameQa.motionDelta}`
+                          : ""}
+                        {currentJob.visualFrameQa.sampledFrameCount
+                          ? ` · QA ${currentJob.visualFrameQa.sampledFrameCount} frame (1 frame/giây)` +
+                            ` · black ${(currentJob.visualFrameQa.blackSeconds ?? []).join(",") || 0}s` +
+                            ` · freeze ${(currentJob.visualFrameQa.freezeSegments ?? []).map((x) => `${x.startSec}-${x.endSec}s`).join(",") || 0}` +
+                            ` · duplicate ${(currentJob.visualFrameQa.duplicateSeconds ?? []).length}s` +
+                            ` · low-motion ${(currentJob.visualFrameQa.lowMotionSeconds ?? []).length}s`
                           : ""}
                       </div>
                     )}

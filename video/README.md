@@ -11,6 +11,9 @@ Pipeline (M8.11):
 
 Chủ đề general ngoài curated đi đường general research có nguồn thật (OpenAlex/Crossref) → explainer Format C; claim sourced tiếng Anh được bản địa hóa có validator. Chủ đề không kiểm chứng được bị refuse/hỏi lại/sửa tiền đề. Đăng bài luôn cần đồng ý riêng của chủ tài khoản (auto-publish TikTok là opt-in `M811_TIKTOK_AUTO_PUBLISH=1`, mặc định tắt).
 
+Thoại Format C được preflight thật (synth thử câu ngắn bằng đúng voice) trước compose/render: provider hỏng thì `voice_only` dừng sớm kèm hướng dẫn cài `pip install edge-tts`, còn `voice_and_music` hạ cấp có chủ đích xuống Format B music-only (caption chữ thay narration, dashboard báo hạ cấp trước khi render) thay vì render dài rồi fail QA critical. Âm thanh cuối được chuẩn hoá loudness hai lượt đo–áp dụng (measured loudnorm) về −14±1 LUFS, true peak ≤ −1,5 dBTP, đo lại sau chuẩn hoá cho QA/provenance.
+
+
 Luồng tạo tay: mở dashboard `/create` → nhấn **CREATE** → job chạy 15 trạng thái (QUEUED → … → COMPLETED/FAILED/CANCELLED), dashboard poll trạng thái mỗi 2 giây, lỗi hiện kèm mã/stage ngay trên trang. Hook/board/caption của DesignPlan đi trọn cả đường render viral/Python lẫn fallback FFmpeg lavfi. Job lỗi bất ngờ trong handler vẫn về FAILED kèm `error` hiển thị được, không kẹt trạng thái active; restart server khôi phục job dở dang thành FAILED (`RECOVERY_BACKEND_RESTART`) và giữ lock cho job đang chờ clarification.
 
 - **Board kinds + niches:** Merge Sort / Bubble Sort / Binary Search from Algorithm Engine; graph / hash_map / concept cells from Simulation. Niches (VI): Sắp xếp · Tìm kiếm · Độ phức tạp · Cấu trúc dữ liệu · Đồ thị & ML. Topic title wins over niche for kind detect. UI locale VI/EN (`mathbits.uiLang`).

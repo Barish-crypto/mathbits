@@ -10,6 +10,12 @@ import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { accumulateSilenceSec } from "../audio/audioScore.js";
 import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
+import { finiteProbeDurationSec } from "./finiteDuration.js";
+import {
+  extractFrameSeries1Fps,
+  sampleTimestamps1Fps,
+  type FreezeSegment,
+} from "./frameSeries.js";
 import {
   envelope,
   meanConfidence,
@@ -49,6 +55,15 @@ export interface DeepMp4Report {
   blackRatio?: number;
   freezeEvents: number;
   duplicatePairs: number;
+  /** QA frame 1 frame/giây: số frame đã kiểm tra + mốc giây frame lỗi. */
+  sampledFrameCount: number;
+  blackSeconds: number[];
+  duplicateSeconds: number[];
+  lowMotionSeconds: number[];
+  freezeSegments: FreezeSegment[];
+  longestFreezeSec: number;
+  frozenRatio: number;
+  savedFramePaths: string[];
   placeholderSuspects: number;
   frames: FrameFinding[];
   envelope: ScoreEnvelope;
@@ -56,27 +71,11 @@ export interface DeepMp4Report {
   failReasons: string[];
 }
 
-/** Probe duration for mid-window math — Infinity/`|| 1` must not survive. */
-export function finiteProbeDurationSec(raw: unknown, fallback = 1): number {
-  const fb = typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 1;
-  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fb;
-}
+export { finiteProbeDurationSec };
 
-/** ≥4 samples; prefer ~1 / max(1.5s, duration/10) plus start/mid/end for coverage. */
+/** QA frame 1 frame/giây trên toàn bộ thời lượng (90s -> 90 mốc). */
 export function sampleTimestamps(durationSec: number): number[] {
-  // NaN duration must not invent a timeline of NaN stamps.
-  const raw = finiteProbeDurationSec(durationSec, 1);
-  const dur = Math.max(0.5, raw);
-  const target = Math.max(6, Math.min(14, Math.ceil(dur / Math.max(1.5, dur / 10))));
-  const step = dur / Math.max(4, target - 1);
-  const stamps = new Set<number>();
-  stamps.add(Math.min(0.15, dur * 0.02));
-  for (let i = 1; i < target - 1; i++) {
-    stamps.add(Math.round(Math.min(dur - 0.2, i * step) * 100) / 100);
-  }
-  stamps.add(Math.max(0.2, Math.round((dur / 2) * 100) / 100));
-  stamps.add(Math.max(0.3, Math.round((dur - 0.35) * 100) / 100));
-  return [...stamps].filter((t) => t >= 0 && t < dur).sort((a, b) => a - b);
+  return sampleTimestamps1Fps(durationSec);
 }
 
 async function probeFull(mp4Path: string): Promise<{
@@ -158,33 +157,6 @@ async function probeFull(mp4Path: string): Promise<{
   }
 }
 
-/** Approximate mean luma from JPEG via ffmpeg signalstats / raw sample. */
-async function frameLuma(framePath: string): Promise<number | undefined> {
-  try {
-    const { stderr } = await execFileAsync(
-      getFFmpegCommand(),
-      ["-i", framePath, "-vf", "signalstats,metadata=print", "-f", "null", "-"],
-      { timeout: 20_000 }
-    );
-    const m = String(stderr).match(/YAVG:\s*([\d.]+)/i) || String(stderr).match(/lavfi\.signalstats\.YAVG=([\d.]+)/i);
-    if (m) {
-      const n = Number(m[1]);
-      return Number.isFinite(n) ? n : undefined;
-    }
-  } catch {
-    /* fall through */
-  }
-  // Fallback: file size heuristic for solid black (tiny compressed jpeg)
-  try {
-    const bytes = fs.statSync(framePath).size;
-    if (bytes < 2500) return 5;
-    if (bytes < 8000) return 25;
-  } catch {
-    /* ignore */
-  }
-  return undefined;
-}
-
 async function detectSilenceRatio(mediaPath: string, durationSec: number): Promise<{ ratio: number; clipped: boolean }> {
   if (!(durationSec > 0)) return { ratio: 1, clipped: false };
   try {
@@ -215,8 +187,8 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
   const failReasons: string[] = [];
   const warnings: string[] = [];
   const limitations: string[] = [
-    "Luma via signalstats/size heuristic — not full perceptual QA",
-    "Freeze/dup/placeholder = HEURISTIC (byte+luma proximity), not optical flow / OCR",
+    "Luma/delta đo trên frame thu nhỏ 270x480 trích 1 frame/giây — không thay OCR/vision QA",
+    "Freeze/dup đo pixel thật 1 frame/giây (delta + changedFraction); placeholder vẫn HEURISTIC",
     "Subtitle burn-in visibility not OCR'd in this inspector",
   ];
 
@@ -228,6 +200,14 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     hasAudio: false,
     freezeEvents: 0,
     duplicatePairs: 0,
+    sampledFrameCount: 0,
+    blackSeconds: [],
+    duplicateSeconds: [],
+    lowMotionSeconds: [],
+    freezeSegments: [],
+    longestFreezeSec: 0,
+    frozenRatio: 0,
+    savedFramePaths: [],
     placeholderSuspects: 0,
     frames: [],
     envelope: envelope({
@@ -327,58 +307,81 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     }
   }
 
-  // Timeline frame sampling
+  // QA frame 1 frame/giây trên toàn bộ thời lượng, một lượt ffmpeg duy
+  // nhất (Abigail 2026-12-18): freeze/duplicate/black theo từng giây,
+  // mốc giây frame lỗi để nhảy đúng chỗ; chỉ giữ JPG frame lỗi + đại diện.
   fs.mkdirSync(outDir, { recursive: true });
-  const stamps = sampleTimestamps(
+  const durationForSampling =
     typeof probe.durationSec === "number" && Number.isFinite(probe.durationSec)
       ? probe.durationSec
-      : 8
-  );
+      : 8;
+  const stamps = sampleTimestamps(durationForSampling);
+  const series = probe.hasVideo
+    ? await extractFrameSeries1Fps({ mp4Path, durationSec: durationForSampling, outDir })
+    : null;
   const frames: FrameFinding[] = [];
-  for (let i = 0; i < stamps.length; i++) {
-    const ts = stamps[i];
-    const out = path.join(outDir, `t_${String(ts).replace(".", "_")}s.jpg`);
-    try {
-      await execFileAsync(
-        getFFmpegCommand(),
-        ["-y", "-ss", String(ts), "-i", mp4Path, "-frames:v", "1", "-q:v", "3", out],
-        { timeout: 30_000 }
-      );
-      if (!fs.existsSync(out) || fs.statSync(out).size < 800) {
-        frames.push({
-          timestamp: ts,
-          framePath: out,
-          visualFinding: "extract_failed_or_tiny",
-          severity: "warning",
-          evidence: [`ts=${ts}`],
-          bytes: fs.existsSync(out) ? fs.statSync(out).size : 0,
-        });
-        continue;
-      }
-      const bytes = fs.statSync(out).size;
-      const luma = await frameLuma(out);
+  if (series) {
+    const a = series.analysis;
+    report.sampledFrameCount = a.sampledFrameCount;
+    report.blackSeconds = a.blackSeconds;
+    report.duplicateSeconds = a.duplicateSeconds;
+    report.lowMotionSeconds = a.lowMotionSeconds;
+    report.freezeSegments = a.freezeSegments;
+    report.longestFreezeSec = a.longestFreezeSec;
+    report.frozenRatio = a.frozenRatio;
+    report.freezeEvents = a.freezeEvents;
+    report.duplicatePairs = a.duplicatePairs;
+    report.blackRatio = a.blackRatio;
+    report.savedFramePaths = series.savedFramePaths;
+    const savedByTs = new Map<number, string>();
+    for (const fp of series.savedFramePaths) {
+      const m = path.basename(fp).match(/_t_([\d_]+)s\.jpg$/);
+      if (m) savedByTs.set(Number(m[1].replace("_", ".")), fp);
+    }
+    for (const s of a.samples) {
       let visualFinding = "ok";
       let severity: FrameFinding["severity"] = "info";
-      const evidence = [`ts=${ts}`, `bytes=${bytes}`, luma != null ? `yavg=${luma.toFixed(1)}` : "yavg=unknown"];
-      if (luma != null && luma < 18) {
+      if (s.black) {
         visualFinding = "black_or_near_black";
         severity = "critical";
-      } else if (bytes < 12000 && (luma == null || luma < 40)) {
+      } else if (s.duplicateOfPrev) {
+        visualFinding = "duplicate_frame";
+        severity = "warning";
+      } else if (s.lowMotion) {
+        visualFinding = "low_motion";
+        severity = "warning";
+      } else if (s.meanLuma < 25) {
         visualFinding = "HEURISTIC:placeholder_or_low_detail_suspect";
         severity = "warning";
         report.placeholderSuspects++;
-        evidence.push("kind=HEURISTIC");
       }
-      frames.push({ timestamp: ts, framePath: out, visualFinding, severity, evidence, meanLuma: luma, bytes });
-    } catch {
       frames.push({
-        timestamp: ts,
-        framePath: out,
-        visualFinding: "ffmpeg_frame_timeout_or_error",
-        severity: "warning",
-        evidence: [`ts=${ts}`],
+        timestamp: s.timestampSec,
+        framePath: savedByTs.get(s.timestampSec) ?? "",
+        visualFinding,
+        severity,
+        evidence: [
+          `ts=${s.timestampSec}`,
+          `yavg=${s.meanLuma}`,
+          s.deltaFromPrev !== null ? `delta=${s.deltaFromPrev}` : "delta=n/a",
+        ],
+        meanLuma: s.meanLuma,
         bytes: 0,
       });
+    }
+    if (a.blackSeconds.length > 0) {
+      warnings.push(`blackSeconds=${a.blackSeconds.slice(0, 20).join(",")}`);
+    }
+    for (const seg of a.freezeSegments) {
+      warnings.push(`freeze ${seg.startSec}s-${seg.endSec}s (${seg.durationSec}s)`);
+    }
+    if (a.duplicatePairs > 0 && a.freezeSegments.length === 0) {
+      warnings.push(`duplicateSeconds=${a.duplicateSeconds.slice(0, 20).join(",")}`);
+    }
+    if (a.lowMotionSeconds.length >= Math.max(4, Math.floor(a.sampledFrameCount * 0.25))) {
+      warnings.push(
+        `lowMotionSeconds=${a.lowMotionSeconds.length}/${a.sampledFrameCount} (hình gần như đứng yên, chỉ chữ/thanh nhỏ đổi)`
+      );
     }
   }
   report.frames = frames;
@@ -387,12 +390,11 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     warnings.push(`low_sample_count=${frames.length}`);
   }
 
-  const blackCount = frames.filter((f) => f.visualFinding === "black_or_near_black").length;
-  report.blackRatio = frames.length ? blackCount / frames.length : 1;
-  if (frames.length && report.blackRatio >= 0.85) failReasons.push("mostly_black_frames");
-  else if (report.blackRatio >= 0.35) {
+  const blackCount = report.blackSeconds.length;
+  if (frames.length && (report.blackRatio ?? 0) >= 0.85) failReasons.push("mostly_black_frames");
+  else if ((report.blackRatio ?? 0) >= 0.35) {
     failReasons.push("abnormal_black_segments");
-    warnings.push(`blackRatio=${report.blackRatio.toFixed(2)}`);
+    warnings.push(`blackRatio=${(report.blackRatio ?? 0).toFixed(2)}`);
   }
 
   // Mid-video black (not only edges)
@@ -404,41 +406,13 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     failReasons.push("black_segment_mid_video");
   }
 
-  // Freeze / duplicate HEURISTIC: consecutive similar bytes + luma (not optical flow)
-  for (let i = 1; i < frames.length; i++) {
-    const a = frames[i - 1];
-    const b = frames[i];
-    if (!a.bytes || !b.bytes) continue;
-    const byteRatio = Math.min(a.bytes, b.bytes) / Math.max(a.bytes, b.bytes);
-    const lumaClose =
-      a.meanLuma != null && b.meanLuma != null ? Math.abs(a.meanLuma - b.meanLuma) < 3 : false;
-    if (byteRatio > 0.98 && (lumaClose || a.bytes < 15000)) {
-      report.duplicatePairs++;
-      b.visualFinding =
-        b.timestamp - a.timestamp >= 1.5
-          ? "HEURISTIC:freeze_suspect"
-          : "HEURISTIC:duplicate_frame_suspect";
-      b.evidence = [...b.evidence, "kind=HEURISTIC", `byteRatio=${byteRatio.toFixed(3)}`];
-      if (b.timestamp - a.timestamp >= 1.5) report.freezeEvents++;
-    }
-  }
-  // HEURISTIC only — never sole hard gate fail (slideshow/edu stills trip byte+luma proximity)
-  if (report.freezeEvents >= 2) {
-    warnings.push(`HEURISTIC:freezeEvents=${report.freezeEvents}`);
-  } else if (report.duplicatePairs >= 3) {
-    warnings.push(`HEURISTIC:duplicatePairs=${report.duplicatePairs}`);
-  }
   if (report.placeholderSuspects >= Math.max(2, Math.floor(frames.length * 0.4))) {
     warnings.push(`HEURISTIC:placeholderSuspects=${report.placeholderSuspects}`);
-    // stretch suspicion stays warning unless combined with mostly_black
-    if (
-      typeof report.blackRatio === "number" &&
-      Number.isFinite(report.blackRatio) &&
-      report.blackRatio >= 0.35
-    ) {
+    if ((report.blackRatio ?? 0) >= 0.35) {
       failReasons.push("placeholder_stretch_suspect_HEURISTIC");
     }
   }
+
 
   // Breakdown scoring — no pretty defaults
   const parts: BreakdownPart[] = [];
@@ -506,16 +480,22 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
   parts.push({
     id: "freeze_dup",
     score: frames.length
-      ? Math.max(0, 100 - report.freezeEvents * 25 - Math.max(0, report.duplicatePairs - 1) * 8)
+      ? Math.max(
+          0,
+          100 -
+            Math.round(report.frozenRatio * 120) -
+            Math.max(0, report.longestFreezeSec - 2) * 8 -
+            Math.min(24, report.duplicatePairs * 2)
+        )
       : null,
     weight: 15,
-    reason: `HEURISTIC freezeEvents=${report.freezeEvents} duplicatePairs=${report.duplicatePairs}`,
+    reason: `1fps freezeEvents=${report.freezeEvents} longestFreezeSec=${report.longestFreezeSec} frozenRatio=${report.frozenRatio} duplicatePairs=${report.duplicatePairs}`,
     evidence: [
       "kind=HEURISTIC",
       `freezeEvents=${report.freezeEvents}`,
       `duplicatePairs=${report.duplicatePairs}`,
     ],
-    confidence: frames.length >= 4 ? 0.55 : 0.3,
+    confidence: frames.length >= 4 ? 0.85 : 0.3,
   });
 
   parts.push({
@@ -548,10 +528,10 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
 
   parts.push({
     id: "sample_coverage",
-    score: frames.length >= 6 ? 100 : frames.length >= 4 ? 75 : frames.length > 0 ? 40 : null,
+    score: frames.length >= Math.max(4, stamps.length - 1) ? 100 : frames.length >= 4 ? 75 : frames.length > 0 ? 40 : null,
     weight: 10,
-    reason: `samples=${frames.length} stamps=${stamps.join(",")}`,
-    evidence: stamps.map((t) => `t=${t}`),
+    reason: `samples=${frames.length}/${stamps.length} (1 frame/giây)`,
+    evidence: [`sampledFrameCount=${report.sampledFrameCount}`, ...report.savedFramePaths.slice(0, 12)],
     confidence: frames.length ? 0.9 : 0,
   });
 

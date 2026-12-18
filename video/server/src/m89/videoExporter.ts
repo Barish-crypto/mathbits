@@ -31,6 +31,7 @@ export {
 } from "./renderBindingHelpers.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
+import { normalizeAudioLoudness } from "../audio/loudnessNormalize.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -322,6 +323,10 @@ export interface VideoExportOutput {
     musicSourceUrl?: string;
     loudnormApplied?: boolean;
     loudnormTargetLufs?: number;
+    /** Integrated loudness of the mixed bed before two-pass loudnorm. */
+    loudnessBeforeLufs?: number;
+    /** Re-measured integrated loudness after loudnorm (pre-AAC encode). */
+    loudnessAfterLufs?: number;
     sceneDurationsSec?: number[];
     narrationSource?: "design_plan" | "curated_or_subtitle";
     captionSource?: "design_plan" | "experience";
@@ -553,6 +558,8 @@ export async function renderExperienceToMp4(params: {
               visualOnScreenText: options.visualOnScreenText,
               visualLayouts: options.visualLayouts,
               visualEvents: options.visualEvents,
+              visualMechanisms: options.visualMechanisms,
+              visualTextAnchors: options.visualTextAnchors,
               eyePath: options.eyePath,
               tempDir,
               destVideoPath: viralVideoPath,
@@ -850,6 +857,9 @@ export async function renderExperienceToMp4(params: {
     let musicLicenseUrl: string | undefined;
     let musicSourceUrl: string | undefined;
     let loudnormApplied = false;
+    let loudnessTargetLufsOut = -14;
+    let loudnessBeforeLufs: number | undefined;
+    let loudnessAfterLufs: number | undefined;
     let audioValidation: VideoExportOutput["audioValidation"];
 
     // Cues are authored on the planned timeline; xfade transitions shorten
@@ -1001,49 +1011,32 @@ export async function renderExperienceToMp4(params: {
       const loudnessTargetLufs = Number.isFinite(options.loudnessTargetLufs)
         ? Math.max(-17, Math.min(-11, Number(options.loudnessTargetLufs)))
         : -14;
+      loudnessTargetLufsOut = loudnessTargetLufs;
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
       const viralFormat = viralFormatForAudio;
       const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
+      // Mix first (fades/duck/apad on the render timeline), then two-pass
+      // measured loudnorm on the mixed bed, then mux. Single-pass loudnorm
+      // inline landed at -15.44 LUFS on the Mpemba job (target -14±1):
+      // fades/apad after the filter and dynamic estimation shift the
+      // integrated value, so measurement must see the final mix.
+      const mixedAudioPath = path.join(tempDir, "mixed_audio.wav");
+      const normalizedAudioPath = path.join(tempDir, "normalized_audio.wav");
       if (voicePath && audioMode === "voice_only") {
-        const voiceOnlyFilter = `[1:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)},loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11[aout]`;
+        const voiceOnlyFilter = `[0:a]volume=1.0,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[aout]`;
         await trackedExecFile(
           FFMPEG,
-          [
-            "-y",
-            "-i",
-            videoOnlyPath,
-            "-i",
-            voicePath,
-            "-filter_complex",
-            voiceOnlyFilter,
-            "-map",
-            "0:v:0",
-            "-map",
-            "[aout]",
-            "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-ar",
-            "48000",
-            "-ac",
-            "2",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            mp4Path,
-          ],
+          ["-y", "-i", voicePath, "-filter_complex", voiceOnlyFilter, "-map", "[aout]",
+           "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", mixedAudioPath],
           { timeout: timeoutMs, signal }
         );
       } else if (voicePath) {
         const bgmDuck = resolveViralBgmDuckVolume(viralFormat);
         const filterParts: string[] = [
-          `[1:a]volume=${bgmDuck.toFixed(2)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
-          `[2:a]volume=1.0,apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[vo]`,
+          `[0:a]volume=${bgmDuck.toFixed(2)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
+          `[1:a]volume=1.0,apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[vo]`,
         ];
         let mixInputs = "[bgm][vo]";
         let mixCount = 2;
@@ -1053,75 +1046,45 @@ export async function renderExperienceToMp4(params: {
           mixCount = 3;
         }
         filterParts.push(
-          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11[aout]`
+          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0[aout]`
         );
         await trackedExecFile(
           FFMPEG,
-          [
-            "-y",
-            "-i",
-            videoOnlyPath,
-            "-i",
-            musicRes.localPath,
-            "-i",
-            voicePath,
-            "-filter_complex",
-            filterParts.join(";"),
-            "-map",
-            "0:v:0",
-            "-map",
-            "[aout]",
-            "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-ar",
-            "48000",
-            "-ac",
-            "2",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            mp4Path,
-          ],
+          ["-y", "-i", musicRes.localPath, "-i", voicePath, "-filter_complex", filterParts.join(";"),
+           "-map", "[aout]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", mixedAudioPath],
           { timeout: timeoutMs, signal }
         );
       } else {
-        const audioFilter = `loudnorm=I=${loudnessTargetLufs}:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+        const audioFilter = `afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
         await trackedExecFile(
           FFMPEG,
-          [
-            "-y",
-            "-i",
-            videoOnlyPath,
-            "-i",
-            musicRes.localPath,
-            "-map",
-            "0:v:0",
-            "-map",
-            "1:a:0",
-            "-c:v",
-            "copy",
-            "-af",
-            audioFilter,
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-ar",
-            "48000",
-            "-ac",
-            "2",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            mp4Path,
-          ],
+          ["-y", "-i", musicRes.localPath, "-map", "0:a:0", "-af", audioFilter,
+           "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", mixedAudioPath],
           { timeout: timeoutMs, signal }
         );
       }
+      const loudnessResult = await normalizeAudioLoudness({
+        inputPath: mixedAudioPath,
+        outputPath: normalizedAudioPath,
+        targetLufs: loudnessTargetLufs,
+        timeoutMs,
+      });
+      loudnormApplied = loudnessResult.applied;
+      loudnessBeforeLufs = loudnessResult.before?.loudnessLufs;
+      loudnessAfterLufs = loudnessResult.after?.loudnessLufs;
+      if (!loudnessResult.applied) {
+        console.warn(
+          `[m89] loudnorm skipped (${loudnessResult.skipReason ?? "unknown"}); QA will report measured loudness honestly`
+        );
+      }
+      await trackedExecFile(
+        FFMPEG,
+        ["-y", "-i", videoOnlyPath, "-i", normalizedAudioPath,
+         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+         "-shortest", "-movflags", "+faststart", mp4Path],
+        { timeout: timeoutMs, signal }
+      );
       if (audioMode === "voice_only") {
         // VOICE_ONLY must not carry a music bed in the final file, even if a bed was generated.
         musicTrackTitle = undefined;
@@ -1149,7 +1112,6 @@ export async function renderExperienceToMp4(params: {
         degraded: effectiveAudioMode !== requestedAudioMode,
         fallbackReason,
       };
-      loudnormApplied = true;
     } else if (overlayCues.length > 0) {
       const rawMp4Path = path.join(tempDir, "video_only_raw.mp4");
       await buildVideoOnlyWithTransitions(rawMp4Path);
@@ -1274,7 +1236,9 @@ export async function renderExperienceToMp4(params: {
           musicLicenseUrl,
           musicSourceUrl,
           loudnormApplied,
-          loudnormTargetLufs: loudnormApplied ? -14 : undefined,
+          loudnormTargetLufs: loudnormApplied ? loudnessTargetLufsOut : undefined,
+          loudnessBeforeLufs,
+          loudnessAfterLufs,
           sceneDurationsSec: effectiveSceneDurs,
           narrationSource: (options.narrationText ?? "").trim().length >= 4
             ? "design_plan"
@@ -1347,6 +1311,8 @@ export async function validateExportedMp4(params: {
   musicSourceUrl?: string;
   loudnormApplied?: boolean;
   loudnormTargetLufs?: number;
+  loudnessBeforeLufs?: number;
+  loudnessAfterLufs?: number;
   tiktokSafeZoneCompliant?: boolean;
   p1VerificationSummary?: P1VerificationSummary;
   sceneDurationsSec?: number[];
@@ -1428,6 +1394,8 @@ export async function validateExportedMp4(params: {
     if (params.musicSourceUrl) metadata.musicSourceUrl = params.musicSourceUrl;
     if (params.loudnormApplied !== undefined) metadata.loudnormApplied = params.loudnormApplied;
     if (params.loudnormTargetLufs !== undefined) metadata.loudnormTargetLufs = params.loudnormTargetLufs;
+    if (params.loudnessBeforeLufs !== undefined) metadata.loudnessBeforeLufs = params.loudnessBeforeLufs;
+    if (params.loudnessAfterLufs !== undefined) metadata.loudnessAfterLufs = params.loudnessAfterLufs;
     if (params.tiktokSafeZoneCompliant !== undefined) metadata.tiktokSafeZoneCompliant = params.tiktokSafeZoneCompliant;
     metadata.audioValidation =
       params.audioValidation ?? {

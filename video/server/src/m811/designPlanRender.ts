@@ -27,7 +27,7 @@ export interface DesignPlanRenderBinding {
   loudnessTargetLufs: number;
   /** Format C narration script joined from scenes; null for A/B. */
   narrationText: string | null;
-  /** Format C caption cues on the plan timeline; empty for A/B. */
+  /** Plan caption cues on the plan timeline (C: narration, B: objective); empty for A. */
   captionCues: Array<{ startSec: number; endSec: number; text: string; anchor?: string }>;
   /** Đường mắt từng scene lái render/QA (nguyên tắc cốt lõi 2026-12-15). */
   eyePath: DesignPlan["scenes"][number]["eyePath"][];
@@ -42,6 +42,8 @@ export interface DesignPlanRenderBinding {
   visualLayouts: string[];
   /** Sự kiện hình từng cảnh renderer thực thi reveal mỗi ~1.2-2s. */
   visualEvents: Array<Array<{ atSec: number; kind: string; label: string }>>;
+  visualMechanisms: Array<{ primitive: string; elements: string[]; process: string } | null>;
+  visualTextAnchors: Array<Array<{ text: string; element: string; mechanism: string }>>;
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
   /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
@@ -91,12 +93,14 @@ export function buildDesignPlanRenderBinding(
           .replace(/\s+/g, " ")
           .trim() || null
       : null;
+  // Format C: caption theo narration. Format B (kể cả hạ cấp từ C khi
+  // thoại hỏng): caption từ objective/mechanism từng cảnh trong plan.
   const captionCues =
-    plan.format === "C_explainer_voice"
-      ? plan.scenes.flatMap((s) =>
+    plan.format === "A_music_only"
+      ? []
+      : plan.scenes.flatMap((s) =>
           s.captionCues.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: c.text, anchor: c.anchor }))
-        )
-      : [];
+        );
   const notes: string[] = [
     `DesignPlan ${plan.format}/${plan.representation} lái render: ${plan.durationTargetSec}s, ${plan.scenes.length} planned scenes, audio=${plan.audio.mode}`,
   ];
@@ -138,6 +142,14 @@ export function buildDesignPlanRenderBinding(
     visualOnScreenText: plan.scenes.map((s) => [...s.visual.onScreenText]),
     visualLayouts: plan.scenes.map((s) => s.visual.layoutMode ?? "mechanism_full"),
     visualEvents: plan.scenes.map((s) => (s.visual.events ?? []).map((e) => ({ ...e }))),
+    visualMechanisms: plan.scenes.map((s) =>
+      s.visual.mechanism
+        ? { primitive: s.visual.mechanism.primitive, elements: [...s.visual.mechanism.elements], process: s.visual.mechanism.process }
+        : null
+    ),
+    visualTextAnchors: plan.scenes.map((s) =>
+      (s.visual.textAnchors ?? []).map((a) => ({ text: a.text, element: a.element, mechanism: a.mechanism }))
+    ),
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
@@ -185,6 +197,8 @@ export function designPlanExportOptions(
   | "visualOnScreenText"
   | "visualLayouts"
   | "visualEvents"
+  | "visualMechanisms"
+  | "visualTextAnchors"
   | "textOverlay"
   | "renderBinding"
   | "loudnessTargetLufs"
@@ -203,6 +217,8 @@ export function designPlanExportOptions(
     visualOnScreenText: binding.visualOnScreenText,
     visualLayouts: binding.visualLayouts,
     visualEvents: binding.visualEvents,
+    visualMechanisms: binding.visualMechanisms,
+    visualTextAnchors: binding.visualTextAnchors,
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
     renderBinding: binding.renderBinding,
     loudnessTargetLufs: binding.loudnessTargetLufs,

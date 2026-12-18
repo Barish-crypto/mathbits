@@ -572,6 +572,8 @@ export async function renderViralMotionVideoOnly(params: {
   visualOnScreenText?: string[][];
   visualLayouts?: string[];
   visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
+  visualMechanisms?: Array<{ primitive: string; elements: string[]; process: string } | null>;
+  visualTextAnchors?: Array<Array<{ text: string; element: string; mechanism: string }>>;
   eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
   tempDir: string;
   destVideoPath: string;
@@ -793,6 +795,10 @@ export async function renderViralMotionVideoOnly(params: {
           label: c.text.split(/\s+/).slice(0, 6).join(" "),
         })),
       eyePath: params.eyePath?.[Math.min(i, Math.max(0, (params.eyePath?.length ?? 1) - 1))] ?? null,
+      mechanism:
+        params.visualMechanisms?.[Math.min(i, Math.max(0, (params.visualMechanisms?.length ?? 1) - 1))] ?? null,
+      textAnchors:
+        params.visualTextAnchors?.[Math.min(i, Math.max(0, (params.visualTextAnchors?.length ?? 1) - 1))] ?? [],
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
       // Centre label for the generic concept_map archetype (topic name, never invented data)
       // Chữ trung tâm concept-map không được là tiếng Anh chưa Việt hóa

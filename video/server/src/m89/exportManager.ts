@@ -360,6 +360,8 @@ export class M89UniversalExperienceExporter {
           musicSourceUrl: videoOut.musicSourceUrl,
           loudnormApplied: videoOut.loudnormApplied,
           loudnormTargetLufs: videoOut.loudnormTargetLufs,
+          loudnessBeforeLufs: videoOut.loudnessBeforeLufs,
+          loudnessAfterLufs: videoOut.loudnessAfterLufs,
           tiktokSafeZoneCompliant: videoOut.tiktokSafeZoneCompliant,
           p1VerificationSummary: videoOut.p1VerificationSummary,
           sceneDurationsSec: videoOut.sceneDurationsSec,

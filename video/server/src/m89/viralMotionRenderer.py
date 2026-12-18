@@ -1908,6 +1908,156 @@ def _draw_echolocation_stage(draw, box, t, t_norm, scene_idx, fonts, cards, cent
         label(dx0 + 22, dy1 - 52, center_label, white)
 
 
+def _fit_label_lines(draw, txt, fonts, max_w, max_lines=2):
+    """Chữ neo phần tử: xuống dòng/co font, không cắt cụt lặng lẽ.
+
+    Trả (lines, font). Nếu vẫn không vừa 2 dòng ở font nhỏ nhất thì ghi
+    nhận truncated cho layout QA thay vì hiện mảnh cụt không dấu vết.
+    """
+    s = str(txt or "").strip()
+    if not s:
+        return [], fonts["bold_xs"]
+    for key in ("bold_xs", "mono_xs", "reg_xs"):
+        fnt = fonts.get(key) or fonts["bold_xs"]
+        words = s.split()
+        lines, cur = [], ""
+        for w in words:
+            cand = f"{cur} {w}".strip()
+            if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
+                cur = cand
+            else:
+                lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        if len(lines) <= max_lines and all(
+            draw.textbbox((0, 0), ln, font=fnt)[2] <= max_w for ln in lines
+        ):
+            return lines, fnt
+    _record_truncated_text(s)
+    fnt = fonts.get("reg_xs") or fonts["bold_xs"]
+    words = s.split()
+    lines, cur = [], ""
+    for w in words:
+        cand = f"{cur} {w}".strip()
+        if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
+            cur = cand
+        else:
+            lines.append(cur)
+            cur = w
+            if len(lines) >= max_lines:
+                break
+    if cur and len(lines) < max_lines:
+        lines.append(cur)
+    return lines[:max_lines], fnt
+
+
+def _draw_anchored_label(draw, cx, y, txt, fonts, col, max_w):
+    """Nhãn neo cạnh phần tử: căn giữa tại cx, nền riêng, không chồng chữ khác."""
+    lines, fnt = _fit_label_lines(draw, txt, fonts, max_w)
+    if not lines:
+        return 0
+    widths = [draw.textbbox((0, 0), ln, font=fnt)[2] for ln in lines]
+    tw = max(widths)
+    lh = int(fnt.size * 1.25)
+    bh = lh * len(lines) + 14
+    draw.rounded_rectangle(
+        [cx - tw // 2 - 12, y, cx + tw // 2 + 12, y + bh],
+        radius=10, fill=(8, 12, 28), outline=col, width=2,
+    )
+    for i, ln in enumerate(lines):
+        draw.text((cx - widths[i] // 2, y + 7 + i * lh), ln, font=fnt, fill=(241, 245, 249))
+    return bh
+
+
+def _draw_two_state_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, cards, center_label):
+    """So sánh hai trạng thái + quá trình (chữ phải sát visual).
+
+    Hai bình chứa hai phía, nhãn neo dưới đúng bình; hiệu ứng quá trình
+    vẽ theo mechanism.process của scene: hơi bay + mực giảm, dòng đối lưu
+    lên mặt thoáng, siêu lạnh, nắp kín, kết tinh. Scene đổi cơ chế thì
+    hình đổi đồng bộ, không một cốc generic lặp mọi cảnh.
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    prog = 0.5 - 0.5 * math.cos(min(1.0, max(0.0, t_norm)) * math.pi)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
+    gold = (250, 204, 21); cyan = (56, 189, 248); orange = (251, 146, 60)
+    white = (241, 245, 249); green = (52, 211, 153)
+    mech = mechanism or {}
+    elements = [str(e) for e in (mech.get("elements") or []) if str(e).strip()]
+    process = str(mech.get("process") or "")
+    left_label = elements[0] if elements else "Trạng thái A"
+    right_label = elements[1] if len(elements) > 1 else "Trạng thái B"
+    probe = f"{process} {left_label} {right_label}".lower()
+    evaporate = any(k in probe for k in ("hơi bay", "bay hơi", "bốc hơi", "mực nước giảm"))
+    convection = "đối lưu" in probe
+    supercool = "siêu lạnh" in probe
+    sealed = any(k in probe for k in ("nắp kín", "đậy kín", "chặn bay hơi"))
+    freeze = any(k in probe for k in ("kết tinh", "đóng băng", "tinh thể"))
+    # Tiêu đề quá trình neo trên cùng, trọn nghĩa, không chồng bình.
+    title = process or (cards[0] if cards else center_label)
+    _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 14, title, fonts, gold, dw - 48)
+    vessel_w = int(dw * 0.34)
+    vessel_top = dy0 + int(dh * 0.30)
+    vessel_bot = dy1 - int(dh * 0.20)
+    for side, (label_txt, col) in enumerate(((left_label, orange), (right_label, cyan))):
+        cx = dx0 + int(dw * (0.27 if side == 0 else 0.73))
+        vx0, vx1 = cx - vessel_w // 2, cx + vessel_w // 2
+        # Mực chất lỏng: phía bay hơi giảm dần; phía lạnh giữ nguyên rồi kết tinh.
+        drop = int((vessel_bot - vessel_top) * 0.22 * prog) if (side == 0 and evaporate) else 0
+        lvl = vessel_top + int((vessel_bot - vessel_top) * 0.38) + drop
+        draw.rounded_rectangle([vx0, vessel_top, vx1, vessel_bot], radius=22, outline=white, width=5)
+        liquid = (14, 116, 233) if side == 1 else (37, 99, 235)
+        draw.rounded_rectangle([vx0 + 8, lvl, vx1 - 8, vessel_bot - 8], radius=16, fill=liquid)
+        # Bọt/hạt chuyển động trong lòng chất lỏng.
+        for i in range(16):
+            f = ((i / 16) + t * (0.35 if side == 0 else 0.18)) % 1.0
+            px = vx0 + 26 + int(((i * 67) % 10) / 10 * max(20, vessel_w - 52))
+            py = int(vessel_bot - 24 - f * max(20, vessel_bot - lvl - 40))
+            r = int(5 + 9 * f)
+            draw.ellipse([px - r, py - r, px + r, py + r], outline=cyan, width=3)
+        if side == 0 and evaporate:
+            # Hơi bay khỏi mặt thoáng: hạt đi lên + mũi tên lên.
+            for i in range(10):
+                f = ((i / 10) + t * 0.5) % 1.0
+                px = vx0 + 30 + int(((i * 53) % 10) / 10 * max(20, vessel_w - 60))
+                py = int(lvl - 16 - f * int(dh * 0.16))
+                r = int(6 + 12 * f)
+                draw.ellipse([px - r, py - r, px + r, py + r], outline=(186, 230, 253), width=3)
+            ax = cx
+            draw.line([(ax, lvl - int(dh * 0.05)), (ax, lvl - int(dh * 0.20))], fill=gold, width=7)
+            draw.polygon([(ax, lvl - int(dh * 0.23)), (ax - 16, lvl - int(dh * 0.18)), (ax + 16, lvl - int(dh * 0.18))], fill=gold)
+        if side == 0 and convection:
+            # Dòng đối lưu: vòng mũi tên trong bình nóng lên mặt thoáng.
+            for k in range(3):
+                a = t * 1.6 + k * 2.1
+                px = int(cx + math.cos(a) * vessel_w * 0.26)
+                py = int((lvl + vessel_bot) / 2 + math.sin(a) * (vessel_bot - lvl) * 0.30)
+                draw.ellipse([px - 12, py - 12, px + 12, py + 12], fill=gold)
+            draw.arc([vx0 + 24, lvl + 18, vx1 - 24, vessel_bot - 24], start=200, end=520, fill=gold, width=6)
+        if sealed:
+            # Nắp kín trên cả hai bình: chặn bay hơi.
+            draw.rounded_rectangle([vx0 - 8, vessel_top - 26, vx1 + 8, vessel_top - 4], radius=10, fill=(71, 85, 105), outline=white, width=3)
+        if freeze or supercool:
+            # Lớp băng kết tinh lan từ mặt thoáng; siêu lạnh = chậm hơn phía lạnh.
+            ice_h = int((vessel_bot - lvl) * (0.45 if side == 0 else 0.18) * prog)
+            if ice_h > 6:
+                draw.rounded_rectangle([vx0 + 8, lvl, vx1 - 8, lvl + ice_h], radius=14, fill=(186, 230, 253))
+                for i in range(6):
+                    px = vx0 + 30 + i * max(18, (vessel_w - 60) // 6)
+                    draw.line([(px, lvl + 6), (px + 12, lvl + ice_h - 6)], fill=white, width=3)
+        # Nhãn neo dưới đúng bình của nó.
+        _draw_anchored_label(draw, cx, vessel_bot + 14, label_txt, fonts, col, vessel_w + 70)
+    # Mũi tên so sánh giữa hai phía ở giữa khung.
+    mx = (dx0 + dx1) // 2
+    my = (vessel_top + vessel_bot) // 2
+    draw.line([(mx - 34, my), (mx + 34, my)], fill=green, width=7)
+    draw.polygon([(mx + 48, my), (mx + 24, my - 15), (mx + 24, my + 15)], fill=green)
+    draw.polygon([(mx - 48, my), (mx - 24, my - 15), (mx - 24, my + 15)], fill=green)
+
+
+
 def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
     """Cụm cảnh cơ chế cho 30 chủ đề curated từng là concept_map (2026-12-15):
     orbit_gravity / pressure_phase / wave_medium / body_sense / scale_pairs /
@@ -4462,13 +4612,15 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
             if i > active:
                 draw.rounded_rectangle([split_x + 16, y, dx1 - 16, y + 44], radius=10,
                                        outline=(51, 65, 85), width=2)
-                draw.text((split_x + 28, y + 10), f"{i + 1}. …", font=fonts["bold_xs"], fill=muted)
+                _pending = str(e.get("label") or "")
+                _lines, _fnt = _fit_label_lines(draw, f"{i + 1}. {_pending}", fonts, dx1 - split_x - 56, max_lines=1)
+                draw.text((split_x + 28, y + 10), _lines[0] if _lines else f"{i + 1}.", font=_fnt, fill=muted)
             else:
                 col = gold if i == active else green
                 draw.rounded_rectangle([split_x + 16, y, dx1 - 16, y + 44], radius=10,
                                        fill=(15, 23, 42), outline=col, width=3 if i == active else 2)
-                lbl = str(e.get("label") or "")[:26]
-                draw.text((split_x + 28, y + 10), f"{i + 1}. {lbl}", font=fonts["bold_xs"],
+                _lines, _fnt = _fit_label_lines(draw, f"{i + 1}. {e.get('label') or ''}", fonts, dx1 - split_x - 56, max_lines=1)
+                draw.text((split_x + 28, y + 10), _lines[0] if _lines else "", font=_fnt,
                           fill=white if i == active else muted)
             y += 56
             if y > dy1 - 60:
@@ -4488,8 +4640,8 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
             draw.ellipse([x + 10, strip_y + 12, x + 34, strip_y + 36], fill=col)
             draw.text((x + 17, strip_y + 14), str(i + 1), font=fonts["mono_sm"], fill=(8, 12, 28))
             if i <= active:
-                lbl = str(evs[i].get("label") or "")[:16]
-                draw.text((x + 42, strip_y + 13), lbl, font=fonts["bold_xs"], fill=white)
+                _lines, _fnt = _fit_label_lines(draw, str(evs[i].get("label") or ""), fonts, slot - 66, max_lines=1)
+                draw.text((x + 42, strip_y + 13), _lines[0] if _lines else "", font=_fnt, fill=white)
         return (dx0, dy0, dx1, strip_y - 12)
     if layout == "zoom_callout" and evs and active >= 0:
         # Vòng phóng quanh vùng trọng tâm + callout nhãn sự kiện hiện tại.
@@ -4654,6 +4806,20 @@ def draw_concept_stage(
                 draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
                 concept_nodes=cards, concept_center=concept_center,
             )
+    elif isinstance(meta.get("mechanism"), dict) and meta["mechanism"].get("primitive") in ("two_state_comparison", "process_flow", "transformation") and len(meta["mechanism"].get("elements") or []) >= 2:
+        # Chữ phải sát visual: mechanism của scene lái hình hai trạng thái
+        # + quá trình, thắng archetype generic một chủ thể lặp mọi cảnh.
+        _layout = str(meta.get("layoutMode") or "mechanism_full")
+        _events = meta.get("visualEvents") or []
+        _dur = float(meta.get("durationSec") or 6)
+        _inner = diag_box
+        if _events and _layout == "comparison_split":
+            _inner = (diag_box[0], diag_box[1], diag_box[0] + int((diag_box[2] - diag_box[0]) * 0.60) - 12, diag_box[3])
+        elif _events and _layout == "step_build":
+            _inner = (diag_box[0], diag_box[1], diag_box[2], diag_box[3] - 76)
+        _draw_two_state_stage(draw, _inner, t, t_norm, scene_idx, fonts, meta["mechanism"], cards, concept_center)
+        if _events:
+            _layout_inner_box(draw, diag_box, _layout, _events, t_norm, _dur, fonts)
     elif diagram_type == "concept_map" or diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
         # Khung hình động: bố cục luân phiên + sự kiện reveal theo nhịp.
         _layout = str(meta.get("layoutMode") or "mechanism_full")

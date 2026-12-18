@@ -1090,6 +1090,11 @@ const VI_COMPOUND_PAIRS = new Set([
   "trường hợp", "điều kiện", "nhân quả", "biến đổi", "trạng thái",
   "quá trình", "kết quả", "nguyên nhân", "ảnh hưởng", "tác động",
   "khả năng", "đặc biệt", "thông thường", "chủ yếu", "hầu hết",
+  // Vật lý/nhiệt học (lỗi Mpemba 2026-12-18: "Ứng Mpemba", "Độ C và 20 độ C").
+  "hiệu ứng", "bay hơi", "bốc hơi", "đối lưu", "siêu lạnh", "đóng băng",
+  "kết tinh", "nhiệt học", "nhiệt động", "mặt thoáng", "khối lượng",
+  "đậy kín", "khuấy đều", "tủ đông", "nước nóng", "nước lạnh", "nước ấm",
+  "nội tiếp", "ngoại tiếp", "đa giác", "kẹp chặt", "hằng số",
 ]);
 
 /** Normalize approximate-prefix glyphs for on-screen pills (tilde reads as minus in bold UI fonts). */
@@ -1144,6 +1149,11 @@ function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
   const b = rightWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
   const pair = `${a} ${b}`;
   if (VI_COMPOUND_PAIRS.has(pair)) return true;
+  // Số + đơn vị không tách: "70 | độ C", "20 | độ", "5 | giây".
+  if (/^\d[\d.,-]*$/.test(a) && /^(độ|°[cf]?|%|phần|giây|phút|giờ|lần|bước|mét|km|kg|gam|năm)$/.test(b)) return true;
+  if (a === "độ" && /^[cf]$/.test(b)) return true;
+  // Tên riêng sau danh từ chung: "Hiệu ứng | Mpemba" (b viết hoa gốc).
+  if (["ứng", "định", "nguyên", "hiệu"].includes(a) && /^[A-ZÀ-Ỹ]/.test(rightWord.trim())) return true;
   return loadLearnedRules().viCompoundPairs.includes(pair);
 }
 
@@ -1251,7 +1261,9 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
     let bestScore = -Infinity;
     // A short remainder that is over the char limit must split balanced
     // (e.g. 3+4), never 6+1 leaving a one-word fragment cue.
-    const minTake = remaining > cap + 1 ? 4 : remaining >= 4 ? 2 : 1;
+    // minTake 3: biên 4 từ có thể cắt giữa số+đơn vị ("2,75 | lần") khi
+    // phần còn lại ngắn; điểm phạt cụm ghép sẽ chỉ chọn 3 khi thật cần.
+    const minTake = remaining > cap + 1 ? 3 : remaining >= 4 ? 2 : 1;
     const maxTake = remaining >= 4 ? Math.min(cap, remaining - 2) : remaining - 1;
     for (let take = minTake; take <= maxTake; take++) {
       const left = ws[i + take - 1]!;

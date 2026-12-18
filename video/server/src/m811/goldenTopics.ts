@@ -271,7 +271,9 @@ export async function runGoldenTopics(
       qaPublishable: qa.decision === "publishable",
       passed,
       detail:
-        brief.coverage.downgradeReason ??
+        (planValidation?.gate === "blocked"
+          ? planValidation.errors.join("; ")
+          : brief.coverage.downgradeReason) ??
         planValidation?.errors.join("; ") ??
         briefValidation.errors.join("; ") ??
         "",

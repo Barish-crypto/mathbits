@@ -65,7 +65,16 @@ export interface UnifiedContentVerificationInput {
   statPills?: ReadonlyArray<StatPillInput>;
   claims?: ReadonlyArray<string>;
   visualFrameQa?: M811VisualFrameQaResult | null;
-  mp4DeepInspect?: { freezeEvents?: number; duplicatePairs?: number; durationSec?: number } | null;
+  mp4DeepInspect?: {
+    freezeEvents?: number;
+    duplicatePairs?: number;
+    durationSec?: number;
+    sampledFrameCount?: number;
+    blackSeconds?: number[];
+    freezeSegments?: Array<{ startSec: number; endSec: number; durationSec: number }>;
+    longestFreezeSec?: number;
+    frozenRatio?: number;
+  } | null;
   grokVisionQa?: M811GrokVisionQaResult | null;
   /** Truthful audio-mode reporting from M8.9/M8.11. */
   audio?: {
@@ -447,28 +456,41 @@ export function runUnifiedContentVerification(
       }
     }
     if (input.mp4DeepInspect) {
-          const freezeEvents = input.mp4DeepInspect.freezeEvents ?? 0;
-          const duplicatePairs = input.mp4DeepInspect.duplicatePairs ?? 0;
-          const mediaDurationSec = input.mp4DeepInspect.durationSec ?? 0;
-          // Longer edits can legitimately contain more static beats; scale the visual freeze budget
-          // with duration while keeping a hard floor so short videos still block on clear freezes.
-          const freezeHighBudget = Math.max(6, Math.ceil(mediaDurationSec / 7));
-                    const duplicateHighBudget = Math.max(7, Math.ceil(mediaDurationSec / 7));
-          const freezeBlocking = freezeEvents >= freezeHighBudget;
-          const duplicateBlocking = duplicatePairs >= duplicateHighBudget;
-          if (freezeEvents > 0 || duplicatePairs > 0) {
-            issues.push({
-              layer: "visual_frame_qa",
-              severity: freezeBlocking || duplicateBlocking ? "High" : "Medium",
-              message:
-                `MP4 deep inspect detected freezeEvents=${freezeEvents}, duplicatePairs=${duplicatePairs}` +
-                (freezeBlocking || duplicateBlocking
-                  ? " (blocking release gate)"
-                  : " (below blocking threshold; repair/recommended)"),
-              autoRepairable: false,
-            });
-          }
-        }
+      const di = input.mp4DeepInspect;
+      const freezeEvents = di.freezeEvents ?? 0;
+      const duplicatePairs = di.duplicatePairs ?? 0;
+      const mediaDurationSec = di.durationSec ?? 0;
+      // QA 1 frame/giây: chặn theo độ dài đoạn đứng hình + tỉ lệ đóng
+      // băng + giây đen, không đếm cặp duplicate thô (video board tĩnh
+      // có chuyển động nhỏ không fail oan). Report cũ thiếu field mới
+      // thì fallback ngân sách đếm theo thời lượng như trước.
+      const has1Fps = typeof di.sampledFrameCount === "number" && di.sampledFrameCount > 0;
+      const longestFreeze = di.longestFreezeSec ?? 0;
+      const frozenRatio = di.frozenRatio ?? 0;
+      const blackMid = (di.blackSeconds ?? []).filter(
+        (t) => t > 1 && t < Math.max(2, mediaDurationSec - 1));
+      const freezeBlocking = has1Fps
+        ? longestFreeze >= 5 || frozenRatio >= 0.25
+        : freezeEvents >= Math.max(6, Math.ceil(mediaDurationSec / 7));
+      const duplicateBlocking = has1Fps
+        ? frozenRatio >= 0.25
+        : duplicatePairs >= Math.max(7, Math.ceil(mediaDurationSec / 7));
+      const blackBlocking = blackMid.length >= Math.max(3, Math.ceil(mediaDurationSec * 0.1));
+      if (freezeEvents > 0 || duplicatePairs > 0 || blackMid.length > 0) {
+        issues.push({
+          layer: "visual_frame_qa",
+          severity: freezeBlocking || duplicateBlocking || blackBlocking ? "High" : "Medium",
+          message:
+            `MP4 deep inspect 1 frame/giây: sampled=${di.sampledFrameCount ?? "?"} freezeEvents=${freezeEvents}, duplicatePairs=${duplicatePairs} ` +
+            `longestFreeze=${longestFreeze}s frozenRatio=${frozenRatio} ` +
+            `blackSeconds=${blackMid.join(",") || "0"}` +
+            (freezeBlocking || duplicateBlocking || blackBlocking
+              ? " (blocking release gate)"
+              : " (below blocking threshold; repair/recommended)"),
+          autoRepairable: false,
+        });
+      }
+    }
   }
 
   // Layer 4: Grok Vision QA
