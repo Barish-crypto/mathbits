@@ -373,3 +373,45 @@ describe("scene graph qua binding/bridge (scene-graph.v1)", () => {
       "scene 4: primitive lạ 'quantum_foam_v9' -> text_board_fallback (board chữ/số sạch)");
   });
 });
+
+describe("designPlanRender anchorBadge/payoff gate (vòng 3)", () => {
+  it("binding + export options truyền anchorBadge/payoffAtSec/payoffText xuống exporter", () => {
+    const p = plan("B_hook_board");
+    p.anchorBadge = {
+      text: "20 lần đoán",
+      claimId: "claim_core",
+      zone: "upper_right",
+      startSec: 85,
+      placeholderText: "?",
+    };
+    const binding = buildDesignPlanRenderBinding(p);
+    assert.deepEqual(binding.anchorBadge, {
+      text: "20 lần đoán",
+      claimId: "claim_core",
+      zone: "upper_right",
+      startSec: 85,
+      placeholderText: "?",
+    });
+    assert.equal(binding.payoffAtSec, p.payoff.atSec);
+    assert.equal(binding.payoffText, p.payoff.text);
+    const opts = designPlanExportOptions(binding);
+    assert.deepEqual(opts.anchorBadge, binding.anchorBadge);
+    assert.equal(opts.payoffAtSec, p.payoff.atSec);
+    assert.equal(opts.payoffText, p.payoff.text);
+  });
+
+  it("badge thiếu startSec/placeholder được gate theo payoff; không badge vẫn truyền payoff", () => {
+    const p = plan("B_hook_board");
+    p.anchorBadge = { text: "20 lần đoán", claimId: "claim_core", zone: "upper_right" };
+    const binding = buildDesignPlanRenderBinding(p);
+    assert.equal(binding.anchorBadge!.startSec, p.payoff.atSec);
+    assert.equal(binding.anchorBadge!.placeholderText, "?");
+
+    const noBadge = buildDesignPlanRenderBinding(plan("B_hook_board"));
+    assert.equal(noBadge.anchorBadge, null);
+    const opts = designPlanExportOptions(noBadge);
+    assert.equal("anchorBadge" in opts, false);
+    assert.equal(opts.payoffAtSec, noBadge.payoffAtSec);
+    assert.equal(opts.payoffText, noBadge.payoffText);
+  });
+});

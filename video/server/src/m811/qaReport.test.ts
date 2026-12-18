@@ -62,7 +62,7 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
       {
         sceneIndex: 0, startSec: 0, endSec: 12, objective: "mỗi lần đoán loại một nửa khoảng tìm kiếm",
         claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [hookText], grammar: "algorithm", labels: ["1.000.000 số"], layoutMode: "mechanism_full", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["khoảng tìm kiếm", "số ứng viên còn lại"], process: "mỗi lần đoán loại một nửa khoảng tìm kiếm" }, textAnchors: [{ text: "Khoảng tìm kiếm thu hẹp một nửa sau mỗi lần đoán", element: "khoảng tìm kiếm", mechanism: "mỗi lần đoán loại một nửa", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["1.000.000 số", "loại một nửa"] }) },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: ["1.000.000 số"], grammar: "algorithm", labels: ["1.000.000 số"], layoutMode: "mechanism_full", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["khoảng tìm kiếm", "số ứng viên còn lại"], process: "mỗi lần đoán loại một nửa khoảng tìm kiếm" }, textAnchors: [{ text: "Khoảng tìm kiếm thu hẹp một nửa sau mỗi lần đoán", element: "khoảng tìm kiếm", mechanism: "mỗi lần đoán loại một nửa", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["1.000.000 số", "loại một nửa"] }) },
         narration: null,
         captionCues: [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -74,7 +74,7 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
       {
         sceneIndex: 1, startSec: 12, endSec: 24, objective: "hai mươi lần đoán phủ hết một triệu số",
         claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: ["20 lần đoán. Hết."], grammar: "algorithm", labels: ["20 lần đoán"], layoutMode: "zoom_callout", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["số lần đoán", "khoảng tìm kiếm"], process: "2^20 phủ hết 1.000.000 số" }, textAnchors: [{ text: "Số lần đoán đủ phủ hết một triệu số", element: "số lần đoán", mechanism: "2^20 phủ hết 1.000.000 số", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["20 lần đoán", "2^20 > 1.000.000"] }) },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: ["? lần đoán. Hết."], grammar: "algorithm", labels: ["? lần đoán"], layoutMode: "zoom_callout", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["số lần đoán", "khoảng tìm kiếm"], process: "2^? phủ hết 1.000.000 số" }, textAnchors: [{ text: "Số lần đoán đủ phủ hết một triệu số", element: "số lần đoán", mechanism: "2^20 phủ hết 1.000.000 số", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["? lần đoán", "2^? > 1.000.000"] }) },
         narration: null,
         captionCues: [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -88,6 +88,14 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
     overlayCues: [
       { fromSec: 6, toSec: 9, text: "Mỗi lần loại một nửa", role: "label" },
     ],
+    // Contract vòng 3: stat payoff (20) mask "?" trước mốc payoff 19s,
+    // anchorBadge/payoffEarly chỉ hiện số thật từ mốc payoff.
+    anchorBadge: {
+      text: "20 lần đoán", claimId: "claim_core", zone: "upper_right",
+      startSec: 19, placeholderText: "?",
+    },
+    payoffEarly: { text: "20 lần đoán. Hết.", claimId: "claim_core", atSec: 19 },
+    challengeEnding: { text: "Thử thách: đổi số thì kết quả sao?", claimId: "claim_core" },
     audio: { mode: "music_only", voiceId: null, musicPolicy: "local_attributed", loudnessTargetLufs: -14 },
     cover: { title: "20 lần đoán", subtitle: null },
     captionPost: { text: "1.000.000 số, 20 lần đoán?", hashtags: ["#MathBits", "#STEM", "#BinarySearch"] },

@@ -595,3 +595,24 @@ describe("CONTRACT vòng 2: mechanism vật lý + cổng ngữ nghĩa (job băng
     assert.ok(vEn.errors.some((e) => e.includes("FOREIGN_LANGUAGE_TEXT")), vEn.errors.join("; "));
   });
 });
+
+describe("DesignPlan validator — cổng liên quan primitive scene graph", () => {
+  it("wave lạc họ trong scene Binary Search bị chặn cứng nhờ context claim/objective/process", () => {
+    const { brief, sem } = binarySearchBrief();
+    const plan = buildDesignPlan({ brief, semanticTruth: sem, durationTargetSec: 24 })!;
+    assert.equal(validateDesignPlan(plan, brief).gate, "proceed");
+    const bad = structuredClone(plan);
+    const mech = bad.scenes.find((sc) => sc.visual.mechanism?.graph)?.visual.mechanism;
+    assert.ok(mech?.graph, "plan phải có scene graph để test cổng");
+    // Chỉ đổi kind sang wave, giữ label neo element: lỗi duy nhất phải
+    // là primitive lạc ngữ cảnh scene (claim/objective/process thuật toán).
+    mech!.graph!.nodes[0]!.kind = "wave" as never;
+    delete mech!.graph!.nodes[0]!.role;
+    const v = validateDesignPlan(bad, brief);
+    assert.equal(v.gate, "blocked");
+    assert.ok(
+      v.errors.some((e) => e.includes("SCENE_GRAPH_IRRELEVANT_PRIMITIVE")),
+      v.errors.join("; ")
+    );
+  });
+});

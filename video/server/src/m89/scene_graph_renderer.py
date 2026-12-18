@@ -38,6 +38,8 @@ from __future__ import annotations
 
 import math
 import random
+import re
+import unicodedata
 import zlib
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -186,6 +188,13 @@ def _fmt_num(v: float, decimals: Optional[int] = None) -> str:
         return str(int(round(v)))
     s = f"{v:.2f}".rstrip("0").rstrip(".")
     return s.replace(".", ",")
+
+
+def _fmt_grouped(v: float) -> str:
+    """Số nguyên lớn kiểu Việt: 30000 -> 30.000 (nhiệt độ kênh sét)."""
+    if abs(v - round(v)) < 1e-9 and abs(v) >= 1000:
+        return f"{int(round(v)):,}".replace(",", ".")
+    return _fmt_num(v)
 
 
 def _group_decimals(values: List[float]) -> int:
@@ -386,6 +395,590 @@ def _parent_map(
 
 
 # ---------------------------------------------------------------------------
+# Thư viện pictogram vẽ bằng code: phần tử như mây/trời/Mặt Trời/sét phải
+# có hình nhận diện được, không chỉ hộp chữ. Icon vector ellipse/polygon/
+# đường cong, màu ngữ nghĩa, deterministic theo t. Map element (cụm danh
+# từ trọn, tiếng Việt có dấu hoặc không dấu) -> icon theo từ khóa.
+# ---------------------------------------------------------------------------
+
+def _fold_vi(text: Any) -> str:
+    s = str(text or "").lower().replace("đ", "d")
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return " ".join(s.split())
+
+
+# Thứ tự = độ đặc hiệu: mây giông trước mây, Mặt Trời trước bầu trời,
+# núi lửa/tên lửa trước lửa, sao băng trước băng. Pattern trên text fold;
+# các cụm gây nhiễu (máy tính, cân bằng, tất cả, hồ sơ...) bị gỡ trước.
+_PICTOGRAM_PATTERNS: List[Tuple[str, str]] = [
+    ("storm_cloud", r"dam may giong|may giong|may den|may mua giong"),
+    ("volcano", r"nui lua|phun trao"),
+    ("rocket", r"ten lua"),
+    ("sun", r"mat troi"),
+    ("moon", r"mat trang|trang ram|trang khuyet"),
+    ("star", r"ngoi sao|sao bang"),
+    ("sky", r"bau troi|nen troi|troi xanh|khong trung|tren troi"),
+    ("lightning", r"tia set|kenh set|kenh plasma|set danh|sam set|phong dien|\bset\b|plasma"),
+    ("cloud", r"dam may|may troi|may mua|may trang|may xam|\bmay\b"),
+    ("ice", r"cuc bang|khoi bang|vien bang|tang bang|lop bang|dong bang|bang tuyet|tuyet|(?<!can )\bbang\b(?!\s+(nhau|cach|chuyen))"),
+    ("cup", r"coc nuoc|ly nuoc|ly thuy tinh|\bcoc\b"),
+    ("fish", r"con ca|ca chep|ca vang|ca bien|ca song|ca hoi"),
+    ("lake", r"mat ho|ho nuoc|day ho|ven ho|ho ca|ho sau"),
+    ("tree", r"cay xanh|cay co|than cay|la cay|cay an qua|goc cay|\bcay\b"),
+    ("drop", r"giot nuoc|giot mua|giot suong|giot mau"),
+    ("fire", r"ngon lua|dam chay|lua chay|lua hong"),
+    ("thermometer", r"nhiet ke"),
+    ("bulb", r"bong den|den dien|den led|den sang"),
+    ("eye", r"con mat|mat nguoi|dong tu|vong mac|giac mac|thuy tinh the"),
+    ("brain", r"bo nao|nao bo|vo nao"),
+    ("heart", r"trai tim|qua tim|nhip tim|tim mach|co tim"),
+    ("bone", r"bo xuong|xuong nguoi|khop xuong|xuong suon|xuong song"),
+    ("bacteria", r"vi khuan|vi sinh vat|te bao vi khuan"),
+    ("atom", r"nguyen tu|hat nhan nguyen tu|electron|proton|neutron"),
+    ("planet", r"hanh tinh|trai dat|sao hoa|sao moc|sao tho|sao kim|sao thuy|hai vuong tinh|thien vuong tinh"),
+]
+_PICTOGRAM_RES = [(name, re.compile(pat)) for name, pat in _PICTOGRAM_PATTERNS]
+_PICTOGRAM_NOISE = re.compile(
+    r"may tinh|may moc|may bay|may anh|may quay|may do|may phat|"
+    r"tat ca|ca nhan|ca hai|ho so|ho khau|gi set|bang chuyen"
+)
+# Element một từ có dấu rõ nghĩa mà fold làm mất (mắt/mặt, não/nào...).
+_PICTOGRAM_EXACT = {
+    "mây": "cloud", "sét": "lightning", "băng": "ice", "cá": "fish",
+    "hồ": "lake", "cây": "tree", "lửa": "fire", "mắt": "eye",
+    "não": "brain", "tim": "heart", "xương": "bone", "trời": "sky",
+}
+
+
+def icon_for_element(label: Any) -> Optional[str]:
+    """Map cụm element tiếng Việt (có/không dấu) -> tên pictogram/None."""
+    raw = " ".join(str(label or "").split()).strip().lower()
+    if raw in _PICTOGRAM_EXACT:
+        return _PICTOGRAM_EXACT[raw]
+    folded = _PICTOGRAM_NOISE.sub(" ", _fold_vi(raw))
+    if not folded:
+        return None
+    for name, pattern in _PICTOGRAM_RES:
+        if pattern.search(folded):
+            return name
+    return None
+
+
+def _icon_frame(box: Box) -> Tuple[int, int, float]:
+    x0, y0, x1, y1 = box
+    return (x0 + x1) // 2, (y0 + y1) // 2, max(10.0, min(x1 - x0, y1 - y0) / 2.0)
+
+
+def _cloud_shape(draw, cx: int, cy: int, s: float, fill, outline) -> None:
+    for fx, fy, fr in ((-0.52, 0.18, 0.34), (-0.24, -0.16, 0.44),
+                       (0.14, -0.28, 0.50), (0.48, 0.02, 0.38), (0.05, 0.16, 0.48)):
+        px, py, r = cx + fx * s, cy + fy * s, fr * s
+        draw.ellipse([px - r, py - r * 0.72, px + r, py + r * 0.72],
+                     fill=fill, outline=outline, width=3)
+    draw.rounded_rectangle([int(cx - 0.78 * s), int(cy + 0.16 * s),
+                            int(cx + 0.80 * s), int(cy + 0.52 * s)],
+                           radius=max(2, int(0.16 * s)), fill=fill, outline=outline, width=3)
+    draw.rectangle([cx - 0.70 * s, cy + 0.10 * s, cx + 0.72 * s, cy + 0.34 * s], fill=fill)
+
+
+def _bolt_shape(draw, cx: int, cy: int, s: float, fill=GOLD, outline=WHITE) -> None:
+    pts = [(cx + 0.18 * s, cy - 0.92 * s), (cx - 0.42 * s, cy + 0.10 * s),
+           (cx - 0.02 * s, cy + 0.10 * s), (cx - 0.20 * s, cy + 0.92 * s),
+           (cx + 0.46 * s, cy - 0.16 * s), (cx + 0.04 * s, cy - 0.16 * s)]
+    draw.polygon(pts, fill=fill, outline=outline, width=3)
+
+
+def _icon_cloud(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    _cloud_shape(draw, cx, cy - int(0.08 * s), s * 0.92, (203, 225, 245), (125, 175, 220))
+
+
+def _icon_storm_cloud(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    _cloud_shape(draw, cx, cy - int(0.34 * s), s * 0.88, (71, 85, 110), (148, 175, 205))
+    _bolt_shape(draw, cx + int(0.08 * s), cy + int(0.52 * s), s * 0.52)
+    for dx in (-0.55, -0.30, 0.38, 0.62):
+        x = cx + dx * s
+        draw.line([(x, cy + 0.30 * s), (x - 0.10 * s, cy + 0.58 * s)],
+                  fill=CYAN, width=max(2, int(s * 0.05)))
+
+
+def _icon_sky(draw, box, t, label=""):
+    x0, y0, x1, y1 = box
+    cx, cy, s = _icon_frame(box)
+    for i, col in enumerate(((56, 130, 220), (80, 165, 235), (125, 200, 245))):
+        by0 = y0 + int((y1 - y0) * i / 3)
+        by1 = y0 + int((y1 - y0) * (i + 1) / 3) + 1
+        draw.rectangle([x0 + 6, by0, x1 - 6, by1], fill=col)
+    _icon_sun(draw, (cx + int(0.30 * s), cy - int(0.95 * s),
+                     cx + int(1.05 * s), cy - int(0.20 * s)), t)
+    _cloud_shape(draw, cx - int(0.28 * s), cy + int(0.34 * s), s * 0.62,
+                 (240, 248, 255), (180, 215, 245))
+    for dx, dy in ((-0.55, -0.55), (-0.15, -0.72)):
+        bx, by = cx + dx * s, cy + dy * s
+        draw.arc([bx - 0.18 * s, by - 0.10 * s, bx, by + 0.12 * s], 200, 340,
+                 fill=(30, 60, 100), width=3)
+        draw.arc([bx, by - 0.10 * s, bx + 0.18 * s, by + 0.12 * s], 200, 340,
+                 fill=(30, 60, 100), width=3)
+
+
+def _icon_sun(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    for i in range(12):
+        ang = i * math.tau / 12 + t * 0.15
+        long_ray = i % 2 == 0
+        r0, r1 = 0.58 * s, (0.98 if long_ray else 0.80) * s
+        draw.line([(cx + r0 * math.cos(ang), cy + r0 * math.sin(ang)),
+                   (cx + r1 * math.cos(ang), cy + r1 * math.sin(ang))],
+                  fill=GOLD, width=max(3, int(s * 0.09)))
+    r = 0.56 * s
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r],
+                 fill=(251, 170, 36), outline=(253, 224, 71), width=4)
+    draw.ellipse([cx - r * 0.55, cy - r * 0.55, cx + r * 0.25, cy + r * 0.25],
+                 fill=(253, 200, 70))
+    for dx, dy, rr in ((-0.18, 0.22, 0.10), (0.24, -0.05, 0.08), (0.05, 0.38, 0.07)):
+        px, py = cx + dx * s, cy + dy * s
+        draw.ellipse([px - rr * s, py - rr * s, px + rr * s, py + rr * s],
+                     fill=(234, 130, 30))
+
+
+def _icon_moon(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    pts = []
+    for i in range(25):
+        ang = -math.pi / 2 + i * math.pi / 24
+        pts.append((cx + 0.78 * s * math.cos(ang), cy + 0.88 * s * math.sin(ang)))
+    for i in range(24, -1, -1):
+        ang = -math.pi / 2 + i * math.pi / 24
+        pts.append((cx + 0.30 * s + 0.58 * s * math.cos(ang), cy + 0.88 * s * math.sin(ang)))
+    draw.polygon(pts, fill=(253, 224, 130), outline=GOLD, width=3)
+    _icon_star(draw, (cx + int(0.35 * s), cy - int(0.95 * s),
+                      cx + int(0.95 * s), cy - int(0.35 * s)), t)
+
+
+def _icon_star(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    pts = []
+    for i in range(10):
+        ang = -math.pi / 2 + i * math.pi / 5
+        r = 0.92 * s if i % 2 == 0 else 0.42 * s
+        pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
+    draw.polygon(pts, fill=GOLD, outline=(253, 240, 170), width=3)
+
+
+def _icon_lightning(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    _bolt_shape(draw, cx, cy, s * 0.98, fill=(253, 224, 71), outline=(251, 170, 36))
+
+
+def _icon_ice(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    top = [(cx, cy - 0.78 * s), (cx + 0.68 * s, cy - 0.42 * s),
+           (cx, cy - 0.06 * s), (cx - 0.68 * s, cy - 0.42 * s)]
+    left = [(cx - 0.68 * s, cy - 0.42 * s), (cx, cy - 0.06 * s),
+            (cx, cy + 0.78 * s), (cx - 0.68 * s, cy + 0.42 * s)]
+    right = [(cx + 0.68 * s, cy - 0.42 * s), (cx, cy - 0.06 * s),
+             (cx, cy + 0.78 * s), (cx + 0.68 * s, cy + 0.42 * s)]
+    draw.polygon(left, fill=(125, 200, 245), outline=WHITE, width=3)
+    draw.polygon(right, fill=(70, 155, 225), outline=WHITE, width=3)
+    draw.polygon(top, fill=(224, 245, 255), outline=WHITE, width=3)
+    draw.line([(cx - 0.35 * s, cy + 0.18 * s), (cx - 0.12 * s, cy + 0.52 * s)],
+              fill=WHITE, width=3)
+    draw.line([(cx + 0.30 * s, cy + 0.10 * s), (cx + 0.48 * s, cy + 0.40 * s)],
+              fill=(190, 230, 255), width=3)
+
+
+def _icon_cup(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    draw.line([(cx + 0.28 * s, cy - 0.92 * s), (cx + 0.05 * s, cy - 0.30 * s)],
+              fill=PINK, width=max(4, int(s * 0.09)))
+    glass = [(cx - 0.58 * s, cy - 0.62 * s), (cx + 0.58 * s, cy - 0.62 * s),
+             (cx + 0.44 * s, cy + 0.85 * s), (cx - 0.44 * s, cy + 0.85 * s)]
+    draw.polygon(glass, fill=(30, 80, 140), outline=(190, 225, 250), width=4)
+    water = [(cx - 0.52 * s, cy - 0.28 * s), (cx + 0.52 * s, cy - 0.28 * s),
+             (cx + 0.44 * s, cy + 0.85 * s), (cx - 0.44 * s, cy + 0.85 * s)]
+    draw.polygon(water, fill=(45, 150, 235))
+    draw.line([(cx - 0.52 * s, cy - 0.28 * s), (cx + 0.52 * s, cy - 0.28 * s)],
+              fill=(170, 225, 255), width=4)
+    for dx, dy in ((-0.25, 0.35), (0.12, 0.58), (0.28, 0.12)):
+        px, py = cx + dx * s, cy + dy * s
+        r = 0.07 * s
+        draw.ellipse([px - r, py - r, px + r, py + r], outline=(200, 235, 255), width=2)
+
+
+def _icon_fish(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    wag = 0.06 * s * math.sin(t * 3)
+    draw.polygon([(cx + 0.42 * s, cy), (cx + 0.92 * s, cy - 0.48 * s + wag),
+                  (cx + 0.92 * s, cy + 0.48 * s + wag)],
+                 fill=(45, 150, 220), outline=WHITE, width=3)
+    draw.ellipse([cx - 0.92 * s, cy - 0.52 * s, cx + 0.58 * s, cy + 0.52 * s],
+                 fill=(80, 190, 245), outline=WHITE, width=3)
+    draw.polygon([(cx - 0.05 * s, cy - 0.42 * s), (cx + 0.30 * s, cy - 0.78 * s),
+                  (cx + 0.38 * s, cy - 0.30 * s)], fill=(45, 150, 220), outline=WHITE, width=2)
+    for fx in (-0.18, 0.10):
+        draw.arc([cx + fx * s - 0.22 * s, cy - 0.40 * s, cx + fx * s + 0.22 * s, cy + 0.40 * s],
+                 300, 60, fill=(30, 110, 180), width=4)
+    ex, ey = cx - 0.58 * s, cy - 0.14 * s
+    draw.ellipse([ex - 0.11 * s, ey - 0.11 * s, ex + 0.11 * s, ey + 0.11 * s], fill=WHITE)
+    draw.ellipse([ex - 0.05 * s, ey - 0.05 * s, ex + 0.05 * s, ey + 0.05 * s], fill=(10, 25, 50))
+    for dx, dy in ((-0.85, -0.72), (-0.62, -0.88)):
+        px, py = cx + dx * s, cy + dy * s
+        r = 0.09 * s
+        draw.ellipse([px - r, py - r, px + r, py + r], outline=CYAN, width=2)
+
+
+def _icon_lake(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    _icon_sun(draw, (cx + int(0.35 * s), cy - int(1.0 * s),
+                    cx + int(1.0 * s), cy - int(0.35 * s)), t)
+    draw.polygon([(cx - 0.95 * s, cy + 0.28 * s), (cx - 0.35 * s, cy - 0.28 * s),
+                  (cx + 0.05 * s, cy + 0.28 * s)], fill=(90, 130, 110), outline=WHITE, width=2)
+    draw.ellipse([cx - 0.98 * s, cy + 0.05 * s, cx + 0.98 * s, cy + 0.92 * s],
+                 fill=(35, 130, 215), outline=(150, 215, 255), width=3)
+    for i, fy in enumerate((0.34, 0.55, 0.74)):
+        yy = cy + fy * s
+        for fx in (-0.55, -0.05, 0.45):
+            xx = cx + (fx + 0.05 * math.sin(t * 2 + i)) * s
+            draw.line([(xx - 0.16 * s, yy), (xx + 0.16 * s, yy)],
+                      fill=(190, 235, 255), width=3)
+    for dx in (-0.82, -0.68, 0.78):
+        x = cx + dx * s
+        draw.line([(x, cy + 0.30 * s), (x - 0.06 * s, cy - 0.28 * s)],
+                  fill=(52, 180, 110), width=4)
+
+
+def _icon_volcano(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    _cloud_shape(draw, cx + int(0.10 * s), cy - int(0.72 * s), s * 0.52,
+                 (120, 125, 140), (170, 175, 190))
+    draw.polygon([(cx - 0.95 * s, cy + 0.88 * s), (cx - 0.28 * s, cy - 0.38 * s),
+                  (cx + 0.28 * s, cy - 0.38 * s), (cx + 0.95 * s, cy + 0.88 * s)],
+                 fill=(105, 82, 70), outline=(180, 160, 145), width=3)
+    draw.polygon([(cx - 0.30 * s, cy - 0.38 * s), (cx + 0.30 * s, cy - 0.38 * s),
+                  (cx + 0.16 * s, cy - 0.16 * s), (cx - 0.16 * s, cy - 0.16 * s)],
+                 fill=(248, 90, 40), outline=GOLD, width=2)
+    for dx, ln in ((-0.12, 0.62), (0.10, 0.80), (0.30, 0.45)):
+        x = cx + dx * s
+        draw.line([(x, cy - 0.20 * s), (x + 0.10 * s, cy + ln * s)],
+                  fill=(251, 130, 40), width=max(4, int(s * 0.10)))
+    draw.line([(cx - 0.95 * s, cy + 0.88 * s), (cx + 0.95 * s, cy + 0.88 * s)],
+              fill=(52, 160, 100), width=6)
+
+
+def _icon_tree(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    draw.polygon([(cx - 0.13 * s, cy + 0.92 * s), (cx + 0.13 * s, cy + 0.92 * s),
+                  (cx + 0.07 * s, cy + 0.05 * s), (cx - 0.07 * s, cy + 0.05 * s)],
+                 fill=(130, 85, 50), outline=(170, 120, 75), width=2)
+    for fx, fy, fr in ((0, -0.48, 0.52), (-0.42, -0.12, 0.42), (0.42, -0.12, 0.42),
+                       (0, -0.05, 0.48)):
+        px, py, r = cx + fx * s, cy + fy * s, fr * s
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=(40, 160, 85), outline=(90, 215, 140), width=3)
+    for dx, dy in ((-0.30, -0.35), (0.22, -0.55), (0.38, -0.02), (-0.08, -0.10)):
+        px, py = cx + dx * s, cy + dy * s
+        r = 0.08 * s
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=(248, 90, 90))
+
+
+def _icon_drop(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    # Giọt nước: chóp nhọn trên + bầu tròn dưới, cùng một khối xanh.
+    draw.polygon([(cx, cy - 0.94 * s), (cx + 0.50 * s, cy + 0.30 * s),
+                  (cx - 0.50 * s, cy + 0.30 * s)], fill=(45, 155, 240))
+    draw.ellipse([cx - 0.58 * s, cy - 0.08 * s, cx + 0.58 * s, cy + 0.94 * s],
+                 fill=(45, 155, 240), outline=(170, 225, 255), width=3)
+    draw.line([(cx, cy - 0.94 * s), (cx - 0.50 * s, cy + 0.30 * s)],
+              fill=(170, 225, 255), width=3)
+    draw.line([(cx, cy - 0.94 * s), (cx + 0.50 * s, cy + 0.30 * s)],
+              fill=(170, 225, 255), width=3)
+    draw.ellipse([cx - 0.36 * s, cy + 0.10 * s, cx - 0.12 * s, cy + 0.50 * s],
+                 fill=(170, 225, 255))
+
+
+def _flame(draw, cx, cy, s, fill):
+    pts = [(cx, cy - s), (cx + 0.42 * s, cy - 0.25 * s), (cx + 0.55 * s, cy + 0.35 * s),
+           (cx + 0.30 * s, cy + 0.85 * s), (cx - 0.30 * s, cy + 0.85 * s),
+           (cx - 0.55 * s, cy + 0.35 * s), (cx - 0.38 * s, cy - 0.30 * s),
+           (cx - 0.12 * s, cy - 0.45 * s)]
+    draw.polygon(pts, fill=fill)
+
+
+def _icon_fire(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    flick = 1 + 0.05 * math.sin(t * 6)
+    _flame(draw, cx, cy - int(0.10 * s), s * 0.88 * flick, (234, 80, 30))
+    _flame(draw, cx, cy + int(0.14 * s), s * 0.60 * flick, (251, 150, 40))
+    _flame(draw, cx, cy + int(0.34 * s), s * 0.36, (253, 224, 100))
+    for ang in (-0.5, 0.5):
+        dx, dy = 0.62 * s * math.cos(ang), 0.18 * s * math.sin(ang)
+        draw.line([(cx - dx, cy + 0.82 * s - dy), (cx + dx, cy + 0.82 * s + dy)],
+                  fill=(130, 85, 50), width=max(5, int(s * 0.13)))
+
+
+def _icon_thermometer(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    tw = 0.30 * s
+    draw.rounded_rectangle([int(cx - tw / 2), int(cy - 0.92 * s),
+                            int(cx + tw / 2), int(cy + 0.55 * s)],
+                           radius=max(2, int(tw / 2) - 1), fill=(20, 35, 65),
+                           outline=WHITE, width=3)
+    draw.rounded_rectangle([int(cx - tw / 4), int(cy - 0.30 * s),
+                            int(cx + tw / 4), int(cy + 0.55 * s)],
+                           radius=max(2, int(tw / 4) - 1), fill=(248, 90, 60))
+    r = 0.34 * s
+    draw.ellipse([cx - r, cy + 0.55 * s - r, cx + r, cy + 0.55 * s + r],
+                 fill=(220, 60, 45), outline=WHITE, width=3)
+    for i in range(5):
+        yy = cy - 0.75 * s + i * 0.28 * s
+        draw.line([(cx + tw / 2 + 0.06 * s, yy), (cx + tw / 2 + 0.24 * s, yy)],
+                  fill=SLATE, width=3)
+
+
+def _icon_bulb(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    for i in range(8):
+        ang = i * math.tau / 8 + 0.4
+        if math.sin(ang) > 0.75:
+            continue
+        draw.line([(cx + 0.72 * s * math.cos(ang), cy - 0.10 * s + 0.72 * s * math.sin(ang)),
+                   (cx + 0.94 * s * math.cos(ang), cy - 0.10 * s + 0.94 * s * math.sin(ang))],
+                  fill=GOLD, width=max(3, int(s * 0.07)))
+    r = 0.58 * s
+    draw.ellipse([cx - r, cy - 0.10 * s - r, cx + r, cy - 0.10 * s + r],
+                 fill=(253, 230, 150), outline=GOLD, width=4)
+    draw.line([(cx - 0.22 * s, cy + 0.28 * s), (cx - 0.10 * s, cy - 0.28 * s),
+               (cx + 0.10 * s, cy - 0.28 * s), (cx + 0.22 * s, cy + 0.28 * s)],
+              fill=(234, 140, 30), width=max(3, int(s * 0.06)))
+    draw.rectangle([cx - 0.24 * s, cy + 0.46 * s, cx + 0.24 * s, cy + 0.82 * s],
+                   fill=(140, 155, 175), outline=WHITE, width=2)
+    for fy in (0.58, 0.70):
+        draw.line([(cx - 0.24 * s, cy + fy * s), (cx + 0.24 * s, cy + fy * s)],
+                  fill=(90, 105, 130), width=3)
+
+
+def _icon_eye(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    pts = []
+    for i in range(25):
+        u = i / 24
+        pts.append((cx - 0.95 * s + 1.9 * s * u, cy - 0.58 * s * math.sin(u * math.pi)))
+    for i in range(24, -1, -1):
+        u = i / 24
+        pts.append((cx - 0.95 * s + 1.9 * s * u, cy + 0.58 * s * math.sin(u * math.pi)))
+    draw.polygon(pts, fill=(245, 248, 252), outline=(160, 190, 220), width=3)
+    r = 0.38 * s
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(70, 140, 220), outline=WHITE, width=2)
+    r2 = 0.18 * s
+    draw.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], fill=(8, 15, 30))
+    draw.ellipse([cx - 0.16 * s, cy - 0.24 * s, cx - 0.02 * s, cy - 0.10 * s], fill=WHITE)
+    for dx in (-0.55, -0.20, 0.20, 0.55):
+        x = cx + dx * s
+        draw.line([(x, cy - 0.52 * s), (x + dx * 0.25 * s, cy - 0.78 * s)],
+                  fill=(160, 190, 220), width=3)
+
+
+def _icon_brain(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    for fx, fy, fr in ((-0.38, -0.30, 0.42), (0.05, -0.48, 0.46), (0.45, -0.25, 0.40),
+                       (-0.48, 0.18, 0.40), (0.0, 0.05, 0.50), (0.48, 0.22, 0.38),
+                       (-0.15, 0.48, 0.38), (0.30, 0.52, 0.34)):
+        px, py, r = cx + fx * s, cy + fy * s, fr * s
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=(244, 160, 185), outline=(215, 110, 150), width=3)
+    draw.line([(cx, cy - 0.72 * s), (cx, cy + 0.72 * s)], fill=(200, 90, 130), width=4)
+    for dx, dy in ((-0.38, -0.25), (0.35, -0.35), (-0.30, 0.35), (0.32, 0.30)):
+        px, py = cx + dx * s, cy + dy * s
+        draw.arc([px - 0.20 * s, py - 0.14 * s, px + 0.20 * s, py + 0.14 * s],
+                 20, 300, fill=(200, 90, 130), width=3)
+
+
+def _icon_heart(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    pulse = 1 + 0.04 * math.sin(t * 4)
+    s = s * pulse
+    for dx in (-0.34, 0.34):
+        r = 0.42 * s
+        px, py = cx + dx * s, cy - 0.28 * s
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=(232, 55, 80))
+    draw.polygon([(cx - 0.74 * s, cy - 0.12 * s), (cx + 0.74 * s, cy - 0.12 * s),
+                  (cx, cy + 0.92 * s)], fill=(232, 55, 80))
+    draw.ellipse([cx - 0.52 * s, cy - 0.52 * s, cx - 0.24 * s, cy - 0.24 * s],
+                 fill=(250, 150, 165))
+    pts = [(cx - 0.55 * s, cy + 0.05 * s), (cx - 0.18 * s, cy + 0.05 * s),
+           (cx - 0.05 * s, cy - 0.22 * s), (cx + 0.10 * s, cy + 0.28 * s),
+           (cx + 0.22 * s, cy + 0.05 * s), (cx + 0.55 * s, cy + 0.05 * s)]
+    draw.line(pts, fill=WHITE, width=max(3, int(s * 0.06)))
+
+
+def _icon_bone(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    ang = -0.7
+    dx, dy = math.cos(ang), math.sin(ang)
+    px_, py_ = -dy, dx
+    draw.line([(cx - 0.55 * s * dx, cy - 0.55 * s * dy),
+               (cx + 0.55 * s * dx, cy + 0.55 * s * dy)],
+              fill=(242, 240, 232), width=max(8, int(s * 0.30)))
+    for side in (-1, 1):
+        for off in (-0.20, 0.20):
+            ex = cx + side * 0.68 * s * dx + off * s * px_
+            ey = cy + side * 0.68 * s * dy + off * s * py_
+            r = 0.27 * s
+            draw.ellipse([ex - r, ey - r, ex + r, ey + r],
+                         fill=(242, 240, 232), outline=(200, 198, 188), width=2)
+
+
+def _icon_bacteria(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    for i in range(14):
+        ang = i * math.tau / 14
+        x0 = cx + 0.72 * s * math.cos(ang)
+        y0 = cy + 0.42 * s * math.sin(ang)
+        x1 = cx + 0.92 * s * math.cos(ang + 0.25 * math.sin(t * 3 + i))
+        y1 = cy + 0.60 * s * math.sin(ang + 0.25 * math.cos(t * 3 + i))
+        draw.line([(x0, y0), (x1, y1)], fill=(90, 215, 160), width=3)
+    draw.rounded_rectangle([int(cx - 0.78 * s), int(cy - 0.42 * s),
+                            int(cx + 0.78 * s), int(cy + 0.42 * s)],
+                           radius=max(2, int(0.40 * s)), fill=(45, 180, 120),
+                           outline=(140, 240, 190), width=3)
+    for dx, dy, rr in ((-0.45, -0.10, 0.13), (-0.05, 0.14, 0.16), (0.38, -0.12, 0.12),
+                       (0.15, -0.22, 0.08), (-0.25, 0.20, 0.08)):
+        px, py = cx + dx * s, cy + dy * s
+        draw.ellipse([px - rr * s, py - rr * s, px + rr * s, py + rr * s],
+                     fill=(190, 250, 215))
+
+
+def _icon_atom(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    for k, rot in enumerate((0.0, math.pi / 3, 2 * math.pi / 3)):
+        pts = []
+        for i in range(37):
+            ang = i * math.tau / 36
+            ex, ey = 0.92 * s * math.cos(ang), 0.38 * s * math.sin(ang)
+            pts.append((cx + ex * math.cos(rot) - ey * math.sin(rot),
+                        cy + ex * math.sin(rot) + ey * math.cos(rot)))
+        draw.line(pts, fill=(120, 200, 250), width=3)
+        ang = t * 1.6 + k * 2.1
+        ex, ey = 0.92 * s * math.cos(ang), 0.38 * s * math.sin(ang)
+        px = cx + ex * math.cos(rot) - ey * math.sin(rot)
+        py = cy + ex * math.sin(rot) + ey * math.cos(rot)
+        r = 0.11 * s
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=GOLD, outline=WHITE, width=2)
+    r = 0.24 * s
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(248, 113, 113), outline=WHITE, width=3)
+    draw.ellipse([cx - r * 0.4, cy - r * 0.4, cx + r * 0.2, cy + r * 0.2], fill=(252, 180, 180))
+
+
+def _icon_planet(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    earth = "trai dat" in _fold_vi(label)
+    r = 0.58 * s
+
+    def ring_half(start, end):
+        pts = []
+        for i in range(25):
+            ang = math.radians(start + (end - start) * i / 24)
+            pts.append((cx + 0.95 * s * math.cos(ang), cy + 0.30 * s * math.sin(ang)))
+        draw.line(pts, fill=(253, 220, 130), width=max(4, int(s * 0.09)))
+
+    ring_half(180, 360)  # nửa vành sau hành tinh
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r],
+                 fill=(45, 130, 220) if earth else (150, 110, 220),
+                 outline=WHITE, width=3)
+    if earth:
+        for dx, dy, rr in ((-0.28, -0.22, 0.26), (0.25, 0.05, 0.30), (-0.05, 0.38, 0.20)):
+            px, py = cx + dx * s, cy + dy * s
+            draw.ellipse([px - rr * s, py - rr * 0.7 * s, px + rr * s, py + rr * 0.7 * s],
+                         fill=(60, 190, 110))
+    else:
+        for fy, col in ((-0.32, (190, 150, 245)), (0.0, (120, 85, 200)), (0.32, (190, 150, 245))):
+            yy = cy + fy * s
+            half = math.sqrt(max(0.0, r * r - (fy * s) ** 2))
+            draw.line([(cx - half, yy), (cx + half, yy)], fill=col, width=max(4, int(s * 0.13)))
+    ring_half(0, 180)  # nửa vành trước hành tinh
+
+
+def _icon_rocket(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    _flame(draw, cx, cy + int(0.62 * s), s * 0.42 * (1 + 0.08 * math.sin(t * 8)),
+           (251, 150, 40))
+    for side in (-1, 1):
+        draw.polygon([(cx + side * 0.30 * s, cy + 0.18 * s),
+                      (cx + side * 0.68 * s, cy + 0.72 * s),
+                      (cx + side * 0.28 * s, cy + 0.72 * s)],
+                     fill=(232, 70, 80), outline=WHITE, width=2)
+    body = [(cx, cy - 0.95 * s), (cx + 0.36 * s, cy - 0.35 * s),
+            (cx + 0.34 * s, cy + 0.68 * s), (cx - 0.34 * s, cy + 0.68 * s),
+            (cx - 0.36 * s, cy - 0.35 * s)]
+    draw.polygon(body, fill=(235, 242, 250), outline=(160, 180, 205), width=3)
+    draw.polygon([(cx, cy - 0.95 * s), (cx + 0.36 * s, cy - 0.35 * s),
+                  (cx - 0.36 * s, cy - 0.35 * s)], fill=(232, 70, 80))
+    r = 0.19 * s
+    draw.ellipse([cx - r, cy - 0.18 * s - r, cx + r, cy - 0.18 * s + r],
+                 fill=(90, 190, 245), outline=(120, 150, 185), width=3)
+    draw.line([(cx - 0.34 * s, cy + 0.42 * s), (cx + 0.34 * s, cy + 0.42 * s)],
+              fill=(160, 180, 205), width=3)
+
+
+PICTOGRAM_DRAWERS: Dict[str, Callable] = {
+    "cloud": _icon_cloud,
+    "storm_cloud": _icon_storm_cloud,
+    "sky": _icon_sky,
+    "sun": _icon_sun,
+    "moon": _icon_moon,
+    "star": _icon_star,
+    "lightning": _icon_lightning,
+    "ice": _icon_ice,
+    "cup": _icon_cup,
+    "fish": _icon_fish,
+    "lake": _icon_lake,
+    "volcano": _icon_volcano,
+    "tree": _icon_tree,
+    "drop": _icon_drop,
+    "fire": _icon_fire,
+    "thermometer": _icon_thermometer,
+    "bulb": _icon_bulb,
+    "eye": _icon_eye,
+    "brain": _icon_brain,
+    "heart": _icon_heart,
+    "bone": _icon_bone,
+    "bacteria": _icon_bacteria,
+    "atom": _icon_atom,
+    "planet": _icon_planet,
+    "rocket": _icon_rocket,
+}
+
+# Danh mục element phải có hình: mọi icon trong thư viện.
+PICTOGRAM_CATALOG = frozenset(PICTOGRAM_DRAWERS)
+
+
+def draw_pictogram(draw, icon: str, box: Box, t: float = 0.0, label: str = "") -> bool:
+    """Vẽ pictogram vào box; False nếu icon không thuộc thư viện."""
+    fn = PICTOGRAM_DRAWERS.get(str(icon or ""))
+    if fn is None:
+        return False
+    fn(draw, box, float(t), label)
+    return True
+
+
+def pictogram_warnings(nodes: List[Dict[str, Any]], drawn_icon_ids) -> List[str]:
+    """QA: element thuộc danh mục có icon mà render hộp chữ trần -> warning."""
+    warnings = []
+    for node in nodes:
+        if node.get("kind") != "concept_node":
+            continue
+        icon = icon_for_element(node.get("label"))
+        if icon and node.get("id") not in drawn_icon_ids:
+            warnings.append(
+                f"PICTOGRAM_MISSING: element '{node.get('label')}' có icon "
+                f"'{icon}' trong thư viện nhưng render hộp chữ trần"
+            )
+    return warnings
+
+
+# ---------------------------------------------------------------------------
 # Layout engine
 # ---------------------------------------------------------------------------
 
@@ -453,10 +1046,16 @@ def _layout_normalized(
     # Hàng chỉ có mũi tên/thẻ khái niệm: cap chiều cao hàng (node 110 +
     # dải nhãn), phần thừa dồn cho hàng nội dung thay vì phình mũi tên.
     # Cột chỉ có nhiệt kế: cap bề rộng, cốc bên cạnh được rộng hơn.
+    row_has_icon = [False] * rows
+    for n in top:
+        if n["kind"] == "concept_node" and icon_for_element(n.get("label")):
+            row_has_icon[coords[n["id"]][1]] = True
     row_caps: List[Optional[int]] = []
-    for kinds in row_kinds:
+    for ri, kinds in enumerate(row_kinds):
         if kinds <= {"arrow_flow", "concept_node"}:
-            row_caps.append(190 if "arrow_flow" in kinds else 126)
+            # Concept có pictogram cần hàng cao cho icon lớn + nhãn dưới.
+            row_caps.append(262 if row_has_icon[ri] else
+                            (190 if "arrow_flow" in kinds else 126))
         else:
             row_caps.append(None)
     col_caps: List[Optional[int]] = [
@@ -526,6 +1125,7 @@ def _node_box_in_cell(node: Dict[str, Any], cell: Box) -> Box:
         label_reserve = max(label_reserve, 96) if cell_h > 300 else label_reserve
     node_h = max(60, cell_h - label_reserve)
     node_w = cell_w
+    role = str(node.get("role") or "")
     if kind == "thermometer":
         node_w = int(min(cell_w, 92))
         node_h = int(min(node_h, 340))
@@ -536,20 +1136,37 @@ def _node_box_in_cell(node: Dict[str, Any], cell: Box) -> Box:
         node_w = int(min(cell_w, max(230, node_h * 1.3)))
         node_h = int(min(node_h, max(400, cell_w * 1.62)))
     elif kind == "concept_node":
-        # Thẻ khái niệm là nhãn, không phải sân khấu: cap 110px cao.
-        node_h = int(min(node_h, 110))
-        node_w = int(min(cell_w, 660))
-    elif kind == "arrow_flow":
+        if icon_for_element(node.get("label")):
+            # Pictogram lớn + nhãn dưới: hộp cao, không hộp chữ trần.
+            node_h = int(min(node_h, 246))
+            node_w = int(min(cell_w, 440))
+        else:
+            # Thẻ khái niệm là nhãn, không phải sân khấu: cap 110px cao.
+            node_h = int(min(node_h, 110))
+            node_w = int(min(cell_w, 660))
+    elif kind == "arrow_flow" and role != "plasma_channel":
         # Mũi tên chỉ hướng: cap 110px cao / 560px rộng, không chiếm khung.
+        # Kênh plasma sét là ngoại lệ: tia sét cần chiều cao mây->đất.
         node_h = int(min(node_h, 110))
         node_w = int(min(cell_w, 560))
     elif kind in ("number_line", "timeline_steps"):
         node_h = int(min(node_h, max(170, cell_w * 0.52)))
     elif kind == "wave":
         node_h = int(min(node_h, max(200, cell_w * 0.62)))
+    # Tổ hợp kênh plasma sét (role chuyên biệt, kind giữ registry cũ):
+    # kênh sét cao hẹp để tia zigzag mây->đất đọc rõ, mây/mặt đất bè ngang.
+    if role == "plasma_channel":
+        node_w = int(min(cell_w, max(170, min(320, cell_w * 0.58))))
+    elif role == "storm_cloud":
+        node_h = int(min(node_h, max(150, cell_w * 0.52)))
+    elif role == "ground":
+        node_h = int(min(node_h, max(130, cell_w * 0.44)))
     nx0 = cx0 + (cell_w - node_w) // 2
     slack = cell_h - label_reserve - node_h
-    if kind in ("arrow_flow", "concept_node") and slack > 48:
+    if role == "storm_cloud":
+        ny0 = cy0  # mây ở đỉnh ô, nhãn ngay dưới mây
+        return (nx0, ny0, nx0 + node_w, ny0 + node_h)
+    if kind in ("arrow_flow", "concept_node") and role != "plasma_channel" and slack > 48:
         # Node bị cap trong ô cao (đứng một mình/chung hàng cao): căn giữa
         # khối node+nhãn thay vì dính đáy, tránh khoảng trống lệch hẳn.
         ny0 = cy0 + slack // 2
@@ -733,11 +1350,11 @@ def _place_children(
 class _Ctx:
     __slots__ = (
         "draw", "t", "t_norm", "prog", "fonts", "seed", "clean", "record",
-        "accent", "children", "parent", "by_id",
+        "accent", "children", "parent", "by_id", "boxes", "icons_drawn",
     )
 
     def __init__(self, draw, t, t_norm, fonts, seed, clean, record, accent,
-                 children, parent, by_id=None):
+                 children, parent, by_id=None, boxes=None):
         self.draw = draw
         self.t = float(t)
         self.t_norm = _clamp(t_norm)
@@ -750,6 +1367,8 @@ class _Ctx:
         self.children = children
         self.parent = parent
         self.by_id = by_id or {}
+        self.boxes = boxes or {}
+        self.icons_drawn = set()
 
     def rng(self, node: Dict[str, Any]) -> random.Random:
         return random.Random(_stable_seed(self.seed, node["id"]))
@@ -861,7 +1480,7 @@ def draw_scene_graph(
     boxes = _layout_normalized(nodes, edges, stage)
     by_id = {n["id"]: n for n in nodes}
     ctx = _Ctx(draw, t, t_norm, fonts, seed, clean, record_text, accent,
-               children, parent, by_id)
+               children, parent, by_id, boxes)
 
     _draw_panel(draw, stage)
     _draw_dot_grid(ctx, stage)
@@ -933,6 +1552,8 @@ def draw_scene_graph(
                     max_w, stage, True)
         if record_text:
             record_text(lab)
+    # QA pictogram: element có icon trong thư viện mà hộp chữ trần -> warning.
+    warnings.extend(pictogram_warnings(nodes, ctx.icons_drawn))
     return warnings
 
 
@@ -1129,7 +1750,11 @@ def _draw_edge(ctx: _Ctx, edge, boxes) -> None:
 # ---------------------------------------------------------------------------
 
 def _draw_node(ctx: _Ctx, node, box: Box) -> None:
-    fn = _NODE_DRAWERS.get(node["kind"], _draw_concept_node)
+    # Role tổ hợp kênh plasma sét vẽ đúng phần tử của nó (mây/kênh
+    # plasma/mặt đất/không khí ion hóa) thay hình generic của kind.
+    fn = _ROLE_DRAWERS.get(str(node.get("role") or ""))
+    if fn is None:
+        fn = _NODE_DRAWERS.get(node["kind"], _draw_concept_node)
     fn(ctx, node, box)
 
 
@@ -1434,7 +2059,10 @@ def _draw_bar_compare(ctx: _Ctx, node, box: Box) -> None:
         palette = [TONE_COLORS[tone], GOLD, GREEN, VIOLET]
     # Cả nhóm cùng số thập phân (0,917 / 1,000), chừa chỗ theo nhãn dài nhất.
     decimals = _group_decimals(values)
-    labels = [_fmt_num(v, decimals) for v in values]
+    labels = [
+        _fmt_grouped(v) if decimals == 0 else _fmt_num(v, decimals)
+        for v in values
+    ]
     fnt = ctx.font("mono_sm")
     label_w = max(ctx.draw.textbbox((0, 0), s, font=fnt)[2] for s in labels)
     axis_x = x0 + 14
@@ -1610,7 +2238,7 @@ def _draw_thermometer(ctx: _Ctx, node, box: Box) -> None:
                      fill=_lerp_rgb(col, WHITE, 0.45))
     temp = _num(_state(node).get("temperature"))
     if temp is not None and temp > 1.5:
-        ctx.text((cx, tube_top - 2), f"{_fmt_num(temp)}°C", "bold_xs", col,
+        ctx.text((cx, tube_top - 2), f"{_fmt_grouped(temp)}°C", "bold_xs", col,
                  anchor="mb")
     elif temp is not None:
         ctx.text((cx, tube_top - 2), f"{_fmt_num(temp * 100)}%", "bold_xs", col,
@@ -1783,51 +2411,229 @@ def _draw_tree_nodes(ctx: _Ctx, node, box: Box) -> None:
         ctx.text((px, py), str(i + 1), "mono_xs", WHITE if on else SLATE)
 
 
+def _concept_label_lines(ctx: _Ctx, label: str, max_w: int, max_lines: int):
+    """Wrap nhãn concept, co font khi dài; trả (lines, font_key)."""
+    def wrap(font_key: str) -> List[str]:
+        fnt = ctx.font(font_key)
+        out, cur = [], ""
+        for word in label.split():
+            cand = f"{cur} {word}".strip()
+            if ctx.draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
+                cur = cand
+            else:
+                out.append(cur)
+                cur = word
+        if cur:
+            out.append(cur)
+        return out
+
+    font_key = "bold_sm"
+    lines = wrap(font_key)
+    if len(lines) > 1:
+        # Một dòng font nhỏ đọc gọn hơn hai dòng font lớn (nhãn icon).
+        xs_lines = wrap("bold_xs")
+        if len(xs_lines) == 1 or len(lines) > max_lines:
+            font_key, lines = "bold_xs", xs_lines
+    return lines[:max_lines], font_key
+
+
 def _draw_concept_node(ctx: _Ctx, node, box: Box) -> None:
+    """Concept node: element có pictogram thì icon lớn + nhãn dưới, không
+    hộp chữ trần; không map được thì khối trừu tượng theo kind + nhãn."""
     x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
     col = _tone_color(node)
-    primary = str(node.get("role") or "").lower() in ("primary", "main", "hero")
+    label = ctx.clean(node.get("label"), "")
+    icon = icon_for_element(label)
+    if icon and min(w, h) >= 64:
+        label_h = 58 if h >= 170 else 42
+        pad = int(min(26, w * 0.08))
+        icon_box = (x0 + pad, y0 + 4, x1 - pad, y1 - label_h)
+        if draw_pictogram(ctx.draw, icon, icon_box, ctx.t, label):
+            ctx.icons_drawn.add(node["id"])
+        if label:
+            lines, font_key = _concept_label_lines(ctx, label, w - 24, 2)
+            lh = int(ctx.font(font_key).size * 1.28)
+            start_y = y1 - label_h + lh // 2 + 2
+            for i, ln in enumerate(lines):
+                ctx.text(((x0 + x1) // 2, start_y + i * lh), ln, font_key,
+                         WHITE, max_w=w - 24)
+        return
+    # Không icon (hoặc hộp quá nhỏ -> QA PICTOGRAM_MISSING): panel +
+    # motif trừu tượng deterministic theo nhãn + chữ.
+    primary = str(node.get("role") or "").lower() in ("primary", "main", "hero", "emphasis")
     ctx.draw.rounded_rectangle([x0, y0, x1, y1], radius=20,
                                fill=(14, 26, 52), outline=col,
                                width=5 if primary else 3)
-    ctx.draw.line([(x0 + 22, y0 + 16), (x1 - 22, y0 + 16)],
-                   fill=_lerp_rgb(col, WHITE, 0.4), width=4)
-    label = ctx.clean(node.get("label"), "")
-    if label:
-        # Thẻ khái niệm (cap 110px): chữ trong thẻ, 3 dòng thì co font.
-        max_w = (x1 - x0) - 44
-
-        def wrap(font_key: str) -> List[str]:
-            fnt = ctx.font(font_key)
-            out, cur = [], ""
-            for word in label.split():
-                cand = f"{cur} {word}".strip()
-                if ctx.draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
-                    cur = cand
-                else:
-                    out.append(cur)
-                    cur = word
-            if cur:
-                out.append(cur)
-            return out
-
-        font_key = "bold_sm"
-        lines = wrap(font_key)
-        if len(lines) > 2 or len(lines) * int(ctx.font(font_key).size * 1.3) > (y1 - y0) - 30:
-            font_key = "bold_xs"
-            lines = wrap(font_key)
-        lines = lines[:3]
-        lh = int(ctx.font(font_key).size * 1.3)
-        start_y = (y0 + y1) // 2 - lh * (len(lines) - 1) // 2 + 6
-        for i, ln in enumerate(lines):
-            ctx.text(((x0 + x1) // 2, start_y + i * lh), ln, font_key, WHITE,
-                     max_w=max_w)
-    else:
-        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-        for r in (34, 22, 10):
+    rng = ctx.rng(node)
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    motif_r = int(min(w, h) * 0.34)
+    for r in (motif_r, int(motif_r * 0.66), int(motif_r * 0.34)):
+        if r > 6:
             ctx.draw.ellipse([cx - r, cy - r, cx + r, cy + r],
-                             outline=col, width=4)
+                             outline=_shade(col, 0.45), width=3)
+    for _i in range(5):
+        ang = rng.random() * math.tau
+        px = int(cx + motif_r * math.cos(ang))
+        py = int(cy + motif_r * math.sin(ang))
+        ctx.draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=_shade(col, 0.8))
+    if label:
+        lines, font_key = _concept_label_lines(ctx, label, w - 44, 3)
+        lh = int(ctx.font(font_key).size * 1.3)
+        start_y = cy - lh * (len(lines) - 1) // 2
+        for i, ln in enumerate(lines):
+            ctx.text((cx, start_y + i * lh), ln, font_key, WHITE, max_w=w - 44)
 
+
+def _draw_storm_cloud(ctx: _Ctx, node, box: Box) -> None:
+    """Đám mây giông: khối mây xám-xanh chồng lớp, đáy tối tích điện."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    rng = ctx.rng(node)
+    base_y = y0 + int(h * 0.78)
+    puffs = [
+        (0.22, 0.62, 0.20), (0.40, 0.42, 0.26), (0.60, 0.36, 0.28),
+        (0.78, 0.55, 0.22), (0.50, 0.58, 0.30),
+    ]
+    for fx, fy, fr in puffs:
+        cx = int(x0 + w * fx + 4 * math.sin(ctx.t * 0.9 + fx * 9))
+        cy = int(y0 + h * fy)
+        r = int(min(w, h * 1.7) * fr)
+        ry = int(r * 0.66)
+        ctx.draw.ellipse([cx - r, cy - ry, cx + r, cy + ry],
+                         fill=(71, 85, 110), outline=(130, 155, 185), width=3)
+        ctx.draw.ellipse([cx - r // 2, cy - ry // 2 - 8, cx + r // 3, cy + ry // 3],
+                         fill=(92, 110, 140))
+    # Đáy mây tối + dấu điện tích âm tích tụ trước phóng điện.
+    ctx.draw.rounded_rectangle([x0 + int(w * 0.12), base_y - 12,
+                                x1 - int(w * 0.12), base_y + 14],
+                               radius=13, fill=(51, 65, 90),
+                               outline=(125, 155, 190), width=3)
+    for i in range(5):
+        px = int(x0 + w * (0.24 + 0.13 * i) + (rng.random() - 0.5) * 8)
+        py = base_y + 1
+        ctx.draw.line([(px - 9, py), (px + 9, py)], fill=GOLD, width=4)
+
+
+def _draw_plasma_channel(ctx: _Ctx, node, box: Box) -> None:
+    """Kênh plasma: tia sét zigzag phát sáng nối đáy đám mây xuống mặt
+    đất (xuyên qua hộp kênh + dải nhãn, nhãn pill vẽ sau đè lên tia)."""
+    x0, y0, x1, y1 = box
+    w = x1 - x0
+    # Nối mây->đất khi graph có đủ tổ hợp; thiếu thì vẽ trong hộp kênh.
+    top_y, bot_y = y0 + 4, y1 - 6
+    for sib in ctx.by_id.values():
+        sib_box = ctx.boxes.get(sib["id"])
+        if sib_box is None:
+            continue
+        if sib.get("role") == "storm_cloud":
+            top_y = min(top_y, sib_box[3] - 8)
+        elif sib.get("role") == "ground":
+            bot_y = max(bot_y, sib_box[1] + int((sib_box[3] - sib_box[1]) * 0.30))
+    y0, y1 = top_y, bot_y
+    h = y1 - y0
+    rng = ctx.rng(node)
+    cx = (x0 + x1) // 2
+    segs = 9
+    # Hiện dần theo t_norm; nhấp nháy nhẹ deterministic theo t.
+    shown = max(0.15, ctx.prog)
+    pts = [(cx, y0 + 4)]
+    for i in range(1, segs + 1):
+        u = i / segs
+        jitter = (rng.random() - 0.5) * w * 0.52 * (1 - u * 0.35)
+        flicker = 5 * math.sin(ctx.t * 11 + i * 2.3)
+        px = int(cx + jitter + flicker)
+        px = max(x0 + 14, min(px, x1 - 14))
+        py = int(y0 + 4 + (h - 10) * u)
+        pts.append((px, py))
+    visible = pts[: max(2, int(len(pts) * shown) + 1)]
+    # Quầng sáng nhiều lớp: tím sẫm -> cyan -> lõi trắng nóng.
+    for width, col in ((26, (76, 42, 140)), (15, (56, 120, 220)),
+                       (8, CYAN), (3, WHITE)):
+        ctx.draw.line(visible, fill=col, width=width, joint="curve")
+    # Nhánh sét phụ tỏa từ giữa kênh.
+    for i in (2, 4):
+        if i < len(visible):
+            bx, by = visible[i]
+            side = 1 if i % 2 == 0 else -1
+            branch = [(bx, by),
+                      (bx + side * int(w * 0.24), by + int(h * 0.10)),
+                      (bx + side * int(w * 0.16), by + int(h * 0.20))]
+            ctx.draw.line(branch, fill=_shade(CYAN, 0.75), width=4, joint="curve")
+    # Hạt plasma phát sáng quanh kênh.
+    for i in range(14):
+        u = rng.random()
+        base = visible[min(len(visible) - 1, int(u * len(visible)))]
+        px = int(base[0] + (rng.random() - 0.5) * w * 0.7)
+        py = int(y0 + u * h)
+        r = 3 + int(rng.random() * 4)
+        ctx.draw.ellipse([px - r, py - r, px + r, py + r],
+                         fill=_lerp_rgb(CYAN, GOLD, rng.random()))
+
+
+def _draw_ground(ctx: _Ctx, node, box: Box) -> None:
+    """Mặt đất: mặt cỏ + lớp đất, vệt sáng điểm tia sét chạm."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    surface_y = y0 + int(h * 0.30)
+    bands = [(101, 74, 48), (82, 58, 38), (62, 44, 30)]
+    for i, col in enumerate(bands):
+        by0 = surface_y + int((y1 - surface_y) * i / len(bands))
+        by1 = surface_y + int((y1 - surface_y) * (i + 1) / len(bands)) + 1
+        ctx.draw.rectangle([x0 + 6, by0, x1 - 6, by1], fill=col)
+    ctx.draw.line([(x0 + 4, surface_y), (x1 - 4, surface_y)],
+                  fill=(52, 180, 110), width=7)
+    rng = ctx.rng(node)
+    for _i in range(16):
+        px = int(x0 + 16 + rng.random() * max(20, w - 32))
+        sway = int(4 * math.sin(ctx.t * 1.8 + px))
+        ctx.draw.line([(px, surface_y), (px + sway - 5, surface_y - 20)],
+                      fill=(74, 210, 140), width=3)
+        ctx.draw.line([(px, surface_y), (px + sway + 6, surface_y - 16)],
+                      fill=(52, 180, 110), width=3)
+    # Điểm chạm: quầng sáng giữa mặt đất, thẳng dưới kênh plasma.
+    cx = (x0 + x1) // 2
+    glow = 0.6 + 0.4 * math.sin(ctx.t * 7)
+    for r, col in ((46, (120, 90, 30)), (30, (190, 150, 50)), (16, GOLD)):
+        rr = int(r * glow)
+        ctx.draw.ellipse([cx - rr, surface_y - rr // 2, cx + rr, surface_y + rr // 2],
+                         fill=col)
+    ctx.draw.ellipse([cx - 7, surface_y - 7, cx + 7, surface_y + 7], fill=WHITE)
+
+
+def _draw_ionized_air(ctx: _Ctx, node, box: Box) -> None:
+    """Không khí bị ion hóa: điện tích +/- tách ra quanh kênh dẫn điện."""
+    x0, y0, x1, y1 = box
+    ctx.draw.rounded_rectangle([x0, y0, x1, y1], radius=16,
+                               fill=(12, 18, 40), outline=(90, 110, 170), width=2)
+    cx = (x0 + x1) // 2
+    # Kênh dẫn mờ ở giữa: không khí ion hóa thành đường dẫn cho dòng điện.
+    for yy in range(y0 + 16, y1 - 14, 26):
+        ctx.draw.line([(cx, yy), (cx, min(yy + 14, y1 - 14))],
+                      fill=_shade(CYAN, 0.65), width=4)
+    rng = ctx.rng(node)
+    for i in range(12):
+        # Lưới 4x3 + jitter: điện tích trải đều, không cụm chồng nhau.
+        fx = (i % 4 + 0.5) / 4 + (rng.random() - 0.5) * 0.10
+        fy = (i // 4 + 0.5) / 3 + (rng.random() - 0.5) * 0.14
+        px = int(x0 + 30 + fx * max(30, x1 - x0 - 60)
+                 + 8 * math.sin(ctx.t * 2.2 + i * 1.7))
+        py = int(y0 + 28 + fy * max(30, y1 - y0 - 56)
+                 + 8 * math.cos(ctx.t * 1.9 + i * 2.1))
+        positive = i % 2 == 0
+        col = (248, 113, 113) if positive else CYAN
+        r = 15
+        ctx.draw.ellipse([px - r, py - r, px + r, py + r],
+                         fill=(16, 26, 52), outline=col, width=3)
+        ctx.text((px, py - 1), "+" if positive else "−", "bold_sm", col)
+
+
+_ROLE_DRAWERS: Dict[str, Callable] = {
+    "storm_cloud": _draw_storm_cloud,
+    "plasma_channel": _draw_plasma_channel,
+    "ground": _draw_ground,
+    "ionized_air": _draw_ionized_air,
+}
 
 _NODE_DRAWERS: Dict[str, Callable] = {
     "container": _draw_container,

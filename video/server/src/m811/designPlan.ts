@@ -29,7 +29,6 @@ import type {
 } from "./topicBrief.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import { claimDisplayText } from "./claimLocalization.js";
-import { splitKaraokeCaptionChunks } from "../m89/videoLocalization.js";
 import { pickWeightedFormat, type M811FormatId } from "./formatMetrics.js";
 import { numbersIn } from "./numbers.js";
 export { numbersIn };
@@ -157,20 +156,32 @@ export function buildSceneVisualEvents(input: {
   const count = Math.max(2, Math.ceil(span / 1.8));
   const kinds = EVENT_KINDS_BY_GRAMMAR[input.grammar] ?? EVENT_KINDS_BY_GRAMMAR.flow;
   const shortenLabel = (l: string): string => {
-    const clean = l.replace(/[.;:]$/, "");
-    // Nhãn "element: mệnh đề" rút theo từ để giữ cả hai vế; rút theo
-    // mệnh đề sẽ trả về mỗi tên element (tautology/mảnh cụt).
-    if (clean.includes(": ")) {
-      const ws = words(clean).slice(0, 9);
-      while (ws.length > 3 && isTruncatedText(ws.join(" "))) ws.pop();
-      return ws.join(" ").replace(/[:;,]$/, "");
+    const clean = displayLabelText(l).replace(/[.;:]$/, "");
+    // Nhãn bước phải là mệnh đề trọn: không cắt theo số từ thành mảnh cụt
+    // ("quang cầu trong quá trình", "trời trong quá khi" — job sét vòng 3).
+    // Nhãn dài thì lấy mệnh đề con trọn đầu tiên vừa khung; không có mệnh
+    // đề trọn nào vừa thì bỏ nhãn thay vì cắt ngang.
+    if (words(clean).length <= 10 && !isTruncatedText(clean) &&
+        !isStepLabelFragment(clean)) {
+      return clean;
     }
-    return shortenCompleteClause(clean, 8);
+    const clauses = clean
+      .split(/(?<=[,;:])\s+|\s+—\s+/)
+      .map((c) => c.trim().replace(/[,;:]$/, ""))
+      .filter(Boolean);
+    for (const clause of clauses) {
+      if (words(clause).length >= 3 && words(clause).length <= 10 &&
+          !isTruncatedText(clause) && !isStepLabelFragment(clause)) {
+        return clause;
+      }
+    }
+    // Không mệnh đề trọn nào vừa khung: bỏ nhãn, không cắt ngang.
+    return "";
   };
   const cleanLabels = [...new Set(
     input.labels
       .map(shortenLabel)
-      .filter((l) => l && words(l).length >= 2 && !isTruncatedText(l) && !/\.\.\.|…/.test(l) && !isMetaText(l) && !isPureNumberText(l))
+      .filter((l) => l && words(l).length >= 3 && !isTruncatedText(l) && !isStepLabelFragment(l) && !isRawVariableLabel(l) && !hasNonViNumberFormat(l) && !/\.\.\.|…/.test(l) && !isMetaText(l) && !isPureNumberText(l))
   )];
   const used = input.usedLabels ?? new Set<string>();
   // Dedupe theo dạng chuẩn hoá (validator/QA so nhãn không phân biệt hoa
@@ -186,18 +197,21 @@ export function buildSceneVisualEvents(input: {
     }
     // Hết nhãn gốc: biến thể theo giai đoạn của chính nội dung scene,
     // vẫn neo phần tử/cơ chế, không mảnh cụt, không lặp nguyên văn.
-    const base = cleanLabels[i % Math.max(1, cleanLabels.length)] ?? "cơ chế đang diễn ra";
-    const baseWords = words(base.replace(/[:;,]$/, ""));
-    while (baseWords.length > 5) baseWords.pop();
-    while (baseWords.length > 2 && isTruncatedText(baseWords.join(" "))) baseWords.pop();
-    const baseShort = baseWords.join(" ").replace(/[:;,]$/, "");
+    // Không cắt base theo số từ (sinh "trời trong quá khi"): base là mệnh
+    // đề trọn, giai đoạn đứng trước dấu hai chấm thành mệnh đề trọn.
+    const base = (cleanLabels[i % Math.max(1, cleanLabels.length)] ?? "cơ chế đang diễn ra")
+      .replace(/[:;,]$/, "");
     for (let k = 0; k < EVENT_LABEL_PHASES.length * 2; k++) {
       const phase = EVENT_LABEL_PHASES[(i + k) % EVENT_LABEL_PHASES.length]!;
-      const cand = `${baseShort} ${phase}`;
-      if (!used.has(labelKey(cand)) && !inScene.has(labelKey(cand)) && !isTruncatedText(cand)) return cand;
+      const phaseCap = phase.charAt(0).toUpperCase() + phase.slice(1);
+      const cand = words(base).length <= 7
+        ? `${phaseCap}: ${base.charAt(0).toLowerCase()}${base.slice(1)}`
+        : `${base} — ${phase}`;
+      if (!used.has(labelKey(cand)) && !inScene.has(labelKey(cand)) &&
+          !isTruncatedText(cand) && !isStepLabelFragment(cand)) return cand;
     }
     // Đếm theo toàn plan để nhãn dự phòng cũng không lặp giữa các scene.
-    return `${baseShort} (bước ${used.size + 1})`;
+    return `${base} (bước ${used.size + 1})`;
   };
   const events: SceneVisualEvent[] = [];
   for (let i = 0; i < count; i++) {
@@ -694,6 +708,7 @@ export function isNonPhysicalMechanismElement(element: string): boolean {
   const t = String(element || "").trim();
   if (!t) return true;
   if (isMetaText(t) || isPureNumberText(t) || isGenericRoleLabel(t)) return true;
+  if (isMechanismElementFragment(t) || isRawVariableLabel(t)) return true;
   if (/\?/.test(t)) return true;
   const folded = fold(t);
   if (/^(vi sao|tai sao|ban doan|chon a|dap an cua ban|dieu nay|ban nghi sao)\b/.test(folded)) return true;
@@ -719,6 +734,266 @@ export function isTextAnchorTautology(text: string, element: string): boolean {
   return longer.startsWith(shorter) &&
     shorter.length / longer.length >= 0.7 &&
     words(longer).length - words(shorter).length <= 3;
+}
+
+/**
+ * Vòng 3 (job "Sét nóng hơn Mặt Trời?" 90s): element graph/mechanism là
+ * mảnh từ vô nghĩa ("trời", "đốt", "trực giác", "dòng cực", "trời nhìn",
+ * "nhưng kênh plasma sét", "đạt nhiệt"), tên biến thô (t_sét, KEY: T_sét,
+ * ΔT) và số sai định dạng (20000,000 / 5,772) lọt lên hình. Các helper
+ * dưới là nguồn sự thật dùng chung cho builder (lọc/biến đổi ở nguồn sinh
+ * nhãn) và validator (chặn plan mô phỏng bệnh bằng mã rõ).
+ */
+const FRAGMENT_STARTERS = new Set([
+  "nhung", "khi", "trong", "de", "vi", "nen", "va", "ma", "thi", "la",
+  "cua", "voi", "cho", "tu", "den", "theo", "bang", "qua", "neu", "hay",
+  "hoac", "con", "cung", "da", "se", "dang", "bi", "duoc", "o", "tai",
+  "ve", "nhu", "sau", "truoc", "rat", "cang", "chi", "van", "tung",
+]);
+const SINGLE_FRAGMENT_WORDS = new Set([
+  // Mảnh của cụm ghép / động từ / trạng từ / liên từ đứng một mình.
+  "troi", "dot", "dat", "nhin", "truc", "giac", "cuc", "ngot", "kich",
+  "hoa", "tang", "giam", "nhanh", "cham", "dung", "sai", "lon", "nho",
+  "mo", "dong", "truoc", "sau", "nong", "lanh", "am", "sang", "toi",
+  "manh", "yeu", "cao", "thap", "rat", "nhieu", "it", "luon", "thuong",
+  "nhung", "khi", "trong", "de", "vi", "nen", "va", "ma", "thi", "la",
+  "tao", "gay", "lam", "giup", "khien", "day", "keo", "giu", "dua",
+  "truyen", "phat", "sinh", "xay", "dang", "bi", "duoc",
+]);
+const EXACT_FRAGMENT_PHRASES = new Set([
+  "truc giac", "dong cuc", "troi nhin", "dat nhiet", "trong qua trinh",
+  "trong qua khi", "qua trinh", "trang thai", "dieu nay", "hien tuong",
+]);
+const FRAGMENT_END_WORDS = new Set([
+  "cuc", "trong", "qua", "khi", "va", "la", "cua", "de", "voi", "cho",
+  "tu", "den", "theo", "bang", "rat", "dang", "bi", "duoc", "mot",
+  "cac", "nay", "do", "nhung", "nen", "vi", "ma", "thi", "truc", "ngot",
+  "ion",
+]);
+const VERB_FRAGMENT_WORDS = new Set([
+  "nhin", "dot", "dat", "tao", "gay", "khien", "day", "keo", "dua",
+  "sinh", "xay",
+]);
+
+/**
+ * Element là mảnh từ/cụm cụt, không phải cụm danh từ trọn: bắt đầu bằng
+ * liên từ/giới từ (nhưng/khi/trong/để/vì/nên...), một từ động/trạng/liên
+ * từ, kết thúc bằng từ treo, hoặc cụm mảnh đã biết từ job thật.
+ */
+const FRAGMENT_STARTERS_EXACT = new Set([
+  "nhưng", "khi", "trong", "để", "vì", "nên", "và", "mà", "thì", "là",
+  "của", "với", "cho", "từ", "đến", "theo", "bằng", "qua", "nếu", "hay",
+  "hoặc", "còn", "cũng", "đã", "sẽ", "đang", "bị", "được", "ở", "tại",
+  "về", "như", "sau", "trước", "rất", "càng", "chỉ", "vẫn", "từng", "cực",
+]);
+const FRAGMENT_END_EXACT = new Set([
+  "cực", "trong", "quá", "khi", "và", "là", "của", "để", "với", "cho",
+  "từ", "đến", "theo", "bằng", "rất", "đang", "bị", "được", "một",
+  "các", "này", "đó", "nhưng", "nên", "vì", "mà", "thì", "trực", "ngột",
+  "ion",
+]);
+function wordInSet(word: string, exact: ReadonlySet<string>, foldedSet: ReadonlySet<string>): boolean {
+  const lower = word.toLowerCase();
+  if (exact.has(lower)) return true;
+  // Chữ không dấu vẫn bị bắt theo dạng fold; chữ có dấu khác nghĩa
+  // (băng/bằng, cơ/có) không bị bắt oan.
+  return !VI_DIACRITIC_RE.test(lower) && foldedSet.has(fold(lower));
+}
+
+export function isMechanismElementFragment(element: string): boolean {
+  const t = String(element || "").trim().replace(/[?.!,;:]+$/, "");
+  if (!t) return true;
+  const rawWords = t.split(/\s+/).filter(Boolean);
+  const fw = fold(t).replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
+  if (fw.length === 0) return true;
+  if (EXACT_FRAGMENT_PHRASES.has(fw.join(" "))) return true;
+  if (wordInSet(rawWords[0]!, FRAGMENT_STARTERS_EXACT, FRAGMENT_STARTERS)) return true;
+  if (fw.length === 1 && SINGLE_FRAGMENT_WORDS.has(fw[0]!) &&
+      !["băng", "cơ", "mặt", "điện", "động"].includes(rawWords[0]!.toLowerCase())) return true;
+  if (wordInSet(rawWords[rawWords.length - 1]!, FRAGMENT_END_EXACT, FRAGMENT_END_WORDS)) return true;
+  if (fw.join(" ").includes("trong qua")) return true;
+  // Động từ ở đầu/cuối cụm ngắn: "đạt nhiệt", "trời nhìn" — không phải
+  // cụm danh từ. Cụm dài có động từ ở giữa là mệnh đề, xử lý nơi khác.
+  const verbExact = new Set(["nhìn", "đốt", "đạt", "tạo", "gây", "khiến", "đẩy", "kéo", "đưa", "sinh", "xây"]);
+  if (wordInSet(rawWords[0]!, verbExact, VERB_FRAGMENT_WORDS)) return true;
+  if (fw.length <= 3 &&
+      wordInSet(rawWords[rawWords.length - 1]!, verbExact, VERB_FRAGMENT_WORDS)) return true;
+  if (/(nhiet nang|dong nang|the nang)$/.test(fw.join(" "))) return false;
+  if (isTruncatedText(t)) return true;
+  return false;
+}
+
+/**
+ * Nhãn bước là mảnh cụt, không phải mệnh đề trọn: kết thúc bằng cụm treo
+ * ("...trong quá trình", "...trong quá khi"), bắt đầu bằng mảnh từ ghép
+ * ("ngột...", "kích...") hoặc liên từ cụt.
+ */
+export function isStepLabelFragment(label: string): boolean {
+  const t = String(label || "").trim().replace(/[?.!,;:]+$/, "");
+  if (!t) return true;
+  const fw = fold(t).replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
+  if (fw.length < 3) return true;
+  if (["ngot", "kich", "hoa", "troi", "dot"].includes(fw[0]!)) return true;
+  if (FRAGMENT_STARTERS.has(fw[0]!) && fw[0] !== "khi" && fw[0] !== "trong") return true;
+  const joined = fw.join(" ");
+  if (/(trong qua trinh|trong qua khi|qua trinh|dang trong|bat dau trong)$/.test(joined)) return true;
+  if (joined.includes("trong qua khi")) return true;
+  const rawLast = t.split(/\s+/).filter(Boolean).pop() ?? "";
+  if (wordInSet(rawLast, FRAGMENT_END_EXACT, FRAGMENT_END_WORDS)) return true;
+  if (isTruncatedText(t)) return true;
+  return false;
+}
+
+const VARIABLE_BASE_NAMES: Record<string, string> = {
+  t: "nhiệt độ", v: "vận tốc", p: "áp suất", m: "khối lượng",
+  "ρ": "mật độ", f: "tần số", e: "năng lượng", h: "độ cao",
+  l: "chiều dài", r: "bán kính", a: "gia tốc",
+};
+const VARIABLE_SUBSCRIPT_NAMES: Record<string, string> = {
+  "sét": "kênh sét", "set": "kênh sét", "plasma": "kênh plasma sét",
+  "quangcầu": "quang cầu", "quang cầu": "quang cầu",
+  "mặt trời": "quang cầu Mặt Trời", "mat troi": "quang cầu Mặt Trời",
+  "băng": "băng", "bang": "băng", "nước": "nước", "nuoc": "nước",
+};
+
+/**
+ * Biến đổi tên biến thô thành nhãn tiếng người ở nguồn sinh nhãn:
+ * "KEY: T_sét" -> "nhiệt độ kênh sét", "t_quang cầu" -> "nhiệt độ quang
+ * cầu", "ΔT" -> "chênh lệch nhiệt độ", "ρ_băng" -> "mật độ băng".
+ * Ký hiệu không còn đứng riêng trên hình; muốn giữ ký hiệu thì đặt trong
+ * ngoặc sau nhãn tiếng người (validator cho phép dạng đó).
+ */
+export function humanizeVariableLabels(text: string): string {
+  let out = String(text || "");
+  out = out.replace(/\bKEY\s*:\s*/gi, "");
+  out = out.replace(/Δ\s*T\b/g, "chênh lệch nhiệt độ");
+  out = out.replace(/Δ\s*([A-Za-zÀ-ỹ]+)/g, (_m, sub: string) =>
+    `chênh lệch ${VARIABLE_SUBSCRIPT_NAMES[fold(sub)] ?? sub.toLowerCase()}`);
+  const subscriptRe =
+    /(?<![A-Za-zÀ-ỹρΡ])([A-Za-zρΡ])_(quang\s+cầu|mặt\s+trời|[A-Za-zÀ-ỹ]+(?:\s+(?:cầu|trời))?|\d+)/gi;
+  out = out.replace(subscriptRe, (match, base: string, subRaw: string, offset: number) => {
+    const sub = subRaw.replace(/\s+/g, " ").trim();
+    const baseName = VARIABLE_BASE_NAMES[base.toLowerCase()] ?? VARIABLE_BASE_NAMES[base];
+    const subName =
+      VARIABLE_SUBSCRIPT_NAMES[sub.toLowerCase()] ??
+      VARIABLE_SUBSCRIPT_NAMES[fold(sub)] ??
+      (/^\d+$/.test(sub) ? `thứ ${sub}` : sub.toLowerCase());
+    const label = baseName ? `${baseName} ${subName}` : `giá trị ${subName}`;
+    const before = out.slice(0, offset).trimEnd();
+    const sentenceStart = before.length === 0 || /[.!?:]$/.test(before);
+    return sentenceStart && /^[A-ZÀ-Ỹ]/.test(match)
+      ? label.charAt(0).toUpperCase() + label.slice(1)
+      : label;
+  });
+  return out.replace(/\s+/g, " ").trim();
+}
+
+/** Nhãn còn mang tên biến thô ngoài ngoặc: t_sét, KEY:, ΔT đứng riêng. */
+export function isRawVariableLabel(text: string): boolean {
+  const withoutParens = String(text || "").replace(/\([^)]*\)/g, " ");
+  if (/\bKEY\s*:/i.test(withoutParens)) return true;
+  if (/Δ\s*[A-Za-z]/.test(withoutParens)) return true;
+  if (/(?:^|[\s:;,=<>≈])([A-Za-zρ])_[A-Za-zÀ-ỹ0-9]/.test(withoutParens)) return true;
+  return false;
+}
+
+function groupThousands(intPart: string): string {
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/**
+ * Chuẩn hoá mọi số trong nhãn/stat/bar về vi-VN nhất quán: phân nghìn
+ * bằng dấu chấm, thập phân bằng dấu phẩy ("20.000 K", "30.000 K",
+ * "5.772 K", "0,917 g/cm³"). Sửa cả dạng sai của job thật:
+ * "20000,000" (phần thập phân ,000 thừa) -> "20.000", "5,772" (phân
+ * nghìn kiểu Anh) -> "5.772", "30000" trần -> "30.000".
+ */
+/**
+ * Số phiên bản/license (CC BY 4.0, CC0 1.0, Attribution 4.0, v2.1) không
+ * phải số thập phân: dấu chấm là một phần tên phiên bản, không đổi sang
+ * dấu phẩy và không bị cổng NUMBER_FORMAT_NOT_VI chặn (credit asset
+ * trong captionPost là ca thật vòng 3).
+ */
+function isVersionNumberContext(before: string): boolean {
+  return /(?:\bcc\s*(?:by(?:-sa)?|0)?|\bby-sa|\battribution|\bsharealike|\bcreative commons|\blicen[cs]e|\bversion|\bphiên bản|\bv)\s*$/i
+    .test(before);
+}
+
+export function formatViNumberText(text: string): string {
+  const src = String(text || "");
+  const formatted = src.replace(/\d+(?:[.,]\d+)*/g, (token, offset: number) => {
+    const before = src.slice(Math.max(0, offset - 40), offset).toLowerCase();
+    const after = src.slice(offset + token.length, offset + token.length + 16);
+    if (isVersionNumberContext(before)) return token;
+    // Năm (năm 2026, 2026Q2) không phải số lượng: giữ nguyên.
+    if (/^\d{4}$/.test(token) && Number(token) >= 1000 && Number(token) <= 2099 &&
+        (/\bnăm\s*$/.test(before) || /^Q\d/.test(after))) {
+      return token;
+    }
+    const densityUnit = /^\s*(g\/cm³|g\/cm3|kg\/m³|kg\/m3)/i.test(after);
+    const parts = token.split(/[.,]/);
+    if (parts.length === 1) {
+      return token.length >= 4 ? groupThousands(token) : token;
+    }
+    const [intPart, ...rest] = parts as [string, ...string[]];
+    // "20000,000": nhóm đầu >3 chữ số nên dấu ngăn không thể là phân
+    // nghìn hợp lệ — đó là phần thập phân ,000 thừa, bỏ đi.
+    if (intPart.length > 3 && rest.every((p) => /^0+$/.test(p))) {
+      return groupThousands(intPart);
+    }
+    if (intPart.length > 3) {
+      return `${groupThousands(intPart)},${rest.join("")}`;
+    }
+    const isThousandsGroups = rest.every((p) => p.length === 3);
+    if (isThousandsGroups && intPart !== "0" && !densityUnit) {
+      return groupThousands(parts.join(""));
+    }
+    // Thập phân: 2.45 -> 2,45; 0.917 -> 0,917; 1.000 g/cm³ -> 1,000.
+    return `${groupThousands(intPart)},${rest.join("")}`;
+  });
+  return formatted
+    .replace(/(\d)\s*(K|GHz|eV)\b/g, "$1 $2")
+    .replace(/(\d)\s+°C/g, "$1°C");
+}
+
+/** Số trong nhãn chưa chuẩn vi-VN (lẫn dấu phân nghìn/thập phân). */
+export function hasNonViNumberFormat(text: string): boolean {
+  const src = String(text || "");
+  for (const m of src.matchAll(/\d+(?:[.,]\d+)*/g)) {
+    const token = m[0];
+    const after = src.slice(m.index! + token.length, m.index! + token.length + 16);
+    const before = src.slice(Math.max(0, m.index! - 40), m.index!).toLowerCase();
+    if (isVersionNumberContext(before)) continue;
+    if (/^\d{4}$/.test(token) && Number(token) >= 1000 && Number(token) <= 2099 &&
+        (/\bnăm\s*$/.test(before) || /^Q\d/.test(after))) continue;
+    if (/^\d{5,}$/.test(token)) return true;
+    if (/^\d{4,}[.,]\d+$/.test(token)) return true;
+    // Phân nghìn kiểu Anh: 5,772 / 30,000 / 1,000,000 (trừ thập phân
+    // 0,917 và mật độ 1,000 g/cm³ là thập phân vi-VN đúng).
+    if (/^[1-9]\d{0,2}(,\d{3})+$/.test(token) &&
+        !/^\s*(g\/cm³|g\/cm3|kg\/m³|kg\/m3)/i.test(after)) return true;
+    // Thập phân dấu chấm kiểu Anh: 2.45 / 0.917 (1.000 là phân nghìn vi).
+    if (/^\d+\.\d{1,2}$/.test(token)) return true;
+    if (/^0\.\d{3}$/.test(token)) return true;
+    if (/^\d\.\d{3}$/.test(token) &&
+        /^\s*(g\/cm³|g\/cm3|kg\/m³|kg\/m3)/i.test(after)) return true;
+  }
+  return false;
+}
+
+/** Nhãn hiển thị chuẩn: tiếng người + số vi-VN, áp ở mọi nguồn sinh nhãn. */
+export function displayLabelText(text: string): string {
+  return formatViNumberText(humanizeVariableLabels(sanitizeOnScreenText(text)));
+}
+
+/** Ẩn số payoff thành dấu hỏi trước mốc payoff (stat pill/nhãn/bar). */
+export function maskPayoffNumbers(
+  text: string,
+  payoffNumbers: ReadonlySet<string>
+): string {
+  if (payoffNumbers.size === 0) return text;
+  return String(text || "").replace(/\d+(?:[.,]\d+)*/g, (token) =>
+    numbersIn(token).some((n) => payoffNumbers.has(n)) ? "?" : token);
 }
 
 const VI_DIACRITIC_RE = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
@@ -822,10 +1097,26 @@ export interface DesignPlan {
   milestones?: Array<{ text: string; claimId: string; atSec: number; durationSec: number }>;
   /**
    * Điểm neo bất biến (mẫu xu hướng 2026-12-15): badge số/ký hiệu verified
-   * cố định một góc, mọi chuyển động quay quanh nó; payoff hiện sớm ở
-   * scene đầu rồi mới chứng minh; kết bằng thử thách số cụ thể từ claim.
+   * cố định một góc, mọi chuyển động quay quanh nó; kết bằng thử thách số
+   * cụ thể từ claim. Vòng 3 (job sét): stat payoff KHÔNG lộ ở frame đầu —
+   * badge chỉ hiện từ startSec (= payoff.atSec khi text chứa số payoff);
+   * trước mốc đó renderer chỉ được hiện placeholderText ("?") hoặc ẩn.
+   * Plan cũ không có startSec mà text chứa số payoff bị validator chặn
+   * PAYOFF_STAT_LEAK.
    */
-  anchorBadge?: { text: string; claimId: string; zone: "upper_right" };
+  anchorBadge?: {
+    text: string;
+    claimId: string;
+    zone: "upper_right";
+    /** Giây bắt đầu được hiện text thật; trước đó ẩn/dấu hỏi. */
+    startSec?: number;
+    /** Chữ hiện trước startSec (mặc định "?"). */
+    placeholderText?: string;
+  };
+  /**
+   * Mốc hiện payoff/stat evidence: atSec phải >= payoff.atSec khi text
+   * chứa số payoff (vòng 3 bỏ "payoff sớm frame đầu" vì lộ đáp án hook).
+   */
   payoffEarly?: { text: string; claimId: string; atSec: number };
   challengeEnding?: { text: string; claimId: string };
   /** Khảo sát TikTok 997 mục 2026-12-15: series, chọn A/B, khung tóm tắt lưu. */
@@ -928,7 +1219,9 @@ function words(text: string): string[] {
  * hook rút gọn 8 từ cắt đúng vào token "|" thành "Hb-O₂ đỏ tươi |?".
  */
 export function sanitizeOnScreenText(text: string): string {
-  let clean = text.replace(/\s+/g, " ").trim();
+  // Tên biến thô (KEY: T_sét, t_quang cầu, ΔT) thành nhãn tiếng người
+  // ngay ở nguồn chữ lên hình, không đợi validator chặn.
+  let clean = humanizeVariableLabels(text.replace(/\s+/g, " ").trim());
   // Bỏ prefix "English Title:" khi phần sau đã là tiếng Việt có dấu.
   const colon = clean.indexOf(": ");
   if (colon > 0) {
@@ -1229,13 +1522,31 @@ function deriveHook(
   if (brief.intent === "quiz") {
     return ensure(`${shorten(brief.normalizedTopic, 8)}?`);
   }
+  // Chủ đề đã là câu hỏi trọn (vd "Sét nóng hơn Mặt Trời?") thì đó là
+  // hook — không lấy mệnh đề claim chứa stat payoff làm hook lộ đáp án.
+  const topicQuestion = brief.rawTopic.replace(/\s+/g, " ").trim();
+  if (/\?$/.test(topicQuestion) && words(topicQuestion).length <= 9) {
+    return ensure(topicQuestion);
+  }
   // Claim sourced tiếng Anh chưa dịch không được thành hook chữ Anh trên
   // video tiếng Việt: fallback tiếng Việt thay vì chặn job.
   return ensure(`${shorten(firstSentence(displaySegment(brief.coreIdea)), 8)}?`);
 }
 
 function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
-  const m = claimDisplayText(coreClaim).match(
+  // Cặp stat so sánh cùng đơn vị (30.000 K vs 5.772 K gấp 5 lần) là
+  // payoff thật: payoff chỉ "5 lần." làm gate không biết số nào phải ẩn
+  // trước mốc payoff và stat pill lộ ngay frame đầu (job sét).
+  const claimText = claimDisplayText(coreClaim);
+  const unitStats = claimText.match(/\d[\d.,]*\s*(?:K\b|°C|%|GHz|eV)/g) ?? [];
+  if (unitStats.length >= 2) {
+    const candidate = `${shortenCompleteClause(firstSentence(displaySegment(claimText)), 16).replace(/[.]$/, "")}.`;
+    if (auditOnScreenText(candidate, brief.language).length === 0 &&
+        numbersTraceable(candidate, brief, coreClaim)) {
+      return candidate;
+    }
+  }
+  const m = claimText.match(
     /(tối đa\s+)?(\d[\d.,]*\s*(?:lần đoán|lần|bước|giây|phần trăm|%|ngày|năm))/i
   );
   if (m) {
@@ -1326,35 +1637,219 @@ function deriveCommentPrompt(brief: TopicBrief, coreClaim: TopicBriefClaim): str
  * (lỗi live: "Giảm từ 57,18%" rồi "Chiếm 20,60%" không rõ của ai).
  */
 export function labeledNumbers(claimText: string): string[] {
-  const text = String(claimText || "");
+  // Nhãn stat tiếng người + số vi-VN: "Kênh plasma sét 30.000 K",
+  // "Quang cầu Mặt Trời 5.772 K" — không t_sét, không 30000,000/5,772.
+  const text = humanizeVariableLabels(String(claimText || ""));
   const out: string[] = [];
-  const entities = ["đô la", "euro", "vàng", "dự trữ ngoại hối", "tỷ trọng đô la", "ngân hàng trung ương"];
-  for (const m of text.matchAll(/(\d[\d.,]*\s*(?:%|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ)?)/g)) {
-    const num = m[1]!.trim();
-    if (!/%|điểm|tấn|tỷ|triệu/.test(num) && !/\d[.,]\d/.test(num)) continue;
-    const before = text.slice(Math.max(0, m.index! - 60), m.index!).toLowerCase();
-    const after = text.slice(m.index! + num.length, m.index! + num.length + 64);
-    const subjects = ["đô la", "euro", "vàng"];
-    const entity =
-      subjects.filter((e) => before.includes(e)).sort((a, b) => before.lastIndexOf(b) - before.lastIndexOf(a))[0] ??
-      entities.filter((e) => before.includes(e)).sort((a, b) => before.lastIndexOf(b) - before.lastIndexOf(a))[0];
+  const entities = [
+    "nhiệt độ kênh sét", "nhiệt độ kênh plasma sét", "kênh plasma sét",
+    "kênh sét", "tia sét", "quang cầu mặt trời", "quang cầu", "mặt trời",
+    "nhiệt độ quang cầu", "đô la", "euro", "vàng", "dự trữ ngoại hối",
+    "tỷ trọng đô la", "ngân hàng trung ương", "mật độ băng", "mật độ nước",
+  ];
+  for (const m of text.matchAll(/(\d[\d.,]*\s*(?:%|K\b|°C|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ|g\/cm³|g\/cm3)?)/g)) {
+    const rawNum = m[1]!.trim();
+    if (!/%|K\b|°C|điểm|tấn|tỷ|triệu|g\/cm/.test(rawNum) && !/\d[.,]\d/.test(rawNum)) continue;
+    const num = formatViNumberText(rawNum);
+    const before = text.slice(Math.max(0, m.index! - 80), m.index!).toLowerCase();
+    const after = text.slice(m.index! + rawNum.length, m.index! + rawNum.length + 64);
+    const entity = entities
+      .filter((e) => before.includes(e))
+      .sort((a, b) =>
+        (before.lastIndexOf(b) + b.length) - (before.lastIndexOf(a) + a.length) ||
+        b.length - a.length)[0];
     const when = after.match(/ở\s+(\d{4}Q\d|\d{4})/)?.[1] ?? before.match(/(\d{4}Q\d|năm\s+\d{4})/)?.[1];
-    const label = [entity ? entity.charAt(0).toUpperCase() + entity.slice(1) : null, num, when ? `· ${when}` : null]
-      .filter(Boolean).join(" ");
-    if (label && !out.includes(label)) out.push(label);
+    const entityLabel = entity
+      ? entity.replace(/mặt trời/g, "Mặt Trời")
+      : null;
+    const label = [
+      entityLabel ? entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1) : null,
+      num,
+      when ? `· ${when}` : null,
+    ].filter(Boolean).join(" ");
+    if (label && !out.includes(label) && !isRawVariableLabel(label)) out.push(label);
     if (out.length >= 3) break;
   }
   return out;
 }
 
-function chunkCaption(text: string): string[] {
-  // Caption karaoke cụm 2-4 từ (hướng video mẫu π): nhịp đọc đồng bộ thay
-  // câu dài đứng yên; timing chia đều theo cụm trong scene ở dưới.
-  const chunks = splitKaraokeCaptionChunks(sanitizeOnScreenText(text), 4);
-  // Cụm karaoke đầu câu viết hoa; cụm nối tiếp viết thường là hợp lệ
-  // (nó là nhịp đọc của cùng một câu, không phải mảnh cụt).
-  if (chunks[0]) chunks[0] = chunks[0].charAt(0).toUpperCase() + chunks[0].slice(1);
-  return chunks;
+/**
+ * Cụm ghép tiếng Việt không bao giờ bị cắt ngang khi chunk caption
+ * (job sét vòng 3: "Ngột tạo sóng xung" / "Kích đó là tiếng sấm" do cắt
+ * "đột ngột" và "sóng xung kích"). Chunker coi mỗi cụm là một đơn vị.
+ */
+const CAPTION_COMPOUNDS = [
+  "sóng xung kích", "kênh plasma sét", "quang cầu mặt trời",
+  "không khí bị ion hóa", "dòng điện cực mạnh", "nhiệt độ kênh sét",
+  "đột ngột", "xung kích", "ion hóa", "không khí", "kênh plasma",
+  "plasma sét", "quang cầu", "mặt trời", "tiếng sấm", "dòng điện",
+  "nhiệt độ", "áp suất", "năng lượng", "chuyển động", "biến đổi",
+  "cơ chế", "hiện tượng", "liên kết", "phân tử", "mật độ", "trọng lực",
+  "đối lưu", "bay hơi", "kết tinh", "đóng băng", "mặt nước", "lớp băng",
+  "đáy hồ", "trực giác", "phóng điện", "giãn nở", "khoảng trống",
+  "mạng liên kết", "tinh thể", "cách nhiệt", "phân tầng",
+  "nguyên nhân", "kết luận", "đối tượng", "điều kiện", "trường hợp",
+  "ứng dụng", "giới hạn", "kiểm chứng", "quy mô", "khoảnh khắc",
+  "trực tiếp", "quyết định", "nhân quả", "hiểu lầm", "con số",
+  "trạng thái", "bề mặt", "thể tích", "khối lượng", "vận tốc",
+  "gia tốc", "tần số", "bước sóng", "ánh sáng", "âm thanh",
+  // Ca dơi/π: cụm ghép thường bị cắt ngang khi chunk cap 5 từ.
+  "bổ sung", "hoạt động", "vật thể", "sinh học", "siêu âm", "thị giác",
+  "bóng tối", "định hướng", "khoảng cách", "hình dạng", "hoàn toàn",
+  "hầu hết", "quá trình", "kết quả", "khả năng", "đặc biệt",
+  "thông thường", "thực tế", "sự thật", "chứng minh", "đa giác",
+  "nội tiếp", "ngoại tiếp", "đường tròn", "hằng số", "ban đêm",
+  "điện trường", "xoay chiều", "lưỡng cực", "dao động", "vi sóng",
+  "bức xạ", "ma sát", "liên tục", "dội lại", "vật cản", "con mồi",
+  "phát sóng", "thành ngữ", "bắt đầu", "cụ thể", "giả định",
+  "tình huống", "dự đoán", "đối chiếu", "làm rõ", "bay đêm",
+  "phần trăm", "điểm phần trăm", "quỹ đạo", "mặt đất", "hấp dẫn",
+  "rơi tự do", "thang máy", "mặt trăng", "trái đất", "trạm iss",
+];
+const CAPTION_FRAGMENT_STARTERS = new Set([
+  "ngot", "kich", "hoa", "troi", "dot", "giac",
+]);
+
+/** Chunk caption bắt đầu bằng mảnh từ ghép (ngột/kích/hóa...) là vỡ cụm. */
+export function isCaptionChunkFragment(chunk: string): boolean {
+  const first = String(chunk || "").trim().split(/\s+/)[0] ?? "";
+  return wordInSet(
+    first.replace(/[?.!,;:]+$/, ""),
+    new Set(["ngột", "kích", "hóa", "trời", "đốt", "giác"]),
+    CAPTION_FRAGMENT_STARTERS
+  );
+}
+
+/**
+ * Caption karaoke cắt theo cụm nghĩa: bảo vệ từ ghép, cắt tại biên mệnh
+ * đề, cụm tối đa 5 từ (cap karaoke), không chunk bắt đầu mảnh từ,
+ * dedupe chunk lặp liên tiếp. Số trong caption chuẩn vi-VN, tên biến
+ * thành tiếng người.
+ */
+export function chunkCaption(text: string): string[] {
+  // Gạch ngang dài là biên mệnh đề, không mở đầu chunk caption
+  // ("... (header)) — The block header..." -> "..., The block...").
+  const clean = formatViNumberText(sanitizeOnScreenText(text))
+    .replace(/\s+[—–]\s+/g, ", ")
+    .replace(/^[—–-]\s*/, "");
+  if (!clean) return [];
+  const rawWords = clean.split(/\s+/).filter(Boolean);
+  // Gom từ ghép thành đơn vị không cắt được.
+  interface Unit { text: string; wordCount: number; clauseEnd: boolean }
+  const units: Unit[] = [];
+  const stripPunct = (w: string) => w.replace(/[?.!,;:]+$/, "");
+  for (let i = 0; i < rawWords.length;) {
+    let matched = 0;
+    for (let len = Math.min(4, rawWords.length - i); len >= 2; len--) {
+      const cand = rawWords.slice(i, i + len).map(stripPunct).join(" ").toLowerCase();
+      if (CAPTION_COMPOUNDS.includes(cand)) { matched = len; break; }
+    }
+    // Số + đơn vị là một đơn vị không cắt: "1,000 g/cm³", "30.000 K",
+    // "5 phần trăm", "5 điểm phần trăm", "20 độ C".
+    const nextWords = rawWords.slice(i + 1, i + 4).map(stripPunct);
+    const numberUnit = matched || !/\d/.test(rawWords[i]!)
+      ? 0
+      : /^điểm$/i.test(nextWords[0] ?? "") &&
+          /^phần$/i.test(nextWords[1] ?? "") && /^trăm$/i.test(nextWords[2] ?? "")
+        ? 4
+        : /^phần$/i.test(nextWords[0] ?? "") && /^trăm$/i.test(nextWords[1] ?? "")
+          ? 3
+          : /^độ$/i.test(nextWords[0] ?? "") && /^[CF]$/i.test(nextWords[1] ?? "")
+            ? 3
+            : i + 1 < rawWords.length &&
+                /^(K|°C|g\/cm³|g\/cm3|kg\/m³|%|GHz|eV|km\/h|km|cm|mm|kg|m|giây|phút|lần|bước|cạnh|năm|ngày|tấn|tỷ|triệu|nghìn)[?.!,;:]*$/i
+                  .test(rawWords[i + 1]!)
+              ? 2
+              : 0;
+    const take = matched || numberUnit || 1;
+    const slice = rawWords.slice(i, i + take);
+    units.push({
+      text: slice.join(" "),
+      wordCount: take,
+      clauseEnd: /[,;:.!?]$/.test(slice[slice.length - 1]!),
+    });
+    i += take;
+  }
+  // Chia chunk bằng quy hoạch động trên đơn vị từ ghép: cap karaoke
+  // cứng 5 từ/chunk (validator cho 8 nhưng nhịp karaoke π là 2-5),
+  // <=52 ký tự, ưu tiên cụm 3-5 từ, cắt tại biên mệnh đề, không kết
+  // thúc bằng từ treo (là/và/của/trong/bằng...), không mở đầu bằng
+  // mảnh từ ghép. Greedy cũ gộp phần còn lại <=2 từ thành chunk 8 từ
+  // rồi chuyển từ treo sang chunk sau thành 9 từ (ca dơi) — DP cân
+  // bằng toàn câu nên không cần merge/repair phá cap.
+  const MAX_CHUNK_WORDS = 5;
+  const DANGLING_CHUNK_END = new Set([
+    "là", "và", "của", "trong", "khi", "để", "với", "cho", "từ", "đến",
+    "theo", "bằng", "qua", "nhưng", "nên", "vì", "mà", "thì", "ở", "tại",
+    "hơn", "nhất", "cũng", "đã", "sẽ", "đang", "bị", "được",
+  ]);
+  const chunkText = (from: number, to: number) =>
+    units.slice(from, to).map((u) => u.text).join(" ");
+  const chunkCost = (from: number, to: number): number => {
+    const wordsInChunk = units.slice(from, to).reduce((n, u) => n + u.wordCount, 0);
+    const text = chunkText(from, to);
+    const isLast = to === units.length;
+    const isOnly = from === 0 && isLast;
+    if (!isOnly && wordsInChunk > MAX_CHUNK_WORDS) return Infinity;
+    if (!isOnly && text.length > 52) return Infinity;
+    let cost = Math.abs(wordsInChunk - 4) * 2;
+    if (!isOnly && wordsInChunk === 1) cost += 100;
+    if (!isOnly && wordsInChunk === 2) cost += 25;
+    const lastUnit = units[to - 1]!;
+    const lastWord = lastUnit.text.split(/\s+/).pop()!
+      .replace(/[?.!,;:]+$/, "").toLowerCase();
+    if (!isLast && DANGLING_CHUNK_END.has(lastWord) && !lastUnit.clauseEnd) {
+      cost += 60;
+    }
+    if (lastUnit.clauseEnd && !isLast) cost -= 10;
+    if (from > 0 && isCaptionChunkFragment(text)) cost += 100;
+    // Chunk nối tiếp mở đầu bằng liên từ treo là nhịp đọc được nhưng
+    // kém hơn cắt trước mệnh đề; phạt nhẹ để DP tránh khi có lựa chọn.
+    const firstWord = units[from]!.text.split(/\s+/)[0]!
+      .replace(/[?.!,;:]+$/, "").toLowerCase();
+    if (from > 0 && ["và", "nhưng", "mà", "thì", "nên", "rồi"].includes(firstWord)) {
+      cost += 6;
+    }
+    return cost;
+  };
+  // dp[i] = chi phí tối thiểu chunk units[i..]; next[i] = biên cắt.
+  const dp = new Array<number>(units.length + 1).fill(Infinity);
+  const next = new Array<number>(units.length + 1).fill(units.length);
+  dp[units.length] = 0;
+  for (let i = units.length - 1; i >= 0; i--) {
+    let wordsSoFar = 0;
+    for (let j = i + 1; j <= units.length; j++) {
+      wordsSoFar += units[j - 1]!.wordCount;
+      if (wordsSoFar > MAX_CHUNK_WORDS && !(i === 0 && j === units.length)) break;
+      const cost = chunkCost(i, j) + dp[j]!;
+      if (cost < dp[i]!) {
+        dp[i] = cost;
+        next[i] = j;
+      }
+    }
+    // Đơn vị đơn lẻ dài hơn cap (cụm ghép >5 từ, hiện không có trong
+    // registry) vẫn phải ra chunk thay vì mất chữ.
+    if (!Number.isFinite(dp[i]!)) {
+      dp[i] = 1000 + dp[i + 1]!;
+      next[i] = i + 1;
+    }
+  }
+  const chunks: string[] = [];
+  for (let i = 0; i < units.length;) {
+    const j = Math.max(i + 1, next[i]!);
+    chunks.push(chunkText(i, j));
+    i = j;
+  }
+  // Dedupe chunk lặp liên tiếp (so khớp không dấu/hoa thường).
+  const deduped: string[] = [];
+  for (const chunk of chunks) {
+    const key = fold(chunk).replace(/\s+/g, " ").trim();
+    if (deduped.length && fold(deduped[deduped.length - 1]!).replace(/\s+/g, " ").trim() === key) {
+      continue;
+    }
+    deduped.push(chunk.charAt(0).toUpperCase() + chunk.slice(1));
+  }
+  return deduped;
 }
 
 /**
@@ -1365,12 +1860,13 @@ function chunkCaption(text: string): string[] {
 function deriveMilestones(
   brief: TopicBrief,
   duration: number,
-  labelCue: M89TextOverlayCue | null
+  labelCue: M89TextOverlayCue | null,
+  payoffGate?: { payoffStartSec: number; payoffNumbers: ReadonlySet<string> }
 ): Array<{ text: string; claimId: string; atSec: number; durationSec: number }> {
   const found: Array<{ text: string; claimId: string }> = [];
   const seen = new Set<string>();
   const pattern =
-    /(\d[\d.,]*\s*(?:cạnh|năm|lần|bước|giây|ngày|%|GHz|eV|km\/h|chữ số|phần trăm))|(năm\s+\d{3,4})|(\d+[.,]\d{2}(?!\d)|\d+[.,]\d{4,})/gi;
+    /(\d[\d.,]*\s*(?:K\b|°C|cạnh|năm|lần|bước|giây|ngày|%|GHz|eV|km\/h|chữ số|phần trăm))|(năm\s+\d{3,4})|(\d+[.,]\d{2}(?!\d)|\d+[.,]\d{4,})/gi;
   for (const claim of verifiedClaims(brief)) {
     const text = claimDisplayText(claim);
     for (const labeled of labeledNumbers(text)) {
@@ -1382,7 +1878,7 @@ function deriveMilestones(
     }
     if (found.length >= 2) break;
     for (const m of text.matchAll(pattern)) {
-      const milestone = sanitizeOnScreenText(m[0]).replace(/\s+/g, " ").trim();
+      const milestone = displayLabelText(m[0]).replace(/\s+/g, " ").trim();
       const key = milestone.toLowerCase();
       if (!milestone || seen.has(key) || words(milestone).length > 4) continue;
       seen.add(key);
@@ -1391,19 +1887,26 @@ function deriveMilestones(
     }
     if (found.length >= 2) break;
   }
-  // Rải mốc trong thân bài, tránh chồng label cue; mỗi mốc 2s.
+  // Rải mốc trong thân bài, tránh chồng label cue; mỗi mốc 2s. Mốc chứa
+  // số payoff (stat/evidence của đáp án) bị gate tới sau payoffStart —
+  // không lộ "30.000 K vs 5.772 K gấp 5 lần" ngay frame đầu (job sét).
   const out: Array<{ text: string; claimId: string; atSec: number; durationSec: number }> = [];
   let cursor = 3.5;
+  let gatedCursor = payoffGate?.payoffStartSec ?? 3.5;
   for (const item of found) {
-    let at = cursor;
-    if (labelCue && at < labelCue.toSec && at + 2 > labelCue.fromSec) {
+    const isPayoffStat = payoffGate !== undefined &&
+      numbersIn(item.text).some((n) => payoffGate.payoffNumbers.has(n));
+    let at = isPayoffStat ? gatedCursor : cursor;
+    if (!isPayoffStat && labelCue && at < labelCue.toSec && at + 2 > labelCue.fromSec) {
       at = round2(labelCue.toSec + 0.5);
     }
-    if (at + 2 > duration - 7) break;
+    if (at + 2 > duration - 1) break;
+    if (!isPayoffStat && at + 2 > duration - 7) break;
     out.push({ ...item, atSec: round2(at), durationSec: 2 });
-    cursor = at + 4;
+    if (isPayoffStat) gatedCursor = at + 2.5;
+    else cursor = at + 4;
   }
-  return out;
+  return out.sort((a, b) => a.atSec - b.atSec);
 }
 
 const EYE_PATH_SEQUENCE: Array<Omit<DesignPlanEyePath, "rationale">> = [
@@ -1459,15 +1962,21 @@ export function eyePathTravel(scenes: Array<{ eyePath?: DesignPlanEyePath }>): n
  * đúng plan — cấm hình generic không liên quan tới chữ đang hiện.
  */
 const CONTRAST_PAIRS: Array<[RegExp, string, string]> = [
+  // Element đối lập là cụm danh từ trọn, không mảnh một từ động/trạng từ.
   [/nóng.*lạnh|lạnh.*nóng|ấm.*lạnh/i, "cốc nóng", "cốc lạnh"],
-  [/trước.*sau|sau.*trước/i, "trước", "sau"],
-  [/tăng.*giảm|giảm.*tăng/i, "tăng", "giảm"],
-  [/nhanh.*chậm|chậm.*nhanh/i, "nhanh", "chậm"],
-  [/đúng.*sai|sai.*đúng/i, "đúng", "sai"],
-  [/lớn.*nhỏ|nhỏ.*lớn/i, "lớn", "nhỏ"],
-  [/mở.*đóng|đóng.*mở|đậy kín/i, "mở", "đậy kín"],
+  [/trước.*sau|sau.*trước/i, "trạng thái trước", "trạng thái sau"],
+  [/tăng.*giảm|giảm.*tăng/i, "mức tăng", "mức giảm"],
+  [/nhanh.*chậm|chậm.*nhanh/i, "chuyển động nhanh", "chuyển động chậm"],
+  [/đúng.*sai|sai.*đúng/i, "đáp án đúng", "đáp án sai"],
+  [/lớn.*nhỏ|nhỏ.*lớn/i, "kích thước lớn", "kích thước nhỏ"],
+  [/mở.*đóng|đóng.*mở|đậy kín/i, "nắp mở", "nắp đậy kín"],
 ];
 const PROCESS_KEYWORDS: Array<[RegExp, string, string]> = [
+  [/sóng xung kích|tiếng sấm/i, "sóng xung kích", "sóng xung kích lan ra và yếu dần thành tiếng sấm"],
+  [/ion hóa không khí|không khí[^.]{0,24}ion hóa|ion hóa quanh/i, "không khí bị ion hóa", "không khí bị ion hóa và giãn nở đột ngột"],
+  [/plasma/i, "kênh plasma sét", "kênh plasma sét nóng lên trong khoảnh khắc phóng điện"],
+  [/quang cầu/i, "quang cầu Mặt Trời", "quang cầu Mặt Trời nóng đều trên bề mặt"],
+  [/dòng điện cực mạnh|dòng điện/i, "dòng điện cực mạnh", "dòng điện cực mạnh chạy qua không khí"],
   [/bay hơi|bốc hơi/i, "mặt thoáng", "hơi bay lên, mực nước giảm"],
   [/đối lưu/i, "dòng đối lưu", "đối lưu đưa nước nóng lên mặt thoáng"],
   [/siêu lạnh/i, "cốc lạnh", "dưới 0°C chưa kết tinh"],
@@ -1478,7 +1987,7 @@ const PROCESS_KEYWORDS: Array<[RegExp, string, string]> = [
   [/truyền nhiệt|dẫn nhiệt|tỏa nhiệt/i, "bề mặt tiếp xúc", "nhiệt truyền qua bề mặt"],
   [/áp suất/i, "cột áp suất", "áp suất thay đổi theo trạng thái"],
   [/sóng|dao động/i, "nguồn sóng", "sóng lan ra môi trường"],
-  [/dòng điện|điện áp/i, "mạch điện", "dòng điện chạy qua mạch"],
+  [/điện áp|mạch điện/i, "mạch điện", "dòng điện chạy qua mạch"],
   [/lực|gia tốc|trọng lực/i, "vật thể", "lực làm vật đổi chuyển động"],
 ];
 
@@ -1496,6 +2005,42 @@ interface PhysicsFamily {
   processes: string[];
 }
 const PHYSICS_FAMILIES: PhysicsFamily[] = [
+  {
+    // Sét/plasma (vòng 3, job "Sét nóng hơn Mặt Trời?"): element là cụm
+    // danh từ trọn theo đúng đối tượng claim nhắc tới, process xoay theo
+    // scene để mechanism không giống hệt qua nhiều scene.
+    primitive: "process_flow",
+    pattern: /tia sét|kênh plasma|plasma sét|quang cầu|sóng xung kích|tiếng sấm|ion hóa không khí|sét[^.]{0,60}(nóng|nhiệt độ|plasma)/i,
+    elements: (text) => {
+      const candidates: Array<[RegExp, string]> = [
+        [/kênh plasma|plasma sét|tia sét|sét/i, "kênh plasma sét"],
+        [/quang cầu|mặt trời/i, "quang cầu Mặt Trời"],
+        [/ion hóa|không khí/i, "không khí bị ion hóa"],
+        [/dòng điện/i, "dòng điện cực mạnh"],
+        [/sóng xung kích/i, "sóng xung kích"],
+        [/tiếng sấm|sấm/i, "tiếng sấm"],
+      ];
+      const picked = candidates.filter(([re]) => re.test(text)).map(([, el]) => el);
+      // Kênh plasma sét là vật thể trung tâm của họ này: luôn có mặt để
+      // graph/nhãn neo đúng phần tử đang vẽ, kể cả scene sóng/tiếng sấm.
+      if (!picked.includes("kênh plasma sét")) picked.unshift("kênh plasma sét");
+      for (const fallback of ["không khí bị ion hóa", "sóng xung kích"]) {
+        if (picked.length >= 3) break;
+        if (!picked.includes(fallback)) picked.push(fallback);
+      }
+      return picked.slice(0, 4);
+    },
+    processes: [
+      "dòng điện cực mạnh ion hóa không khí, tạo kênh plasma sét nóng lên đột ngột",
+      "kênh plasma sét nóng hơn quang cầu Mặt Trời trong khoảnh khắc phóng điện",
+      "không khí bị ion hóa giãn nở đột ngột quanh kênh plasma sét",
+      "sóng xung kích lan ra từ kênh plasma sét và yếu dần thành tiếng sấm",
+      "nhiệt độ kênh plasma sét tăng vọt khi dòng điện cực mạnh chạy qua không khí",
+      "quang cầu Mặt Trời nóng đều, còn kênh plasma sét nóng tập trung trong chớp mắt",
+      "không khí quanh kênh plasma sét bị nén rồi giãn ra thành sóng xung kích",
+      "tiếng sấm là sóng xung kích yếu dần khi lan xa khỏi kênh plasma sét",
+    ],
+  },
   {
     primitive: "stratified_layers",
     pattern: /cách nhiệt|phân tầng|đáy hồ|lớp băng[^.]{0,40}(mặt|trên)|nước dưới[^.]{0,30}lớp băng|4\s*°?\s*c[^.]{0,30}đáy|đáy[^.]{0,30}4\s*°?\s*c/i,
@@ -1555,22 +2100,40 @@ const NOUN_STOPWORDS = new Set([
   "da", "se", "bi", "o", "tai", "ve", "nhu", "neu", "thi", "ma", "nen",
   "vi", "hay", "hoac", "khong", "co", "can", "phai", "moi", "sau", "truoc",
   "tren", "duoi", "giua", "quanh", "vao", "ra", "len", "xuong", "lai",
-  "rat", "nhieu", "it", "lon", "nho", "thanh", "thanh", "nen", "giup",
-  "lam", "gay", "tao", "chua", "gom", "nam", "dung", "quay", "mat", "tang",
+  "rat", "nhieu", "it", "thanh", "giup", "nhung", "de",
+  "lam", "gay", "tao", "chua", "gom", "nam", "dung", "quay", "tang",
   "giam", "doi", "thay", "bien", "chuyen", "dich", "phat", "thu", "hap",
-  "truyen", "sinh", "xay", "dien", "keo", "day", "giu", "mang", "dua",
+  "truyen", "sinh", "xay", "keo", "day", "giu", "mang", "dua",
   "chi", "con", "van", "dang", "tung", "deu", "cang", "khoang", "gan",
-  "xa", "cao", "thap", "nhanh", "cham", "manh", "yeu", "day", "rong",
-  "sau", "nong", "lanh", "am", "sang", "toi", "moi", "cu", "khac", "giong",
-  "thuong", "luon", "dau", "cuoi", "giua", "ben", "phia", "huong",
+  "xa", "moi", "cu", "khac", "giong", "thuong", "luon", "dau", "cuoi",
+  "ben", "phia", "huong",
+  // Động từ/mảnh ghép làm vỡ cụm danh từ (job sét: đốt/đạt/nhìn/trực giác;
+  // enzyme: "tiêu hao" là động từ, không phải element vật thể/khái niệm).
+  "dot", "dat", "nhin", "khien", "truc", "giac", "ngot", "kich",
+  "tieu", "hao",
   "the", "is", "are", "of", "and", "or", "to", "in", "on", "for", "with",
   "a", "an", "that", "this", "from", "through", "without", "into",
 ]);
 
+/** Cụm danh từ trọn đã biết: quét trước, thắng mọi cách cắt run generic. */
+const KNOWN_NOUN_PHRASES = [
+  "nhiệt độ kênh plasma sét", "kênh plasma sét", "quang cầu Mặt Trời",
+  "không khí bị ion hóa", "dòng điện cực mạnh", "nhiệt độ kênh sét",
+  "nhiệt độ quang cầu", "sóng xung kích", "chênh lệch nhiệt độ",
+  "mạng liên kết hydro", "lớp băng trên mặt hồ", "nước dưới lớp băng",
+  "khoảng trống trong mạng", "kênh plasma", "quang cầu", "Mặt Trời",
+  "Trái Đất", "tiếng sấm", "dòng điện", "không khí", "nhiệt độ",
+  "phân tử nước", "mặt nước", "đáy hồ", "lớp băng", "cục băng",
+  "nước lỏng", "tia sét", "áp suất", "năng lượng", "trọng lực",
+];
+
 /**
- * Đối tượng/khái niệm danh từ rút từ claim cho fallback: cụm từ nội dung
- * liên tiếp (không số/hook/câu hỏi/nhãn vai), ưu tiên cụm dài và tên
- * riêng viết hoa, giữ thứ tự xuất hiện.
+ * Đối tượng/khái niệm danh từ rút từ claim cho fallback: cụm danh từ
+ * TRỌN (kênh plasma sét, quang cầu Mặt Trời, dòng điện cực mạnh, không
+ * khí bị ion hóa), không mảnh một từ động/trạng/liên từ, không cụm bắt
+ * đầu nhưng/khi/trong/để/vì/nên. Run generic bị cắt tại động từ/liên
+ * từ/số/dấu câu và bị tỉa mép mảnh; run dài không bị chặt 4 từ tùy tiện
+ * thành mảnh cụt như trước (nguồn bệnh job sét).
  */
 export function extractClaimNounConcepts(claimText: string, objective = ""): string[] {
   const stripRole = (t: string) => {
@@ -1581,54 +2144,87 @@ export function extractClaimNounConcepts(claimText: string, objective = ""): str
   const collect = (raw: string): string[] => {
     const text = stripRole(sanitizeOnScreenText(raw))
       .replace(/\([^)]*\)/g, " ")
-      .replace(/[ρ≈≤≥<>]=?/g, " ");
+      .replace(/[ρ≈≤≥<>]=?/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const phrases: Array<{ text: string; at: number; proper: boolean; known: boolean }> = [];
+    const foldedText = fold(text);
+    for (const phrase of KNOWN_NOUN_PHRASES) {
+      const idx = foldedText.indexOf(fold(phrase));
+      if (idx >= 0) {
+        phrases.push({ text: phrase, at: idx, proper: /[A-ZÀ-Ỹ]/.test(phrase), known: true });
+      }
+    }
     const tokens = text.split(/\s+/).filter(Boolean);
+    const cleanTok = (tok: string) => tok.replace(/[?.!,;:"“”'()[\]]/g, "");
     const isContent = (tok: string): boolean => {
-      const clean = tok.replace(/[?.!,;:"“”'()[\]]/g, "");
+      const clean = cleanTok(tok);
       if (!clean || /\d/.test(clean)) return false;
       if (!/[A-Za-zÀ-ỹ]/.test(clean)) return false;
       const folded = fold(clean).replace(/[^a-z-]/g, "");
       if (folded.length < 2) return false;
-      if (/^[A-ZÀ-Ỹ]/.test(clean) && clean.length >= 2 && !NOUN_STOPWORDS.has(folded)) return true;
+      // Từ có dấu trùng dạng không dấu với stopword nhưng là danh từ:
+      // cơ (≠ có), mặt (≠ mất), điện (≠ diễn), động (≠ đồng).
+      if (["cơ", "mặt", "điện", "động", "hóa", "dòng", "băng", "đất", "trời"].includes(clean.toLowerCase())) return true;
       return !NOUN_STOPWORDS.has(folded);
     };
-    const phrases: Array<{ text: string; at: number; proper: boolean }> = [];
     let run: string[] = [];
     let runAt = 0;
     const flush = () => {
+      // Tỉa mép mảnh: "trời" không đứng đầu cụm (chỉ trong Mặt Trời),
+      // tính từ treo ở mép (cực/rất) không mở/đóng cụm danh từ.
+      while (run.length && ["troi", "cuc", "rat"].includes(fold(run[0]!))) run.shift();
+      while (run.length && ["cuc", "rat", "troi"].includes(fold(run[run.length - 1]!))) run.pop();
       if (run.length >= 2) {
-        for (let i = 0; i < run.length; i += 4) {
-          const chunk = run.slice(i, i + 4);
-          if (chunk.length >= 2) {
-            phrases.push({
-              text: chunk.join(" "),
-              at: runAt + i,
-              proper: chunk.some((w) => /^[A-ZÀ-Ỹ]/.test(w)),
-            });
+        const cand = run.length <= 4 ? run : run.slice(0, 4);
+        const candText = cand.join(" ");
+        if (!isMechanismElementFragment(candText)) {
+          phrases.push({
+            text: candText,
+            at: runAt,
+            proper: cand.some((w) => /^[A-ZÀ-Ỹ]/.test(w)),
+            known: false,
+          });
+        } else if (run.length > 4) {
+          const tail = run.slice(-4).join(" ");
+          if (!isMechanismElementFragment(tail)) {
+            phrases.push({ text: tail, at: runAt, proper: false, known: false });
           }
         }
-      } else if (run.length === 1) {
-        const w = run[0]!;
-        if (/^[A-ZÀ-Ỹ]/.test(w) || w.length >= 5) {
-          phrases.push({ text: w, at: runAt, proper: /^[A-ZÀ-Ỹ]/.test(w) });
-        }
       }
+      // Một từ đơn generic không bao giờ là element (mảnh); tên riêng
+      // một từ cũng bỏ — element phải là cụm trọn hoặc cụm đã biết.
       run = [];
     };
     tokens.forEach((tok, i) => {
-      const clean = tok.replace(/[?.!,;:"“”'()[\]]/g, "");
       if (isContent(tok)) {
         if (run.length === 0) runAt = i;
-        run.push(clean);
+        run.push(cleanTok(tok));
         if (/[.;:]$/.test(tok)) flush();
       } else {
         flush();
       }
     });
     flush();
-    return phrases
-      .filter((ph) => !isNonPhysicalMechanismElement(ph.text) && !isTruncatedText(ph.text))
-      .sort((a, b) => Number(b.proper) - Number(a.proper) || words(b.text).length - words(a.text).length || a.at - b.at)
+    const valid = phrases.filter((ph) =>
+      !isNonPhysicalMechanismElement(ph.text) &&
+      !isMechanismElementFragment(ph.text) &&
+      (!isTruncatedText(ph.text) || /(nhiệt năng|động năng|thế năng)$/i.test(ph.text)) &&
+      words(ph.text).length >= 2);
+    // Bỏ cụm bị cụm dài hơn chứa trọn ("kênh plasma" khi đã có
+    // "kênh plasma sét"; "Mặt Trời" khi đã có "quang cầu Mặt Trời").
+    const deduped = valid.filter((ph, i) =>
+      !valid.some((other, j) =>
+        j !== i &&
+        fold(other.text).includes(fold(ph.text)) &&
+        words(other.text).length > words(ph.text).length) &&
+      valid.findIndex((o) => fold(o.text) === fold(ph.text)) === i);
+    return deduped
+      .sort((a, b) =>
+        Number(b.known) - Number(a.known) ||
+        Number(b.proper) - Number(a.proper) ||
+        words(b.text).length - words(a.text).length ||
+        a.at - b.at)
       .slice(0, 4)
       .sort((a, b) => a.at - b.at)
       .map((ph) => ph.text.charAt(0).toLowerCase() + ph.text.slice(1));
@@ -1655,7 +2251,8 @@ function claimContentClause(claimText: string, objective: string): string {
       clause && words(clause).length >= 3 && !isMetaText(clause) &&
       !isPureNumberText(clause) && !isTruncatedText(clause) && !/\?/.test(clause)
     ) {
-      return clause.charAt(0).toLowerCase() + clause.slice(1);
+      const display = formatViNumberText(clause);
+      return display.charAt(0).toLowerCase() + display.slice(1);
     }
   }
   return "khái niệm chính biến đổi theo điều kiện của nó";
@@ -1670,6 +2267,14 @@ export function deriveSceneMechanism(params: {
   sceneIndex?: number;
 }): SceneMechanism {
   const sceneIdx = typeof params.sceneIndex === "number" ? Math.abs(params.sceneIndex) : 0;
+  // Đầu vào claim/objective/boardLines có thể mang tên biến thô/số sai
+  // định dạng: chuẩn hoá trước khi trích element/process/graph.
+  params = {
+    ...params,
+    claimText: formatViNumberText(humanizeVariableLabels(params.claimText)),
+    objective: formatViNumberText(humanizeVariableLabels(params.objective)),
+    boardLines: params.boardLines.map((l) => displayLabelText(l)),
+  };
   // Mọi nhánh return đều gắn SceneGraph DSL suy từ mechanism + claim.
   const withGraph = (mech: Omit<SceneMechanism, "graph">): SceneMechanism => ({
     ...mech,
@@ -1717,9 +2322,9 @@ export function deriveSceneMechanism(params: {
   // cơ chế (bay hơi -> đối lưu -> siêu lạnh -> đậy kín) thay vì lặp một
   // mechanism tổng hợp nguyên xi mọi cảnh.
   const clauses = params.claimText
-    .split(/;|,(?=\s*(?:bay hơi|đối lưu|siêu lạnh|đậy kín|khuấy|kết tinh|đóng băng))/)
+    .split(/;|(?<=[.!?])\s+|,(?=\s*(?:bay hơi|đối lưu|siêu lạnh|đậy kín|khuấy|kết tinh|đóng băng|và|nhưng|nên|vì|khi|để|mà)\s)/)
     .map((c) => c.trim())
-    .filter((c) => c.length > 8);
+    .filter((c) => c.length > 8 && words(c).length >= 4);
   const focus =
     clauses.length > 1 && typeof params.sceneIndex === "number"
       ? clauses[params.sceneIndex % clauses.length]!
@@ -1752,11 +2357,20 @@ export function deriveSceneMechanism(params: {
       ? `so sánh ${contrast[1]} với ${contrast[2]} ${processVariants[variantIdx % processVariants.length]}`
       : "";
   if (contrast || processes.length > 0) {
+    const cleanElements = elements
+      .filter((e) => !isNonPhysicalMechanismElement(e) && !isMechanismElementFragment(e));
+    // Element mỏng/mảnh thì bổ cụm danh từ trọn từ mệnh đề focus của scene.
+    if (cleanElements.length < 2) {
+      for (const concept of extractClaimNounConcepts(focus, params.objective)) {
+        if (!cleanElements.includes(concept)) cleanElements.push(concept);
+        if (cleanElements.length >= 3) break;
+      }
+    }
     return withGraph({
       primitive: contrast ? "two_state_comparison" : "process_flow",
       claimId: params.claimId,
-      elements: elements.filter((e) => !isNonPhysicalMechanismElement(e)).slice(0, 4),
-      process,
+      elements: cleanElements.slice(0, 4),
+      process: formatViNumberText(process),
     });
   }
   // Fallback: element là đối tượng/khái niệm danh từ từ claim (không lấy
@@ -1771,8 +2385,11 @@ export function deriveSceneMechanism(params: {
     timeline: "timeline_board",
     algorithm: "algorithm_board",
   };
-  const concepts = extractClaimNounConcepts(params.claimText, params.objective);
-  const clause = claimContentClause(params.claimText, params.objective);
+  const focusConcepts = extractClaimNounConcepts(focus, params.objective);
+  const concepts = focusConcepts.length >= 2
+    ? focusConcepts
+    : extractClaimNounConcepts(params.claimText, params.objective);
+  const clause = claimContentClause(focus, params.objective);
   const fallbackVariant = sceneIdx + Math.floor(sceneIdx / 8);
   const fallbackProcess = fallbackVariant % 8 === 0
     ? clause
@@ -1797,7 +2414,7 @@ export function buildSceneTextAnchors(params: {
   const fallbackElement = elements[0] ?? params.mechanism.elements[0] ?? "khái niệm đang xét";
   const mechanismText = isMetaText(params.mechanism.process) || !params.mechanism.process.trim()
     ? `trạng thái của ${fallbackElement} đang biến đổi`
-    : params.mechanism.process;
+    : displayLabelText(params.mechanism.process);
   const descriptiveText = (element: string): string => {
     const text = shortenCompleteClause(`${element}: ${mechanismText}`, 10);
     return text && !isTextAnchorTautology(text, element) && !isTruncatedText(text)
@@ -1805,7 +2422,7 @@ export function buildSceneTextAnchors(params: {
       : `${element} đang biến đổi theo cơ chế của nó`;
   };
   for (const raw of params.texts) {
-    const rawText = String(raw || "").replace(/\s+/g, " ").trim();
+    const rawText = displayLabelText(String(raw || "").replace(/\s+/g, " ").trim());
     if (!rawText || isTruncatedText(rawText) || isMetaText(rawText)) continue;
     const folded = fold(rawText);
     const matched =
@@ -1868,18 +2485,18 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         : "voice_and_music"
       : "music_only";
 
-  const hookText = deriveHook(brief, coreClaim, input.scriptHook);
-  const payoffText = derivePayoff(brief, coreClaim);
+  const hookText = displayLabelText(deriveHook(brief, coreClaim, input.scriptHook));
+  const payoffText = displayLabelText(derivePayoff(brief, coreClaim));
   const label = format === "A_music_only" ? null : deriveLabel(brief, coreClaim);
-  const labelText = label?.text ?? null;
+  const labelText = label ? displayLabelText(label.text) : null;
   const commentPrompt = deriveCommentPrompt(brief, coreClaim);
   // Chữ thật sự hiển thị (cover/caption/thoại) không lấy learningObjective
   // tiếng Anh nội bộ của registry curated; objective chỉ dùng khi sạch audit.
   const objectiveClean =
     auditOnScreenText(brief.learningObjective, brief.language).length === 0;
-  const displayObjective = objectiveClean
+  const displayObjective = displayLabelText(objectiveClean
     ? shorten(firstSentence(brief.learningObjective), 18)
-    : payoffText.replace(/\.$/, "");
+    : payoffText.replace(/\.$/, ""));
 
   // Payoff phải nằm trong ngưỡng QA (qaReport: max(21/25, duration-10)):
   // planner cũ đặt duration-7 nên video 90s payoff 83s tự vi phạm QA 80s.
@@ -1899,8 +2516,26 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
           commentPrompt,
           durationSec: duration,
         }).find((c) => c.role === "label") ?? null;
+  // Số payoff/stat evidence: số trong payoff (fallback số claim lõi),
+  // bỏ số generic 0/1/2. Mọi stat pill/milestone/anchorBadge/nhãn chứa
+  // các số này chỉ hiện từ payoffStart; trước đó ẩn/dấu hỏi (job sét).
+  const payoffNumbers = new Set(
+    (numbersIn(payoffText).length ? numbersIn(payoffText) : numbersIn(coreClaim.text))
+      .filter((n) => Number(n) >= 3 || /\./.test(n))
+  );
+  if (labelCue && labelCue.fromSec < payoffStart &&
+      numbersIn(labelCue.text).some((n) => payoffNumbers.has(n))) {
+    const labelDur = Math.min(3, labelCue.toSec - labelCue.fromSec);
+    labelCue.fromSec = payoffStart;
+    labelCue.toSec = round2(Math.min(duration - 1, payoffStart + labelDur));
+  }
   const milestones =
-    format === "A_music_only" ? [] : deriveMilestones(brief, duration, labelCue);
+    format === "A_music_only"
+      ? []
+      : deriveMilestones(brief, duration, labelCue, {
+          payoffStartSec: payoffStart,
+          payoffNumbers,
+        });
   const overlayCues: M89TextOverlayCue[] = [
     ...(labelCue ? [labelCue] : []),
     ...milestones.map((m) => ({
@@ -1911,15 +2546,25 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     })),
   ].sort((a, b) => a.fromSec - b.fromSec);
 
-  const anchorMilestone = milestones[0];
+  const anchorMilestone =
+    milestones.find((m) => numbersIn(m.text).some((n) => payoffNumbers.has(n))) ??
+    milestones[0];
   const anchorBadge = anchorMilestone
-    ? { text: anchorMilestone.text, claimId: anchorMilestone.claimId, zone: "upper_right" as const }
+    ? {
+        text: anchorMilestone.text,
+        claimId: anchorMilestone.claimId,
+        zone: "upper_right" as const,
+        // Contract gate: renderer chỉ hiện text thật từ startSec, trước
+        // đó hiện placeholderText "?" — không lộ stat payoff frame đầu.
+        startSec: anchorMilestone.atSec,
+        placeholderText: "?",
+      }
     : undefined;
-  const payoffEarly = { text: payoffText, claimId: coreClaim.claimId, atSec: 0 };
+  const payoffEarly = { text: payoffText, claimId: coreClaim.claimId, atSec: payoffStart };
   const challengeNums = numbersIn(coreClaim.text);
   const challengeEnding = {
     text: challengeNums.length
-      ? `Thử thách: đổi số ${challengeNums[0]} thì kết quả sao? Comment đáp án nhé`
+      ? `Thử thách: đổi số ${formatViNumberText(challengeNums[0]!)} thì kết quả sao? Comment đáp án nhé`
       : commentPrompt,
     claimId: coreClaim.claimId,
   };
@@ -2170,12 +2815,16 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // Dedupe nhãn event toàn plan (vòng 2): một nhãn bước chỉ hiện một lần
   // trong cả video, không lặp "mặt nước: tinh thể băng lan dần" mọi scene.
   const usedEventLabels = new Set<string>();
+  const usedMechanismKeys = new Map<string, number>();
   const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
     const overlayTexts = [
       ...sceneRoles[i]!.filter((r) => r !== "label").flatMap((role) => overlayFor(role)),
       // Label/mốc số thuộc scene chứa trọn khoảng thời gian của cue.
       ...overlayCues
         .filter((c) => (c.role === "label" || c.role === "milestone")
+          // Scene cuối là comment/loop: không chữ overlay trong scene
+          // (cue milestone gate ở payoff vẫn nằm trong overlayCues).
+          && i < sceneBounds.length - 1
           && c.fromSec >= startSec - 0.01 && c.toSec <= endSec + 0.01)
         .map((c) => ({
           role: c.role as DesignPlanOverlayRole,
@@ -2225,10 +2874,15 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     // Music-only (Format B, gồm hạ cấp từ C khi thoại không dùng được)
     // vẫn cần caption đọc được: lấy từ objective của cảnh — chữ neo đúng
     // mechanism đang hiện — thay vì để trống rồi compose tự suy template.
+    const beforePayoff = startSec < payoffStart - 0.01;
+    const gateText = (t: string): string => {
+      const display = displayLabelText(t);
+      return beforePayoff ? maskPayoffNumbers(display, payoffNumbers) : display;
+    };
     const captionChunks = narration
       ? chunkCaption(narration)
       : format === "B_hook_board"
-        ? chunkCaption(sceneObjectives[i]!)
+        ? chunkCaption(sceneObjectives[i]!).map((c) => gateText(c))
         : [];
     const sceneClaim = i === 0 || i >= payoffSceneIndex ? coreClaim : sceneClaimFor(i - 1);
     const sceneGrammar = chooseSceneVisualGrammar(
@@ -2236,21 +2890,45 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     );
     // Nhãn số phải kèm đối tượng/đơn vị: số trần "0.917" không lên hình.
     const sceneLabels = labeledNumbers(claimDisplayText(sceneClaim))
-      .filter((l) => /[A-Za-zÀ-ỹ]/.test(l) && !isPureNumberText(l) && !isMetaText(l));
+      .filter((l) => /[A-Za-zÀ-ỹ]/.test(l) && !isPureNumberText(l) && !isMetaText(l))
+      .map((l) => gateText(l));
     const span = Math.max(0.5, endSec - startSec);
     const mechanism = deriveSceneMechanism({
       claimText: claimDisplayText(sceneClaim),
-      objective: sceneObjectives[i]!,
+      objective: gateText(sceneObjectives[i]!),
       grammar: sceneGrammar,
       claimId: sceneClaim.claimId,
-      boardLines: [...sceneLabels, sceneObjectives[i]!],
+      boardLines: [...sceneLabels, gateText(sceneObjectives[i]!)],
       sceneIndex: i,
     });
+    if (beforePayoff) {
+      mechanism.process = maskPayoffNumbers(mechanism.process, payoffNumbers);
+    }
+    // Đa dạng mechanism toàn plan: cùng primitive+elements+process không
+    // giống hệt >=3 scene — lần thứ ba gắn mệnh đề objective của chính
+    // scene để process tiến triển theo nội dung scene.
+    {
+      const mechKey = `${mechanism.primitive}|${mechanism.elements.join(",")}|${mechanism.process}`;
+      const seenCount = usedMechanismKeys.get(mechKey) ?? 0;
+      if (seenCount >= 2) {
+        const objectiveClause = gateText(
+          sceneObjectives[i]!.replace(/^[^:]{2,40}:\s*/, "").replace(/[?.!]$/, ""));
+        if (words(objectiveClause).length >= 3 && !isMetaText(objectiveClause) &&
+            !isStepLabelFragment(objectiveClause)) {
+          mechanism.process =
+            `${mechanism.process}; ${objectiveClause.charAt(0).toLowerCase()}${objectiveClause.slice(1)}`;
+        } else {
+          mechanism.process = `${mechanism.process} ở bước kiểm chứng thứ ${seenCount + 1}`;
+        }
+      }
+      const finalKey = `${mechanism.primitive}|${mechanism.elements.join(",")}|${mechanism.process}`;
+      usedMechanismKeys.set(finalKey, (usedMechanismKeys.get(finalKey) ?? 0) + 1);
+    }
     const textAnchors = buildSceneTextAnchors({
       texts: [
-        sceneObjectives[i]!,
-        ...overlayTexts.map((o) => o.text),
-        ...(narration ? [shortenCompleteClause(firstSentence(narration), 10)] : []),
+        gateText(sceneObjectives[i]!),
+        ...overlayTexts.map((o) => gateText(o.text)),
+        ...(narration ? [gateText(shortenCompleteClause(firstSentence(narration), 10))] : []),
       ],
       mechanism,
     });
@@ -2261,18 +2939,31 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       .split(/;|,\s+/)
       .map((c) => c.trim())
       .filter((c) => words(c).length >= 3);
-    const objectiveContent = sceneObjectives[i]!.replace(/^[^:]{2,40}:\s*/, "");
-    // Element + mệnh đề cơ chế vừa khung nhãn: cắt mệnh đề theo từ treo,
-    // không để shorten theo mệnh đề trả về mỗi tên element (tautology).
+    const objectiveContent = gateText(
+      sceneObjectives[i]!.replace(/^[^:]{2,40}:\s*/, ""));
+    // Nhãn bước là mệnh đề trọn: chỉ ghép element với mệnh đề cơ chế trọn
+    // vừa khung; mệnh đề dài thì dùng mẫu động từ trọn theo element,
+    // không cắt ngang thành "quang cầu trong quá trình" (job sét).
+    const elementTemplates = [
+      (el: string) => `${el} đang biến đổi rõ dần`,
+      (el: string) => `${el} thay đổi trạng thái`,
+      (el: string) => `${el} là nơi cơ chế diễn ra`,
+      (el: string) => `${el} được đối chiếu rõ dần`,
+    ];
     const elementProcessLabel = (el: string, ei: number): string => {
       const clause = processClauses[ei % Math.max(1, processClauses.length)] ?? mechanism.process;
-      const budget = Math.max(3, 9 - words(el).length);
-      const clauseWords = words(clause).slice(0, budget);
-      while (clauseWords.length > 3 && isTruncatedText(clauseWords.join(" "))) clauseWords.pop();
-      return `${el}: ${clauseWords.join(" ")}`;
+      const gatedClause = gateText(clause);
+      if (words(gatedClause).length >= 3 &&
+          words(el).length + words(gatedClause).length <= 10 &&
+          !isTruncatedText(gatedClause) && !isStepLabelFragment(gatedClause)) {
+        return `${el}: ${gatedClause}`;
+      }
+      return elementTemplates[(ei + i) % elementTemplates.length]!(el);
     };
     const completeLabel = (t: string): boolean =>
-      words(t).length >= 3 && !isTruncatedText(t) && !/[≈<>]/.test(t) && !/\.\.\.|…/.test(t);
+      words(t).length >= 3 && !isTruncatedText(t) && !isStepLabelFragment(t) &&
+      !isRawVariableLabel(t) && !hasNonViNumberFormat(t) &&
+      !/[≈<>]/.test(t) && !/\.\.\.|…/.test(t);
     const eventLabels = [
       ...mechanism.elements.map((el, ei) => elementProcessLabel(el, ei)),
       ...textAnchors
@@ -2283,11 +2974,12 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
         : []),
       ...(narration
         ? narration.split(/(?<=[.!?])\s+/)
-            .map((sent) => sent.replace(/[.!?]$/, ""))
+            .map((sent) => gateText(sent.replace(/[.!?]$/, "")))
             .filter((sent) => completeLabel(sent) && words(sent).length <= 9)
         : []),
       ...sceneLabels,
-      ...mechanism.elements.map((el) => `${el} trong quá trình biến đổi`),
+      ...mechanism.elements.map((el, ei) =>
+        elementTemplates[(ei + i + 1) % elementTemplates.length]!(el)),
     ].filter(
       (l, idx, arr) =>
         l && completeLabel(l) && !isMetaText(l) && !isPureNumberText(l) &&
@@ -2297,7 +2989,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       sceneIndex: i,
       startSec: round2(startSec),
       endSec: round2(endSec),
-      objective: sceneObjectives[i]!,
+      objective: gateText(sceneObjectives[i]!),
       claimIds: [sceneClaim.claimId],
       visual: {
         kind: rep.kind,
@@ -2305,7 +2997,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
           `Hình trực quan ${sceneGrammar} cho "${brief.normalizedTopic}": ${sceneLabels.join(" · ") || sceneObjectives[i]}`,
           i
         ),
-        onScreenText: overlayTexts.map((o) => o.text),
+        onScreenText: overlayTexts.map((o) => gateText(o.text)),
         grammar: sceneGrammar,
         labels: sceneLabels,
         layoutMode: layoutModeForScene(i),
@@ -2362,7 +3054,8 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // Cover subtitle theo ngôn ngữ job (vòng 2): video tiếng Việt không
   // mang normalizedTopic tiếng Anh ("Ice Floats Why Quiz") lên cover —
   // dùng payoff/coreIdea rút gọn tiếng Việt; không ứng viên sạch thì null.
-  const coverTitle = shortenCompleteClause(hookText.replace(/[?.!]$/, ""), 5);
+  const coverTitle = displayLabelText(
+    shortenCompleteClause(hookText.replace(/[?.!]$/, ""), 5));
   const coverSubtitle = ((): string | null => {
     const candidates =
       brief.language === "vi"
@@ -2378,9 +3071,13 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
             firstSentence(displaySegment(brief.coreIdea)),
           ];
     for (const cand of candidates) {
-      const subtitle = shortenCompleteClause(cand.replace(/[?.!]$/, ""), 8);
+      // Subtitle là chữ hiển thị: số phải chuẩn vi-VN ngay khi dựng
+      // ("Vi sóng 2.45 GHz" -> "2,45 GHz"), không để validator chặn plan.
+      const subtitle = displayLabelText(
+        shortenCompleteClause(cand.replace(/[?.!]$/, ""), 8));
       if (
         subtitle && words(subtitle).length >= 2 && !isTruncatedText(subtitle) &&
+        !hasNonViNumberFormat(subtitle) && !isRawVariableLabel(subtitle) &&
         !/[≈<>]/.test(subtitle) &&
         !isMetaText(subtitle) && !isForeignLanguageText(subtitle, brief.language) &&
         auditOnScreenText(subtitle, brief.language).length === 0 &&
@@ -2443,7 +3140,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       subtitle: coverSubtitle,
     },
     captionPost: {
-      text: `${hookText} ${displayObjective}. ${commentPrompt}`,
+      text: displayLabelText(`${hookText} ${displayObjective}. ${commentPrompt}`),
       hashtags,
     },
     accuracyNotes,
@@ -2521,6 +3218,27 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   const errors: string[] = [];
   const warnings: string[] = [];
   const claimMap = new Map(brief.claims.map((c) => [c.claimId, c]));
+  // Vòng 3: cổng chữ hiển thị dùng chung — biến thô, số chưa chuẩn
+  // vi-VN, stat payoff lộ trước mốc payoff đều bị chặn bằng mã rõ.
+  // Chỉ số thật trong payoff text mới là stat payoff bị gate; payoff
+  // không số thì không suy diễn số claim lõi thành đáp án bị lộ.
+  const payoffGateNumbers = new Set(
+    numbersIn(plan.payoff.text).filter((n) => Number(n) >= 3 || /\./.test(n))
+  );
+  const containsPayoffNumber = (text: string): boolean =>
+    numbersIn(text).some((n) => payoffGateNumbers.has(n));
+  const checkDisplayText = (label: string, text: string) => {
+    if (isRawVariableLabel(text)) {
+      errors.push(
+        `RAW_VARIABLE_LABEL: ${label} chứa tên biến thô "${text}" — nhãn phải tiếng người (vd "Nhiệt độ kênh sét"), ký hiệu chỉ trong ngoặc`
+      );
+    }
+    if (hasNonViNumberFormat(text)) {
+      errors.push(
+        `NUMBER_FORMAT_NOT_VI: ${label} chứa số chưa chuẩn vi-VN "${text}" — phân nghìn dấu chấm, thập phân dấu phẩy (20.000 K, 5.772 K)`
+      );
+    }
+  };
 
   if (plan.schemaVersion !== DESIGN_PLAN_SCHEMA_VERSION) {
     errors.push("schemaVersion không đúng design-plan.v1");
@@ -2575,6 +3293,12 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     errors.push("Format A là đối chứng music_only, không được có overlay cues");
   }
   for (const cue of plan.overlayCues) {
+    checkDisplayText(`overlay ${cue.role}`, cue.text);
+    if (cue.fromSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(cue.text)) {
+      errors.push(
+        `PAYOFF_STAT_LEAK: overlay ${cue.role} "${cue.text}" hiện số payoff từ ${cue.fromSec}s trước mốc payoff ${plan.payoff.atSec}s — stat/evidence payoff chỉ hiện sau mốc payoff, trước đó ẩn/dấu hỏi`
+      );
+    }
     if (cue.role !== "label" && cue.role !== "milestone") {
       errors.push(
         `overlay ${cue.role} chữ lớn giữa khung bị cấm: hook/payoff thuộc cover/caption, khung hình dành cho hình ảnh trực quan`
@@ -2590,6 +3314,12 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     }
   }
   for (const milestone of plan.milestones ?? []) {
+    checkDisplayText("milestone", milestone.text);
+    if (milestone.atSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(milestone.text)) {
+      errors.push(
+        `PAYOFF_STAT_LEAK: milestone "${milestone.text}" hiện số payoff từ ${milestone.atSec}s trước mốc payoff ${plan.payoff.atSec}s`
+      );
+    }
     const claim = claimMap.get(milestone.claimId);
     if (!claim || !VERIFIED.has(claim.verifiability)) {
       errors.push(`milestone "${milestone.text}": claimId ${milestone.claimId} không verified`);
@@ -2667,10 +3397,11 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   }
   for (const [label, text] of [
     ["cover.title", plan.cover.title],
+    ...(plan.cover.subtitle ? [["cover.subtitle", plan.cover.subtitle] as [string, string]] : []),
     ["captionPost", plan.captionPost.text],
     ["comment_prompt", plan.loopOrCommentPrompt],
-    ...plan.overlayCues.map((c) => [`overlay ${c.role}`, c.text] as [string, string]),
   ] as Array<[string, string]>) {
+    checkDisplayText(label, text);
     for (const issue of auditOnScreenText(text, brief.language)) {
       errors.push(`${label}: ${issue}`);
     }
@@ -2750,6 +3481,42 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (cue.endSec > plan.durationTargetSec + 0.01) {
         errors.push(`scene ${scene.sceneIndex}: caption cue vượt thời lượng`);
       }
+      checkDisplayText(`scene ${scene.sceneIndex} caption`, cue.text);
+      if (isCaptionChunkFragment(cue.text)) {
+        errors.push(
+          `CAPTION_CHUNK_FRAGMENT: scene ${scene.sceneIndex}: caption chunk bắt đầu bằng mảnh từ ghép: "${cue.text}" — chunker phải cắt theo cụm nghĩa, không tách từ ghép`
+        );
+      }
+      const prevCue = scene.captionCues[cueIdx - 1]?.text.trim() ?? "";
+      if (prevCue && fold(prevCue).replace(/\s+/g, " ") === fold(cue.text.trim()).replace(/\s+/g, " ")) {
+        errors.push(
+          `CAPTION_CHUNK_REPEATED: scene ${scene.sceneIndex}: caption chunk lặp liên tiếp: "${cue.text}"`
+        );
+      }
+      if (prevCue) {
+        const prevFold = fold(prevCue).replace(/[?.!,;:]+$/, "");
+        const curFold = fold(cue.text.trim());
+        const splitCompound = CAPTION_COMPOUNDS.some((compound) => {
+          const parts = fold(compound).split(" ");
+          for (let k = 1; k < parts.length; k++) {
+            // Biên từ thật: "chiều | Làm" không phải tách "hiểu lầm"
+            // (fold "chieu" chứa "hieu" + "lam") — so khớp nguyên từ.
+            const prefix = parts.slice(0, k).join(" ");
+            const suffix = parts.slice(k).join(" ");
+            if ((prevFold === prefix || prevFold.endsWith(` ${prefix}`)) &&
+                (curFold === suffix || curFold.startsWith(`${suffix} `) ||
+                 curFold.startsWith(`${suffix}.`) || curFold.startsWith(`${suffix},`))) {
+              return true;
+            }
+          }
+          return false;
+        });
+        if (splitCompound) {
+          errors.push(
+            `CAPTION_CHUNK_FRAGMENT: scene ${scene.sceneIndex}: caption tách từ ghép qua biên chunk: "${prevCue}" | "${cue.text}"`
+          );
+        }
+      }
     });
   }
   // Hình trực quan theo cơ chế (Abigail 2026-12-15 bỏ đường mắt): mỗi
@@ -2779,7 +3546,11 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
         errors.push(`scene ${scene.sceneIndex}: mechanism.elements trống/cụt`);
       }
       for (const element of mech.elements) {
-        if (isMetaText(element)) {
+        if (isMechanismElementFragment(element)) {
+          errors.push(
+            `MECHANISM_ELEMENT_FRAGMENT: scene ${scene.sceneIndex}: element "${element}" là mảnh từ/cụm cụt — element phải là cụm danh từ trọn, không bắt đầu nhưng/khi/trong/để/vì/nên, không mảnh một từ động/trạng/liên từ`
+          );
+        } else if (isMetaText(element)) {
           errors.push(`META_TEXT_ON_SCREEN: scene ${scene.sceneIndex}: mechanism element chứa chữ meta: "${element}"`);
         } else if (isNonPhysicalMechanismElement(element)) {
           errors.push(
@@ -2793,11 +3564,30 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (isMetaText(mech.process)) {
         errors.push(`META_TEXT_ON_SCREEN: scene ${scene.sceneIndex}: mechanism.process chứa chữ meta/planning: "${mech.process}"`);
       }
+      checkDisplayText(`scene ${scene.sceneIndex} mechanism.process`, mech.process);
+      if (scene.startSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(mech.process)) {
+        errors.push(
+          `PAYOFF_STAT_LEAK: scene ${scene.sceneIndex}: mechanism.process hiện số payoff trước mốc payoff ${plan.payoff.atSec}s: "${mech.process}"`
+        );
+      }
       // SceneGraph DSL: có graph thì phải qua contract scene-graph.v1
       // (label neo elements, không orphan/kind/relation lạ, state chuẩn);
-      // graph vắng mặt vẫn hợp lệ cho plan cũ.
+      // graph vắng mặt vẫn hợp lệ cho plan cũ. Context claim/objective/
+      // process của chính scene là bắt buộc để cổng
+      // SCENE_GRAPH_IRRELEVANT_PRIMITIVE chặn cứng primitive lạc họ
+      // (wave/balance/orbit/plasma sét) thay vì chỉ suy từ elements.
       if (mech.graph !== undefined) {
-        for (const graphError of validateSceneGraph(mech.graph, mech.elements)) {
+        const mechClaim = claimMap.get(mech.claimId);
+        for (const graphError of validateSceneGraph(mech.graph, mech.elements, {
+          // Bản hiển thị (v_quỹ đạo -> vận tốc quỹ đạo) + bản gốc:
+          // derive graph xét claimDisplayText, validator xét cùng ngữ
+          // cảnh đó mới không chặn orbit ISS oan vì tên biến thô.
+          claimText: mechClaim
+            ? `${humanizeVariableLabels(claimDisplayText(mechClaim))} ${mechClaim.text}`.trim()
+            : "",
+          objective: scene.objective,
+          process: mech.process,
+        })) {
           errors.push(`scene ${scene.sceneIndex}: ${graphError}`);
         }
       }
@@ -2825,6 +3615,13 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
         if (isTextAnchorTautology(anchor.text, anchor.element)) {
           errors.push(
             `TEXT_ANCHOR_TAUTOLOGY: scene ${scene.sceneIndex}: chữ "${anchor.text}" chỉ lặp lại phần tử "${anchor.element}", không mô tả cơ chế`
+          );
+        }
+        checkDisplayText(`scene ${scene.sceneIndex} textAnchor`, anchor.text);
+        checkDisplayText(`scene ${scene.sceneIndex} textAnchor.element`, anchor.element);
+        if (scene.startSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(anchor.text)) {
+          errors.push(
+            `PAYOFF_STAT_LEAK: scene ${scene.sceneIndex}: textAnchor hiện số payoff trước mốc payoff ${plan.payoff.atSec}s: "${anchor.text}"`
           );
         }
       }
@@ -2864,6 +3661,17 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (isPureNumberText(ev.label) || isGenericRoleLabel(ev.label)) {
         errors.push(
           `STEP_LABEL_NOT_CONTENT: scene ${scene.sceneIndex}: nhãn bước "${ev.label}" là số thuần/nhãn vai, không neo nội dung cơ chế`
+        );
+      }
+      if (isStepLabelFragment(ev.label)) {
+        errors.push(
+          `STEP_LABEL_FRAGMENT: scene ${scene.sceneIndex}: nhãn bước "${ev.label}" là mảnh cụt — nhãn bước phải là mệnh đề trọn`
+        );
+      }
+      checkDisplayText(`scene ${scene.sceneIndex} nhãn bước`, ev.label);
+      if (scene.startSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(ev.label)) {
+        errors.push(
+          `PAYOFF_STAT_LEAK: scene ${scene.sceneIndex}: nhãn bước "${ev.label}" hiện số payoff trước mốc payoff ${plan.payoff.atSec}s`
         );
       }
       const key = ev.label.trim().toLowerCase();
@@ -2918,6 +3726,14 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
         }
       }
     }
+    for (const text of [...scene.visual.onScreenText, ...scene.visual.labels]) {
+      checkDisplayText(`scene ${scene.sceneIndex} label`, text);
+      if (scene.startSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(text)) {
+        errors.push(
+          `PAYOFF_STAT_LEAK: scene ${scene.sceneIndex}: nhãn/stat "${text}" hiện số payoff trước mốc payoff ${plan.payoff.atSec}s — trước mốc chỉ ẩn/dấu hỏi`
+        );
+      }
+    }
     for (const text of [scene.objective, ...scene.visual.onScreenText, ...scene.visual.labels]) {
       if (PLANNING_TEXT.test(text) || isMetaText(text)) {
         errors.push(
@@ -2942,9 +3758,23 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       }
     }
     for (const [label, count] of planEventLabels) {
-      if (count > 2) {
+      if (count > 1) {
         errors.push(
-          `STEP_LABEL_REPEATED: nhãn bước "${label}" lặp nguyên văn ${count} lần toàn plan (tối đa 2)`
+          `STEP_LABEL_REPEATED: nhãn bước "${label}" lặp nguyên văn ${count} lần toàn plan — dedupe toàn plan, mỗi nhãn bước chỉ hiện một lần`
+        );
+      }
+    }
+    const mechanismKeys = new Map<string, number>();
+    for (const scene of plan.scenes) {
+      const mech = scene.visual.mechanism;
+      if (!mech) continue;
+      const key = `${mech.primitive}|${mech.elements.join(",")}|${mech.process}`;
+      mechanismKeys.set(key, (mechanismKeys.get(key) ?? 0) + 1);
+    }
+    for (const [key, count] of mechanismKeys) {
+      if (count >= 3) {
+        errors.push(
+          `MECHANISM_REPEATED: mechanism giống hệt ${count} scene (${key}) — mechanism/process phải đa dạng theo mệnh đề scene, không giống hệt >=3 scene`
         );
       }
     }
@@ -3028,9 +3858,25 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   }
   if (!plan.visualGrammar) errors.push("visualGrammar thiếu: mọi chủ đề phải có grammar hình động theo cơ chế, không concept-map hộp chữ tĩnh");
   if (plan.payoff.atSec > plan.durationTargetSec) errors.push("payoff.atSec vượt thời lượng");
-  if (plan.anchorBadge) checkPromise("anchorBadge", plan.anchorBadge.text, plan.anchorBadge.claimId, false);
-  if (plan.payoffEarly && plan.payoffEarly.atSec > 2) {
-    errors.push("payoffEarly phải hiện trong 2s đầu (payoff sớm rồi mới chứng minh)");
+  if (plan.anchorBadge) {
+    checkPromise("anchorBadge", plan.anchorBadge.text, plan.anchorBadge.claimId, false);
+    checkDisplayText("anchorBadge", plan.anchorBadge.text);
+    if (containsPayoffNumber(plan.anchorBadge.text) &&
+        (plan.anchorBadge.startSec === undefined ||
+         plan.anchorBadge.startSec < plan.payoff.atSec - 0.01)) {
+      errors.push(
+        `PAYOFF_STAT_LEAK: anchorBadge "${plan.anchorBadge.text}" chứa số payoff nhưng startSec=${plan.anchorBadge.startSec ?? "thiếu"} trước mốc payoff ${plan.payoff.atSec}s — badge chỉ hiện text thật từ startSec >= payoff, trước đó ẩn/dấu hỏi`
+      );
+    }
+  }
+  if (plan.payoffEarly) {
+    checkDisplayText("payoffEarly", plan.payoffEarly.text);
+    if (plan.payoffEarly.atSec < plan.payoff.atSec - 0.01 &&
+        containsPayoffNumber(plan.payoffEarly.text)) {
+      errors.push(
+        `PAYOFF_STAT_LEAK: payoffEarly hiện stat payoff từ ${plan.payoffEarly.atSec}s trước mốc payoff ${plan.payoff.atSec}s — stat/evidence payoff chỉ hiện sau mốc payoff`
+      );
+    }
   }
   if (plan.challengeEnding) {
     checkPromise("challengeEnding", plan.challengeEnding.text, plan.challengeEnding.claimId, false);

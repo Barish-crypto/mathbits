@@ -31,6 +31,7 @@ import {
   isPureNumberText,
   isGenericRoleLabel,
   isSupportedMechanismPrimitive,
+  maskPayoffNumbers,
   validateSceneVisualAsset,
   assetCreditPresent,
   SCENE_LAYOUT_MODES,
@@ -76,7 +77,8 @@ export type RepairActionKind =
   | "hook_rewrite"
   | "eye_path"
   | "visual_grammar"
-  | "progression_rewrite";
+  | "progression_rewrite"
+  | "payoff_stat_gate";
 
 export const QA_RUBRIC: ReadonlyArray<{
   id: QaDimensionId;
@@ -411,6 +413,76 @@ class ReportBuilder {
   }
 }
 
+/**
+ * Cổng stat payoff vòng 3 (đồng bộ validator PAYOFF_STAT_LEAK của
+ * designPlan): số trong payoff text (bỏ số generic 0/1/2) là stat/evidence
+ * đáp án — chỉ hiện từ payoff.atSec. Trước mốc đó mọi bề mặt chữ hiển thị
+ * (overlay/milestone/anchorBadge/payoffEarly/nhãn scene/event/anchor/
+ * mechanism.process) phải ẩn/mask "?", anchorBadge phải khai
+ * startSec >= payoff.atSec + placeholderText. "Payoff sớm <=2s" của vòng
+ * cũ là lộ đáp án hook, không còn là PASS.
+ */
+export function payoffGateNumbers(plan: DesignPlan): Set<string> {
+  return new Set(
+    numbersIn(plan.payoff.text).filter((n) => Number(n) >= 3 || /\./.test(n))
+  );
+}
+
+export function payoffStatLeaks(plan: DesignPlan): string[] {
+  const gateNumbers = payoffGateNumbers(plan);
+  const contains = (text: string): boolean =>
+    numbersIn(text).some((n) => gateNumbers.has(n));
+  const at = plan.payoff.atSec;
+  const leaks: string[] = [];
+  for (const cue of plan.overlayCues ?? []) {
+    if (cue.fromSec < at - 0.01 && contains(cue.text)) {
+      leaks.push(`overlay ${cue.role} "${cue.text}" hiện số payoff từ ${cue.fromSec}s`);
+    }
+  }
+  for (const milestone of plan.milestones ?? []) {
+    if (milestone.atSec < at - 0.01 && contains(milestone.text)) {
+      leaks.push(`milestone "${milestone.text}" hiện số payoff từ ${milestone.atSec}s`);
+    }
+  }
+  if (plan.payoffEarly && plan.payoffEarly.atSec < at - 0.01 &&
+      contains(plan.payoffEarly.text)) {
+    leaks.push(
+      `payoffEarly hiện stat payoff từ ${plan.payoffEarly.atSec}s trước mốc payoff ${at}s`);
+  }
+  if (plan.anchorBadge) {
+    const badge = plan.anchorBadge;
+    if (badge.startSec === undefined || badge.startSec < at - 0.01) {
+      if (contains(badge.text)) {
+        leaks.push(
+          `anchorBadge "${badge.text}" chứa số payoff nhưng startSec=${badge.startSec ?? "thiếu"} trước mốc payoff ${at}s`);
+      } else if (badge.startSec === undefined) {
+        leaks.push(`anchorBadge "${badge.text}" thiếu startSec (contract vòng 3: startSec >= payoff + placeholder)`);
+      }
+    }
+    if (!badge.placeholderText?.trim()) {
+      leaks.push(`anchorBadge "${badge.text}" thiếu placeholderText hiện trước startSec`);
+    }
+  }
+  for (const scene of plan.scenes ?? []) {
+    if (scene.startSec >= at - 0.01) continue;
+    const surfaces: Array<[string, string]> = [
+      ...(scene.visual?.labels ?? []).map((t) => ["nhãn", t] as [string, string]),
+      ...(scene.visual?.onScreenText ?? []).map((t) => ["onScreenText", t] as [string, string]),
+      ...(scene.visual?.events ?? []).map((e) => ["nhãn bước", e.label] as [string, string]),
+      ...(scene.visual?.textAnchors ?? []).map((a) => ["textAnchor", a.text] as [string, string]),
+      ...(scene.visual?.mechanism?.process
+        ? [["mechanism.process", scene.visual.mechanism.process] as [string, string]]
+        : []),
+    ];
+    for (const [kind, text] of surfaces) {
+      if (contains(text)) {
+        leaks.push(`scene ${scene.sceneIndex} ${kind} "${text}" hiện số payoff từ ${scene.startSec}s`);
+      }
+    }
+  }
+  return leaks;
+}
+
 export function buildQaReport(input: BuildQaReportInput): QAReport {
   const b = new ReportBuilder();
   const brief = input.topicBrief ?? null;
@@ -524,8 +596,9 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Hook ${hookWords} từ, vượt ${HOOK_MAX_WORDS} từ đọc trong 1 giây`,
         "designPlan.hook.text", true, "hook_rewrite", "designPlan.hook.text");
     }
-    // Long videos: payoff near the end is correct rhythm; early payoff is
-    // checked separately (payoff_early_anchor). Limit scales with duration.
+    // Long videos: payoff near the end is correct rhythm; stat payoff
+    // không lộ trước mốc payoff được chấm riêng (payoff_stat_gate).
+    // Limit scales with duration.
     const payoffLimit = Math.max(
       plan.format === "C_explainer_voice" ? 25 : 21,
       plan.durationTargetSec - 10,
@@ -538,10 +611,34 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `Payoff tại ${plan.payoff.atSec}s, muộn hơn ${payoffLimit}s`,
         "designPlan.payoff.atSec", true, "scene_duration", "designPlan.payoff.atSec");
     }
-    b.check("rhythm_retention", "payoff_early_anchor", "Payoff sớm + anchor badge + thử thách kết",
-      plan.payoffEarly && plan.payoffEarly.atSec <= 2 && plan.challengeEnding ? "PASS" : "FAIL", 1,
-      `payoffEarly=${plan.payoffEarly?.atSec ?? "?"}s anchor=${plan.anchorBadge?.text ?? "none"} challenge=${plan.challengeEnding ? "yes" : "no"}`,
+    // Vòng 3: bỏ "payoffEarly <=2s là PASS" (lộ đáp án hook frame đầu).
+    // PASS khi stat payoff không lộ trước payoff.atSec trên mọi bề mặt
+    // chữ, anchorBadge (nếu có) khai startSec/placeholder đúng contract,
+    // payoffEarly nằm tại/sau mốc payoff và có thử thách kết. Lộ sớm =
+    // FAIL trừ điểm + issue PAYOFF_STAT_LEAK chặn publishable.
+    const statLeaks = payoffStatLeaks(plan);
+    const badgeOk = !plan.anchorBadge ||
+      ((plan.anchorBadge.startSec ?? -1) >= plan.payoff.atSec - 0.01 ||
+        !numbersIn(plan.anchorBadge.text).some((n) => payoffGateNumbers(plan).has(n))) &&
+      Boolean(plan.anchorBadge.placeholderText?.trim()) &&
+      plan.anchorBadge.startSec !== undefined;
+    const payoffGateOk = statLeaks.length === 0 && badgeOk &&
+      Boolean(plan.payoffEarly) &&
+      (plan.payoffEarly!.atSec >= plan.payoff.atSec - 0.01 ||
+        !numbersIn(plan.payoffEarly!.text).some((n) => payoffGateNumbers(plan).has(n))) &&
+      Boolean(plan.challengeEnding);
+    b.check("rhythm_retention", "payoff_stat_gate",
+      "Stat payoff gate sau mốc payoff + anchor badge placeholder + thử thách kết",
+      payoffGateOk ? "PASS" : "FAIL", 2,
+      statLeaks.length > 0
+        ? `lộ stat payoff trước ${plan.payoff.atSec}s: ${statLeaks.slice(0, 4).join("; ")}${statLeaks.length > 4 ? ` (+${statLeaks.length - 4} chỗ)` : ""}`
+        : `payoff=${plan.payoff.atSec}s payoffEarly=${plan.payoffEarly?.atSec ?? "?"}s anchor=${plan.anchorBadge ? `"${plan.anchorBadge.text}" startSec=${plan.anchorBadge.startSec ?? "thiếu"} placeholder="${plan.anchorBadge.placeholderText ?? "thiếu"}"` : "none"} challenge=${plan.challengeEnding ? "yes" : "no"}`,
       "design_plan");
+    if (statLeaks.length > 0) {
+      b.issue("rhythm_retention", "error", "PAYOFF_STAT_LEAK",
+        `Stat/evidence payoff lộ trước mốc payoff ${plan.payoff.atSec}s (${statLeaks.length} chỗ): ${statLeaks.slice(0, 4).join("; ")} — trước mốc chỉ ẩn/dấu hỏi, anchorBadge hiện text thật từ startSec >= payoff`,
+        "designPlan.payoff.atSec", true, "payoff_stat_gate", "designPlan.payoffStatGate");
+    }
     const longScenes = plan.scenes.filter((s) => s.endSec - s.startSec > 8);
     b.check("rhythm_retention", "scene_pacing", "Không đoạn chết dài", longScenes.length === 0 ? "PASS" : "FAIL", 1,
       longScenes.length === 0 ? `${plan.scenes.length} scenes, không scene nào >8s`
@@ -1726,6 +1823,12 @@ export function planRepairActions(
           "caption cues chưa clamp", `clamp cue về [0, ${plan.durationTargetSec}s], bỏ cue rỗng, sửa chồng lấn`);
         break;
       }
+      case "payoff_stat_gate": {
+        push(issue, "payoff_stat_gate", "designPlan.payoffStatGate",
+          `stat payoff lộ trước ${plan.payoff.atSec}s`,
+          `mask số payoff thành "?" trên bề mặt chữ trước ${plan.payoff.atSec}s, dời overlay/milestone stat về mốc payoff, anchorBadge startSec>=payoff + placeholder "?", payoffEarly.atSec=payoff.atSec`);
+        break;
+      }
       case "scene_duration": {
         // Cùng công thức với QA check payoff_timing (không hard-code 25/21
         // khiến repair video 90s kéo payoff về 25s quá tay).
@@ -1896,6 +1999,66 @@ export function applyRepairActions(
       }
       ok = changed;
       reason = changed ? "" : "caption cues đã hợp lệ, không có gì để clamp";
+    } else if (action.kind === "payoff_stat_gate") {
+      // Mask số payoff trên mọi bề mặt chữ trước mốc payoff (không đổi số
+      // claim: số thật vẫn hiện từ payoff scene/overlay sau mốc), dời
+      // overlay/milestone chứa stat về mốc payoff thay vì mask thành
+      // milestone không số, chốt anchorBadge/payoffEarly theo contract.
+      const gateNumbers = payoffGateNumbers(next);
+      const at = next.payoff.atSec;
+      let changed = false;
+      const mask = (text: string): string => {
+        const masked = maskPayoffNumbers(text, gateNumbers);
+        if (masked !== text) changed = true;
+        return masked;
+      };
+      for (const cue of next.overlayCues) {
+        if (cue.fromSec < at - 0.01 &&
+            numbersIn(cue.text).some((n) => gateNumbers.has(n))) {
+          const dur = Math.max(0.5, cue.toSec - cue.fromSec);
+          cue.fromSec = at;
+          cue.toSec = Number(Math.min(next.durationTargetSec, at + dur).toFixed(2));
+          changed = true;
+        }
+      }
+      for (const milestone of next.milestones ?? []) {
+        if (milestone.atSec < at - 0.01 &&
+            numbersIn(milestone.text).some((n) => gateNumbers.has(n))) {
+          milestone.atSec = at;
+          changed = true;
+        }
+      }
+      if (next.payoffEarly && next.payoffEarly.atSec < at - 0.01 &&
+          numbersIn(next.payoffEarly.text).some((n) => gateNumbers.has(n))) {
+        next.payoffEarly.atSec = at;
+        changed = true;
+      }
+      if (next.anchorBadge) {
+        if (next.anchorBadge.startSec === undefined ||
+            (next.anchorBadge.startSec < at - 0.01 &&
+             numbersIn(next.anchorBadge.text).some((n) => gateNumbers.has(n)))) {
+          next.anchorBadge.startSec = at;
+          changed = true;
+        }
+        if (!next.anchorBadge.placeholderText?.trim()) {
+          next.anchorBadge.placeholderText = "?";
+          changed = true;
+        }
+      }
+      for (const scene of next.scenes) {
+        if (scene.startSec >= at - 0.01) continue;
+        scene.visual.labels = scene.visual.labels.map(mask);
+        scene.visual.onScreenText = scene.visual.onScreenText.map(mask);
+        for (const ev of scene.visual.events ?? []) ev.label = mask(ev.label);
+        for (const anchor of scene.visual.textAnchors ?? []) anchor.text = mask(anchor.text);
+        if (scene.visual.mechanism) {
+          scene.visual.mechanism.process = mask(scene.visual.mechanism.process);
+        }
+      }
+      ok = changed && payoffStatLeaks(next).length === 0;
+      reason = ok ? "" : changed
+        ? "mask/dời xong vẫn còn bề mặt lộ stat payoff"
+        : "không còn stat payoff lộ trước mốc payoff để sửa";
     } else if (action.kind === "scene_duration") {
       const after = Number(action.after);
       if (Number.isFinite(after) && after > 0 && after < next.payoff.atSec) {

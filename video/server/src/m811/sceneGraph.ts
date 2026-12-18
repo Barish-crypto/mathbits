@@ -159,6 +159,157 @@ function isPureNumberLabel(text: string): boolean {
 const TONES: readonly string[] = ["hot", "cold", "neutral", "accent", "positive", "negative"];
 
 /**
+ * Mảnh từ đơn lẻ không phải khái niệm trọn (bị cắt khỏi cụm như
+ * "Mặt Trời" -> "trời", "đốt nóng" -> "đốt"). Node không bao giờ mang
+ * nhãn mảnh nguyên văn; builder mở rộng thành cụm trọn từ ngữ cảnh.
+ */
+const FRAGMENT_WORDS = new Set([
+  "troi", "dot", "mat", "be", "nong", "lanh", "am", "chay", "hut", "day",
+  "keo", "quay", "truyen", "phat", "hap", "sinh", "tang", "giam", "no",
+  "tan", "dong", "chuyen", "bien", "xay", "dien", "giu", "mang", "dua",
+  "lam", "gay", "tao", "chua", "gom", "nam", "sang", "toi", "cao", "thap",
+]);
+const VERB_FRAGMENT_WORDS = new Set([
+  "dot", "chay", "hut", "day", "keo", "quay", "truyen", "phat", "hap",
+  "sinh", "tang", "giam", "no", "tan", "chuyen", "bien", "lam", "gay", "tao",
+]);
+
+/** Tên biến thô (t_sét, ΔT, v0, x_1) — không bao giờ lên nhãn node. */
+export function isRawVariableLabel(text: string): boolean {
+  const t = String(text || "").trim();
+  if (!t) return false;
+  if (/[Δδ]/.test(t)) return true;
+  return t
+    .split(/\s+/)
+    .some((tok) => /^[A-Za-zÀ-ỹ][\wÀ-ỹ]*_[\wÀ-ỹ]+$/.test(tok) || /^[a-zA-Z]\d+$/.test(tok));
+}
+
+/** Element/nhãn là mảnh từ đơn hoặc tên biến thô, không phải cụm trọn. */
+export function isFragmentLabel(text: string): boolean {
+  const t = String(text || "").trim();
+  if (!t) return true;
+  if (isRawVariableLabel(t)) return true;
+  const words = t.split(/\s+/);
+  return words.length === 1 && FRAGMENT_WORDS.has(fold(words[0]!));
+}
+
+/** Cụm trọn thay tên biến thô theo ngữ cảnh (ΔT -> chênh lệch nhiệt độ). */
+function rawVariablePhrase(text: string, foldedContext: string): string {
+  const t = fold(text);
+  if (/[Δδ]/.test(text) || /(^|_)dt$|delta/.test(t)) return "chênh lệch nhiệt độ";
+  if (/set|plasma/.test(t)) return "nhiệt độ kênh sét";
+  if (/^t(_|$)/.test(t) || /nhiet/.test(t)) return "nhiệt độ đang xét";
+  if (/^v(_|$)|van toc/.test(t)) return "vận tốc đang xét";
+  if (/^p(_|$)|ap suat/.test(t)) return "áp suất đang xét";
+  if (/set|plasma|ion/.test(foldedContext)) return "nhiệt độ kênh sét";
+  return "đại lượng đang xét";
+}
+
+/** Lọc tên biến thô khỏi nhãn bất kỳ, thay bằng cụm trọn. */
+function sanitizeNodeLabel(label: string, foldedContext = ""): string {
+  let out = String(label || "").replace(/\s+/g, " ").trim();
+  out = out.replace(/Δ\s*T\b/g, "chênh lệch nhiệt độ").replace(/[Δδ]/g, "chênh lệch ");
+  out = out
+    .split(/\s+/)
+    .map((tok) =>
+      /^[A-Za-zÀ-ỹ][\wÀ-ỹ]*_[\wÀ-ỹ]+$/.test(tok) || /^[a-zA-Z]\d+$/.test(tok)
+        ? rawVariablePhrase(tok, foldedContext)
+        : tok
+    )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return out;
+}
+
+/**
+ * Cổng liên quan primitive (vòng 3): wave/balance/orbit/plasma chỉ hợp lệ
+ * khi ngữ cảnh THẬT về họ đó. Nhận diện chặt trên text đã fold:
+ * - "sóng xung kích"/"tiếng sấm" bị gỡ trước khi xét wave: nhắc thoáng
+ *   qua trong claim sét không biến scene thành sóng âm; chỉ khi scene
+ *   thật về âm thanh lan truyền/dao động môi trường mới có wave.
+ * - "nóng hơn/gấp" và "lực" trơ không thành balance: cần cân bằng
+ *   lực/khối lượng/mô-men/đòn bẩy thật; "cân bằng nhiệt/hóa học" bị gỡ.
+ * - "Mặt Trời/quay" trơ không thành orbit: cần quỹ đạo/quay quanh thật.
+ */
+function stripIncidental(folded: string): string {
+  return folded
+    .replace(/song xung kich/g, " ")
+    .replace(/tieng sam/g, " ")
+    .replace(/can bang (nhiet|hoa hoc|phuong trinh|sinh thai)/g, " ")
+    .replace(/gi set/g, " ");
+}
+
+export function isWaveRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText);
+  return (
+    /\bsong (am|anh sang|dien tu|nuoc|bien|radio|vi song|hong ngoai|tu ngoai|co hoc|hap dan)\b/.test(t) ||
+    /\bbuoc song\b|\bnguon song\b|\bsong (lan|truyen|phat|dao dong)\b/.test(t) ||
+    /\btan so (song|am thanh|dao dong)\b/.test(t) ||
+    (/\bdao dong\b/.test(t) && /\b(lan truyen|truyen qua|moi truong)\b/.test(t)) ||
+    (/\bam thanh\b/.test(t) && /\b(truyen|lan|dao dong|song|tan so)\b/.test(t)) ||
+    (/\bsong\b/.test(t) && /\b(lan truyen|truyen qua|phat ra|dao dong)\b/.test(t))
+  );
+}
+
+export function isBalanceRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText);
+  return (
+    /\bcan (dia|thang bang)\b|\bdon bay\b/.test(t) ||
+    (/\bcan bang\b/.test(t) &&
+      /\b(luc|khoi luong|trong luong|mo men|don bay|vat)\b/.test(t)) ||
+    (/\b(luc keo|luc day|luc nang|trong luc|gia toc)\b/.test(t) &&
+      /\b(can bang|doi nhau|triet tieu|dung yen)\b/.test(t)) ||
+    /\bhai luc\b.*\b(doi nhau|triet tieu|can bang)\b/.test(t)
+  );
+}
+
+export function isOrbitRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText);
+  return (
+    /\bquy dao\b|\bquay quanh\b|\bquay vong quanh\b|\bbay quanh\b/.test(t) ||
+    /\bchuyen dong tron\b/.test(t) ||
+    (/\b(ve tinh|hanh tinh|mat trang)\b/.test(t) && /\b(quanh|quy dao|hap dan)\b/.test(t)) ||
+    (/\bhap dan\b/.test(t) && /\b(quay|quy dao)\b/.test(t))
+  );
+}
+
+export function isLightningRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText);
+  return (
+    /\b(tia set|kenh set|set danh|sam set|kenh plasma|plasma set)\b/.test(t) ||
+    (/\bplasma\b/.test(t) && /\b(set|ion|kenh|dien)\b/.test(t)) ||
+    (/\bion hoa\b/.test(t) && /\b(khong khi|kenh|set|plasma)\b/.test(t)) ||
+    (/\bphong dien\b/.test(t) && /\b(set|may|khong khi)\b/.test(t)) ||
+    /\bset\b/.test(t)
+  );
+}
+
+/** Role tổ hợp kênh plasma sét (kind registry giữ nguyên 17 cho tương thích). */
+export const LIGHTNING_ROLES = [
+  "storm_cloud",
+  "plasma_channel",
+  "ground",
+  "ionized_air",
+  "lightning_temperature",
+  "temperature_compare",
+  "sun",
+] as const;
+
+const GATED_KINDS: Record<string, (t: string) => boolean> = {
+  wave: isWaveRelevant,
+  balance: isBalanceRelevant,
+  orbit: isOrbitRelevant,
+};
+
+/** Ngữ cảnh scene để validator xét liên quan primitive. */
+export interface SceneGraphContext {
+  claimText?: string;
+  objective?: string;
+  process?: string;
+}
+
+/**
  * Validate SceneGraph theo contract; trả lỗi có mã (rỗng = qua).
  * mechanismElements (nếu cấp): mọi label node phải neo một element —
  * label bằng element hoặc chứa element (so khớp không dấu/hoa thường).
@@ -167,7 +318,8 @@ const TONES: readonly string[] = ["hot", "cold", "neutral", "accent", "positive"
  */
 export function validateSceneGraph(
   graph: SceneGraph,
-  mechanismElements?: readonly string[] | null
+  mechanismElements?: readonly string[] | null,
+  context?: string | SceneGraphContext | null
 ): string[] {
   const errors: string[] = [];
   if (!graph || typeof graph !== "object" || !Array.isArray(graph.nodes) || graph.nodes.length === 0) {
@@ -189,7 +341,37 @@ export function validateSceneGraph(
   }
 
   const elements = (mechanismElements ?? []).map((e) => String(e).trim()).filter(Boolean);
-  const foldedElements = elements.map((e) => fold(e));
+  // Element mảnh/tên biến thô không phải mỏ neo hợp lệ: nhãn cụm trọn
+  // thay thế không bị bắt chứa mảnh nguyên văn (vòng 3, bệnh "trời/đốt").
+  const anchorElements = elements.filter((e) => !isFragmentLabel(e));
+  const foldedElements = anchorElements.map((e) => fold(e));
+  // Trọng tâm scene (objective/process) thắng claim toàn chủ đề: claim
+  // nhắc "sóng xung kích/tiếng sấm" không cứu wave ở scene về nhiệt sét,
+  // và claim sét không cứu plasma ở scene thật về sóng âm. Focus chung
+  // chung (không tín hiệu họ nào) mới xét theo claim.
+  // Elements là một phần trọng tâm scene (deriveSceneGraph tính cả
+  // elements vào focus): scene ném xiên element "quỹ đạo" + process
+  // nhắc "cân bằng mới" không bị chặn orbit oan, trong khi wave lạc
+  // trong scene thuật toán (elements không về sóng) vẫn bị chặn.
+  const focusText =
+    context && typeof context !== "string"
+      ? `${context.objective ?? ""} ${context.process ?? ""} ${elements.join(" ")}`
+      : "";
+  const claimContextText =
+    typeof context === "string" ? context : (context?.claimText ?? "");
+  const foldedFocus = fold(focusText);
+  const focusHasFamily =
+    isWaveRelevant(foldedFocus) ||
+    isBalanceRelevant(foldedFocus) ||
+    isOrbitRelevant(foldedFocus) ||
+    isLightningRelevant(foldedFocus);
+  const foldedContext = focusHasFamily ? foldedFocus : fold(`${claimContextText} ${focusText}`);
+  const foldedElementText = fold(elements.join(" "));
+  // Không có context tường minh: chỉ chặn khi elements tự khai một họ
+  // cạnh tranh mạnh (sét/plasma) mà kind cổng không liên quan tới chính
+  // elements — graph cũ/elements chung chung không bị chặn oan.
+  const elementDomainCompetes =
+    isLightningRelevant(foldedElementText) || /\bmat do\b|\bbang noi\b/.test(foldedElementText);
   const ids = new Set<string>();
   const kindById = new Map<string, string>();
   for (const node of graph.nodes) {
@@ -209,13 +391,44 @@ export function validateSceneGraph(
       );
     }
     const label = String(node.label ?? "").trim();
+    if (label && isFragmentLabel(label)) {
+      errors.push(
+        `SCENE_GRAPH_FRAGMENT_LABEL: node "${id}" label "${label}" là mảnh từ/tên biến thô, phải là cụm trọn suy từ ngữ cảnh`
+      );
+    }
+    // Cổng liên quan primitive: wave/balance/orbit và tổ hợp plasma chỉ
+    // được xuất hiện khi ngữ cảnh scene thật về họ đó.
+    const role = String(node.role ?? "");
+    const isPlasmaRole = (LIGHTNING_ROLES as readonly string[]).includes(role);
+    const gate = GATED_KINDS[String(node.kind)];
+    if (gate || isPlasmaRole) {
+      const relevant = isPlasmaRole ? isLightningRelevant : gate!;
+      const what = isPlasmaRole ? `role "${role}" (kênh plasma sét)` : `kind "${String(node.kind)}"`;
+      if (foldedContext.trim()) {
+        if (!relevant(foldedContext)) {
+          errors.push(
+            `SCENE_GRAPH_IRRELEVANT_PRIMITIVE: node "${id}" ${what} không liên quan ngữ cảnh scene (claim/objective/process không về họ này)`
+          );
+        }
+      } else if (elements.length > 0 && elementDomainCompetes && !relevant(foldedElementText)) {
+        errors.push(
+          `SCENE_GRAPH_IRRELEVANT_PRIMITIVE: node "${id}" ${what} không liên quan mechanism elements (${elements.join(", ")})`
+        );
+      }
+    }
     if (!label || isMetaLabel(label) || isPureNumberLabel(label)) {
       errors.push(
         `SCENE_GRAPH_LABEL_UNANCHORED: node "${id}" label "${label}" rỗng/meta/số thuần, không neo phần tử visual thật`
       );
-    } else if (foldedElements.length > 0) {
+    } else if (foldedElements.length > 0 && !isFragmentLabel(label)) {
       const foldedLabel = fold(label);
-      if (!foldedElements.some((el) => el && foldedLabel.includes(el))) {
+      // Nhãn tổ hợp plasma neo chính phần tử nó vẽ (mây/kênh plasma/mặt
+      // đất/không khí ion hóa) — không bắt chứa element khi element là
+      // mảnh hoặc khái niệm so sánh (Mặt Trời) không nằm trong mọi nhãn.
+      const plasmaSelfAnchored =
+        isPlasmaRole &&
+        /\b(may|plasma|tia set|kenh set|mat dat|mat troi|ion hoa|nhiet ke|nhiet do)\b/.test(foldedLabel);
+      if (!plasmaSelfAnchored && !foldedElements.some((el) => el && foldedLabel.includes(el))) {
         errors.push(
           `SCENE_GRAPH_LABEL_UNANCHORED: node "${id}" label "${label}" không khớp mechanism element nào (${elements.join(", ")})`
         );
@@ -332,11 +545,15 @@ function decimalNumbersIn(text: string): number[] {
   return out.filter((n) => Number.isFinite(n));
 }
 
-/** Nhiệt độ °C trong claim, theo thứ tự xuất hiện. */
+/** Nhiệt độ °C trong claim, theo thứ tự xuất hiện (30.000°C = 30000). */
 function temperaturesIn(text: string): number[] {
   const out: number[] = [];
   for (const m of text.matchAll(/(-?\d+(?:[.,]\d+)?)\s*(?:°\s*c|độ\s*c)/gi)) {
-    out.push(Number(m[1]!.replace(",", ".")));
+    const raw = m[1]!;
+    // Trong ngữ cảnh °C, "5.500/30.000" là phân nghìn kiểu Việt (thập
+    // phân viết dấu phẩy 5,5); dấu chấm + đúng 3 chữ số = hàng nghìn.
+    const thousands = /^-?\d{1,3}\.\d{3}$/.test(raw);
+    out.push(thousands ? Number(raw.replace(".", "")) : Number(raw.replace(",", ".")));
   }
   return out.filter((n) => Number.isFinite(n));
 }
@@ -368,19 +585,34 @@ class GraphBuilder {
   readonly edges: SceneGraphEdge[] = [];
   private readonly usedIds = new Set<string>();
 
-  constructor(private readonly elements: string[]) {}
+  constructor(
+    private readonly elements: string[],
+    private readonly foldedContext = ""
+  ) {}
 
   /**
    * Label bắt buộc chứa một mechanism element (validator neo label).
    * Call-site phải tự viết label chứa element trong câu (vd "lực đẩy giữ
    * cục băng"); ghép dự phòng cuối cùng mới dùng " — element", tuyệt đối
-   * không đuôi ngoặc "(element)" xấu trên hình.
+   * không đuôi ngoặc "(element)" xấu trên hình. Nhãn mảnh/tên biến thô
+   * bị thay bằng cụm trọn trước khi neo.
    */
   anchored(preferred: string, element?: string): string {
-    const label = preferred.trim().replace(/\s*\([^)]*\)\s*$/, "").trim();
+    let label = sanitizeNodeLabel(
+      preferred.trim().replace(/\s*\([^)]*\)\s*$/, "").trim(),
+      this.foldedContext
+    );
+    if (isFragmentLabel(label)) {
+      const whole = this.elements.find((el) => !isFragmentLabel(el));
+      label = whole ? `${label} của ${whole}` : rawVariablePhrase(label, this.foldedContext);
+    }
     const folded = fold(label);
-    if (this.elements.some((el) => el && folded.includes(fold(el)))) return label;
-    const anchor = element && this.elements.includes(element) ? element : this.elements[0];
+    if (this.elements.some((el) => el && !isFragmentLabel(el) && folded.includes(fold(el))))
+      return label;
+    const anchor =
+      element && this.elements.includes(element) && !isFragmentLabel(element)
+        ? element
+        : this.elements.find((el) => !isFragmentLabel(el));
     return anchor ? `${label} — ${anchor}` : label;
   }
 
@@ -402,6 +634,8 @@ class GraphBuilder {
       state?: SceneGraphNodeState;
       values?: number[];
       anchorElement?: string;
+      /** false: nhãn tự neo phần tử nó vẽ (tổ hợp plasma), không ghép element. */
+      anchor?: boolean;
     } = {}
   ): string {
     let id = opts.id ?? `${kind}_${this.nodes.filter((n) => n.kind === kind).length + 1}`;
@@ -410,7 +644,10 @@ class GraphBuilder {
     const node: SceneGraphNode = {
       id,
       kind,
-      label: this.anchored(label, opts.anchorElement),
+      label:
+        opts.anchor === false
+          ? sanitizeNodeLabel(label, this.foldedContext)
+          : this.anchored(label, opts.anchorElement),
     };
     if (opts.role) node.role = opts.role;
     if (opts.state && Object.keys(opts.state).length > 0) node.state = opts.state;
@@ -435,6 +672,11 @@ interface DeriveContext {
   concepts: string[];
   text: string;
   folded: string;
+  /** Trọng tâm scene: objective + process + elements (đã sửa mảnh). */
+  focusFolded: string;
+  claimFolded: string;
+  /** Biến thể deterministic 0..2 theo sceneIndex + mệnh đề objective. */
+  variant: number;
   elements: string[];
   b: GraphBuilder;
 }
@@ -508,6 +750,89 @@ function extractClaimConceptsSimple(text: string, elements: string[]): string[] 
     .slice(0, 6);
 }
 
+const EXPANSION_STOPWORDS = new Set([
+  ...CONCEPT_STOPWORDS,
+  "lan", "gap", "khoang", "toi", "len", "xuong", "qua", "hon", "nhat",
+]);
+
+/**
+ * Mở rộng element mảnh thành cụm trọn từ ngữ cảnh: concept chứa mảnh
+ * ("bề mặt mặt trời" chứa "trời") thắng; không thì mở rộng quanh vị trí
+ * mảnh xuất hiện trong claim/objective (động từ mở phải: "đốt nóng
+ * không khí"; danh từ mở trái: "bề mặt Mặt Trời"). Tên biến thô thay
+ * bằng cụm khái niệm. Element trọn giữ nguyên.
+ */
+function repairElement(
+  element: string,
+  contextText: string,
+  concepts: string[]
+): string {
+  const el = element.trim();
+  if (isRawVariableLabel(el)) return rawVariablePhrase(el, fold(contextText));
+  if (!isFragmentLabel(el)) return sanitizeNodeLabel(el, fold(contextText));
+  const foldedEl = fold(el);
+  const concept = concepts
+    .map((c) => sanitizeNodeLabel(String(c).trim(), fold(contextText)))
+    .find(
+      (c) =>
+        c.split(/\s+/).length >= 2 &&
+        !isFragmentLabel(c) &&
+        fold(c).split(/\s+/).includes(foldedEl)
+    );
+  if (concept) return concept;
+  const tokens = contextText
+    .replace(/\([^)]*\)/g, " ")
+    .split(/\s+/)
+    .map((t) => t.replace(/[?.!,;:"“”'()[\]]/g, ""))
+    .filter(Boolean);
+  const at = tokens.findIndex((t) => fold(t) === foldedEl);
+  if (at >= 0) {
+    const isContentTok = (tok: string | undefined): tok is string =>
+      !!tok && !/\d/.test(tok) && !EXPANSION_STOPWORDS.has(fold(tok));
+    if (VERB_FRAGMENT_WORDS.has(foldedEl)) {
+      const phrase = [tokens[at]!];
+      for (let i = at + 1; i < tokens.length && phrase.length < 3; i++) {
+        if (!isContentTok(tokens[i])) break;
+        phrase.push(tokens[i]!);
+      }
+      if (phrase.length >= 2) return phrase.join(" ").toLowerCase();
+    } else {
+      const phrase = [tokens[at]!];
+      for (let i = at - 1; i >= 0 && phrase.length < 4; i--) {
+        if (!isContentTok(tokens[i])) break;
+        phrase.unshift(tokens[i]!);
+      }
+      if (phrase.length >= 2) {
+        return phrase.join(" ").replace(/^./, (c) => c.toLowerCase());
+      }
+      for (let i = at + 1; i < tokens.length && phrase.length < 3; i++) {
+        if (!isContentTok(tokens[i])) break;
+        phrase.push(tokens[i]!);
+      }
+      if (phrase.length >= 2) return phrase.join(" ").toLowerCase();
+    }
+  }
+  // Không tìm thấy ngữ cảnh: cụm trọn theo họ nhận diện được, không mảnh trơ.
+  const foldedCtx = fold(contextText);
+  if (foldedEl === "troi" && /mat troi/.test(foldedCtx)) return "bề mặt Mặt Trời";
+  if (isLightningRelevant(foldedCtx)) {
+    if (VERB_FRAGMENT_WORDS.has(foldedEl)) return "không khí bị đốt nóng";
+    return "kênh plasma của tia sét";
+  }
+  return `${el} trong cơ chế đang xét`;
+}
+
+function repairElements(
+  elements: string[],
+  contextText: string,
+  concepts: string[]
+): string[] {
+  const repaired = elements.map((el) => repairElement(el, contextText, concepts));
+  return repaired.filter(
+    (e, i, arr) => e && arr.findIndex((x) => fold(x) === fold(e)) === i
+  );
+}
+
 /**
  * Graph mỏng (<3 node, vd process_flow chỉ 1 element như enzyme ->
  * chất phản ứng + arrow) được bổ sung concept node từ khái niệm danh
@@ -525,8 +850,14 @@ function enrichThinGraph(ctx: DeriveContext): void {
     ...ctx.concepts,
     ...extractClaimConceptsSimple(`${ctx.claimText} ${ctx.objective}`, ctx.elements),
   ]
-    .map((c) => String(c).trim().split(/\s+/).slice(0, 4).join(" "))
-    .filter((c) => c && !isMetaLabel(c) && !isPureNumberLabel(c))
+    .map((c) =>
+      repairElement(
+        sanitizeNodeLabel(String(c).trim().split(/\s+/).slice(0, 4).join(" "), ctx.folded),
+        `${ctx.claimText} ${ctx.objective}`,
+        ctx.concepts
+      )
+    )
+    .filter((c) => c && !isMetaLabel(c) && !isPureNumberLabel(c) && !isFragmentLabel(c))
     .filter((c, i, arr) => arr.findIndex((x) => fold(x) === fold(c)) === i);
   for (const concept of candidates) {
     if (b.nodes.length >= 3) break;
@@ -778,11 +1109,15 @@ function buildStructure(ctx: DeriveContext): void {
 
 /** Chuỗi khái niệm từ elements (process_flow/transformation/fallback). */
 function buildConceptChain(ctx: DeriveContext, relation: SceneGraphEdgeRelation): void {
-  const { b, claimText } = ctx;
-  const ids = ctx.elements.slice(0, 5).map((el, i) =>
+  const { b, claimText, variant } = ctx;
+  const shown = ctx.elements.slice(0, 5);
+  // Phần tử nhấn mạnh luân phiên theo biến thể: scene cùng họ không
+  // giống hệt nhau, nhưng thứ tự khái niệm giữ nguyên mạch claim.
+  const emphasis = shown.length > 0 ? variant % shown.length : 0;
+  const ids = shown.map((el, i) =>
     b.add("concept_node", el, {
-      role: i === 0 ? "cause" : "effect",
-      state: { tone: i === 0 ? "accent" : "neutral" },
+      role: i === emphasis && variant > 0 ? "emphasis" : i === 0 ? "cause" : "effect",
+      state: { tone: i === emphasis ? "accent" : "neutral" },
     })
   );
   if (ids.length === 1) {
@@ -793,7 +1128,19 @@ function buildConceptChain(ctx: DeriveContext, relation: SceneGraphEdgeRelation)
     ids.push(arrow);
   }
   for (let i = 1; i < ids.length; i++) {
-    b.edge(ids[i - 1]!, ids[i]!, i % 2 === 1 ? relation : "flows_to");
+    b.edge(
+      ids[i - 1]!,
+      ids[i]!,
+      (i + variant) % 2 === 1 ? relation : "flows_to"
+    );
+  }
+  if (variant === 2 && ids.length >= 2) {
+    const arrow = b.add(
+      "arrow_flow",
+      `quá trình nối ${shown[emphasis]} với phần còn lại`,
+      { role: "process_flow", anchorElement: shown[emphasis] }
+    );
+    b.edge(ids[emphasis]!, arrow, "flows_to");
   }
   const nums = decimalNumbersIn(claimText).slice(0, 4);
   if (nums.length >= 2) {
@@ -806,14 +1153,158 @@ function buildConceptChain(ctx: DeriveContext, relation: SceneGraphEdgeRelation)
 }
 
 /**
+ * Liên quan theo trọng tâm scene: focus (objective/process/elements)
+ * có tín hiệu họ nào thì quyết theo focus; focus chung chung mới xét
+ * claim toàn chủ đề. Nhờ vậy "sóng xung kích/tiếng sấm" trong claim
+ * không biến scene nhiệt sét thành sóng âm, và 3 scene cùng claim
+ * không bị ép cùng một họ.
+ */
+function relevantInScene(
+  ctx: DeriveContext,
+  relevant: (t: string) => boolean
+): boolean {
+  if (relevant(ctx.focusFolded)) return true;
+  const focusHasFamily =
+    isWaveRelevant(ctx.focusFolded) ||
+    isBalanceRelevant(ctx.focusFolded) ||
+    isOrbitRelevant(ctx.focusFolded) ||
+    isLightningRelevant(ctx.focusFolded) ||
+    /xac suat|ngau nhien|day so|cap so/.test(ctx.focusFolded);
+  return !focusHasFamily && relevant(ctx.claimFolded);
+}
+
+/**
+ * Tổ hợp kênh plasma sét (kind registry giữ 17, role chuyên biệt cho
+ * renderer): đám mây giông -> kênh plasma/tia sét -> mặt đất, kèm
+ * không khí ion hóa hoặc nhiệt kế/thanh so sánh nhiệt độ theo biến thể.
+ * Nhãn neo đúng phần tử nó vẽ; số nhiệt độ chỉ lấy từ claim.
+ */
+function buildLightning(ctx: DeriveContext): void {
+  const { b, claimText, variant } = ctx;
+  const setEl = ctx.elements.find((el) => /set|plasma/.test(fold(el)));
+  const sunEl =
+    ctx.elements.find((el) => /mat troi/.test(fold(el))) ??
+    (/mat troi/.test(ctx.claimFolded) ? "bề mặt Mặt Trời" : undefined);
+  const temps = temperaturesIn(claimText);
+  const hotTemp = temps.length > 0 ? Math.max(...temps) : undefined;
+  const cloud = b.add(
+    "particle_field",
+    setEl ? `đám mây giông sinh ${setEl}` : "đám mây giông tích điện",
+    { role: "storm_cloud", anchor: false, state: { tone: "neutral", ratio: 0.8 } }
+  );
+  const plasma = b.add(
+    "arrow_flow",
+    setEl && /kenh|plasma/.test(fold(setEl))
+      ? setEl
+      : setEl
+        ? `kênh plasma của ${setEl}`
+        : "kênh plasma của tia sét",
+    {
+      role: "plasma_channel",
+      anchor: false,
+      state: { tone: "hot", ...(hotTemp !== undefined ? { temperature: hotTemp } : {}) },
+    }
+  );
+  const ground = b.add(
+    "layer_stack",
+    setEl ? `mặt đất dưới ${setEl}` : "mặt đất nơi tia sét chạm xuống",
+    { role: "ground", anchor: false, state: { tone: "neutral" } }
+  );
+  b.edge(cloud, plasma, "above", "phóng điện từ đám mây xuống");
+  b.edge(plasma, ground, "above", "tia sét chạm mặt đất");
+  const ionizedLabel = setEl
+    ? `không khí bị ion hóa quanh ${setEl}`
+    : "không khí bị ion hóa quanh kênh sét";
+  if (variant === 1) {
+    // Nhấn so sánh nhiệt độ: nhiệt kế + thanh nhiệt độ sét vs Mặt Trời.
+    const thermometer = b.add(
+      "thermometer",
+      setEl ? `nhiệt kế đo ${setEl}` : "nhiệt kế đo kênh sét",
+      {
+        role: "lightning_temperature",
+        anchor: false,
+        state: { tone: "hot", ...(hotTemp !== undefined ? { temperature: hotTemp } : {}) },
+      }
+    );
+    b.edge(plasma, thermometer, "beside");
+    let sun: string | undefined;
+    if (sunEl) {
+      // Mặt Trời là phần tử thật có hình (pictogram sun), không chỉ chữ
+      // trong nhãn thanh so sánh.
+      sun = b.add("concept_node", sunEl, {
+        role: "sun",
+        anchor: false,
+        state: { tone: "hot" },
+      });
+      b.edge(thermometer, sun, "beside");
+    }
+    if (temps.length >= 2) {
+      const bar = b.add(
+        "bar_compare",
+        sunEl
+          ? "nhiệt độ kênh sét so với Mặt Trời"
+          : "thanh so sánh nhiệt độ kênh sét",
+        {
+          role: "temperature_compare",
+          anchor: false,
+          values: temps.slice(0, 2),
+          state: { tone: "hot" },
+        }
+      );
+      // Thanh so sánh dưới Mặt Trời (cột phải): nhãn không va nhãn mặt đất.
+      if (sun) b.edge(sun, bar, "above");
+      else b.edge(ground, bar, "beside");
+    } else {
+      const ionized = b.add("particle_field", ionizedLabel, {
+        role: "ionized_air",
+        anchor: false,
+        state: { tone: "accent", ratio: 0.7 },
+      });
+      b.edge(ground, ionized, "beside");
+    }
+  } else if (variant === 2) {
+    // Nhấn ion hóa + nhiệt tỏa: không khí ion hóa cạnh kênh, mũi tên nhiệt.
+    const ionized = b.add("particle_field", ionizedLabel, {
+      role: "ionized_air",
+      anchor: false,
+      state: { tone: "accent", ratio: 0.85 },
+    });
+    b.edge(plasma, ionized, "beside");
+    const heat = b.add(
+      "arrow_flow",
+      setEl ? `nhiệt tỏa ra từ ${setEl}` : "nhiệt tỏa ra từ kênh sét",
+      { role: "heat_radiation", anchor: false, state: { tone: "hot" } }
+    );
+    b.edge(ground, heat, "beside");
+  } else {
+    // Biến thể kênh: mây -> plasma -> đất + không khí ion hóa quanh kênh.
+    const ionized = b.add("particle_field", ionizedLabel, {
+      role: "ionized_air",
+      anchor: false,
+      state: { tone: "accent", ratio: 0.7 },
+    });
+    b.edge(plasma, ionized, "beside");
+  }
+}
+
+/**
  * Họ mới nhận diện từ claim khi primitive generic (process_flow /
  * transformation / text_board_fallback): sóng, xác suất, quỹ đạo, cân
  * bằng/lực, dãy số, tỉ lệ/phần trăm. Trả true nếu đã dựng graph.
  */
 function buildGenericFamily(ctx: DeriveContext): boolean {
-  const { b, folded, claimText } = ctx;
+  const { b, claimText, variant } = ctx;
   const el0 = ctx.elements[0]!;
-  if (/xac suat|ngau nhien|dong xu|xuc xac/.test(folded)) {
+  // Kênh plasma sét thắng wave/balance/orbit nhắc thoáng: chỉ khi trọng
+  // tâm scene thật về âm thanh lan truyền mới nhường cho wave.
+  const soundFocus =
+    isWaveRelevant(ctx.focusFolded) &&
+    /am thanh|tieng sam|dao dong/.test(ctx.focusFolded);
+  if (relevantInScene(ctx, isLightningRelevant) && !soundFocus) {
+    buildLightning(ctx);
+    return true;
+  }
+  if (/xac suat|ngau nhien|dong xu|xuc xac/.test(ctx.folded)) {
     const percents = [...claimText.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)].map((m) =>
       Number(m[1]!.replace(",", "."))
     );
@@ -825,12 +1316,16 @@ function buildGenericFamily(ctx: DeriveContext): boolean {
       role: "probability_bars",
       ...(nums.length > 0 ? { values: nums } : {}),
     });
-    const concept = b.add("concept_node", el0, { role: "probability_concept" });
+    const concept = b.add(
+      "concept_node",
+      variant === 0 ? el0 : variant === 1 ? `kết quả của ${el0}` : `kỳ vọng của ${el0}`,
+      { role: "probability_concept" }
+    );
     b.edge(concept, field, "connects");
-    b.edge(field, bar, "flows_to");
+    b.edge(field, bar, variant === 2 ? "causes" : "flows_to");
     return true;
   }
-  if (/song|dao dong|buoc song|tan so|rung dong/.test(folded)) {
+  if (relevantInScene(ctx, isWaveRelevant)) {
     const waveEl = b.pick(/song|nguon/, 0);
     const wave = b.add("wave", `${waveEl} phát sóng lan truyền`, {
       role: "wave",
@@ -840,23 +1335,50 @@ function buildGenericFamily(ctx: DeriveContext): boolean {
       role: "medium",
       anchorElement: waveEl,
     });
-    const arrow = b.add("arrow_flow", `hướng truyền sóng từ ${waveEl}`, {
-      role: "propagation",
-      anchorElement: waveEl,
-    });
     b.edge(wave, field, "flows_to");
-    b.edge(arrow, wave, "flows_to");
+    if (variant === 1) {
+      const source = b.add("concept_node", `nguồn phát của ${waveEl}`, {
+        role: "wave_source",
+        anchorElement: waveEl,
+      });
+      b.edge(source, wave, "causes");
+    } else if (variant === 2) {
+      const nums = decimalNumbersIn(claimText).slice(0, 4);
+      const bar = b.add("bar_compare", `biên độ sóng của ${waveEl}`, {
+        role: "wave_amplitude",
+        anchorElement: waveEl,
+        ...(nums.length > 0 ? { values: nums } : {}),
+      });
+      b.edge(field, bar, "flows_to");
+    } else {
+      const arrow = b.add("arrow_flow", `hướng truyền sóng từ ${waveEl}`, {
+        role: "propagation",
+        anchorElement: waveEl,
+      });
+      b.edge(arrow, wave, "flows_to");
+    }
     return true;
   }
-  if (/quy dao|quay quanh|chuyen dong tron|hanh tinh|ve tinh|quay vong/.test(folded)) {
+  if (relevantInScene(ctx, isOrbitRelevant)) {
     const orbit = b.add("orbit", `${el0} trên quỹ đạo quay`, { role: "orbit" });
-    const center = b.add("concept_node", el0, { role: "orbit_center" });
-    const arrow = b.add("arrow_flow", `hướng chuyển động của ${el0}`, { role: "motion" });
+    const center = b.add(
+      "concept_node",
+      variant === 1 ? `tâm quỹ đạo của ${el0}` : el0,
+      { role: "orbit_center" }
+    );
     b.edge(orbit, center, "connects");
-    b.edge(arrow, orbit, "flows_to");
+    if (variant === 2) {
+      const stars = b.add("particle_field", `không gian quanh quỹ đạo của ${el0}`, {
+        role: "orbit_space",
+      });
+      b.edge(stars, orbit, "connects");
+    } else {
+      const arrow = b.add("arrow_flow", `hướng chuyển động của ${el0}`, { role: "motion" });
+      b.edge(arrow, orbit, "flows_to");
+    }
     return true;
   }
-  if (/day so|cap so cong|cap so nhan|so hang|fibonacci/.test(folded)) {
+  if (/day so|cap so cong|cap so nhan|so hang|fibonacci/.test(ctx.folded)) {
     const values = boardValues(ctx);
     const line = b.add("number_line", `${el0} trên trục số`, {
       role: "sequence_axis",
@@ -866,20 +1388,38 @@ function buildGenericFamily(ctx: DeriveContext): boolean {
       role: "sequence_terms",
       ...(values.length > 0 ? { values } : {}),
     });
-    const concept = b.add("concept_node", el0, { role: "sequence_concept" });
+    const concept = b.add(
+      "concept_node",
+      variant === 0 ? el0 : variant === 1 ? `quy luật của ${el0}` : `số hạng tiếp theo của ${el0}`,
+      { role: "sequence_concept" }
+    );
     b.edge(grid, line, "flows_to");
-    b.edge(concept, grid, "connects");
+    b.edge(concept, grid, variant === 2 ? "causes" : "connects");
     return true;
   }
-  if (/can bang|luc|gia toc|trong luc/.test(folded)) {
+  if (relevantInScene(ctx, isBalanceRelevant)) {
     const balance = b.add("balance", `cân bằng lực trên ${el0}`, { role: "force_balance" });
-    const arrow = b.add("arrow_flow", `lực tác dụng lên ${el0}`, { role: "applied_force" });
     const concept = b.add("concept_node", el0, { role: "force_concept" });
     b.edge(concept, balance, "above");
-    b.edge(arrow, balance, "flows_to");
+    if (variant === 1) {
+      const counter = b.add("arrow_flow", `lực đối lại giữ ${el0} đứng yên`, {
+        role: "counter_force",
+      });
+      b.edge(counter, balance, "flows_to");
+    } else if (variant === 2) {
+      const nums = decimalNumbersIn(claimText).slice(0, 4);
+      const bar = b.add("bar_compare", `độ lớn hai lực trên ${el0}`, {
+        role: "force_magnitudes",
+        ...(nums.length > 0 ? { values: nums } : {}),
+      });
+      b.edge(bar, balance, "beside");
+    } else {
+      const arrow = b.add("arrow_flow", `lực tác dụng lên ${el0}`, { role: "applied_force" });
+      b.edge(arrow, balance, "flows_to");
+    }
     return true;
   }
-  if (/phan tram|ti le|ty le|%/.test(folded)) {
+  if (/phan tram|ti le|ty le|%/.test(ctx.folded)) {
     buildRatio(ctx);
     return true;
   }
@@ -909,23 +1449,59 @@ export function deriveSceneGraph(params: {
     .map((e) => String(e).trim())
     .filter(Boolean)
     .filter((e, i, arr) => arr.findIndex((x) => fold(x) === fold(e)) === i);
-  const safeElements = elements.length > 0 ? elements : ["khái niệm đang xét"];
-  const b = new GraphBuilder(safeElements);
+  // Element mảnh/tên biến thô được sửa thành cụm trọn từ ngữ cảnh trước
+  // khi dựng graph: nhãn node không bao giờ là "trời"/"đốt"/"t_sét".
+  const contextText = `${params.claimText ?? ""} ${params.objective ?? ""} ${params.mechanism.process ?? ""}`;
+  const repaired = repairElements(elements, contextText, params.concepts ?? []);
+  const safeElements = repaired.length > 0 ? repaired : ["khái niệm đang xét"];
+  const foldedAll = fold(`${contextText} ${safeElements.join(" ")}`);
+  const b = new GraphBuilder(safeElements, foldedAll);
+  // Biến thể deterministic: sceneIndex luân phiên phần tử nhấn mạnh,
+  // mệnh đề objective (ion hóa/nhiệt độ/kênh) dịch pha biến thể — cùng
+  // objective lặp 3 scene vẫn khác nhau nhờ sceneIndex.
+  const objectiveFolded = fold(params.objective ?? "");
+  const objectiveOffset = /ion hoa|khong khi/.test(objectiveFolded)
+    ? 2
+    : /nhiet|nong hon|so sanh|mat troi|gap/.test(objectiveFolded)
+      ? 1
+      : 0;
+  const sceneIdx = Math.abs(Math.trunc(params.sceneIndex ?? 0));
   const ctx: DeriveContext = {
     claimText: params.claimText ?? "",
     objective: params.objective ?? "",
     mechanism: params.mechanism,
     boardLines: params.boardLines ?? [],
     concepts: params.concepts ?? [],
-    text: `${params.claimText ?? ""} ${params.objective ?? ""} ${params.mechanism.process ?? ""}`,
-    folded: fold(
-      `${params.claimText ?? ""} ${params.objective ?? ""} ${params.mechanism.process ?? ""} ${safeElements.join(" ")}`
+    text: contextText,
+    folded: foldedAll,
+    focusFolded: fold(
+      `${params.objective ?? ""} ${params.mechanism.process ?? ""} ${safeElements.join(" ")}`
     ),
+    claimFolded: fold(params.claimText ?? ""),
+    variant: (sceneIdx + objectiveOffset) % 3,
     elements: safeElements,
     b,
   };
 
-  switch (params.mechanism.primitive) {
+  // Trọng tâm scene là sét/plasma: tổ hợp kênh plasma thắng primitive
+  // generic/so sánh/tỉ lệ (bệnh vòng 3: sét bị vẽ sóng âm/cân thăng
+  // bằng). Primitive chuyên biệt khác (nổi/mạng/lớp/algoritm) giữ nguyên.
+  const lightningFocus =
+    isLightningRelevant(ctx.focusFolded) &&
+    !(
+      isWaveRelevant(ctx.focusFolded) &&
+      /am thanh|tieng sam|dao dong/.test(ctx.focusFolded)
+    );
+  const genericPrimitive = [
+    "process_flow",
+    "transformation",
+    "text_board_fallback",
+    "two_state_comparison",
+    "ratio_board",
+  ].includes(params.mechanism.primitive);
+  if (lightningFocus && genericPrimitive) {
+    buildLightning(ctx);
+  } else switch (params.mechanism.primitive) {
     case "buoyancy_density":
       buildBuoyancy(ctx);
       break;

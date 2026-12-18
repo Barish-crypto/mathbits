@@ -14,6 +14,7 @@ import {
   type CuratedContentFormat,
 } from "../m87/curatedStemRegistry.js";
 import { chooseVisualGrammar } from "./visualGrammar.js";
+import { numbersIn } from "../m811/numbers.js";
 
 import {
   M89_KNOWN_MECHANISM_PRIMITIVES,
@@ -109,6 +110,180 @@ export function dedupeVisualEventsForRender(
     out.push({ ...e, label });
   }
   return out;
+}
+
+/**
+ * Contract stat payoff vòng 3 ở bridge: stat/evidence payoff không hiện
+ * trước mốc payoff. Nguồn gate theo thứ tự: anchorBadge.startSec /
+ * payoffAtSec tường minh từ plan; nếu caller chưa truyền (exporter chưa
+ * nối anchorBadge), suy từ nhãn plan đã mask — nhãn "Nhiệt độ kênh sét
+ * ? K" ở scene sớm + bản đầy đủ "… 30.000 K" ở scene payoff cho biết số
+ * bị gate và scene bắt đầu được hiện. Stat pill curated/default (cùng
+ * triplet mọi scene, vd sét 30.000 K/5.772 K) phải mask "?" trước gate
+ * thay vì lộ đáp án hook từ frame đầu; nhãn scene đã mask giữ nguyên "?".
+ */
+export interface RendererAnchorBadge {
+  text: string;
+  claimId?: string;
+  zone?: string;
+  /** Giây bắt đầu hiện text thật; trước đó placeholderText. */
+  startSec?: number;
+  placeholderText?: string;
+}
+
+export interface PayoffStatGate {
+  /** Giây bắt đầu được hiện stat payoff trên timeline render. */
+  gateSec: number;
+  /** Số payoff bị mask trước gateSec (chuẩn hoá numbersIn). */
+  numbers: ReadonlySet<string>;
+  source: "anchor_badge" | "payoff_at_sec" | "masked_plan_labels";
+}
+
+const labelTemplateKey = (text: string): string =>
+  String(text ?? "")
+    .toLowerCase()
+    .replace(/\d+(?:[.,]\d+)*/g, "#")
+    .replace(/\?/g, "#")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export function resolvePayoffStatGate(params: {
+  anchorBadge?: RendererAnchorBadge | null;
+  payoffAtSec?: number | null;
+  payoffText?: string | null;
+  payoffStatNumbers?: ReadonlyArray<string> | null;
+  /** Nhãn từng scene plan (đã mask trước payoff) để suy gate khi thiếu timing tường minh. */
+  planLabelScenes?: ReadonlyArray<ReadonlyArray<string>>;
+  totalDurationSec: number;
+}): PayoffStatGate | null {
+  const numbers = new Set<string>(
+    (params.payoffStatNumbers ?? []).flatMap((n) => numbersIn(String(n)))
+  );
+  for (const text of [params.payoffText ?? "", params.anchorBadge?.text ?? ""]) {
+    for (const n of numbersIn(text)) {
+      if (Number(n) >= 3 || /\./.test(n)) numbers.add(n);
+    }
+  }
+  // Suy số + scene gate từ cặp nhãn mask/đầy đủ cùng template.
+  let inferredGateScene: number | null = null;
+  let inferredPlanScenes = 0;
+  const labelScenes = params.planLabelScenes ?? [];
+  inferredPlanScenes = labelScenes.length;
+  const maskedTemplates = new Map<string, number>();
+  labelScenes.forEach((labels, sceneIdx) => {
+    for (const label of labels ?? []) {
+      if (String(label).includes("?")) {
+        const key = labelTemplateKey(label);
+        if (key && !maskedTemplates.has(key)) maskedTemplates.set(key, sceneIdx);
+      }
+    }
+  });
+  if (maskedTemplates.size > 0) {
+    labelScenes.forEach((labels, sceneIdx) => {
+      for (const label of labels ?? []) {
+        const key = labelTemplateKey(label);
+        const maskedAt = maskedTemplates.get(key);
+        if (maskedAt === undefined || sceneIdx <= maskedAt) continue;
+        const labelNumbers = numbersIn(String(label))
+          .filter((n) => Number(n) >= 3 || /\./.test(n));
+        if (labelNumbers.length === 0) continue;
+        labelNumbers.forEach((n) => numbers.add(n));
+        if (inferredGateScene === null || sceneIdx < inferredGateScene) {
+          inferredGateScene = sceneIdx;
+        }
+      }
+    });
+  }
+  if (numbers.size === 0) return null;
+  if (params.anchorBadge?.startSec !== undefined) {
+    return { gateSec: params.anchorBadge.startSec, numbers, source: "anchor_badge" };
+  }
+  if (params.payoffAtSec !== undefined && params.payoffAtSec !== null) {
+    return { gateSec: params.payoffAtSec, numbers, source: "payoff_at_sec" };
+  }
+  if (inferredGateScene !== null && inferredPlanScenes > 0) {
+    return {
+      gateSec: Number(
+        ((inferredGateScene / inferredPlanScenes) * params.totalDurationSec).toFixed(2)
+      ),
+      numbers,
+      source: "masked_plan_labels",
+    };
+  }
+  // Có số payoff tường minh nhưng không có timing nào: gate tới cuối
+  // video thay vì lộ từ frame đầu (caller phải truyền startSec/payoffAtSec
+  // để stat được hiện đúng mốc).
+  if (params.anchorBadge || params.payoffText || (params.payoffStatNumbers?.length ?? 0) > 0) {
+    return { gateSec: params.totalDurationSec, numbers, source: "payoff_at_sec" };
+  }
+  return null;
+}
+
+/** Mask số payoff thành "?" trong text pill (đồng bộ maskPayoffNumbers). */
+export function maskPayoffStatText(
+  text: string,
+  gate: PayoffStatGate | null,
+  sceneStartSec: number
+): string {
+  if (!gate || sceneStartSec >= gate.gateSec - 0.01) return text;
+  return String(text ?? "").replace(/\d+(?:[.,]\d+)*/g, (token) =>
+    numbersIn(token).some((n) => gate.numbers.has(n)) ? "?" : token);
+}
+
+/** Stat pill của scene: trước gate hiện placeholder "?", từ gate hiện thật. */
+export function gateStatPillsForScene(
+  pills: ReadonlyArray<readonly [string, string]>,
+  gate: PayoffStatGate | null,
+  sceneStartSec: number
+): Array<[string, string]> {
+  return pills.map(([label, value]) => [
+    maskPayoffStatText(label, gate, sceneStartSec),
+    maskPayoffStatText(value, gate, sceneStartSec),
+  ]);
+}
+
+/**
+ * Anchor badge cho một scene: trước startSec chỉ placeholderText ("?"
+ * mặc định) hoặc ẩn nếu placeholder rỗng; từ startSec hiện text thật.
+ * Badge thiếu startSec nhưng chứa số payoff bị gate theo payoff gate
+ * (không hiện text thật từ frame đầu).
+ */
+export function resolveAnchorBadgeForScene(
+  badge: RendererAnchorBadge | null | undefined,
+  gate: PayoffStatGate | null,
+  sceneStartSec: number
+): { text: string; placeholder: boolean; startSec: number; zone: string } | null {
+  if (!badge?.text?.trim()) return null;
+  const containsGatedNumber = gate !== null &&
+    numbersIn(badge.text).some((n) => gate.numbers.has(n));
+  const startSec = badge.startSec ??
+    (containsGatedNumber ? gate!.gateSec : 0);
+  const placeholderText = badge.placeholderText ?? "?";
+  if (sceneStartSec < startSec - 0.01) {
+    return placeholderText.trim()
+      ? { text: placeholderText, placeholder: true, startSec, zone: badge.zone ?? "upper_right" }
+      : null;
+  }
+  return { text: badge.text, placeholder: false, startSec, zone: badge.zone ?? "upper_right" };
+}
+
+/**
+ * Chỉ số scene plan cho scene compose theo tỉ lệ timeline: clamp
+ * Math.min(i, len-1) cũ lấy nhãn scene payoff (cuối plan) hiện từ scene
+ * compose sớm khi compose nhiều scene hơn plan. Resample tỉ lệ giữ nhãn
+ * payoff ở đúng đoạn cuối timeline.
+ */
+export function planSceneIndexForComposeScene(
+  composeIndex: number,
+  composeSceneCount: number,
+  planSceneCount: number
+): number {
+  if (planSceneCount <= 0) return 0;
+  if (composeSceneCount <= 0) return Math.min(composeIndex, planSceneCount - 1);
+  return Math.min(
+    planSceneCount - 1,
+    Math.floor((composeIndex / composeSceneCount) * planSceneCount)
+  );
 }
 
 /**
@@ -724,6 +899,13 @@ export async function renderViralMotionVideoOnly(params: {
   visualMechanismWarnings?: string[];
   visualTextAnchors?: Array<Array<{ text: string; element: string; mechanism: string }>>;
   visualAssets?: Array<M89SceneVisualAsset | null>;
+  /** Anchor badge plan vòng 3: text thật chỉ từ startSec, trước đó placeholder. */
+  anchorBadge?: RendererAnchorBadge | null;
+  /** Mốc payoff plan: stat payoff chỉ hiện từ giây này. */
+  payoffAtSec?: number | null;
+  /** Payoff text plan để trích số stat bị gate. */
+  payoffText?: string | null;
+  payoffStatNumbers?: string[];
   eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
   tempDir: string;
   destVideoPath: string;
@@ -765,8 +947,28 @@ export async function renderViralMotionVideoOnly(params: {
     : Object.values(experience.controllerSessions)[0];
   const baseOutputs = activeSession?.outputs ?? {};
 
+  // Gate stat payoff: timing tường minh từ plan thắng; thiếu thì suy từ
+  // nhãn plan đã mask (visualLabels/visualOnScreenText từng scene).
+  const payoffGate = resolvePayoffStatGate({
+    anchorBadge: params.anchorBadge ?? null,
+    payoffAtSec: params.payoffAtSec ?? null,
+    payoffText: params.payoffText ?? null,
+    payoffStatNumbers: params.payoffStatNumbers ?? null,
+    planLabelScenes: (() => {
+      const hasMasked = (scenes?: string[][]) =>
+        (scenes ?? []).some((labels) => labels.some((l) => l.includes("?")));
+      if (hasMasked(params.visualLabels)) return params.visualLabels!;
+      if (hasMasked(params.visualOnScreenText)) return params.visualOnScreenText!;
+      return params.visualLabels ?? params.visualOnScreenText ?? [];
+    })(),
+    totalDurationSec: sceneDurs.reduce((a, b) => a + b, 0),
+  });
+  const sceneStartSecs = sceneDurs.map((_, i) =>
+    Number(sceneDurs.slice(0, i).reduce((a, b) => a + b, 0).toFixed(2)));
+
   const scenesPayload = experience.scenes.map((scene, i) => {
     const dur = sceneDurs[i] ?? Math.max(2, Number(scene.durationSec) || 6);
+    const sceneStartSec = sceneStartSecs[i] ?? 0;
     const loc = localizeSceneContent(scene, experience, i, locale);
     const snap = sceneSnapshots?.[i];
     const outputs = snap?.outputs ?? baseOutputs;
@@ -836,11 +1038,17 @@ export async function renderViralMotionVideoOnly(params: {
       localizedTopic.length <= 26
         ? localizedTopic
         : localizedTopic.slice(0, 26).replace(/\s+\S*$/, "").trim() || localizedTopic.slice(0, 26);
+    // Nhãn/board plan resample theo tỉ lệ timeline, không clamp lấy nhãn
+    // scene payoff hiện ở scene compose sớm; nhãn đã mask "?" giữ nguyên.
     const boardLines = dedupeRendererLabels(
-      params.visualOnScreenText?.[Math.min(i, Math.max(0, (params.visualOnScreenText?.length ?? 1) - 1))] ?? []
+      params.visualOnScreenText?.[
+        planSceneIndexForComposeScene(i, experience.scenes.length, params.visualOnScreenText.length)
+      ] ?? []
     );
     const planLabels = dedupeRendererLabels(
-      params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? []
+      params.visualLabels?.[
+        planSceneIndexForComposeScene(i, experience.scenes.length, params.visualLabels.length)
+      ] ?? []
     );
     const conceptCards: string[] = curatedScene
       ? curatedScene.cards.map((_, ci) =>
@@ -888,7 +1096,9 @@ export async function renderViralMotionVideoOnly(params: {
         statPills = pillTriplet;
       } else {
         const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
-        const sceneLabels = params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [];
+        const sceneLabels = params.visualLabels?.[
+          planSceneIndexForComposeScene(i, experience.scenes.length, params.visualLabels.length)
+        ] ?? [];
         // Pill phải phục vụ claim của cảnh: nhãn số có đối tượng hoặc
         // card trọng tâm của chính cảnh, không panel generic đứng yên.
         statPills = sceneLabels.length >= 2
@@ -935,7 +1145,14 @@ export async function renderViralMotionVideoOnly(params: {
       title: cleanRendererText(loc.title, hookFull),
       purpose: cleanRendererText(loc.purpose, ""),
       durationSec: dur,
-      statPills,
+      startSec: sceneStartSec,
+      // Stat pill tôn trọng timing scene + gate payoff: curated/default
+      // triplet chứa stat payoff bị mask "?" trước gate, nhãn plan đã
+      // mask giữ nguyên, từ gate hiện số thật.
+      statPills: gateStatPillsForScene(statPills, payoffGate, sceneStartSec),
+      // Anchor badge đã resolve theo scene: trước startSec placeholder
+      // "?" (hoặc null = ẩn), từ startSec text thật.
+      anchorBadge: resolveAnchorBadgeForScene(params.anchorBadge, payoffGate, sceneStartSec),
       cues,
       conceptCards: localizedCards,
       conceptSummary: cleanRendererText(loc.purpose, "") || hookFull || cleanRendererText(experience.topic, "Ý cốt lõi"),
@@ -1033,6 +1250,18 @@ export async function renderViralMotionVideoOnly(params: {
     brandName,
     hookLines,
     totalDurationSec,
+    // Contract vòng 3 cho renderer: anchor badge text thật chỉ từ
+    // startSec (trước đó placeholderText/ẩn), stat payoff chỉ từ
+    // payoffGateSec. Per-scene statPills/anchorBadge đã gate sẵn ở bridge.
+    anchorBadge: params.anchorBadge
+      ? {
+          text: params.anchorBadge.text,
+          zone: params.anchorBadge.zone ?? "upper_right",
+          startSec: params.anchorBadge.startSec ?? payoffGate?.gateSec ?? 0,
+          placeholderText: params.anchorBadge.placeholderText ?? "?",
+        }
+      : null,
+    payoffGateSec: payoffGate?.gateSec ?? null,
     scenes: scenesPayload,
     mechanismWarnings,
   };

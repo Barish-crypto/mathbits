@@ -251,6 +251,21 @@ export interface M89SceneVisualAsset {
   anchorRegions?: Record<string, M89AssetRegion> | M89AssetRegion[] | null;
 }
 
+/**
+ * Anchor badge DesignPlan (vòng 3): badge cố định góc trên-phải, text
+ * thật chỉ hiện từ startSec (mốc payoff khi text chứa stat payoff);
+ * trước mốc đó renderer chỉ hiện placeholderText ("?") hoặc ẩn.
+ */
+export interface M89AnchorBadge {
+  text: string;
+  claimId?: string;
+  zone?: string;
+  /** Giây bắt đầu hiện text thật trên timeline render. */
+  startSec?: number;
+  /** Chữ hiện trước startSec (mặc định "?"; rỗng = ẩn). */
+  placeholderText?: string;
+}
+
 export interface M89ExportOptions {
   aspectRatio?: M89VideoAspectRatio;
   width?: number;
@@ -306,6 +321,12 @@ export interface M89ExportOptions {
   visualTextAnchors?: Array<Array<{ text: string; element: string; mechanism: string }>>;
   /** Ảnh asset minh họa nền từng scene (null = procedural như cũ). */
   visualAssets?: Array<M89SceneVisualAsset | null>;
+  /** Anchor badge plan: text thật từ startSec, trước đó placeholder "?". */
+  anchorBadge?: M89AnchorBadge | null;
+  /** Mốc payoff plan (giây): stat payoff chỉ hiện từ mốc này. */
+  payoffAtSec?: number | null;
+  /** Payoff text plan để bridge trích số stat bị gate trước payoff. */
+  payoffText?: string | null;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair

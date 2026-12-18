@@ -1433,6 +1433,101 @@ def clean_caption_text(txt: Any, fallback: str = "") -> str:
     return s
 
 
+def resolve_anchor_badge_display(
+    spec: Dict[str, Any], scene: Optional[Dict[str, Any]], t_sec: float
+) -> Optional[Dict[str, Any]]:
+    """Anchor badge vòng 3 theo thời gian frame thật.
+
+    Nguồn theo thứ tự: payload.anchorBadge toàn cục (text thật +
+    startSec + placeholderText từ bridge) thắng per-scene anchorBadge
+    (đã resolve theo scene start ở bridge). Trước startSec chỉ hiện
+    placeholderText (mặc định "?", rỗng = ẩn); từ startSec hiện text
+    thật — kể cả khi startSec rơi giữa scene. Badge thiếu startSec thì
+    gate theo payload.payoffGateSec; thiếu cả hai và per-scene không
+    khai placeholder thì hiện text như plan cũ không gate.
+    Trả {"text", "placeholder", "startSec", "zone"} hoặc None (ẩn).
+    """
+    global_badge = spec.get("anchorBadge") if isinstance(spec, dict) else None
+    scene_badge = scene.get("anchorBadge") if isinstance(scene, dict) else None
+    if isinstance(global_badge, dict) and str(global_badge.get("text") or "").strip():
+        text = clean_renderer_text(global_badge.get("text"), "")
+        if not text:
+            return None
+        start = global_badge.get("startSec")
+        if start is None:
+            start = spec.get("payoffGateSec")
+        start_sec = float(start) if isinstance(start, (int, float)) else 0.0
+        placeholder = global_badge.get("placeholderText", "?")
+        placeholder = "?" if placeholder is None else str(placeholder)
+        zone = str(global_badge.get("zone") or "upper_right")
+        # Không dung sai: frame ngay trước startSec vẫn là placeholder.
+        if t_sec < start_sec:
+            if not placeholder.strip():
+                return None
+            return {"text": placeholder.strip(), "placeholder": True,
+                    "startSec": start_sec, "zone": zone}
+        return {"text": text, "placeholder": False,
+                "startSec": start_sec, "zone": zone}
+    if isinstance(scene_badge, dict) and str(scene_badge.get("text") or "").strip():
+        text = clean_renderer_text(scene_badge.get("text"), "")
+        if not text:
+            return None
+        start = scene_badge.get("startSec")
+        start_sec = float(start) if isinstance(start, (int, float)) else 0.0
+        # Per-scene placeholder=True nghĩa bridge đã thay text thật bằng
+        # placeholder cho scene này; không có payload toàn cục thì giữ
+        # placeholder suốt scene thay vì đoán text thật.
+        return {"text": text,
+                "placeholder": bool(scene_badge.get("placeholder")),
+                "startSec": start_sec,
+                "zone": str(scene_badge.get("zone") or "upper_right")}
+    return None
+
+
+def draw_anchor_badge(draw, spec, scene, t_sec, stage_rect, fonts, accent):
+    """Vẽ anchor badge ở góc trên-phải trong stage; trả text đã vẽ/None.
+
+    Placeholder "?" viền hổ phách (chưa lộ stat), text thật viền accent.
+    Badge là lớp trên cùng của stage nhưng kẹp trong stage_rect nên
+    không đè hook trên/caption dưới; đăng ký _LABEL_BOXES + drawn text
+    để QA/layout biết chữ đã hiện.
+    """
+    badge = resolve_anchor_badge_display(spec, scene, t_sec)
+    if not badge:
+        return None
+    text = badge["text"]
+    x0, y0, x1, y1 = stage_rect
+    max_w = max(72, int((x1 - x0) * 0.52))
+    fnt = fonts["bold_sm"]
+    for cand in (fonts["bold_sm"], fonts["bold_xs"], fonts["reg_xs"]):
+        fnt = cand
+        if draw.textbbox((0, 0), text, font=fnt)[2] <= max_w - 36:
+            break
+    shown = text
+    if draw.textbbox((0, 0), shown, font=fnt)[2] > max_w - 36:
+        while len(shown) > 2 and draw.textbbox((0, 0), shown + "…", font=fnt)[2] > max_w - 36:
+            shown = shown[:-1].rstrip()
+        shown = shown + "…"
+        _record_truncated_text(text)
+    bb = draw.textbbox((0, 0), shown, font=fnt)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    pill_w = tw + 36
+    pill_h = max(44, th + 22)
+    px1 = x1 - 14
+    px0 = px1 - pill_w
+    py0 = y0 + 14
+    py1 = py0 + pill_h
+    outline = (250, 204, 21) if badge["placeholder"] else accent
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=22,
+                           fill=(8, 15, 32), outline=outline, width=3)
+    draw.text((px0 + (pill_w - tw) // 2, py0 + (pill_h - th) // 2 - 2),
+              shown, font=fnt,
+              fill=(250, 204, 21) if badge["placeholder"] else (255, 255, 255))
+    _LABEL_BOXES.append((px0, py0, px1, py1))
+    _record_drawn_text(shown)
+    return shown
+
+
 def _norm_label_key(txt: Any) -> str:
     s = " ".join(str(txt or "").split()).strip().lower()
     s = re.sub(r"^\d+\s*[.)]\s*", "", s)
@@ -5626,11 +5721,14 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
                 _record_drawn_text(str(evs[i].get("label") or ""))
         return (dx0, dy0, dx1, strip_y - 12)
     if layout == "zoom_callout" and evs and active >= 0:
-        # Vòng phóng quanh vùng trọng tâm + callout nhãn sự kiện hiện tại.
-        cx, cy = dx0 + int(dw * 0.62), dy0 + int(dh * 0.40)
-        r = int(min(dw, dh) * (0.20 + 0.05 * math.sin(t_local * 2.4)))
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=gold, width=6)
-        draw.line([(cx + int(r * 0.7), cy + int(r * 0.7)), (cx + r + 46, cy + r + 46)], fill=gold, width=8)
+        # Kính lúp nhỏ ở góc trên-phải (vòng 3): vòng vàng khổng lồ giữa
+        # stage từng che node/nhãn. Bán kính cap 64px, tâm kẹp trong góc
+        # để không đè phần tử trọng tâm; nhãn callout vẫn ở chip dưới.
+        r = int(min(64, max(34, min(dw, dh) * 0.07)))
+        cx, cy = dx1 - r - 26, dy0 + r + 22
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=gold, width=5)
+        draw.line([(cx + int(r * 0.72), cy + int(r * 0.72)),
+                   (cx + r + 18, cy + r + 18)], fill=gold, width=7)
         chip(dx0 + 18, dy1 - 56, str(evs[active].get("label") or ""), gold, filled=True)
         return box
     # mechanism_full: chip sự kiện hiện tại ở góc dưới, đổi mỗi ~1.5s.
@@ -12089,6 +12187,10 @@ def main() -> None:
             wx = int(lerp(stage_rect[0], stage_rect[2], wp))
             draw.line([(wx, stage_rect[1] + 12), (wx, stage_rect[3] - 12)], fill=(255, 255, 255), width=6)
             draw.line([(max(stage_rect[0], wx - 12), stage_rect[1] + 12), (max(stage_rect[0], wx - 12), stage_rect[3] - 12)], fill=accent, width=10)
+
+        # Anchor badge vòng 3: placeholder "?" trước startSec, text thật
+        # từ startSec (payload toàn cục thắng per-scene đã gate ở bridge).
+        draw_anchor_badge(draw, spec, sc, t, stage_rect, fonts, accent)
 
         # 5. COMPACT GLOWING STAT PILLS (Snugly positioned right below stage!)
         pills: List[Tuple[str, str]] = [

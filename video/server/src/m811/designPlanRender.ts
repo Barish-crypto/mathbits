@@ -11,6 +11,7 @@
  * lifecycle giữ nguyên hành vi cũ.
  */
 import type {
+  M89AnchorBadge,
   M89ExportOptions,
   M89SceneMechanism,
   M89SceneVisualAsset,
@@ -68,6 +69,14 @@ export interface DesignPlanRenderBinding {
   visualTextAnchors: Array<Array<{ text: string; element: string; mechanism: string }>>;
   /** Ảnh asset từng scene truyền nguyên vẹn xuống renderer (null = procedural). */
   visualAssets: Array<M89SceneVisualAsset | null>;
+  /**
+   * Anchor badge + mốc payoff vòng 3: bridge/renderer chỉ hiện text
+   * thật/stat payoff từ startSec/payoffAtSec, trước đó placeholder "?".
+   * Thiếu các field này bridge phải suy gate từ nhãn đã mask.
+   */
+  anchorBadge: M89AnchorBadge | null;
+  payoffAtSec: number;
+  payoffText: string;
   overlayCues: M89TextOverlayCue[];
   renderBinding: string;
   /** Storyboard directive lái M8.10/M8.7 compose thật (lát cắt 6). */
@@ -203,6 +212,11 @@ export function buildDesignPlanRenderBinding(
       `Ảnh asset minh họa nền ở ${assetSceneCount}/${plan.scenes.length} scene (composite cover-crop + gradient, primitive/nhãn vẽ trên lớp phủ; file thiếu/hỏng fallback procedural + warning layout QA)`
     );
   }
+  if (plan.anchorBadge) {
+    notes.push(
+      `Anchor badge "${plan.anchorBadge.text}" chỉ hiện text thật từ ${plan.anchorBadge.startSec ?? plan.payoff.atSec}s (payoff ${plan.payoff.atSec}s), trước đó placeholder "${plan.anchorBadge.placeholderText ?? "?"}"`
+    );
+  }
   return {
     format: plan.format,
     representation: plan.representation,
@@ -231,6 +245,19 @@ export function buildDesignPlanRenderBinding(
       (s.visual.textAnchors ?? []).map((a) => ({ text: a.text, element: a.element, mechanism: a.mechanism }))
     ),
     visualAssets,
+    anchorBadge: plan.anchorBadge
+      ? {
+          text: plan.anchorBadge.text,
+          claimId: plan.anchorBadge.claimId,
+          zone: plan.anchorBadge.zone,
+          // Badge thiếu startSec (plan cũ): gate theo mốc payoff thay
+          // vì hiện text thật từ frame đầu.
+          startSec: plan.anchorBadge.startSec ?? plan.payoff.atSec,
+          placeholderText: plan.anchorBadge.placeholderText ?? "?",
+        }
+      : null,
+    payoffAtSec: plan.payoff.atSec,
+    payoffText: plan.payoff.text,
     overlayCues:
       opts?.explicitTextOverlay && opts.explicitTextOverlay.length > 0
         ? opts.explicitTextOverlay
@@ -282,6 +309,9 @@ export function designPlanExportOptions(
   | "visualMechanismWarnings"
   | "visualTextAnchors"
   | "visualAssets"
+  | "anchorBadge"
+  | "payoffAtSec"
+  | "payoffText"
   | "textOverlay"
   | "renderBinding"
   | "loudnessTargetLufs"
@@ -304,6 +334,9 @@ export function designPlanExportOptions(
     ...(binding.visualMechanismWarnings.length > 0 ? { visualMechanismWarnings: binding.visualMechanismWarnings } : {}),
     visualTextAnchors: binding.visualTextAnchors,
     ...(binding.visualAssets.some(Boolean) ? { visualAssets: binding.visualAssets } : {}),
+    ...(binding.anchorBadge ? { anchorBadge: binding.anchorBadge } : {}),
+    payoffAtSec: binding.payoffAtSec,
+    payoffText: binding.payoffText,
     ...(binding.overlayCues.length > 0 ? { textOverlay: binding.overlayCues } : {}),
     renderBinding: binding.renderBinding,
     loudnessTargetLufs: binding.loudnessTargetLufs,

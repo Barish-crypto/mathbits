@@ -314,7 +314,7 @@ describe("label tự nhiên + graph mỏng", () => {
     }
   });
 
-  it("process_flow 1 element (enzyme) được bổ sung concept claim tới >=3 node", () => {
+  it("process_flow enzyme: element trọn từ claim, graph >=3 node, không mảnh động từ", () => {
     const mech = deriveSceneMechanism({
       claimText:
         "Enzyme xúc tác giúp chất phản ứng biến đổi nhanh hơn mà không bị tiêu hao sau phản ứng.",
@@ -325,7 +325,11 @@ describe("label tự nhiên + graph mỏng", () => {
       sceneIndex: 0,
     });
     assert.equal(mech.primitive, "process_flow");
-    assert.deepEqual(mech.elements, ["chất phản ứng"]);
+    // Vòng 3 element trọn: enzyme là phần tử thật của cơ chế nên nằm
+    // trong elements (không chỉ graph bổ sung); "tiêu hao" là động từ
+    // nên không thành element mảnh.
+    assert.deepEqual(mech.elements, ["chất phản ứng", "enzyme xúc tác"]);
+    assert.ok(!mech.elements.some((e) => /tiêu hao/i.test(e)));
     assert.ok(mech.graph!.nodes.length >= 3, mech.graph!.nodes.map((n) => n.label).join(" | "));
     assert.ok(
       mech.graph!.nodes.some((n) => /enzyme/i.test(n.label)),

@@ -76,8 +76,15 @@ describe("Eye-path golden — content revolves around eye movement", () => {
     assert.ok(travel >= 0.8, `eye travel=${travel}`);
     assert.ok(plan.scenes.every((s) => s.eyePath.rationale.includes("Mắt bám")));
     assert.ok(plan.scenes.flatMap((s) => s.captionCues).every((c) => c.anchor));
-    assert.ok(plan.payoffEarly && plan.payoffEarly.atSec <= 2);
+    // Contract vòng 3: stat payoff không lộ frame đầu — payoffEarly nằm
+    // tại mốc payoff, anchorBadge chỉ hiện text thật từ startSec >=
+    // payoff, trước đó placeholder "?".
+    assert.ok(plan.payoffEarly && plan.payoffEarly.atSec >= plan.payoff.atSec,
+      `payoffEarly=${plan.payoffEarly?.atSec} payoff=${plan.payoff.atSec}`);
     assert.ok(plan.anchorBadge && plan.anchorBadge.text.includes("96"), JSON.stringify(plan.anchorBadge));
+    assert.ok((plan.anchorBadge!.startSec ?? -1) >= plan.payoff.atSec,
+      JSON.stringify(plan.anchorBadge));
+    assert.equal(plan.anchorBadge!.placeholderText, "?");
     assert.ok(plan.challengeEnding && /Thử thách/.test(plan.challengeEnding.text));
     assert.ok(plan.scenes.flatMap((s) => s.captionCues).some((c) => c.highlight));
     assert.equal(plan.series?.label, "P1");

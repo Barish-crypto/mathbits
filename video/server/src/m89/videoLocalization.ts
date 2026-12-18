@@ -1095,7 +1095,42 @@ const VI_COMPOUND_PAIRS = new Set([
   "kết tinh", "nhiệt học", "nhiệt động", "mặt thoáng", "khối lượng",
   "đậy kín", "khuấy đều", "tủ đông", "nước nóng", "nước lạnh", "nước ấm",
   "nội tiếp", "ngoại tiếp", "đa giác", "kẹp chặt", "hằng số",
+  // Vòng 3 (job sét): đồng bộ CAPTION_COMPOUNDS của designPlan chunkCaption
+  // — downstream re-chunk không được phá cụm plan đã bảo vệ ("Ngột tạo
+  // sóng xung" / "Kích đó là tiếng sấm"). Cụm 3-4 từ khai mọi cặp kề để
+  // biên cắt ở bất kỳ vị trí nào trong cụm đều bị phạt: sóng xung kích,
+  // không khí bị ion hóa, kênh plasma sét, quang cầu mặt trời,
+  // dòng điện cực mạnh, nhiệt độ kênh sét, mạng liên kết.
+  "đột ngột", "sóng xung", "xung kích", "ion hóa", "không khí", "khí bị",
+  "bị ion", "kênh plasma", "plasma sét", "quang cầu", "cầu mặt",
+  "tiếng sấm", "dòng điện", "điện cực", "cực mạnh", "độ kênh", "kênh sét",
+  "mạng liên", "chuyển động", "cơ chế", "hiện tượng", "mật độ", "đáy hồ",
+  "lớp băng", "trực giác", "phóng điện", "khoảng trống", "tinh thể",
+  "cách nhiệt", "phân tầng", "nguyên nhân", "kết luận", "đối tượng",
+  "điều kiện", "ứng dụng", "giới hạn", "quy mô", "khoảnh khắc", "trực tiếp",
+  "quyết định", "hiểu lầm", "con số", "thể tích", "vận tốc", "gia tốc",
+  "tần số", "bước sóng", "âm thanh",
 ]);
+
+/**
+ * Mảnh cuối từ ghép không bao giờ mở đầu chunk caption (đồng bộ
+ * isCaptionChunkFragment của designPlan): chunk bắt đầu "Ngột..."/"Kích..."
+ * là vỡ cụm. "hóa" chỉ là mảnh khi không mở cụm thật ("hóa học"/"hóa chất"
+ * đứng đầu chunk là hợp lệ) — xử lý ở isCaptionFragmentStarter.
+ */
+const CAPTION_FRAGMENT_STARTERS = new Set([
+  "ngột", "kích", "hóa", "trời", "đốt", "giác",
+]);
+
+export function isCaptionFragmentStarter(word: string, nextWord = ""): boolean {
+  const first = String(word ?? "").toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
+  if (!CAPTION_FRAGMENT_STARTERS.has(first)) return false;
+  if (first === "hóa" && /^(học|chất|hóa|trị|đơn)$/i.test(
+    String(nextWord ?? "").replace(/[^\p{L}\p{N}-]+$/gu, ""))) return false;
+  if (first === "trời" && /^(mưa|nắng|đất)$/i.test(
+    String(nextWord ?? "").replace(/[^\p{L}\p{N}-]+$/gu, ""))) return false;
+  return true;
+}
 
 /** Normalize approximate-prefix glyphs for on-screen pills (tilde reads as minus in bold UI fonts). */
 export function localizeViralStatPillValue(rawVal: string, locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE): string {
@@ -1145,6 +1180,10 @@ export function localizeViralConceptCardLine(text: string, locale: M89VideoLocal
 }
 
 function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
+  // Biên câu thật (cue kết thúc .!?) không bao giờ là tách từ ghép:
+  // "...điều kiện quyết định." | "Dơi phát..." là hai câu/scene khác nhau,
+  // không phải "định Dơi" bị cắt ngang.
+  if (/[.!?]$/.test(String(leftWord ?? "").trim())) return false;
   const a = leftWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
   const b = rightWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
   const pair = `${a} ${b}`;
@@ -1152,8 +1191,11 @@ function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
   // Số + đơn vị không tách: "70 | độ C", "20 | độ", "5 | giây".
   if (/^\d[\d.,-]*$/.test(a) && /^(độ|°[cf]?|%|phần|giây|phút|giờ|lần|bước|mét|km|kg|gam|năm)$/.test(b)) return true;
   if (a === "độ" && /^[cf]$/.test(b)) return true;
-  // Tên riêng sau danh từ chung: "Hiệu ứng | Mpemba" (b viết hoa gốc).
-  if (["ứng", "định", "nguyên", "hiệu"].includes(a) && /^[A-ZÀ-Ỹ]/.test(rightWord.trim())) return true;
+  // Tên riêng sau danh từ chung: "Hiệu ứng | Mpemba" (tên riêng ASCII
+  // viết hoa). Chunk caption luôn viết hoa đầu chunk nên từ Việt có dấu
+  // viết hoa ("giả định | Cần nhớ") không phải tên riêng bị tách.
+  if (["ứng", "định", "nguyên", "hiệu"].includes(a) &&
+      /^[A-Z][a-z]+$/.test(rightWord.trim().replace(/[^\p{L}\p{N}-]+$/gu, ""))) return true;
   return loadLearnedRules().viCompoundPairs.includes(pair);
 }
 
@@ -1226,6 +1268,10 @@ export function auditCaptionCueFragments(
     }
     if (/\|/.test(t)) out.push(`cue[${i}] chứa ký tự phân đoạn "|": "${t}"`);
     if (/^[—\-–]/.test(t)) out.push(`cue[${i}] bắt đầu bằng dấu gạch mảnh cụt: "${t}"`);
+    const cueWords = t.split(/\s+/);
+    if (isCaptionFragmentStarter(cueWords[0]!, cueWords[1] ?? "")) {
+      out.push(`cue[${i}] bắt đầu bằng mảnh từ ghép: "${t}"`);
+    }
     if (t.split(/\s+/).length === 1 && !/^\d/.test(t)) out.push(`cue[${i}] một từ cụt: "${t}"`);
   });
   return out;
@@ -1244,7 +1290,13 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
   if (!clean) return [];
   const ws = clean.split(" ");
   const cap = Math.max(4, maxWords);
+  // Cue đã qua chunker plan (chunkCaption: cụm nghĩa <=8 từ, <=52 ký tự,
+  // từ ghép đã bảo vệ) thì giữ nguyên biên — downstream re-chunk chỉ phá
+  // cụm. Caller ép maxWords nhỏ hơn mặc định (karaoke 4 từ) vẫn được tôn
+  // trọng và cắt tiếp theo cap đó.
   if (ws.length <= cap && clean.length <= 52) return [clean];
+  if (maxWords >= 7 && ws.length <= 8 && clean.length <= 52 &&
+      !isCaptionFragmentStarter(ws[0]!, ws[1] ?? "")) return [clean];
   const target = Math.min(6, cap);
   const chunks: string[] = [];
   let i = 0;
@@ -1281,6 +1333,8 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
       if (/[,;:]$/.test(left)) score += 3;
       if (/[.!?]$/.test(left)) score += 5;
       if (right && isSplitInsideViCompound(left, right)) score -= 100;
+      // Chunk sau không mở đầu bằng mảnh từ ghép (ngột/kích/hóa/trời...).
+      if (right && isCaptionFragmentStarter(right, ws[i + take + 1] ?? "")) score -= 100;
       if (DANGLING_VI_ENDINGS.has(left.toLowerCase().replace(/[,:;.!?]+$/, ""))) score -= 50;
       if (right && /^(và|nhưng|mà|thì|nên|vì|rồi|là|để|khi|với)$/i.test(right.replace(/[,:;.!?]+$/, ""))) score -= 20;
       // Không để phần còn lại thành mảnh 1-3 từ.
@@ -1288,24 +1342,51 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
       if (rest > 0 && rest < 4) score -= 60;
       if (score > bestScore) { bestScore = score; bestTake = take; }
     }
-    // Biên vẫn vướng cụm ghép (mọi lựa chọn đều xấu): nới qua cụm ghép.
+    // Biên vẫn vướng cụm ghép/mảnh từ (mọi lựa chọn đều xấu): nới qua cụm.
     let take = bestTake;
-    while (ws.length - (i + take) > 2 && isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!)) take += 1;
+    while (ws.length - (i + take) > 2 &&
+        (isSplitInsideViCompound(ws[i + take - 1]!, ws[i + take]!) ||
+         isCaptionFragmentStarter(ws[i + take]!, ws[i + take + 1] ?? ""))) take += 1;
     chunks.push(ws.slice(i, i + take).join(" "));
     i += take;
   }
-  return chunks.map((c) => {
+  // Sửa chunk bắt đầu mảnh từ còn sót (phần còn lại ngắn bị ép cắt): gộp
+  // vào chunk trước thay vì để "Ngột..."/"Kích..." đứng riêng.
+  const repaired: string[] = [];
+  for (const chunk of chunks) {
+    const chunkWords = chunk.split(/\s+/);
+    if (repaired.length > 0 &&
+        isCaptionFragmentStarter(chunkWords[0]!, chunkWords[1] ?? "")) {
+      repaired[repaired.length - 1] =
+        `${repaired[repaired.length - 1]} ${chunk.charAt(0).toLowerCase()}${chunk.slice(1)}`;
+    } else {
+      repaired.push(chunk);
+    }
+  }
+  return repaired.map((c) => {
     const t = c.trim();
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }).filter(Boolean);
 }
 
-/** Mở rộng cue caption sẵn có thành cụm karaoke 2-4 từ, timing tỉ lệ theo từ. */
+/**
+ * Mở rộng cue caption sẵn có thành cụm karaoke, timing tỉ lệ theo từ.
+ * Cue đã qua chunker plan (cụm nghĩa <=8 từ, <=52 ký tự — validator
+ * designPlan chặn cue dài hơn) giữ nguyên biên + timing gốc: re-chunk
+ * downstream là đường phá từ ghép plan đã bảo vệ. Chỉ cue dài hơn chuẩn
+ * plan (script compose chưa chunk) mới bị cắt tiếp.
+ */
 export function expandCaptionCuesToKaraoke<T extends { startSec: number; endSec: number; text: string }>(
   cues: T[]
 ): T[] {
   const out: T[] = [];
   for (const cue of cues) {
+    const cueWords = cue.text.trim().split(/\s+/).filter(Boolean);
+    if (cueWords.length <= 8 && cue.text.trim().length <= 52 &&
+        !isCaptionFragmentStarter(cueWords[0] ?? "", cueWords[1] ?? "")) {
+      out.push(cue);
+      continue;
+    }
     const chunks = splitKaraokeCaptionChunks(cue.text);
     if (chunks.length <= 1) {
       out.push(cue);

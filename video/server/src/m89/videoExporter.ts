@@ -561,6 +561,11 @@ export async function renderExperienceToMp4(params: {
               visualMechanisms: options.visualMechanisms,
               visualTextAnchors: options.visualTextAnchors,
               visualAssets: options.visualAssets,
+              // Gate stat payoff vòng 3: bridge mask pill/badge trước
+              // startSec/payoffAtSec, hiện text thật từ mốc payoff.
+              anchorBadge: options.anchorBadge ?? null,
+              payoffAtSec: options.payoffAtSec ?? null,
+              payoffText: options.payoffText ?? null,
               eyePath: options.eyePath,
               tempDir,
               destVideoPath: viralVideoPath,
