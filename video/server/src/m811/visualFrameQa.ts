@@ -42,6 +42,17 @@ export interface M811VisualFrameQaResult {
   motionDelta: number | null;
   motionDetected: boolean | null;
   sampledTimestampsSec: number[];
+  /**
+   * Thống kê luma từng scene (meanLuma 0..255, lumaVariance phương sai
+   * luma từng pixel) khi renderer/QA đo được — QA dùng bắt ảnh asset
+   * đen/trắng/trống (ASSET_IMAGE_BLANK). Thiếu thì QA dựa vào
+   * asset.imageStats/blackSeconds nếu có, không bịa số.
+   */
+  sceneFrameStats?: Array<{
+    sceneIndex: number;
+    meanLuma?: number | null;
+    lumaVariance?: number | null;
+  }> | null;
   /** QA frame 1 frame/giây: số frame đã kiểm tra + mốc giây lỗi. */
   sampledFrameCount?: number;
   blackSeconds?: number[];

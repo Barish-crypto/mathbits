@@ -24,6 +24,15 @@ import {
   isTruncatedText,
   deriveSceneMechanism,
   buildSceneTextAnchors,
+  isMetaText,
+  isNonPhysicalMechanismElement,
+  isTextAnchorTautology,
+  isForeignLanguageText,
+  isPureNumberText,
+  isGenericRoleLabel,
+  isSupportedMechanismPrimitive,
+  validateSceneVisualAsset,
+  assetCreditPresent,
   SCENE_LAYOUT_MODES,
   type DesignPlan,
 } from "./designPlan.js";
@@ -34,6 +43,10 @@ import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 import type { SubtitleTimingInfo } from "./subtitleTiming.js";
 import type { OcrEvidenceResult } from "./ocrEvidence.js";
+import {
+  M89_SCENE_GRAPH_NODE_KINDS,
+  assessM89SceneGraph,
+} from "../m89/types.js";
 import { expandCaptionCuesToKaraoke, auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
 import { nextVisualGrammar } from "../m89/visualGrammar.js";
 import { numbersIn } from "./numbers.js";
@@ -226,6 +239,117 @@ const LABEL_MAX_WORDS = 7;
 
 function words(text: string): string[] {
   return text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+}
+
+/**
+ * QA scene graph (contract scene-graph.v1) đọc structural qua unknown:
+ * type DesignPlan phía designPlan.ts có thể chưa khai mechanism.graph,
+ * QA không phụ thuộc file đó. Scene không khai graph = plan cũ, không
+ * trừ điểm; chỉ scene CÓ graph mới bị gate rỗng/kind lạ/nhãn lệch/mồ côi.
+ */
+interface SceneGraphQa {
+  present: boolean;
+  empty: boolean;
+  /** Node kind ngoài registry renderer (không vẽ được). */
+  undrawableNodes: string[];
+  /** Nhãn node không neo mechanism.elements. */
+  unanchoredLabels: string[];
+  /** Node không nối edge nào (graph >1 node) / edge trỏ node không tồn tại. */
+  orphans: string[];
+  /** Chữ ký tập kind+label+edge (bỏ seed/id) để bắt graph lặp nguyên trạng. */
+  signature: string | null;
+}
+
+function normalizeGraphLabel(text: unknown): string {
+  return String(text ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^\p{L}\p{N}\s%°.,/+-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function assessSceneGraphForQa(mechanism: unknown): SceneGraphQa {
+  const absent: SceneGraphQa = {
+    present: false, empty: false, undrawableNodes: [],
+    unanchoredLabels: [], orphans: [], signature: null,
+  };
+  if (!mechanism || typeof mechanism !== "object") return absent;
+  const graph = (mechanism as { graph?: unknown }).graph;
+  if (graph == null) return absent;
+  const assessment = assessM89SceneGraph(graph);
+  if (assessment.status === "empty") return { ...absent, present: true, empty: true };
+  const rawNodes = (graph as { nodes: unknown[] }).nodes;
+  const rawEdges = Array.isArray((graph as { edges?: unknown }).edges)
+    ? ((graph as { edges: unknown[] }).edges)
+    : [];
+  const elements = Array.isArray((mechanism as { elements?: unknown }).elements)
+    ? ((mechanism as { elements: unknown[] }).elements).map(normalizeGraphLabel).filter(Boolean)
+    : [];
+  const nodes = rawNodes.map((n) => {
+    const node = (n && typeof n === "object" ? n : {}) as Record<string, unknown>;
+    return {
+      id: String(node.id ?? ""),
+      kind: String(node.kind ?? ""),
+      label: String(node.label ?? ""),
+    };
+  });
+  const undrawableNodes = nodes
+    .filter((n) => !M89_SCENE_GRAPH_NODE_KINDS.has(n.kind))
+    .map((n) => `"${n.label || n.id || "?"}" (kind "${n.kind || "thiếu"}")`);
+  const unanchoredLabels = nodes
+    .filter((n) => {
+      const label = normalizeGraphLabel(n.label);
+      if (!label) return true;
+      return !elements.some((el) =>
+        label === el ||
+        (label.length >= 3 && el.length >= 3 &&
+          (label.includes(el) || el.includes(label))));
+    })
+    .map((n) => `"${n.label || "(nhãn trống)"}"`);
+  const nodeIds = new Set(nodes.map((n) => n.id).filter(Boolean));
+  const degree = new Map<string, number>();
+  const orphans: string[] = [];
+  for (const rawEdge of rawEdges) {
+    const edge = (rawEdge && typeof rawEdge === "object" ? rawEdge : {}) as Record<string, unknown>;
+    const from = String(edge.from ?? "");
+    const to = String(edge.to ?? "");
+    if (!nodeIds.has(from) || !nodeIds.has(to)) {
+      orphans.push(`edge "${from || "?"} -> ${to || "?"}" trỏ node không tồn tại`);
+      continue;
+    }
+    degree.set(from, (degree.get(from) ?? 0) + 1);
+    degree.set(to, (degree.get(to) ?? 0) + 1);
+  }
+  if (nodes.length > 1) {
+    for (const n of nodes) {
+      if (!n.id || (degree.get(n.id) ?? 0) === 0) {
+        orphans.push(`node "${n.label || n.id || "?"}" không nối edge nào`);
+      }
+    }
+  }
+  const keyById = new Map(nodes.map((n) => [n.id, `${n.kind}:${normalizeGraphLabel(n.label)}`]));
+  const nodePart = nodes.map((n) => `${n.kind}:${normalizeGraphLabel(n.label)}`).sort().join(",");
+  const edgePart = rawEdges
+    .map((rawEdge) => {
+      const edge = (rawEdge && typeof rawEdge === "object" ? rawEdge : {}) as Record<string, unknown>;
+      const from = String(edge.from ?? "");
+      const to = String(edge.to ?? "");
+      return `${keyById.get(from) ?? from}->${keyById.get(to) ?? to}:` +
+        `${normalizeGraphLabel(edge.relation)}:${normalizeGraphLabel(edge.label)}`;
+    })
+    .sort()
+    .join(",");
+  return {
+    present: true,
+    empty: false,
+    undrawableNodes,
+    unanchoredLabels,
+    orphans,
+    signature: `${nodePart}|${edgePart}`,
+  };
 }
 function clampScore(n: number): number {
   return Math.max(0, Math.min(100, Math.round(n)));
@@ -546,11 +670,200 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
   if (plan) {
     const scenes = plan.scenes ?? [];
     const mechMissing = scenes.filter((sc) => !sc.visual?.mechanism);
+    // ── Cổng ngữ nghĩa CONTRACT+QA vòng 2 (job băng nổi) ──────────────
+    // Chữ meta planner, element số trần/hook/nhãn vai, anchor tautology,
+    // primitive ngoài registry, nhãn bước lặp, cover ngoại ngữ: mỗi họ
+    // lỗi một mã rõ và trừ điểm Hình/Chữ thật, không còn Hình13/Chữ14.
+    const jobLanguage = brief?.language ?? "vi";
+    const metaHits: string[] = [];
+    const nonPhysicalHits: string[] = [];
+    const tautologyHits: string[] = [];
+    const unknownPrimitiveHits: string[] = [];
+    const repeatedLabelHits: string[] = [];
+    const foreignHits: string[] = [];
+    if (plan.cover?.subtitle) {
+      if (isMetaText(plan.cover.subtitle)) metaHits.push(`cover.subtitle: "${plan.cover.subtitle}"`);
+      if (isForeignLanguageText(plan.cover.subtitle, jobLanguage) ||
+          auditOnScreenText(plan.cover.subtitle, jobLanguage).length > 0) {
+        foreignHits.push(`cover.subtitle: "${plan.cover.subtitle}" (job ${jobLanguage})`);
+      }
+    }
+    if (plan.cover?.title && isMetaText(plan.cover.title)) {
+      metaHits.push(`cover.title: "${plan.cover.title}"`);
+    }
+    const planLabelCounts = new Map<string, number>();
+    for (const sc of scenes) {
+      const mech = sc.visual?.mechanism;
+      if (isMetaText(sc.objective) || isGenericRoleLabel(sc.objective)) {
+        metaHits.push(`scene ${sc.sceneIndex} objective: "${sc.objective}"`);
+      }
+      for (const t of [...(sc.visual?.onScreenText ?? []), ...(sc.visual?.labels ?? [])]) {
+        if (isMetaText(t)) metaHits.push(`scene ${sc.sceneIndex} onScreenText: "${t}"`);
+      }
+      if (mech) {
+        if (!isSupportedMechanismPrimitive(mech.primitive)) {
+          unknownPrimitiveHits.push(`scene ${sc.sceneIndex}: "${mech.primitive}"`);
+        }
+        if (isMetaText(mech.process)) {
+          metaHits.push(`scene ${sc.sceneIndex} process: "${mech.process}"`);
+        }
+        for (const el of mech.elements ?? []) {
+          if (isMetaText(el)) metaHits.push(`scene ${sc.sceneIndex} element: "${el}"`);
+          else if (isNonPhysicalMechanismElement(el)) {
+            nonPhysicalHits.push(`scene ${sc.sceneIndex}: "${el}"`);
+          }
+        }
+      }
+      for (const a of sc.visual?.textAnchors ?? []) {
+        if (isMetaText(a.text) || isMetaText(a.mechanism) || isMetaText(a.element)) {
+          metaHits.push(`scene ${sc.sceneIndex} anchor: "${a.text}" / "${a.mechanism}"`);
+        }
+        if (isTextAnchorTautology(a.text, a.element)) {
+          tautologyHits.push(`scene ${sc.sceneIndex}: "${a.text}" = "${a.element}"`);
+        }
+      }
+      const sceneLabelCounts = new Map<string, number>();
+      for (const ev of sc.visual?.events ?? []) {
+        const key = ev.label.trim().toLowerCase();
+        if (!key) continue;
+        sceneLabelCounts.set(key, (sceneLabelCounts.get(key) ?? 0) + 1);
+        planLabelCounts.set(key, (planLabelCounts.get(key) ?? 0) + 1);
+        if (isMetaText(ev.label)) metaHits.push(`scene ${sc.sceneIndex} nhãn bước: "${ev.label}"`);
+        if (isPureNumberText(ev.label) || isGenericRoleLabel(ev.label)) {
+          repeatedLabelHits.push(`scene ${sc.sceneIndex}: nhãn bước số thuần/nhãn vai "${ev.label}"`);
+        }
+      }
+      for (const [label, count] of sceneLabelCounts) {
+        if (count > 1) repeatedLabelHits.push(`scene ${sc.sceneIndex}: "${label}" x${count} trong scene`);
+      }
+    }
+    for (const [label, count] of planLabelCounts) {
+      if (count > 2) repeatedLabelHits.push(`"${label}" x${count} toàn plan`);
+    }
+    // ── Cổng scene graph (scene-graph.v1) ──────────────────────────────
+    // Scene có graph: rỗng/kind lạ/nhãn không neo elements/node mồ côi
+    // đều trừ điểm Hình thật (gộp vào 2 check semantic dưới) + issue
+    // error chặn publishable. Scene không graph (plan cũ, primitive cũ):
+    // không trừ điểm, chỉ ghi graph coverage x/y scene vào evidence.
+    const graphQaByScene = scenes.map((sc) => ({
+      sc,
+      qa: assessSceneGraphForQa(sc.visual?.mechanism),
+    }));
+    const graphCoverage = graphQaByScene.filter((x) => x.qa.present).length;
+    const graphEmptyHits: string[] = [];
+    const graphUndrawableHits: string[] = [];
+    const graphUnanchoredHits: string[] = [];
+    const graphOrphanHits: string[] = [];
+    for (const { sc, qa } of graphQaByScene) {
+      if (!qa.present) continue;
+      const target = "designPlan.scenes[].visual.mechanism.graph";
+      if (qa.empty) {
+        graphEmptyHits.push(`scene ${sc.sceneIndex}`);
+        b.issue("visual", "error", "SCENE_GRAPH_EMPTY",
+          `Scene ${sc.sceneIndex}: mechanism.graph khai mà rỗng (không có node) — renderer không có gì để vẽ cho cơ chế này`,
+          target, true, "visual_grammar", target, sc.sceneIndex);
+      }
+      if (qa.undrawableNodes.length > 0) {
+        graphUndrawableHits.push(`scene ${sc.sceneIndex}: ${qa.undrawableNodes.join(", ")}`);
+        b.issue("visual", "error", "SCENE_GRAPH_UNDRAWABLE",
+          `Scene ${sc.sceneIndex}: node graph kind ngoài registry renderer, không vẽ được: ${qa.undrawableNodes.join(", ")}`,
+          target, true, "visual_grammar", target, sc.sceneIndex);
+      }
+      if (qa.unanchoredLabels.length > 0) {
+        graphUnanchoredHits.push(`scene ${sc.sceneIndex}: ${qa.unanchoredLabels.join(", ")}`);
+        b.issue("visual", "error", "SCENE_GRAPH_LABEL_UNANCHORED",
+          `Scene ${sc.sceneIndex}: nhãn node graph không neo mechanism.elements (${(sc.visual?.mechanism?.elements ?? []).join(", ") || "thiếu elements"}): ${qa.unanchoredLabels.join(", ")} — chữ trên hình lệch phần tử cơ chế đang nói`,
+          target, true, "visual_grammar", target, sc.sceneIndex);
+      }
+      if (qa.orphans.length > 0) {
+        graphOrphanHits.push(`scene ${sc.sceneIndex}: ${qa.orphans.join(", ")}`);
+        b.issue("visual", "error", "SCENE_GRAPH_ORPHAN",
+          `Scene ${sc.sceneIndex}: graph có node mồ côi/edge hỏng: ${qa.orphans.join(", ")} — phần tử hiện trên hình không nối quan hệ cơ chế nào`,
+          target, true, "visual_grammar", target, sc.sceneIndex);
+      }
+    }
+    const graphIssueCount =
+      graphEmptyHits.length + graphUndrawableHits.length +
+      graphUnanchoredHits.length + graphOrphanHits.length;
+    const graphOk = graphIssueCount === 0;
+    const graphEvidence =
+      `graph coverage ${graphCoverage}/${scenes.length} scene` +
+      (graphOk ? "" :
+        `, graph lỗi=${graphIssueCount} (rỗng=${graphEmptyHits.length} khôngVẽĐược=${graphUndrawableHits.length} nhãnLệch=${graphUnanchoredHits.length} mồCôi=${graphOrphanHits.length})`);
+    const semanticVisualOk =
+      metaHits.length === 0 && nonPhysicalHits.length === 0 &&
+      tautologyHits.length === 0 && unknownPrimitiveHits.length === 0 && graphOk;
+    b.check("visual", "semantic_mechanism_gate", "Cơ chế thật: không meta/element giả/tautology/primitive lạ/graph hỏng",
+      semanticVisualOk ? "PASS" : "FAIL", 4,
+      (semanticVisualOk
+        ? "mechanism/element/anchor đều là vật thể-cơ chế thật"
+        : `meta=${metaHits.length} elementGiả=${nonPhysicalHits.length} tautology=${tautologyHits.length} primitiveLạ=${unknownPrimitiveHits.length}`) +
+        `; ${graphEvidence}`,
+      "design_plan", true);
+    const elementsPhysicalOk =
+      nonPhysicalHits.length === 0 && unknownPrimitiveHits.length === 0 && graphOk;
+    b.check("visual", "mechanism_elements_physical", "Element là vật thể/khái niệm thật của claim, graph vẽ được và neo element",
+      elementsPhysicalOk ? "PASS" : "FAIL", 3,
+      (elementsPhysicalOk
+        ? "mọi element là vật thể/khái niệm, primitive thuộc registry"
+        : [...nonPhysicalHits, ...unknownPrimitiveHits,
+           ...graphEmptyHits.map((h) => `graph rỗng ${h}`),
+           ...graphUndrawableHits, ...graphUnanchoredHits, ...graphOrphanHits]
+            .slice(0, 4).join("; ")) + `; ${graphEvidence}`,
+      "design_plan", true);
+    const semanticTextOk =
+      metaHits.length === 0 && tautologyHits.length === 0 &&
+      repeatedLabelHits.length === 0 && foreignHits.length === 0;
+    b.check("text", "semantic_text_gate", "Chữ người xem: không meta/tautology/nhãn lặp/ngoại ngữ",
+      semanticTextOk ? "PASS" : "FAIL", 4,
+      semanticTextOk
+        ? "chữ trên hình là nội dung claim đúng ngôn ngữ job"
+        : `meta=${metaHits.length} tautology=${tautologyHits.length} nhãnLặp=${repeatedLabelHits.length} ngoạiNgữ=${foreignHits.length}`,
+      "design_plan", true);
+    b.check("text", "step_label_uniqueness", "Nhãn bước không lặp nguyên văn, neo nội dung",
+      repeatedLabelHits.length === 0 ? "PASS" : "FAIL", 3,
+      repeatedLabelHits.length === 0
+        ? "mỗi nhãn bước một nội dung riêng"
+        : repeatedLabelHits.slice(0, 4).join("; "),
+      "design_plan", true);
+    if (metaHits.length > 0) {
+      b.issue("text", "critical", "META_TEXT_ON_SCREEN",
+        `Chữ meta/planning lọt lên màn hình (${metaHits.length} chỗ): ${metaHits.slice(0, 4).join("; ")}`,
+        "designPlan.scenes[].visual", true, "visual_grammar", "designPlan.scenes[].visual");
+    }
+    if (nonPhysicalHits.length > 0) {
+      b.issue("visual", "critical", "MECHANISM_ELEMENT_NOT_PHYSICAL",
+        `Element mechanism không phải vật thể/khái niệm thật (${nonPhysicalHits.length} chỗ): ${nonPhysicalHits.slice(0, 4).join("; ")}`,
+        "designPlan.scenes[].visual.mechanism.elements", true, "visual_grammar", "designPlan.scenes[].visual.mechanism");
+    }
+    if (tautologyHits.length > 0) {
+      b.issue("text", "critical", "TEXT_ANCHOR_TAUTOLOGY",
+        `TextAnchor tautology, chữ chỉ lặp lại phần tử (${tautologyHits.length} chỗ): ${tautologyHits.slice(0, 4).join("; ")}`,
+        "designPlan.scenes[].visual.textAnchors", true, "visual_grammar", "designPlan.scenes[].visual.textAnchors");
+    }
+    if (unknownPrimitiveHits.length > 0) {
+      b.issue("visual", "error", "UNKNOWN_MECHANISM_PRIMITIVE",
+        `Primitive ngoài registry renderer: ${unknownPrimitiveHits.slice(0, 4).join("; ")}`,
+        "designPlan.scenes[].visual.mechanism.primitive", true, "visual_grammar", "designPlan.scenes[].visual.mechanism");
+    }
+    if (repeatedLabelHits.length > 0) {
+      b.issue("text", "error", "STEP_LABEL_REPEATED",
+        `Nhãn bước lặp/không neo nội dung (${repeatedLabelHits.length} chỗ): ${repeatedLabelHits.slice(0, 4).join("; ")}`,
+        "designPlan.scenes[].visual.events", true, "visual_grammar", "designPlan.scenes[].visual.events");
+    }
+    if (foreignHits.length > 0) {
+      b.issue("text", "error", "FOREIGN_LANGUAGE_TEXT",
+        `Chữ không đúng ngôn ngữ job: ${foreignHits.join("; ")}`,
+        "designPlan.cover.subtitle", false);
+    }
     const anchorBad = scenes.filter((sc) => {
       const mech = sc.visual?.mechanism;
       if (!mech) return false;
       const anchors = sc.visual?.textAnchors ?? [];
-      return anchors.length === 0 || anchors.some((a) => !mech.elements.includes(a.element));
+      return anchors.length === 0 || anchors.some((a) =>
+        !mech.elements.includes(a.element) ||
+        isTextAnchorTautology(a.text, a.element) ||
+        isMetaText(a.text) || isMetaText(a.mechanism));
     });
     const mechOk = mechMissing.length === 0 && anchorBad.length === 0;
     b.check("visual", "text_visual_anchoring", "Chữ neo đúng phần tử visual theo claim",
@@ -571,9 +884,13 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     }
     // Hình lặp nguyên xi qua nhiều scene trong khi claim đổi: mechanism
     // giống hệt + sceneDelta thấp (bằng chứng frame 1 frame/giây).
-    const mechKeys = scenes.map((sc) =>
+    // Signature mechanism gồm cả scene graph (tập kind+label+edge, bỏ
+    // seed/id): graph đổi thì hình đổi, mechanism chữ giống nhau không
+    // còn bị coi lặp oan; ngược lại graph lặp nguyên trạng qua >=3 scene
+    // claim/objective khác vẫn là hình lặp dù process/elements viết khác.
+    const mechKeys = scenes.map((sc, i) =>
       sc.visual?.mechanism
-        ? `${sc.visual.mechanism.primitive}|${sc.visual.mechanism.elements.join(",")}|${sc.visual.mechanism.process}`
+        ? `${sc.visual.mechanism.primitive}|${sc.visual.mechanism.elements.join(",")}|${sc.visual.mechanism.process}|graph:${graphQaByScene[i]!.qa.signature ?? "-"}`
         : "");
     const distinctMech = new Set(mechKeys.filter(Boolean)).size;
     const distinctClaims = new Set(scenes.flatMap((sc) => sc.claimIds ?? [])).size;
@@ -581,17 +898,49 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       visual?.sampledFrameCount && visual.lowMotionSeconds
         ? visual.lowMotionSeconds.length / Math.max(1, visual.sampledFrameCount)
         : 0;
+    // Mechanism giống hệt qua >=3 scene mà claim/objective đã khác là
+    // hình lặp, kể cả khi toàn plan có >2 mechanism phân biệt.
+    const mechGroups = new Map<string, typeof scenes>();
+    scenes.forEach((sc, i) => {
+      const key = mechKeys[i]!;
+      if (!key) return;
+      mechGroups.set(key, [...(mechGroups.get(key) ?? []), sc]);
+    });
+    const repeatedMechGroup = [...mechGroups.values()].find((group) =>
+      group.length >= 3 &&
+      (new Set(group.map((sc) => sc.objective)).size >= 2 ||
+        new Set(group.flatMap((sc) => sc.claimIds ?? [])).size >= 2));
+    const graphGroups = new Map<string, typeof scenes>();
+    graphQaByScene.forEach(({ sc, qa }) => {
+      if (!qa.signature) return;
+      graphGroups.set(qa.signature, [...(graphGroups.get(qa.signature) ?? []), sc]);
+    });
+    const repeatedGraphGroup = [...graphGroups.values()].find((group) =>
+      group.length >= 3 &&
+      (new Set(group.map((sc) => sc.objective)).size >= 2 ||
+        new Set(group.flatMap((sc) => sc.claimIds ?? [])).size >= 2));
     const repeatedVisual =
-      scenes.length >= 6 && distinctClaims >= 3 && distinctMech <= 2 &&
-      (visual?.scenesVisuallyDistinct === false || lowMotionRatio >= 0.25);
+      Boolean(repeatedMechGroup) || Boolean(repeatedGraphGroup) ||
+      (scenes.length >= 6 && distinctClaims >= 3 && distinctMech <= 2 &&
+        (visual?.scenesVisuallyDistinct === false || lowMotionRatio >= 0.25));
     b.check("visual", "visual_follows_claim", "Hình đổi theo claim từng scene",
       repeatedVisual ? "FAIL" : "PASS", 2,
-      `${distinctMech} mechanism / ${distinctClaims} claim, lowMotion=${Math.round(lowMotionRatio * 100)}% giây, sceneDelta=${visual?.avgSceneDelta ?? "?"}`,
+      `${distinctMech} mechanism / ${distinctClaims} claim, lowMotion=${Math.round(lowMotionRatio * 100)}% giây, sceneDelta=${visual?.avgSceneDelta ?? "?"}; ${graphEvidence}${repeatedMechGroup ? `, mechanism giống hệt ${repeatedMechGroup.length} scene claim/objective khác` : ""}${repeatedGraphGroup ? `, scene graph giống hệt ${repeatedGraphGroup.length} scene claim/objective khác` : ""}`,
       "design_plan+visual_frame_qa", true);
     if (repeatedVisual) {
       b.issue("visual", "error", "VISUAL_REPEATED_ACROSS_CLAIMS",
-        `Hình/mechanism lặp qua ${scenes.length} scene trong khi claim đổi (${distinctMech} mechanism cho ${distinctClaims} claim)`,
-        "designPlan.scenes[].visual.mechanism", true, "visual_grammar", "designPlan.scenes[].visual.mechanism");
+        repeatedGraphGroup
+          ? `Scene graph lặp nguyên trạng (cùng tập kind+label+edge) qua ${repeatedGraphGroup.length} scene (scene ${repeatedGraphGroup.map((sc) => sc.sceneIndex).join(",")}) trong khi claim/objective khác — hình không đổi theo nội dung`
+          : repeatedMechGroup
+            ? `Mechanism giống hệt qua ${repeatedMechGroup.length} scene (scene ${repeatedMechGroup.map((sc) => sc.sceneIndex).join(",")}) trong khi claim/objective khác — hình không đổi theo nội dung`
+            : `Hình/mechanism lặp qua ${scenes.length} scene trong khi claim đổi (${distinctMech} mechanism cho ${distinctClaims} claim)`,
+        repeatedGraphGroup
+          ? "designPlan.scenes[].visual.mechanism.graph"
+          : "designPlan.scenes[].visual.mechanism",
+        true, "visual_grammar",
+        repeatedGraphGroup
+          ? "designPlan.scenes[].visual.mechanism.graph"
+          : "designPlan.scenes[].visual.mechanism");
     }
     // QA frame 1 frame/giây: black/freeze theo giây.
     if (visual && visual.sampledFrameCount) {
@@ -619,15 +968,19 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       (sc.visual?.events ?? []).filter((e) => isTruncatedText(e.label) || /\.\.\.|…/.test(e.label))
         .map((e) => `scene ${sc.sceneIndex}: "${e.label}"`));
     const layoutTruncated = visual?.layoutQa?.truncatedCount ?? 0;
-    const textFitOk = truncatedLabels.length === 0 && layoutTruncated === 0;
+    const layoutOverlap =
+      (visual?.layoutQa as { overlapCount?: number } | null | undefined)?.overlapCount ??
+      (visual?.layoutQa?.truncatedSamples ?? [])
+        .filter((t) => /overlap|chồng|tràn|overflow/i.test(t)).length;
+    const textFitOk = truncatedLabels.length === 0 && layoutTruncated === 0 && layoutOverlap === 0;
     b.check("text", "text_not_truncated", "Chữ không cắt cụt/chồng (nhãn bước + layout)",
       textFitOk ? "PASS" : "FAIL", 2,
-      textFitOk ? "nhãn bước trọn nghĩa, layout không truncated"
-        : `nhãn cụt ${truncatedLabels.slice(0, 4).join("; ") || "-"}; layout truncated=${layoutTruncated}`,
+      textFitOk ? "nhãn bước trọn nghĩa, layout không truncated/overlap"
+        : `nhãn cụt ${truncatedLabels.slice(0, 4).join("; ") || "-"}; layout truncated=${layoutTruncated} overlap=${layoutOverlap}`,
       "design_plan+visual_frame_qa", true);
     if (!textFitOk) {
       b.issue("text", "error", "TEXT_TRUNCATED_OR_OVERLAP",
-        `Chữ cắt cụt/chồng: ${truncatedLabels.slice(0, 4).join("; ")}${layoutTruncated ? `; layout truncated ${layoutTruncated} mẫu` : ""}`,
+        `Chữ cắt cụt/chồng: ${truncatedLabels.slice(0, 4).join("; ")}${layoutTruncated ? `; layout truncated ${layoutTruncated} mẫu` : ""}${layoutOverlap ? `; layout overlap ${layoutOverlap} mẫu` : ""}`,
         "designPlan.scenes[].visual.events", true, "overlay_text", "designPlan.scenes[].visual.events");
     }
     const brokenCaptions: string[] = [];
@@ -877,13 +1230,18 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       }
     }
     const layoutTruncated = visual?.layoutQa?.truncatedCount ?? null;
+    const layoutOverlap =
+      (visual?.layoutQa as { overlapCount?: number } | null | undefined)?.overlapCount ??
+      (visual?.layoutQa?.truncatedSamples ?? [])
+        .filter((t) => /overlap|chồng|tràn|overflow/i.test(t)).length;
     if (layoutTruncated != null) {
-      b.check("text", "layout_truncation", "Không cắt chữ layout",
-        layoutTruncated === 0 ? "PASS" : "FAIL", 1,
-        `truncated=${layoutTruncated}`, "visual_frame_qa");
-      if (layoutTruncated > 0) {
+      b.check("text", "layout_truncation", "Không cắt/chồng chữ layout",
+        layoutTruncated === 0 && layoutOverlap === 0 ? "PASS" : "FAIL", 1,
+        `truncated=${layoutTruncated} overlap=${layoutOverlap}`, "visual_frame_qa");
+      if (layoutTruncated > 0 || layoutOverlap > 0) {
         b.issue("text", "warning", "LAYOUT_TEXT_TRUNCATED",
-          `${layoutTruncated} mẫu layout bị cắt chữ`, "visualFrameQa.layoutQa", true,
+          `${layoutTruncated} mẫu layout bị cắt chữ, ${layoutOverlap} mẫu chồng chữ`,
+          "visualFrameQa.layoutQa", true,
           "overlay_text", "designPlan.overlayCues");
       }
     }
@@ -1043,6 +1401,87 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
   packCheck("comment_prompt", "Comment prompt kéo tương tác",
     pack?.commentPromptPresent ?? (plan ? plan.loopOrCommentPrompt.trim().length > 0 : undefined),
     1, plan ? `prompt: "${plan.loopOrCommentPrompt}"` : "comment prompt trong gói đăng");
+
+  // ── Asset stock/generated: bản quyền + credit + ảnh trống ─────────────
+  // Chỉ kích hoạt khi plan có asset không-procedural; plan procedural cũ
+  // không thêm check nào nên điểm số giữ nguyên. Lỗi bản quyền/provenance
+  // là critical không sửa tự động (không vá ở tầng render).
+  const assetScenes = (plan?.scenes ?? []).filter(
+    (sc) => sc.visual?.asset && sc.visual.asset.source !== "procedural"
+  );
+  if (plan && assetScenes.length > 0) {
+    const rightsErrors: Array<{ sceneIndex: number; code: string; message: string }> = [];
+    for (const sc of assetScenes) {
+      const asset = sc.visual.asset!;
+      for (const err of validateSceneVisualAsset(asset, sc.visual.mechanism?.elements ?? null)) {
+        const code = err.split(":")[0]!.trim();
+        rightsErrors.push({ sceneIndex: sc.sceneIndex, code, message: err });
+      }
+      if (asset.source === "licensed_stock" && asset.attribution &&
+          !assetCreditPresent(plan, asset)) {
+        rightsErrors.push({
+          sceneIndex: sc.sceneIndex,
+          code: "ASSET_CREDIT_MISSING",
+          message: `ASSET_CREDIT_MISSING: credit stock "${asset.attribution}" không xuất hiện trong captionPost hoặc provenance`,
+        });
+      }
+    }
+    b.check("packaging", "asset_rights", "Bản quyền/credit asset stock-generated",
+      rightsErrors.length === 0 ? "PASS" : "FAIL", 2,
+      rightsErrors.length === 0
+        ? `${assetScenes.length} scene asset đủ license/attribution/provenance + credit trong caption/provenance`
+        : rightsErrors.slice(0, 4).map((e) => `scene ${e.sceneIndex}: ${e.message}`).join("; "),
+      "design_plan.asset");
+    for (const e of rightsErrors) {
+      b.issue("packaging", "critical", e.code,
+        `scene ${e.sceneIndex}: ${e.message}`,
+        "designPlan.scenes[].visual.asset", false, null,
+        "designPlan.scenes[].visual.asset", e.sceneIndex);
+    }
+    // Ảnh đen/trắng/trống: đo từ metadata asset (imageStats renderer
+    // ghi), sceneFrameStats của visualFrameQa, hoặc blackSeconds 1fps
+    // chồng khoảng scene asset. Không có dữ liệu đo thì không thêm
+    // check (không bịa PASS/FAIL).
+    const blankScenes: Array<{ sceneIndex: number; evidence: string }> = [];
+    let measuredScenes = 0;
+    for (const sc of assetScenes) {
+      const asset = sc.visual.asset!;
+      const frameStats = visual?.sceneFrameStats?.find((s) => s.sceneIndex === sc.sceneIndex);
+      const meanLuma = asset.imageStats?.meanLuma ?? frameStats?.meanLuma ?? null;
+      const lumaVariance = asset.imageStats?.lumaVariance ?? frameStats?.lumaVariance ?? null;
+      const blackInScene = (visual?.blackSeconds ?? []).filter(
+        (t) => t >= sc.startSec && t < sc.endSec
+      ).length;
+      const openingWhite = sc.sceneIndex === 0 && (visual?.openingLuma ?? 0) >= 247;
+      if (meanLuma == null && lumaVariance == null && !visual?.blackSeconds && !openingWhite) {
+        continue;
+      }
+      measuredScenes += 1;
+      const reasons: string[] = [];
+      if (meanLuma != null && meanLuma <= 8) reasons.push(`meanLuma=${meanLuma} (đen)`);
+      if (meanLuma != null && meanLuma >= 247) reasons.push(`meanLuma=${meanLuma} (trắng)`);
+      if (lumaVariance != null && lumaVariance < 4) reasons.push(`lumaVariance=${lumaVariance} (phẳng/trống)`);
+      if (blackInScene >= 2) reasons.push(`${blackInScene} giây đen 1fps trong scene`);
+      if (openingWhite) reasons.push(`openingLuma=${visual!.openingLuma} (trắng)`);
+      if (reasons.length > 0) {
+        blankScenes.push({ sceneIndex: sc.sceneIndex, evidence: reasons.join(", ") });
+      }
+    }
+    if (measuredScenes > 0) {
+      b.check("visual", "asset_image_not_blank", "Ảnh asset không đen/trắng/trống",
+        blankScenes.length === 0 ? "PASS" : "FAIL", 1,
+        blankScenes.length === 0
+          ? `${measuredScenes} scene asset có dữ liệu luma/variance đều không trống`
+          : blankScenes.map((s) => `scene ${s.sceneIndex}: ${s.evidence}`).join("; "),
+        "visual_frame_qa+design_plan.asset");
+      for (const s of blankScenes) {
+        b.issue("visual", "warning", "ASSET_IMAGE_BLANK",
+          `scene ${s.sceneIndex}: ảnh asset có dấu hiệu đen/trắng/trống (${s.evidence})`,
+          "designPlan.scenes[].visual.asset.imageStats", false, null,
+          "designPlan.scenes[].visual.asset", s.sceneIndex);
+      }
+    }
+  }
 
   // ── Issue tổng hợp từ các lớp ──────────────────────────────────────────
   for (const i of m88?.criticalIssues ?? []) {
@@ -1495,6 +1934,14 @@ export function applyRepairActions(
     } else if (action.kind === "visual_grammar" || action.kind === "eye_path") {
       if (action.kind === "visual_grammar") {
         next.visualGrammar = nextVisualGrammar(next.visualGrammar);
+        // Repair cổng ngữ nghĩa: cover subtitle ngoại ngữ/meta bị gỡ,
+        // nhãn event dedupe toàn plan khi dựng lại mechanism/anchor.
+        if (next.cover.subtitle &&
+            (isMetaText(next.cover.subtitle) ||
+             isForeignLanguageText(next.cover.subtitle, brief?.language ?? "vi"))) {
+          next.cover.subtitle = null;
+        }
+        const usedEventLabels = new Set<string>();
         next.scenes.forEach((scene, i) => {
           scene.visual.grammar = nextVisualGrammar(scene.visual.grammar);
           // Đổi bố cục luân phiên + sinh lại sự kiện hình theo nhịp và
@@ -1502,8 +1949,10 @@ export function applyRepairActions(
           void SCENE_LAYOUT_MODES;
           scene.visual.layoutMode = layoutModeForScene(i + 1);
           const genericLabel = /thế hệ|thích nghi|chuỗi gen|fitness|cấu trúc phân tử|liên kết động/i;
-          scene.visual.labels = scene.visual.labels.filter((l) => !genericLabel.test(l));
-          scene.visual.onScreenText = scene.visual.onScreenText.filter((l) => !genericLabel.test(l));
+          scene.visual.labels = scene.visual.labels.filter(
+            (l) => !genericLabel.test(l) && !isMetaText(l) && !isPureNumberText(l));
+          scene.visual.onScreenText = scene.visual.onScreenText.filter(
+            (l) => !genericLabel.test(l) && !isMetaText(l));
           // Dựng lại mechanism + textAnchors từ claim của scene: chữ
           // neo đúng phần tử visual sau repair, không chỉ đổi grammar.
           const claim = (brief?.claims ?? []).find((c) => scene.claimIds.includes(c.claimId));
@@ -1524,10 +1973,13 @@ export function applyRepairActions(
             grammar: scene.visual.grammar,
             layoutMode: scene.visual.layoutMode,
             labels: [
-              ...scene.visual.textAnchors.map((a) => `${a.element}: ${a.mechanism}`),
+              ...scene.visual.mechanism.elements.map(
+                (el) => `${el}: ${scene.visual.mechanism!.process}`),
+              ...scene.visual.textAnchors.map((a) => a.text),
               ...scene.visual.labels,
-              scene.objective,
+              scene.objective.replace(/^[^:]{2,40}:\s*/, ""),
             ],
+            usedLabels: usedEventLabels,
           });
         });
       }

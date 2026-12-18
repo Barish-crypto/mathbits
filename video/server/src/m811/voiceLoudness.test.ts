@@ -21,7 +21,12 @@ import {
   downgradeDesignPlanToMusicOnly,
   validateDesignPlan,
 } from "./designPlan.js";
-import { buildDesignPlanRenderBinding } from "./designPlanRender.js";
+import {
+  applyVoicePreflightGate,
+  buildDesignPlanRenderBinding,
+} from "./designPlanRender.js";
+import { M810UniversalExperienceCreator } from "../m810/index.js";
+import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 import { buildTopicBrief, type BuildTopicBriefInput } from "./topicBrief.js";
 import { buildQaReport } from "./qaReport.js";
 import type { M810SemanticTruth } from "../m810/types.js";
@@ -242,5 +247,213 @@ describe("Loudness hai lượt về −14±1 LUFS", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Cổng voice preflight mọi đường render (vòng 2)", () => {
+  const failPreflight = async () => ({
+    ok: false,
+    voice: "vi-VN-HoaiMyNeural",
+    reason: "EDGE_TTS_UNAVAILABLE" as const,
+    error: "mock provider down",
+    cached: false,
+    checkedAt: new Date().toISOString(),
+  });
+  const okPreflight = async () => ({
+    ok: true,
+    voice: "vi-VN-HoaiMyNeural",
+    cached: false,
+    checkedAt: new Date().toISOString(),
+  });
+
+  function planC() {
+    const { brief, sem } = mpembaLikeBrief();
+    const plan = buildDesignPlan({
+      brief,
+      semanticTruth: sem,
+      durationTargetSec: 90,
+      audioMode: "voice_and_music",
+      scriptHook: "Nước ấm đông nhanh hơn không?",
+    });
+    assert.ok(plan);
+    assert.equal(plan!.format, "C_explainer_voice");
+    return { brief, sem, plan: plan! };
+  }
+
+  it("plan C + voice_and_music + preflight fail → hạ cấp B, không narration, ghi voicePreflight", async () => {
+    const { brief, sem, plan } = planC();
+    const gate = await applyVoicePreflightGate({
+      plan,
+      audioMode: "voice_and_music",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      preflightFn: failPreflight,
+    });
+    assert.equal(gate.action, "downgraded");
+    assert.equal(gate.plan.format, "B_hook_board");
+    assert.equal(gate.effectiveAudioMode, "music_only");
+    assert.equal(gate.voicePreflight?.downgraded, true);
+    assert.equal(gate.voicePreflight?.fromFormat, "C_explainer_voice");
+    assert.equal(gate.voicePreflight?.toFormat, "B_hook_board");
+    const binding = buildDesignPlanRenderBinding(gate.plan);
+    assert.equal(binding.narrationText, null);
+    assert.equal(binding.audioMode, "music_only");
+  });
+
+  it("plan C + preflight ok → giữ C và narration", async () => {
+    const { brief, sem, plan } = planC();
+    const gate = await applyVoicePreflightGate({
+      plan,
+      audioMode: "voice_and_music",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      preflightFn: okPreflight,
+    });
+    assert.equal(gate.action, "ok");
+    assert.equal(gate.plan.format, "C_explainer_voice");
+    assert.equal(gate.voicePreflight?.downgraded, false);
+    assert.ok(buildDesignPlanRenderBinding(gate.plan).narrationText);
+  });
+
+  it("đường bypass cũ: plan B bị mode render ép voice_and_music + preflight fail → bỏ thoại, ghi downgraded", async () => {
+    const { brief, sem, plan } = planC();
+    const planB = downgradeDesignPlanToMusicOnly(plan, { brief, semanticTruth: sem })!;
+    const gate = await applyVoicePreflightGate({
+      plan: planB,
+      audioMode: "voice_and_music",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      preflightFn: failPreflight,
+    });
+    assert.equal(gate.action, "downgraded");
+    assert.equal(gate.plan.format, "B_hook_board");
+    assert.equal(gate.effectiveAudioMode, "music_only");
+    assert.equal(gate.voicePreflight?.downgraded, true);
+    assert.equal(buildDesignPlanRenderBinding(gate.plan).narrationText, null);
+  });
+
+  it("đường bypass cũ: plan C nhưng mode render music_only → hạ cấp B dù provider ok", async () => {
+    const { brief, sem, plan } = planC();
+    const gate = await applyVoicePreflightGate({
+      plan,
+      audioMode: "music_only",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      preflightFn: okPreflight,
+    });
+    assert.equal(gate.action, "downgraded");
+    assert.equal(gate.plan.format, "B_hook_board");
+    assert.equal(gate.effectiveAudioMode, "music_only");
+    assert.equal(gate.voicePreflight?.downgraded, true);
+  });
+
+  it("voice_only + preflight fail → voice_only_unavailable để caller dừng sớm", async () => {
+    const { brief, sem, plan } = planC();
+    const gate = await applyVoicePreflightGate({
+      plan,
+      audioMode: "voice_only",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      preflightFn: failPreflight,
+    });
+    assert.equal(gate.action, "voice_only_unavailable");
+    assert.equal(gate.voicePreflight?.downgraded, false);
+  });
+
+  it("plan B + music_only → not_needed, không synth preflight; prior ok được tái dùng ở re-render", async () => {
+    const { brief, sem, plan } = planC();
+    const planB = downgradeDesignPlanToMusicOnly(plan, { brief, semanticTruth: sem })!;
+    let calls = 0;
+    const counting = async () => {
+      calls += 1;
+      return okPreflight();
+    };
+    const gateB = await applyVoicePreflightGate({
+      plan: planB,
+      audioMode: "music_only",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      preflightFn: counting,
+    });
+    assert.equal(gateB.action, "not_needed");
+    assert.equal(gateB.voicePreflight, null);
+    const gateRepair = await applyVoicePreflightGate({
+      plan,
+      audioMode: "voice_and_music",
+      language: "vi",
+      downgradeInput: { brief, semanticTruth: sem },
+      priorPreflight: {
+        ok: true,
+        voice: "vi-VN-HoaiMyNeural",
+        cached: false,
+        checkedAt: new Date().toISOString(),
+        downgraded: false,
+      },
+      preflightFn: counting,
+    });
+    assert.equal(gateRepair.action, "ok");
+    assert.equal(calls, 0, "không synth lại khi đã có verdict / không cần thoại");
+  });
+
+  it("autonomous CREATE voice_and_music + TTS hỏng (mock): hạ cấp B trước render, provenance ghi voicePreflight, không critical voice", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "voice-gate-e2e-"));
+    const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(dir, "m810") });
+    const svc = new M811AutonomousCreatorService({
+      storeDir: path.join(dir, "m811"),
+      m810Creator: m810,
+    });
+    const prevFps = process.env.M811_RENDER_FPS;
+    const prevPreset = process.env.M89_X264_PRESET;
+    process.env.M811_RENDER_FPS = "30";
+    process.env.M89_X264_PRESET = "ultrafast";
+    let res;
+    try {
+      res = await svc.triggerAutonomousCreate({
+        tenantId: "tenant-voice-gate",
+        ownerId: "owner-voice-gate",
+        topic: "Merge Sort Algorithm",
+        async: false,
+        produceVideo: true,
+        durationTargetSec: 18,
+        language: "en",
+        sceneCount: 3,
+        audioMode: "voice_and_music",
+        _testTtsUnavailable: true,
+      });
+    } finally {
+      if (prevFps === undefined) delete process.env.M811_RENDER_FPS;
+      else process.env.M811_RENDER_FPS = prevFps;
+      if (prevPreset === undefined) delete process.env.M89_X264_PRESET;
+      else process.env.M89_X264_PRESET = prevPreset;
+    }
+    assert.equal(res.job.state, "COMPLETED", res.job.error?.message);
+    assert.equal(res.job.designPlan?.format, "B_hook_board");
+    assert.equal(res.job.designPlanRender?.narrationText, null);
+    assert.equal(res.job.audioSubtitleStatus.voicePreflight?.downgraded, true);
+    assert.equal(res.job.audioSubtitleStatus.voicePreflight?.fromFormat, "C_explainer_voice");
+    assert.equal(res.job.audioSubtitleStatus.status, "DEGRADED_OPTIONAL_AUDIO");
+    assert.ok(
+      res.job.warnings.some((w) => /voice_preflight_downgrade/.test(w)),
+      "Expected voice_preflight_downgrade warning"
+    );
+    assert.ok(
+      !res.job.qaReports?.some((q) =>
+        q.issues.some((i) => i.code === "FORMAT_C_VOICE_MISSING")
+      ),
+      "Không còn critical FORMAT_C_VOICE_MISSING sau render"
+    );
+    const mp4 = res.job.artifacts.find((a) => a.kind === "video_mp4");
+    assert.ok(mp4, "Expected rendered MP4");
+    const provenance = JSON.parse(
+      fs.readFileSync(
+        path.join(path.dirname(mp4!.filePath), "quality_and_provenance.json"),
+        "utf8"
+      )
+    ) as {
+      audioSubtitleStatus?: { voicePreflight?: { downgraded?: boolean } };
+      designPlan?: { format?: string };
+    };
+    assert.equal(provenance.audioSubtitleStatus?.voicePreflight?.downgraded, true);
+    assert.equal(provenance.designPlan?.format, "B_hook_board");
   });
 });

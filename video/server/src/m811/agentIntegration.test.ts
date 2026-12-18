@@ -429,8 +429,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
     assert.match(
       raw,
-      /const requestedAudioMode = voiceDowngraded\s*\?\s*"music_only"\s*:\s*resolveM811AudioMode\(\{[\s\S]*?preferViralFormats,/,
-      "RENDERING resolveM811AudioMode must pass preferViralFormats unless voice preflight downgraded to music_only"
+      /const resolveRenderAudioMode = \(\) =>\s*resolveM811AudioMode\(\{[\s\S]*?preferViralFormats,/,
+      "resolveRenderAudioMode must pass preferViralFormats (shared by PLANNING/RENDERING voice gates)"
+    );
+    assert.match(
+      raw,
+      /let requestedAudioMode = voiceDowngraded\s*\?\s*"music_only"\s*:\s*resolveRenderAudioMode\(\);[\s\S]*?applyVoicePreflightGate\(\{[\s\S]*?audioMode: requestedAudioMode,/,
+      "RENDERING must re-run the voice preflight gate with the resolved audio mode unless voice preflight downgraded to music_only"
     );
   });
 

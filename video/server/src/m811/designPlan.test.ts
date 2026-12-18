@@ -1,6 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildDesignPlan, validateDesignPlan } from "./designPlan.js";
+import {
+  buildDesignPlan,
+  validateDesignPlan,
+  deriveSceneMechanism,
+  buildSceneTextAnchors,
+  isMetaText,
+  isNonPhysicalMechanismElement,
+  isTextAnchorTautology,
+  SCENE_MECHANISM_PRIMITIVES,
+} from "./designPlan.js";
 import { buildTopicBrief, type BuildTopicBriefInput } from "./topicBrief.js";
 import type { M810SemanticTruth } from "../m810/types.js";
 import type { P1SemanticUnderstanding } from "../p1/types.js";
@@ -402,4 +411,187 @@ describe("DesignPlan golden topics", () => {
     assert.ok(!/\b1\b/.test(plan!.payoff.text), plan!.payoff.text);
   });
 
+});
+
+describe("CONTRACT vòng 2: mechanism vật lý + cổng ngữ nghĩa (job băng nổi)", () => {
+  const iceFacts = [
+    "ρ_băng ≈ 0.917 g/cm³ < ρ_nước ≈ 1.000 g/cm³ nên băng nổi trên mặt nước.",
+    "Hầu hết chất rắn chìm trong chính chất lỏng của nó khi mật độ chất rắn lớn hơn.",
+    "Khi đông, mạng liên kết hydro giữ phân tử nước xa nhau tạo khoảng trống nên mật độ băng giảm.",
+    "Lớp băng nổi cách nhiệt giúp nước dưới còn lỏng, nước 4°C chìm xuống đáy hồ.",
+  ];
+  function iceBrief() {
+    const topic = "Ice Floats Why Quiz";
+    return buildTopicBrief(briefInput({
+      topic,
+      domain: "physics",
+      semanticTruth: semantic(topic, "physics"),
+      research: research(topic, "physics", iceFacts, true),
+    }));
+  }
+
+  it("deriveSceneMechanism: nổi/mật độ, mạng H-bond, lớp hồ, Mpemba hai cốc", () => {
+    const buoyancy = deriveSceneMechanism({
+      claimText: iceFacts[0]!, objective: "Vì sao băng nổi", grammar: "flow",
+      claimId: "claim_1", boardLines: ["0.917", "1.000", "Vì sao băng nổi"], sceneIndex: 0,
+    });
+    assert.equal(buoyancy.primitive, "buoyancy_density");
+    assert.deepEqual(buoyancy.elements, ["cục băng", "mặt nước", "nước lỏng"]);
+    assert.match(buoyancy.process, /phần chìm/);
+
+    const lattice = deriveSceneMechanism({
+      claimText: iceFacts[2]!, objective: "Cơ chế nhân quả: Khi đông", grammar: "structure",
+      claimId: "claim_3", boardLines: [], sceneIndex: 3,
+    });
+    assert.equal(lattice.primitive, "molecular_lattice");
+    assert.ok(lattice.elements.includes("mạng liên kết hydro"));
+    assert.ok(lattice.elements.includes("phân tử nước"));
+
+    const stratified = deriveSceneMechanism({
+      claimText: iceFacts[3]!, objective: "Ví dụ cụ thể: Lớp băng nổi cách nhiệt", grammar: "flow",
+      claimId: "claim_4", boardLines: [], sceneIndex: 4,
+    });
+    assert.equal(stratified.primitive, "stratified_layers");
+    assert.ok(stratified.elements.includes("lớp băng trên mặt hồ"));
+    assert.ok(stratified.elements.includes("đáy hồ"));
+
+    const mpemba = deriveSceneMechanism({
+      claimText: "Nước nóng bay hơi, đối lưu đưa nước nóng lên mặt thoáng nên cốc nóng đóng băng trước cốc lạnh.",
+      objective: "Bay hơi ở cốc nóng", grammar: "comparison",
+      claimId: "c1", boardLines: [], sceneIndex: 1,
+    });
+    assert.equal(mpemba.primitive, "two_state_comparison");
+    assert.ok(mpemba.elements.includes("cốc nóng") && mpemba.elements.includes("cốc lạnh"));
+
+    for (const mech of [buoyancy, lattice, stratified, mpemba]) {
+      assert.ok(!isMetaText(mech.process), mech.process);
+      assert.ok(mech.elements.every((e) => !isNonPhysicalMechanismElement(e)), mech.elements.join(","));
+      assert.ok(SCENE_MECHANISM_PRIMITIVES.includes(mech.primitive));
+    }
+    for (const prim of ["buoyancy_density", "molecular_lattice", "stratified_layers",
+      "two_state_comparison", "process_flow", "text_board_fallback"] as const) {
+      assert.ok(SCENE_MECHANISM_PRIMITIVES.includes(prim), prim);
+    }
+  });
+
+  it("fallback: element danh từ từ claim, process mệnh đề thật, không meta/số/hook/nhãn vai", () => {
+    const mech = deriveSceneMechanism({
+      claimText: "Động cơ nhiệt biến nhiệt năng thành công cơ học trong xi lanh kín.",
+      objective: "Cơ chế nhân quả: Động cơ nhiệt", grammar: "flow",
+      claimId: "c1", boardLines: ["0.917", "Vì sao động cơ chạy?", "Cơ chế nhân quả"], sceneIndex: 0,
+    });
+    assert.equal(mech.primitive, "text_board_fallback");
+    assert.ok(mech.elements.length >= 2, mech.elements.join(","));
+    assert.ok(mech.elements.every((e) => !isNonPhysicalMechanismElement(e)), mech.elements.join(","));
+    assert.ok(!mech.elements.includes("0.917") && !mech.elements.includes("Cơ chế nhân quả"));
+    assert.match(mech.process, /nhiệt năng|công cơ học/);
+    assert.ok(!/board|plan|scene|fallback|hiện dần/i.test(mech.process), mech.process);
+  });
+
+  it("buildSceneTextAnchors: tautology/meta bị thay bằng chữ mô tả neo element", () => {
+    const mech = deriveSceneMechanism({
+      claimText: iceFacts[0]!, objective: "Vì sao băng nổi", grammar: "flow",
+      claimId: "claim_1", boardLines: [], sceneIndex: 0,
+    });
+    const anchors = buildSceneTextAnchors({
+      texts: ["cục băng", "board chữ/số đúng plan hiện dần theo scene", "Mật độ băng nhỏ hơn mật độ nước"],
+      mechanism: mech,
+    });
+    assert.ok(anchors.length >= 2);
+    for (const a of anchors) {
+      assert.ok(!isTextAnchorTautology(a.text, a.element), `${a.text} = ${a.element}`);
+      assert.ok(!isMetaText(a.text) && !isMetaText(a.mechanism), a.text);
+      assert.ok(mech.elements.includes(a.element));
+    }
+  });
+
+  it("builder băng nổi 90s: plan đúng qua validator, cover tiếng Việt, nhãn event không lặp", () => {
+    const brief = iceBrief();
+    const plan = buildDesignPlan({ brief, durationTargetSec: 90, audioMode: "voice_and_music" })!;
+    const v = validateDesignPlan(plan, brief);
+    assert.equal(v.gate, "proceed", v.errors.join("; "));
+    const primitives = new Set(plan.scenes.map((sc) => sc.visual.mechanism!.primitive));
+    assert.ok(primitives.has("buoyancy_density"), [...primitives].join(","));
+    assert.ok(primitives.has("molecular_lattice"), [...primitives].join(","));
+    assert.ok(primitives.has("stratified_layers"), [...primitives].join(","));
+    assert.notEqual(plan.cover.subtitle, "Ice Floats Why Quiz");
+    assert.ok(!plan.cover.subtitle || /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(plan.cover.subtitle),
+      plan.cover.subtitle ?? "null");
+    const labels = plan.scenes.flatMap((sc) => (sc.visual.events ?? []).map((e) => e.label));
+    assert.equal(new Set(labels.map((l) => l.toLowerCase())).size, labels.length,
+      labels.join(" | "));
+    for (const sc of plan.scenes) {
+      const mech = sc.visual.mechanism!;
+      assert.ok(!isMetaText(mech.process), mech.process);
+      assert.ok(mech.elements.every((e) => !isNonPhysicalMechanismElement(e)), mech.elements.join(","));
+      for (const a of sc.visual.textAnchors ?? []) {
+        assert.ok(!isTextAnchorTautology(a.text, a.element), `${a.text} = ${a.element}`);
+        assert.ok(!isMetaText(a.text) && !isMetaText(a.mechanism), a.text);
+      }
+      for (const ev of sc.visual.events ?? []) {
+        assert.ok(!isMetaText(ev.label) && !/^\d[\d.,]*$/.test(ev.label), ev.label);
+      }
+    }
+    // Mechanism không giống hệt qua >=3 scene claim/objective khác.
+    const mechKeys = plan.scenes.map((sc) =>
+      `${sc.visual.mechanism!.primitive}|${sc.visual.mechanism!.elements.join(",")}|${sc.visual.mechanism!.process}`);
+    const counts = new Map<string, number>();
+    for (const k of mechKeys) counts.set(k, (counts.get(k) ?? 0) + 1);
+    assert.ok(Math.max(...counts.values()) <= 2, [...counts.values()].join(","));
+  });
+
+  it("validator chặn fixture mô phỏng artifact băng nổi bằng nhiều mã lỗi", () => {
+    const brief = iceBrief();
+    const good = buildDesignPlan({ brief, durationTargetSec: 90, audioMode: "voice_and_music" })!;
+    const bad = structuredClone(good);
+    bad.cover.subtitle = "Ice Floats Why Quiz";
+    bad.scenes[0]!.visual.mechanism = {
+      primitive: "process_flow", claimId: bad.scenes[0]!.claimIds[0]!,
+      elements: ["0.917", "1.000", "Vì sao băng nổi"],
+      process: "board chữ/số đúng plan hiện dần theo scene",
+    };
+    bad.scenes[0]!.visual.textAnchors = [{
+      text: "Vì sao băng nổi", element: "Vì sao băng nổi",
+      mechanism: "board chữ/số đúng plan hiện dần theo scene",
+      claimId: bad.scenes[0]!.claimIds[0]!,
+    }];
+    bad.scenes[1]!.visual.mechanism = {
+      primitive: "process_flow", claimId: bad.scenes[1]!.claimIds[0]!,
+      elements: ["Cơ chế nhân quả"],
+      process: "board chữ/số đúng plan hiện dần theo scene",
+    };
+    bad.scenes[1]!.visual.textAnchors = [{
+      text: "Cơ chế nhân quả", element: "Cơ chế nhân quả",
+      mechanism: "board chữ/số đúng plan hiện dần theo scene",
+      claimId: bad.scenes[1]!.claimIds[0]!,
+    }];
+    bad.scenes[1]!.visual.events = [0.2, 1.6, 3.2, 4.8].map((atSec) => ({
+      atSec, kind: "reveal" as const, label: "mặt nước: tinh thể băng lan dần",
+    }));
+    bad.scenes[2]!.visual.mechanism = {
+      ...bad.scenes[2]!.visual.mechanism!,
+      primitive: "board_magic" as never,
+    };
+    const v = validateDesignPlan(bad, brief);
+    assert.equal(v.gate, "blocked");
+    const joined = v.errors.join("\n");
+    for (const code of [
+      "META_TEXT_ON_SCREEN",
+      "MECHANISM_ELEMENT_NOT_PHYSICAL",
+      "TEXT_ANCHOR_TAUTOLOGY",
+      "STEP_LABEL_REPEATED",
+      "FOREIGN_LANGUAGE_TEXT",
+      "UNKNOWN_MECHANISM_PRIMITIVE",
+    ]) {
+      assert.ok(joined.includes(code), `${code} missing in:\n${joined}`);
+    }
+    assert.ok(v.errors.length >= 8, joined);
+
+    // Ngược lại cơ bản: subtitle tiếng Việt trên job tiếng Anh cũng bị chặn.
+    const enBrief = { ...brief, language: "en" as const };
+    const enPlan = structuredClone(good);
+    enPlan.cover.subtitle = "Băng nổi vì mật độ nhỏ hơn nước";
+    const vEn = validateDesignPlan(enPlan, enBrief);
+    assert.ok(vEn.errors.some((e) => e.includes("FOREIGN_LANGUAGE_TEXT")), vEn.errors.join("; "));
+  });
 });

@@ -60,9 +60,9 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
     loopOrCommentPrompt: "Số của bạn cần mấy lần đoán?",
     scenes: [
       {
-        sceneIndex: 0, startSec: 0, endSec: 12, objective: "loại nửa",
+        sceneIndex: 0, startSec: 0, endSec: 12, objective: "mỗi lần đoán loại một nửa khoảng tìm kiếm",
         claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: [hookText], grammar: "algorithm", labels: ["1.000.000 số"], layoutMode: "mechanism_full", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["1.000.000 số", "loại một nửa"], process: "mỗi lần đoán loại một nửa khoảng tìm kiếm" }, textAnchors: [{ text: "1.000.000 số", element: "1.000.000 số", mechanism: "mỗi lần đoán loại một nửa", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["1.000.000 số", "loại một nửa"] }) },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: [hookText], grammar: "algorithm", labels: ["1.000.000 số"], layoutMode: "mechanism_full", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["khoảng tìm kiếm", "số ứng viên còn lại"], process: "mỗi lần đoán loại một nửa khoảng tìm kiếm" }, textAnchors: [{ text: "Khoảng tìm kiếm thu hẹp một nửa sau mỗi lần đoán", element: "khoảng tìm kiếm", mechanism: "mỗi lần đoán loại một nửa", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["1.000.000 số", "loại một nửa"] }) },
         narration: null,
         captionCues: [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -72,9 +72,9 @@ function plan(hookText = "1.000.000 số. 20 lần đoán."): DesignPlan {
         musicCue: null, transition: "cut",
       },
       {
-        sceneIndex: 1, startSec: 12, endSec: 24, objective: "payoff",
+        sceneIndex: 1, startSec: 12, endSec: 24, objective: "hai mươi lần đoán phủ hết một triệu số",
         claimIds: ["claim_core"],
-        visual: { kind: "algorithm_board", description: "board", onScreenText: ["20 lần đoán. Hết."], grammar: "algorithm", labels: ["20 lần đoán"], layoutMode: "zoom_callout", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["20 lần đoán"], process: "2^20 phủ hết 1.000.000 số" }, textAnchors: [{ text: "20 lần đoán", element: "20 lần đoán", mechanism: "2^20 phủ hết 1.000.000 số", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["20 lần đoán", "2^20 > 1.000.000"] }) },
+        visual: { kind: "algorithm_board", description: "board", onScreenText: ["20 lần đoán. Hết."], grammar: "algorithm", labels: ["20 lần đoán"], layoutMode: "zoom_callout", mechanism: { primitive: "algorithm_board", claimId: "claim_core", elements: ["số lần đoán", "khoảng tìm kiếm"], process: "2^20 phủ hết 1.000.000 số" }, textAnchors: [{ text: "Số lần đoán đủ phủ hết một triệu số", element: "số lần đoán", mechanism: "2^20 phủ hết 1.000.000 số", claimId: "claim_core" }], events: buildSceneVisualEvents({ spanSec: 12, grammar: "algorithm", labels: ["20 lần đoán", "2^20 > 1.000.000"] }) },
         narration: null,
         captionCues: [],
         eyePath: { focalZone: "upper_left", focalPoint: { x: 0.3, y: 0.3 }, motionKind: "sweep", motionDirection: "left_to_right", captionAnchor: "lower_right", rationale: "Mắt bám sweep" },
@@ -326,5 +326,184 @@ describe("qaReport golden", () => {
     const text = report.dimensions.find((d) => d.id === "text");
     assert.ok(text?.checks.some((c) => c.checkId === "ocr_on_screen_text" && c.status === "UNAVAILABLE"));
     assert.ok(report.layersUnavailable.some((u) => u.layer === "ocr"));
+  });
+});
+
+describe("qaReport scene graph gate (scene-graph.v1)", () => {
+  const graphScene0 = {
+    version: "scene-graph.v1",
+    seed: 42,
+    nodes: [
+      { id: "range", kind: "grid_cells", label: "khoảng tìm kiếm" },
+      { id: "cand", kind: "number_line", label: "số ứng viên còn lại" },
+    ],
+    edges: [{ from: "range", to: "cand", relation: "connects" }],
+  };
+  const graphScene1 = {
+    version: "scene-graph.v1",
+    seed: 43,
+    nodes: [
+      { id: "tries", kind: "bar_compare", label: "số lần đoán" },
+      { id: "range", kind: "grid_cells", label: "khoảng tìm kiếm" },
+    ],
+    edges: [{ from: "tries", to: "range", relation: "causes" }],
+  };
+  function attachGraph(p: DesignPlan, sceneIdx: number, graph: unknown): void {
+    // Type DesignPlan phía designPlan.ts có thể chưa khai mechanism.graph;
+    // QA đọc structural nên fixture gắn qua cast như plan JSON thật.
+    (p.scenes[sceneIdx]!.visual.mechanism as { graph?: unknown }).graph = graph;
+  }
+  function visualScore(report: ReturnType<typeof buildQaReport>): number {
+    return report.dimensions.find((d) => d.id === "visual")!.score;
+  }
+  function semanticEvidence(report: ReturnType<typeof buildQaReport>): string {
+    return report.dimensions.flatMap((d) => d.checks)
+      .find((c) => c.checkId === "semantic_mechanism_gate")!.evidence;
+  }
+
+  it("graph tốt qua QA: không issue graph, publishable, coverage 2/2", () => {
+    const p = plan();
+    attachGraph(p, 0, graphScene0);
+    attachGraph(p, 1, graphScene1);
+    const report = buildQaReport(goodInput({ designPlan: p }));
+    assert.deepEqual(
+      report.issues.filter((i) => i.code.startsWith("SCENE_GRAPH_")), [],
+      JSON.stringify(report.issues));
+    assert.equal(report.decision, "publishable");
+    assert.ok(semanticEvidence(report).includes("graph coverage 2/2 scene"),
+      semanticEvidence(report));
+    // Graph tốt không trừ điểm Hình so với plan cũ không graph.
+    const legacy = buildQaReport(goodInput());
+    assert.equal(visualScore(report), visualScore(legacy));
+  });
+
+  it("plan cũ không graph: QA như cũ, chỉ ghi graph coverage 0/2, không trừ điểm", () => {
+    const report = buildQaReport(goodInput());
+    assert.deepEqual(
+      report.issues.filter((i) => i.code.startsWith("SCENE_GRAPH_")), []);
+    assert.equal(report.decision, "publishable");
+    assert.ok(semanticEvidence(report).includes("graph coverage 0/2 scene"),
+      semanticEvidence(report));
+  });
+
+  it("graph rỗng/kind lạ/nhãn lệch/mồ côi: issue error + điểm Hình giảm + không publishable", () => {
+    const baseline = visualScore(buildQaReport(goodInput()));
+    const cases: Array<{ code: string; graph: unknown }> = [
+      {
+        code: "SCENE_GRAPH_EMPTY",
+        graph: { version: "scene-graph.v1", seed: 1, nodes: [], edges: [] },
+      },
+      {
+        code: "SCENE_GRAPH_UNDRAWABLE",
+        graph: {
+          version: "scene-graph.v1", seed: 1,
+          nodes: [
+            { id: "a", kind: "hologram_unicorn", label: "khoảng tìm kiếm" },
+            { id: "b", kind: "quantum_foam", label: "số ứng viên còn lại" },
+          ],
+          edges: [{ from: "a", to: "b", relation: "connects" }],
+        },
+      },
+      {
+        code: "SCENE_GRAPH_LABEL_UNANCHORED",
+        graph: {
+          version: "scene-graph.v1", seed: 1,
+          nodes: [
+            { id: "range", kind: "grid_cells", label: "khoảng tìm kiếm" },
+            { id: "ship", kind: "concept_node", label: "tàu vũ trụ xa lạ" },
+          ],
+          edges: [{ from: "range", to: "ship", relation: "connects" }],
+        },
+      },
+      {
+        code: "SCENE_GRAPH_ORPHAN",
+        graph: {
+          version: "scene-graph.v1", seed: 1,
+          nodes: [
+            ...graphScene0.nodes,
+            { id: "extra", kind: "concept_node", label: "khoảng tìm kiếm" },
+          ],
+          edges: graphScene0.edges,
+        },
+      },
+    ];
+    for (const { code, graph } of cases) {
+      const p = plan();
+      attachGraph(p, 0, graph);
+      attachGraph(p, 1, graphScene1);
+      const report = buildQaReport(goodInput({ designPlan: p }));
+      const issue = report.issues.find((i) => i.code === code);
+      assert.ok(issue, `${code} missing in ${report.issues.map((i) => i.code).join(",")}`);
+      assert.equal(issue!.severity, "error", code);
+      assert.equal(issue!.sceneIndex, 0, code);
+      assert.ok(visualScore(report) < baseline,
+        `${code}: visual=${visualScore(report)} baseline=${baseline}`);
+      assert.notEqual(report.decision, "publishable", code);
+    }
+  });
+
+  function repeatedGraphPlan(graphFor: (i: number) => unknown): DesignPlan {
+    const p = plan();
+    const base = p.scenes[0]!;
+    const objectives = [
+      "khoảng tìm kiếm thu hẹp ở vòng đoán đầu tiên",
+      "ứng viên còn lại giảm một nửa sau vòng đoán tiếp",
+      "số ứng viên cuối cùng chốt đáp án của bài toán",
+    ];
+    p.scenes = objectives.map((objective, i) => {
+      const scene = structuredClone(base);
+      scene.sceneIndex = i;
+      scene.startSec = i * 8;
+      scene.endSec = i * 8 + 8;
+      scene.objective = objective;
+      scene.claimIds = [`claim_${i}`];
+      scene.visual.onScreenText = [`mốc riêng thứ ${i} của khoảng tìm kiếm`];
+      // Process viết khác từng scene: chỉ graph lặp nguyên trạng mới là
+      // bằng chứng hình lặp, không phải mechanism chữ giống hệt.
+      scene.visual.mechanism!.process = `quá trình riêng của vòng đoán số ${i} thu hẹp khoảng`;
+      scene.visual.events = buildSceneVisualEvents({
+        spanSec: 8, grammar: "algorithm", labels: [`vòng đoán riêng ${i}`],
+      });
+      scene.overlayTexts = [];
+      (scene.visual.mechanism as { graph?: unknown }).graph = graphFor(i);
+      return scene;
+    });
+    return p;
+  }
+
+  it("graph lặp nguyên trạng qua 3 scene claim/objective khác -> VISUAL_REPEATED_ACROSS_CLAIMS", () => {
+    // Seed và node id khác nhau vẫn là cùng tập kind+label+edge.
+    const p = repeatedGraphPlan((i) => ({
+      version: "scene-graph.v1",
+      seed: 100 + i,
+      nodes: [
+        { id: `range_${i}`, kind: "grid_cells", label: "khoảng tìm kiếm" },
+        { id: `cand_${i}`, kind: "number_line", label: "số ứng viên còn lại" },
+      ],
+      edges: [{ from: `range_${i}`, to: `cand_${i}`, relation: "connects" }],
+    }));
+    const report = buildQaReport(goodInput({ designPlan: p }));
+    const issue = report.issues.find((i) => i.code === "VISUAL_REPEATED_ACROSS_CLAIMS");
+    assert.ok(issue, report.issues.map((i) => i.code).join(","));
+    assert.match(issue!.message, /Scene graph lặp nguyên trạng/);
+    assert.notEqual(report.decision, "publishable");
+  });
+
+  it("graph đổi theo scene (kind/relation khác) thì không bị coi hình lặp", () => {
+    const kinds = ["grid_cells", "bar_compare", "timeline_steps"];
+    const p = repeatedGraphPlan((i) => ({
+      version: "scene-graph.v1",
+      seed: 200 + i,
+      nodes: [
+        { id: "range", kind: kinds[i], label: "khoảng tìm kiếm" },
+        { id: "cand", kind: "number_line", label: "số ứng viên còn lại" },
+      ],
+      edges: [{ from: "range", to: "cand", relation: ["connects", "causes", "contrasts"][i] }],
+    }));
+    const report = buildQaReport(goodInput({ designPlan: p }));
+    assert.ok(!report.issues.some((i) => i.code === "VISUAL_REPEATED_ACROSS_CLAIMS"),
+      JSON.stringify(report.issues));
+    assert.deepEqual(
+      report.issues.filter((i) => i.code.startsWith("SCENE_GRAPH_")), []);
   });
 });

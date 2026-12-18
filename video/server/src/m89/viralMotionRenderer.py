@@ -15,7 +15,7 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 try:
     from viralVisualAtoms import render_visual_atoms_into
@@ -27,6 +27,18 @@ except ImportError:
         # sys.path and there is no parent package. Add it explicitly.
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from viralVisualAtoms import render_visual_atoms_into
+
+try:
+    import scene_graph_renderer as _scene_graph
+except ImportError:
+    try:  # package-relative when imported as m89.viralMotionRenderer
+        from . import scene_graph_renderer as _scene_graph  # type: ignore
+    except ImportError:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        try:
+            import scene_graph_renderer as _scene_graph
+        except Exception:  # graph là đường chính nhưng hỏng import không được crash renderer
+            _scene_graph = None  # type: ignore
 
 
 def hex_to_rgb(h: str) -> Tuple[int, int, int]:
@@ -1313,6 +1325,530 @@ def _wrap_fit(draw: ImageDraw.ImageDraw, txt: str, fnt: ImageFont.FreeTypeFont, 
         _record_truncated_text(txt)
     return lines
 
+# ---------------------------------------------------------------------------
+# Renderer text hygiene (M8.11 vòng 2): chuỗi meta của plan/board/scene
+# không bao giờ được vẽ lên khung; nhãn bước/event dedupe trong cảnh và
+# toàn video; hộp nhãn đăng ký bounding-box để lớp chữ phụ tự bỏ khi va chạm.
+# ---------------------------------------------------------------------------
+
+KNOWN_MECHANISM_PRIMITIVES = frozenset({
+    "two_state_comparison", "process_flow", "transformation",
+    "ratio_board", "structure_diagram", "timeline_board", "algorithm_board",
+    "text_board_fallback",
+    "buoyancy_density", "molecular_lattice", "stratified_layers",
+})
+
+_RENDERER_WARNINGS: List[str] = []
+_META_FILTERED_TEXTS: List[str] = []
+_DRAWN_TEXTS: List[str] = []
+_LABEL_BOXES: List[Tuple[int, int, int, int]] = []
+_SEEN_EVENT_LABEL_SCENE: Dict[str, int] = {}
+
+_META_WORDS = (
+    "board", "plan", "scene", "fallback", "primitive", "mechanism",
+    "layout", "overlay", "renderer", "render", "onScreenText",
+    "visualEvent", "visualEvents", "textAnchor", "textAnchors",
+    "conceptCard", "conceptCards", "statPill", "statPills", "designplan",
+)
+_META_PHRASES = (
+    "hiện dần", "theo scene", "theo cảnh", "theo plan", "theo thiết kế",
+    "đúng plan", "đúng thiết kế", "chữ/số", "sơ đồ cơ chế",
+    "mô phỏng & sơ đồ", "reveal dần", "chip sự kiện", "caption cue",
+    "theo từng cảnh", "hiện theo nhịp",
+)
+_META_TEXT_RE = re.compile(
+    r"\b(?:" + "|".join(_META_WORDS) + r")\b|"
+    + "|".join(re.escape(p) for p in _META_PHRASES),
+    re.IGNORECASE,
+)
+
+_EN_STOPWORDS = frozenset({
+    "the", "of", "and", "to", "in", "is", "are", "was", "were", "why", "how",
+    "what", "when", "with", "from", "that", "this", "it", "its", "on", "for",
+    "as", "at", "by", "an", "be", "or", "not", "but", "than", "then", "into",
+    "over", "under", "because", "which", "their", "they", "you", "your",
+})
+_VI_DIACRITICS_RE = re.compile(
+    r"[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]",
+    re.IGNORECASE,
+)
+
+
+def _record_renderer_warning(msg: str) -> None:
+    s = " ".join(str(msg).split()).strip()
+    if s and s not in _RENDERER_WARNINGS and len(_RENDERER_WARNINGS) < 20:
+        _RENDERER_WARNINGS.append(s[:200])
+
+
+def _record_drawn_text(txt: str) -> None:
+    s = " ".join(str(txt).split()).strip()
+    if s and s not in _DRAWN_TEXTS and len(_DRAWN_TEXTS) < 600:
+        _DRAWN_TEXTS.append(s[:200])
+
+
+def _reset_renderer_text_state() -> None:
+    """Test/fixture hook: xoá registry chữ đã vẽ + dedupe event toàn video."""
+    _DRAWN_TEXTS.clear()
+    _LABEL_BOXES.clear()
+    _SEEN_EVENT_LABEL_SCENE.clear()
+    _RENDERER_WARNINGS.clear()
+    _META_FILTERED_TEXTS.clear()
+
+
+def is_meta_text(txt: Any) -> bool:
+    return bool(_META_TEXT_RE.search(str(txt or "")))
+
+
+def clean_renderer_text(txt: Any, fallback: str = "") -> str:
+    """Chuỗi meta (board/plan/scene/fallback/hiện dần...) không lên khung.
+
+    Trả fallback (đã sạch) thay vì vẽ nguyên văn chỉ dẫn nội bộ của plan.
+    """
+    s = " ".join(str(txt or "").split()).strip()
+    if not s:
+        return fallback
+    if is_meta_text(s):
+        if s not in _META_FILTERED_TEXTS and len(_META_FILTERED_TEXTS) < 20:
+            _META_FILTERED_TEXTS.append(s[:160])
+        return fallback
+    return s
+
+
+def looks_english_caption(txt: Any) -> bool:
+    """Phụ đề Anh lọt vào video Việt: nhiều stopword Anh, không dấu tiếng Việt."""
+    s = str(txt or "")
+    if _VI_DIACRITICS_RE.search(s):
+        return False
+    words = re.findall(r"[A-Za-z']+", s.lower())
+    if len(words) < 3:
+        return False
+    hits = sum(1 for w in words if w in _EN_STOPWORDS)
+    return hits >= 3 or (hits >= 2 and hits / len(words) >= 0.35)
+
+
+def clean_caption_text(txt: Any, fallback: str = "") -> str:
+    s = clean_renderer_text(txt, "")
+    if not s or looks_english_caption(s):
+        return clean_renderer_text(fallback, "")
+    return s
+
+
+def _norm_label_key(txt: Any) -> str:
+    s = " ".join(str(txt or "").split()).strip().lower()
+    s = re.sub(r"^\d+\s*[.)]\s*", "", s)
+    s = re.sub(r"[^\w\s%°.,/+-]", "", s, flags=re.UNICODE)
+    return " ".join(s.split())
+
+
+def dedupe_labels(labels: List[Any]) -> List[str]:
+    out: List[str] = []
+    seen = set()
+    for lab in labels or []:
+        s = clean_renderer_text(lab, "")
+        key = _norm_label_key(s)
+        if s and key and key not in seen:
+            seen.add(key)
+            out.append(s)
+    return out
+
+
+def dedupe_visual_events(events: Any, scene_idx: int, already_shown: Any = ()) -> List[Dict[str, Any]]:
+    """Dedupe nhãn bước/event trong cảnh + toàn video khi vẽ.
+
+    - Trùng nguyên văn trong cùng cảnh: giữ lần đầu.
+    - Đã hiện ở cảnh trước: không vẽ lại nguyên văn ở cảnh sau.
+    - Trùng chữ đã neo trên khung cảnh này (card/element/board): bỏ lớp event.
+    """
+    shown = {_norm_label_key(x) for x in (already_shown or []) if _norm_label_key(x)}
+    out: List[Dict[str, Any]] = []
+    seen_here = set()
+    for e in events or []:
+        if not isinstance(e, dict):
+            continue
+        label = clean_renderer_text(e.get("label"), "")
+        key = _norm_label_key(label)
+        if not label or not key or key in seen_here or key in shown:
+            continue
+        first_scene = _SEEN_EVENT_LABEL_SCENE.get(key)
+        if first_scene is not None and first_scene != int(scene_idx):
+            continue
+        _SEEN_EVENT_LABEL_SCENE[key] = int(scene_idx)
+        seen_here.add(key)
+        out.append({**e, "label": label})
+    return out
+
+
+def _boxes_overlap(a: Tuple[int, int, int, int], b: Tuple[int, int, int, int], pad: int = 4) -> bool:
+    return not (a[2] + pad <= b[0] or b[2] + pad <= a[0] or a[3] + pad <= b[1] or b[3] + pad <= a[1])
+
+
+def _claim_label_box(box: Tuple[int, int, int, int]) -> bool:
+    """Đăng ký hộp nhãn; False nếu va chạm hộp đã vẽ (lớp phụ tự bỏ/dời)."""
+    for other in _LABEL_BOXES:
+        if _boxes_overlap(box, other):
+            return False
+    _LABEL_BOXES.append(box)
+    return True
+
+
+def _label_box_collides(box: Tuple[int, int, int, int]) -> bool:
+    return any(_boxes_overlap(box, other) for other in _LABEL_BOXES)
+
+
+# ---------------------------------------------------------------------------
+# Ảnh asset minh họa nền (M8.11 asset composite): scene.visual.asset
+# {source,path,url,license,attribution,sourceUrl,mechanismElements,
+# focalRegion,anchorRegions} từ DesignPlan qua bridge TS. Ảnh chỉ là lớp
+# nền cover-crop + gradient tối; primitive cơ chế/nhãn/số liệu vẫn vẽ như
+# cũ trên lớp phủ. Renderer KHÔNG tải mạng: chỉ đọc file local tại path;
+# thiếu/hỏng/url-only -> fallback procedural nguyên trạng + warning
+# ASSET_* vào layout_qa.json (rendererWarnings/assetWarnings/assetScenes).
+# ---------------------------------------------------------------------------
+
+ASSET_SOURCES = frozenset({"licensed_stock", "generated"})
+_ASSET_SILENT_SOURCES = frozenset({"", "procedural", "none", "no_asset"})
+
+
+def _parse_asset_region(
+    region: Any, ref_w: float, ref_h: float
+) -> Optional[Tuple[float, float, float, float]]:
+    """Chuẩn hoá region về (x, y, w, h) tỉ lệ 0..1; None nếu không đọc được.
+
+    Chấp nhận {x,y,width,height}|{x,y,w,h}|{x0,y0,x1,y1}|{left,top,right,
+    bottom}|{centerX,centerY,width,height}|[x,y,w,h], lồng {region:{...}}.
+    Giá trị > 1.5 coi là pixel theo ref_w/ref_h (ảnh cho focalRegion,
+    khung hình cho anchorRegions).
+    """
+    if isinstance(region, dict) and isinstance(region.get("region"), (dict, list, tuple)):
+        region = region["region"]
+
+    def num(v: Any, ref: float) -> Optional[float]:
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(f):
+            return None
+        return f / ref if abs(f) > 1.5 and ref > 0 else f
+
+    x = y = w = h = None
+    if isinstance(region, (list, tuple)) and len(region) >= 4:
+        x, y = num(region[0], ref_w), num(region[1], ref_h)
+        w, h = num(region[2], ref_w), num(region[3], ref_h)
+    elif isinstance(region, dict):
+        w = num(region.get("width", region.get("w")), ref_w)
+        h = num(region.get("height", region.get("h")), ref_h)
+        x = num(region.get("x", region.get("left", region.get("x0"))), ref_w)
+        y = num(region.get("y", region.get("top", region.get("y0"))), ref_h)
+        if x is not None and w is None:
+            x1 = num(region.get("right", region.get("x1")), ref_w)
+            w = (x1 - x) if x1 is not None else None
+        if y is not None and h is None:
+            y1 = num(region.get("bottom", region.get("y1")), ref_h)
+            h = (y1 - y) if y1 is not None else None
+        if x is None or y is None:
+            cx = num(region.get("centerX", region.get("cx")), ref_w)
+            cy = num(region.get("centerY", region.get("cy")), ref_h)
+            if cx is not None and cy is not None:
+                w = 0.2 if w is None else w
+                h = 0.2 if h is None else h
+                x, y = cx - w / 2.0, cy - h / 2.0
+    if x is None or y is None:
+        return None
+    w = 0.2 if w is None else w
+    h = 0.2 if h is None else h
+    x = max(0.0, min(1.0, x))
+    y = max(0.0, min(1.0, y))
+    w = max(0.01, min(1.0 - x if x < 1.0 else 0.01, abs(w)))
+    h = max(0.01, min(1.0 - y if y < 1.0 else 0.01, abs(h)))
+    return (x, y, w, h)
+
+
+def asset_image_stats(img: Image.Image) -> Tuple[float, float]:
+    """(mean luma, std luma) 0..255 trên bản thu nhỏ — đo sáng/trống."""
+    small = img.convert("RGB")
+    small.thumbnail((96, 96))
+    arr = np.asarray(small).astype(np.float32)
+    luma = arr[..., 0] * 0.299 + arr[..., 1] * 0.587 + arr[..., 2] * 0.114
+    return float(luma.mean()), float(luma.std())
+
+
+def cover_crop_asset_image(
+    img: Image.Image, w: int, h: int, focal_region: Any = None
+) -> Image.Image:
+    """Cover-crop đúng w x h; cửa sổ crop căn tâm focalRegion (nếu có)."""
+    iw, ih = img.size
+    scale = max(w / max(1, iw), h / max(1, ih))
+    rw, rh = max(w, int(round(iw * scale))), max(h, int(round(ih * scale)))
+    resized = img.resize((rw, rh), Image.LANCZOS) if (rw, rh) != (iw, ih) else img
+    focal = _parse_asset_region(focal_region, iw, ih)
+    fcx = focal[0] + focal[2] / 2.0 if focal else 0.5
+    fcy = focal[1] + focal[3] / 2.0 if focal else 0.5
+    left = int(round(min(max(fcx * rw - w / 2.0, 0), rw - w)))
+    top = int(round(min(max(fcy * rh - h / 2.0, 0), rh - h)))
+    return resized.crop((left, top, left + w, top + h))
+
+
+def apply_asset_gradient_overlay(img: Image.Image, mean_luma: float) -> Image.Image:
+    """Phủ tối gradient: đậm ở hook (trên) + caption/footer (dưới), nhẹ ở
+    giữa để ảnh còn thấy; ảnh càng sáng phủ càng đậm cho tương phản chữ."""
+    w, h = img.size
+    arr = np.asarray(img.convert("RGB")).astype(np.float32)
+    ys = np.linspace(0.0, 1.0, h, dtype=np.float32)
+    alpha = np.interp(
+        ys,
+        [0.0, 0.14, 0.24, 0.45, 0.64, 0.78, 1.0],
+        [0.80, 0.70, 0.40, 0.30, 0.42, 0.68, 0.80],
+    ).astype(np.float32)
+    offset = max(-0.08, min(0.15, (float(mean_luma) - 120.0) / 600.0))
+    xs = np.linspace(0.0, 1.0, w, dtype=np.float32)
+    edge = (np.abs(xs - 0.5) * 2.0) ** 3 * 0.10
+    alpha2d = np.clip(alpha[:, None] + offset + edge[None, :], 0.22, 0.93)
+    dark = np.array([5.0, 9.0, 20.0], dtype=np.float32)
+    out = arr * (1.0 - alpha2d[..., None]) + dark * alpha2d[..., None]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), mode="RGB")
+
+
+def prepare_scene_asset_backdrop(
+    asset: Any,
+    w: int,
+    h: int,
+    scene_idx: int,
+    base_dir: Optional[str] = None,
+) -> Tuple[Optional[Image.Image], Dict[str, Any]]:
+    """Backdrop ảnh asset cho 1 scene, hoặc (None, status) để fallback
+    procedural. Không bao giờ raise, không tải mạng (url không có path
+    local là fallback + warning). Status ghi vào layout_qa.assetScenes."""
+    status: Dict[str, Any] = {
+        "sceneIndex": int(scene_idx),
+        "source": None,
+        "used": False,
+        "warnings": [],
+    }
+    if not isinstance(asset, dict) or not asset:
+        return None, status
+    source = str(asset.get("source") or "").strip().lower()
+    status["source"] = source or None
+
+    def warn(code: str, detail: str = "") -> None:
+        msg = f"{code} scene {int(scene_idx)}" + (f": {detail}" if detail else "")
+        status["warnings"].append(msg)
+        _record_renderer_warning(msg)
+
+    if source in _ASSET_SILENT_SOURCES:
+        return None, status
+    if source not in ASSET_SOURCES:
+        warn("ASSET_SOURCE_UNSUPPORTED", f"source '{source}' không phải licensed_stock/generated")
+        return None, status
+    raw_path = str(asset.get("path") or "").strip()
+    url = str(asset.get("url") or "").strip()
+    if not raw_path or re.match(r"^[a-z][a-z0-9+.-]*://", raw_path, re.IGNORECASE):
+        if url or raw_path:
+            warn("ASSET_URL_ONLY_NO_LOCAL_PATH", "renderer không tải mạng, cần path file local")
+        else:
+            warn("ASSET_PATH_MISSING", "asset khai báo nhưng không có path/url")
+        return None, status
+    candidates = [raw_path]
+    if base_dir and not os.path.isabs(raw_path):
+        candidates.append(os.path.join(base_dir, raw_path))
+    local_path = next((c for c in candidates if os.path.isfile(c)), None)
+    if local_path is None:
+        warn("ASSET_FILE_MISSING", raw_path)
+        return None, status
+    try:
+        with Image.open(local_path) as opened:
+            img = ImageOps.exif_transpose(opened)
+            img.load()
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                rgba = img.convert("RGBA")
+                base = Image.new("RGBA", rgba.size, (5, 9, 20, 255))
+                img = Image.alpha_composite(base, rgba).convert("RGB")
+            else:
+                img = img.convert("RGB")
+        if img.size[0] < 8 or img.size[1] < 8:
+            warn("ASSET_IMAGE_UNREADABLE", f"ảnh quá nhỏ {img.size[0]}x{img.size[1]}")
+            return None, status
+        mean_luma, luma_std = asset_image_stats(img)
+        status["meanLuma"] = round(mean_luma, 1)
+        status["lumaStd"] = round(luma_std, 1)
+        status["lumaVariance"] = round(luma_std * luma_std, 1)
+        # Khớp contract imageStats {meanLuma, lumaVariance} cho QA phần 3.
+        status["imageStats"] = {
+            "meanLuma": status["meanLuma"],
+            "lumaVariance": status["lumaVariance"],
+        }
+        if luma_std < 6.0:
+            warn("ASSET_IMAGE_BLANK", f"lumaStd={luma_std:.1f} meanLuma={mean_luma:.1f} (ảnh gần như trống/một màu)")
+        elif mean_luma > 238.0:
+            warn("ASSET_IMAGE_TOO_BRIGHT", f"meanLuma={mean_luma:.1f}")
+        elif mean_luma < 10.0:
+            warn("ASSET_IMAGE_TOO_DARK", f"meanLuma={mean_luma:.1f}")
+        backdrop = apply_asset_gradient_overlay(
+            cover_crop_asset_image(img, w, h, asset.get("focalRegion")), mean_luma
+        )
+        status["used"] = True
+        return backdrop, status
+    except Exception as exc:  # file hỏng/không đọc được: fallback, không crash
+        warn("ASSET_IMAGE_UNREADABLE", f"{raw_path} ({type(exc).__name__})")
+        return None, status
+
+
+def _asset_anchor_entries(asset: Dict[str, Any]) -> List[Tuple[str, Any]]:
+    """[(label, region|None)] từ anchorRegions + mechanismElements.
+
+    anchorRegions: list region (label/element/text kèm theo hoặc lồng
+    {region}) hoặc dict {tên phần tử: region}. Thiếu nhãn thì lấy
+    mechanismElements cùng thứ tự; không có anchorRegions thì nhãn phần
+    tử với region=None (vị trí an toàn mặc định khi vẽ).
+    """
+    elements = [
+        clean_renderer_text(e, "")
+        for e in (asset.get("mechanismElements") or [])
+        if clean_renderer_text(e, "")
+    ]
+    raw = asset.get("anchorRegions")
+    entries: List[Tuple[str, Any]] = []
+    if isinstance(raw, dict):
+        for label, region in raw.items():
+            entries.append((clean_renderer_text(label, ""), region))
+    elif isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict):
+                label = ""
+                for key in ("label", "element", "text", "name"):
+                    label = clean_renderer_text(item.get(key), "")
+                    if label:
+                        break
+                entries.append((label, item.get("region", item)))
+            elif isinstance(item, (list, tuple)):
+                entries.append(("", item))
+    entries = [
+        (label or (elements[i] if i < len(elements) else ""), region)
+        for i, (label, region) in enumerate(entries)
+    ]
+    if not entries:
+        entries = [(el, None) for el in elements]
+    return [(label, region) for label, region in entries if label][:4]
+
+
+def draw_asset_anchor_labels(
+    draw: ImageDraw.ImageDraw,
+    asset: Any,
+    safe_rect: Tuple[int, int, int, int],
+    frame_w: int,
+    frame_h: int,
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+    accent: Tuple[int, int, int],
+) -> int:
+    """Nhãn neo phần tử cơ chế trên lớp ảnh, trong vùng an toàn safe_rect
+    (stage: dưới hook, trên caption/pills). anchorRegions là tỉ lệ khung
+    hình; tâm neo bị kẹp vào safe_rect nên không đè hook/caption. Nhãn đã
+    vẽ bởi primitive thì chỉ chấm vòng neo, không lặp chữ. Trả số chip vẽ.
+    """
+    if not isinstance(asset, dict):
+        return 0
+    entries = _asset_anchor_entries(asset)
+    if not entries:
+        return 0
+    sx0, sy0, sx1, sy1 = safe_rect
+    drawn_keys = {_norm_label_key(t) for t in _DRAWN_TEXTS}
+    chips = 0
+    for i, (label, region) in enumerate(entries):
+        parsed = _parse_asset_region(region, frame_w, frame_h) if region is not None else None
+        if parsed is not None:
+            cx = int(round((parsed[0] + parsed[2] / 2.0) * frame_w))
+            cy = int(round((parsed[1] + parsed[3] / 2.0) * frame_h))
+            cx = max(sx0 + 70, min(sx1 - 70, cx))
+            cy = max(sy0 + 40, min(sy1 - 40, cy))
+            # Vòng neo chỉ khi chip nhãn sẽ vẽ và điểm neo không nằm trên
+            # hộp nhãn khác (tránh vòng lạc đè nhãn số của primitive).
+            if _norm_label_key(label) not in drawn_keys and not _label_box_collides(
+                (cx - 12, cy - 12, cx + 12, cy + 12)
+            ):
+                draw.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], outline=accent, width=3)
+                draw.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=accent)
+            chip_y = cy - 72 if cy - 72 >= sy0 + 4 else cy + 20
+        else:
+            # Mặc định an toàn: hàng nhãn trên cùng trong stage, chia đều.
+            frac = (i + 1) / (len(entries) + 1)
+            cx = int(sx0 + (sx1 - sx0) * frac)
+            chip_y = sy0 + 14
+        if _norm_label_key(label) in drawn_keys:
+            continue
+        drawn_h = _draw_anchored_label(
+            draw, cx, chip_y, label, fonts, accent,
+            max_w=max(160, min(380, (sx1 - sx0) - 32)),
+            bounds=safe_rect, optional=True,
+        )
+        if drawn_h:
+            chips += 1
+            drawn_keys.add(_norm_label_key(label))
+    return chips
+
+
+def _parse_number_token(tok: str) -> Optional[float]:
+    s = str(tok).strip().replace(" ", "")
+    try:
+        if "," in s and "." in s:
+            return float(s.replace(".", "").replace(",", "."))
+        return float(s.replace(",", "."))
+    except ValueError:
+        return None
+
+
+def buoyancy_submerged_fraction(texts: List[Any]) -> Optional[float]:
+    """Tỉ lệ phần chìm suy từ số mật độ/% chìm khai trong elements/labels.
+
+    "băng 0,92 g/cm³ · nước 1,00 g/cm³" -> 0.92; "92% chìm" -> 0.92;
+    một mật độ < 1 (so với nước 1,00) -> chính nó. Không số -> None
+    (renderer dùng mặc định vật lý của băng nhưng không bịa nhãn số).
+    """
+    blob = " · ".join(str(t) for t in (texts or []) if str(t).strip())
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*%\s*(?:chìm|ngập|dưới mặt|nằm dưới)", blob, re.IGNORECASE)
+    if not m:
+        m = re.search(r"(?:chìm|ngập)\s*(?:khoảng\s*)?(\d+(?:[.,]\d+)?)\s*%", blob, re.IGNORECASE)
+    if m:
+        v = _parse_number_token(m.group(1))
+        if v is not None and 0 < v <= 100:
+            return max(0.05, min(0.98, v / 100.0))
+    densities: List[float] = []
+    for dm in re.finditer(r"(\d+(?:[.,]\d+)?)\s*(?:g\s*/\s*cm|g\s*/\s*ml|kg\s*/\s*l|kg\s*/\s*dm)", blob, re.IGNORECASE):
+        v = _parse_number_token(dm.group(1))
+        if v is not None and 0.05 < v < 3.0:
+            densities.append(v)
+    if not densities:
+        for dm in re.finditer(r"mật độ[^0-9]{0,24}(\d+(?:[.,]\d+)?)", blob, re.IGNORECASE):
+            v = _parse_number_token(dm.group(1))
+            if v is not None and 0.05 < v < 3.0:
+                densities.append(v)
+    if len(densities) >= 2:
+        lo, hi = min(densities), max(densities)
+        return max(0.05, min(0.98, lo / hi)) if hi > 0 else None
+    if len(densities) == 1:
+        return max(0.05, min(0.98, densities[0] / 1.0))
+    return None
+
+
+def _pick_element(elements: List[str], keywords: Tuple[str, ...], fallback: str, exclude: str = "") -> str:
+    for el in elements:
+        low = el.lower()
+        if el != exclude and any(k in low for k in keywords):
+            return el
+    for el in elements:
+        if el != exclude:
+            return el
+    return fallback
+
+
+def _stage_title(process: str, cards: List[str], elements: List[str]) -> str:
+    """Tiêu đề quá trình sạch, không lặp nguyên văn nhãn phần tử/card."""
+    taken = {_norm_label_key(e) for e in elements}
+    for cand in [process] + list(cards or []):
+        s = clean_renderer_text(cand, "")
+        if s and _norm_label_key(s) not in taken:
+            return s
+    return ""
+
 
 def _draw_process_flow(
     draw: ImageDraw.ImageDraw,
@@ -1329,22 +1865,26 @@ def _draw_process_flow(
     mint = (52, 211, 153)
     slate = (51, 65, 85)
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(7, 13, 28), outline=(30, 41, 59), width=2)
-    items = [" ".join(str(s).split()) for s in steps if str(s).strip()][:3]
-    while len(items) < 3:
-        items.append(f"Bước {len(items) + 1}")
+    # Nhãn bước dedupe + lọc meta: không lặp nguyên văn, không chữ plan.
+    items = dedupe_labels(list(steps or []))[:3]
+    if not items:
+        items = ["Quan sát", "Đối chiếu", "Kết luận"]
+    n_steps = len(items)
+    for _it in items:
+        _record_drawn_text(_it)
     gap = max(34, int(dw * 0.06))
-    nw = (dw - 2 * gap - 24) // 3
+    nw = (dw - (n_steps - 1) * gap - 24) // n_steps
     nh = min(dh - 110, 380) if dh > 380 else (min(dh - 70, 300) if dh > 280 else min(dh - 40, 200))
     bar_reserve = 48 if dh > 320 else 28
     ny0 = dy0 + max(36, (dh - bar_reserve - nh) // 2)
     if t_norm is not None:
         t_clamped = max(0.0, min(1.0, float(t_norm)))
-        active = min(2, int(min(0.999, t_clamped) * 3.0))
+        active = min(n_steps - 1, int(min(0.999, t_clamped) * n_steps))
     else:
         t_clamped = (t * 0.35) % 1.0
-        active = int(t * 1.1) % 3
+        active = int(t * 1.1) % n_steps
     spans = []
-    for k in range(3):
+    for k in range(n_steps):
         nx0 = dx0 + 12 + k * (nw + gap)
         nx1 = nx0 + nw
         spans.append((nx0, nx1))
@@ -1383,10 +1923,10 @@ def _draw_process_flow(
             draw.text((nx0 + 14, ly), ln, font=fonts["reg_sm"], fill=txt_col)
             ly += 30
     ay = ny0 + nh // 2
-    for k in range(2):
+    for k in range(n_steps - 1):
         ax0 = spans[k][1] + 6
         ax1 = spans[k + 1][0] - 6
-        conn_active = k < active or (k == active and active < 2)
+        conn_active = k < active or (k == active and active < n_steps - 1)
         draw.line([(ax0, ay), (ax1, ay)], fill=gold if k < active else slate, width=4 if k < active else 3)
         draw.polygon([(ax1, ay), (ax1 - 12, ay - 8), (ax1 - 12, ay + 8)], fill=gold if k < active else mint)
         px = int(ax0 + (ax1 - ax0) * ((t * 0.9 + k * 0.45) % 1.0))
@@ -1952,31 +2492,62 @@ def _fit_label_lines(draw, txt, fonts, max_w, max_lines=2):
     return lines[:max_lines], fnt
 
 
-def _draw_anchored_label(draw, cx, y, txt, fonts, col, max_w):
-    """Nhãn neo cạnh phần tử: căn giữa tại cx, nền riêng, không chồng chữ khác."""
-    lines, fnt = _fit_label_lines(draw, txt, fonts, max_w)
+def _draw_anchored_label(draw, cx, y, txt, fonts, col, max_w, bounds=None, optional=False):
+    """Nhãn neo cạnh phần tử: căn giữa tại cx, nền riêng, không chồng chữ khác.
+
+    Đăng ký bounding-box vào _LABEL_BOXES; va chạm thì dời dọc (trong bounds
+    nếu có), lớp phụ (optional) bỏ hẳn thay vì đè nhãn vàng lên dòng nhỏ.
+    Trả chiều cao hộp đã vẽ (0 nếu bị bỏ/lọc meta).
+    """
+    clean = clean_renderer_text(txt, "")
+    if not clean:
+        return 0
+    lines, fnt = _fit_label_lines(draw, clean, fonts, max_w)
     if not lines:
         return 0
     widths = [draw.textbbox((0, 0), ln, font=fnt)[2] for ln in lines]
     tw = max(widths)
     lh = int(fnt.size * 1.25)
     bh = lh * len(lines) + 14
+    x0 = cx - tw // 2 - 12
+    x1 = cx + tw // 2 + 12
+    if bounds is not None:
+        shift = 0
+        if x0 < bounds[0] + 4:
+            shift = bounds[0] + 4 - x0
+        elif x1 > bounds[2] - 4:
+            shift = bounds[2] - 4 - x1
+        x0 += shift; x1 += shift; cx += shift
+    chosen_y = None
+    for cand_y in (y, y + bh + 10, y - bh - 10, y + 2 * (bh + 10)):
+        if bounds is not None and (cand_y < bounds[1] + 4 or cand_y + bh > bounds[3] - 4):
+            continue
+        if not _label_box_collides((x0, cand_y, x1, cand_y + bh)):
+            chosen_y = cand_y
+            break
+    if chosen_y is None:
+        if optional:
+            return 0
+        chosen_y = y
+        if bounds is not None:
+            chosen_y = max(bounds[1] + 4, min(chosen_y, bounds[3] - bh - 4))
+    _LABEL_BOXES.append((x0, chosen_y, x1, chosen_y + bh))
     draw.rounded_rectangle(
-        [cx - tw // 2 - 12, y, cx + tw // 2 + 12, y + bh],
+        [x0, chosen_y, x1, chosen_y + bh],
         radius=10, fill=(8, 12, 28), outline=col, width=2,
     )
     for i, ln in enumerate(lines):
-        draw.text((cx - widths[i] // 2, y + 7 + i * lh), ln, font=fnt, fill=(241, 245, 249))
+        draw.text((cx - widths[i] // 2, chosen_y + 7 + i * lh), ln, font=fnt, fill=(241, 245, 249))
+    _record_drawn_text(clean)
     return bh
-
 
 def _draw_two_state_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, cards, center_label):
     """So sánh hai trạng thái + quá trình (chữ phải sát visual).
 
-    Hai bình chứa hai phía, nhãn neo dưới đúng bình; hiệu ứng quá trình
-    vẽ theo mechanism.process của scene: hơi bay + mực giảm, dòng đối lưu
-    lên mặt thoáng, siêu lạnh, nắp kín, kết tinh. Scene đổi cơ chế thì
-    hình đổi đồng bộ, không một cốc generic lặp mọi cảnh.
+    Hai cốc KHÁC trạng thái rõ (Mpemba): phía nóng chất lỏng cam, hơi bay,
+    bọt nhanh, nhiệt kế cao; phía lạnh chất lỏng xanh sâu, bọt chậm, sương/
+    tinh thể băng trên mặt, nhiệt kế thấp. Nhãn neo dưới đúng cốc; tiêu đề
+    quá trình sạch meta, không lặp nguyên văn nhãn phần tử.
     """
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
@@ -1985,8 +2556,8 @@ def _draw_two_state_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, car
     gold = (250, 204, 21); cyan = (56, 189, 248); orange = (251, 146, 60)
     white = (241, 245, 249); green = (52, 211, 153)
     mech = mechanism or {}
-    elements = [str(e) for e in (mech.get("elements") or []) if str(e).strip()]
-    process = str(mech.get("process") or "")
+    elements = dedupe_labels([str(e) for e in (mech.get("elements") or [])])
+    process = clean_renderer_text(mech.get("process"), "")
     left_label = elements[0] if elements else "Trạng thái A"
     right_label = elements[1] if len(elements) > 1 else "Trạng thái B"
     probe = f"{process} {left_label} {right_label}".lower()
@@ -1995,41 +2566,65 @@ def _draw_two_state_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, car
     supercool = "siêu lạnh" in probe
     sealed = any(k in probe for k in ("nắp kín", "đậy kín", "chặn bay hơi"))
     freeze = any(k in probe for k in ("kết tinh", "đóng băng", "tinh thể"))
-    # Tiêu đề quá trình neo trên cùng, trọn nghĩa, không chồng bình.
-    title = process or (cards[0] if cards else center_label)
-    _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 14, title, fonts, gold, dw - 48)
-    vessel_w = int(dw * 0.34)
-    vessel_top = dy0 + int(dh * 0.30)
+
+    def side_kind(label: str, other: str) -> str:
+        low, olow = label.lower(), other.lower()
+        def temp(s: str):
+            m = re.search(r"(-?\d+(?:[.,]\d+)?)\s*°\s*c", s)
+            return _parse_number_token(m.group(1)) if m else None
+        lt, ot = temp(low), temp(olow)
+        if lt is not None and ot is not None and lt != ot:
+            return "hot" if lt > ot else "cold"
+        if any(k in low for k in ("nóng", "ấm", "sôi", "hot")):
+            return "hot"
+        if any(k in low for k in ("lạnh", "mát", "băng", "cold", "siêu lạnh")):
+            return "cold"
+        return "neutral"
+
+    kinds = [side_kind(left_label, right_label), side_kind(right_label, left_label)]
+    if kinds == ["neutral", "neutral"] and any(k in probe for k in ("mpemba", "nước", "cốc")):
+        kinds = ["hot", "cold"]
+    title = _stage_title(process, dedupe_labels(list(cards or [])), [left_label, right_label])
+    if not title and center_label:
+        title = _stage_title("", [center_label], [left_label, right_label])
+    title_h = _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 14, title, fonts, gold, dw - 48, bounds=box) if title else 0
+    vessel_w = int(dw * 0.32)
+    vessel_top = dy0 + max(int(dh * 0.24), title_h + 56)
     vessel_bot = dy1 - int(dh * 0.20)
-    for side, (label_txt, col) in enumerate(((left_label, orange), (right_label, cyan))):
+    for side, (label_txt, kind) in enumerate(((left_label, kinds[0]), (right_label, kinds[1]))):
+        col = orange if kind == "hot" else (cyan if kind == "cold" else (gold if side == 0 else green))
         cx = dx0 + int(dw * (0.27 if side == 0 else 0.73))
         vx0, vx1 = cx - vessel_w // 2, cx + vessel_w // 2
-        # Mực chất lỏng: phía bay hơi giảm dần; phía lạnh giữ nguyên rồi kết tinh.
-        drop = int((vessel_bot - vessel_top) * 0.22 * prog) if (side == 0 and evaporate) else 0
-        lvl = vessel_top + int((vessel_bot - vessel_top) * 0.38) + drop
+        drop = int((vessel_bot - vessel_top) * 0.20 * prog) if (kind == "hot" and evaporate) else 0
+        base_frac = 0.34 if kind == "hot" else (0.44 if kind == "cold" else 0.38)
+        lvl = vessel_top + int((vessel_bot - vessel_top) * base_frac) + drop
+        # Thân cốc + chất lỏng màu theo trạng thái: nóng cam, lạnh xanh sâu.
         draw.rounded_rectangle([vx0, vessel_top, vx1, vessel_bot], radius=22, outline=white, width=5)
-        liquid = (14, 116, 233) if side == 1 else (37, 99, 235)
+        liquid = (234, 88, 12) if kind == "hot" else ((14, 80, 190) if kind == "cold" else ((37, 99, 235) if side == 0 else (13, 148, 136)))
         draw.rounded_rectangle([vx0 + 8, lvl, vx1 - 8, vessel_bot - 8], radius=16, fill=liquid)
-        # Bọt/hạt chuyển động trong lòng chất lỏng.
-        for i in range(16):
-            f = ((i / 16) + t * (0.35 if side == 0 else 0.18)) % 1.0
+        # Dải sáng mặt thoáng + bọt: nóng nhiều/nhanh, lạnh ít/chậm.
+        draw.line([(vx0 + 14, lvl + 4), (vx1 - 14, lvl + 4)], fill=white, width=4)
+        n_bub = 18 if kind == "hot" else (7 if kind == "cold" else 12)
+        speed = 0.55 if kind == "hot" else (0.12 if kind == "cold" else 0.3)
+        for i in range(n_bub):
+            f = ((i / max(1, n_bub)) + t * speed) % 1.0
             px = vx0 + 26 + int(((i * 67) % 10) / 10 * max(20, vessel_w - 52))
             py = int(vessel_bot - 24 - f * max(20, vessel_bot - lvl - 40))
             r = int(5 + 9 * f)
-            draw.ellipse([px - r, py - r, px + r, py + r], outline=cyan, width=3)
-        if side == 0 and evaporate:
-            # Hơi bay khỏi mặt thoáng: hạt đi lên + mũi tên lên.
+            draw.ellipse([px - r, py - r, px + r, py + r], outline=(254, 215, 170) if kind == "hot" else cyan, width=3)
+        if kind == "hot" and (evaporate or True):
+            # Hơi bay khỏi cốc nóng: hạt đi lên + mũi tên lên.
             for i in range(10):
                 f = ((i / 10) + t * 0.5) % 1.0
                 px = vx0 + 30 + int(((i * 53) % 10) / 10 * max(20, vessel_w - 60))
-                py = int(lvl - 16 - f * int(dh * 0.16))
+                py = int(lvl - 16 - f * int(dh * 0.13))
                 r = int(6 + 12 * f)
-                draw.ellipse([px - r, py - r, px + r, py + r], outline=(186, 230, 253), width=3)
-            ax = cx
-            draw.line([(ax, lvl - int(dh * 0.05)), (ax, lvl - int(dh * 0.20))], fill=gold, width=7)
-            draw.polygon([(ax, lvl - int(dh * 0.23)), (ax - 16, lvl - int(dh * 0.18)), (ax + 16, lvl - int(dh * 0.18))], fill=gold)
-        if side == 0 and convection:
-            # Dòng đối lưu: vòng mũi tên trong bình nóng lên mặt thoáng.
+                draw.ellipse([px - r, py - r, px + r, py + r], outline=(254, 215, 170), width=3)
+            if evaporate:
+                ax = cx
+                draw.line([(ax, lvl - int(dh * 0.04)), (ax, lvl - int(dh * 0.16))], fill=gold, width=7)
+                draw.polygon([(ax, lvl - int(dh * 0.19)), (ax - 16, lvl - int(dh * 0.14)), (ax + 16, lvl - int(dh * 0.14))], fill=gold)
+        if kind == "hot" and convection:
             for k in range(3):
                 a = t * 1.6 + k * 2.1
                 px = int(cx + math.cos(a) * vessel_w * 0.26)
@@ -2037,25 +2632,378 @@ def _draw_two_state_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, car
                 draw.ellipse([px - 12, py - 12, px + 12, py + 12], fill=gold)
             draw.arc([vx0 + 24, lvl + 18, vx1 - 24, vessel_bot - 24], start=200, end=520, fill=gold, width=6)
         if sealed:
-            # Nắp kín trên cả hai bình: chặn bay hơi.
             draw.rounded_rectangle([vx0 - 8, vessel_top - 26, vx1 + 8, vessel_top - 4], radius=10, fill=(71, 85, 105), outline=white, width=3)
-        if freeze or supercool:
-            # Lớp băng kết tinh lan từ mặt thoáng; siêu lạnh = chậm hơn phía lạnh.
-            ice_h = int((vessel_bot - lvl) * (0.45 if side == 0 else 0.18) * prog)
+        if kind == "cold":
+            # Sương/tinh thể băng bám mặt thoáng phía lạnh (dày dần khi kết tinh).
+            ice_h = int((vessel_bot - lvl) * (0.30 if (freeze or supercool) else 0.10) * (0.35 + 0.65 * prog))
             if ice_h > 6:
                 draw.rounded_rectangle([vx0 + 8, lvl, vx1 - 8, lvl + ice_h], radius=14, fill=(186, 230, 253))
                 for i in range(6):
                     px = vx0 + 30 + i * max(18, (vessel_w - 60) // 6)
-                    draw.line([(px, lvl + 6), (px + 12, lvl + ice_h - 6)], fill=white, width=3)
-        # Nhãn neo dưới đúng bình của nó.
-        _draw_anchored_label(draw, cx, vessel_bot + 14, label_txt, fonts, col, vessel_w + 70)
-    # Mũi tên so sánh giữa hai phía ở giữa khung.
+                    draw.line([(px, lvl + 6), (px + 12, lvl + max(8, ice_h - 6))], fill=white, width=3)
+        elif freeze or supercool:
+            # Phía nóng kết tinh trước (Mpemba): lớp băng mỏng lan trên mặt.
+            ice_h = int((vessel_bot - lvl) * 0.16 * prog)
+            if ice_h > 6:
+                draw.rounded_rectangle([vx0 + 8, lvl, vx1 - 8, lvl + ice_h], radius=14, fill=(224, 242, 254))
+        # Nhiệt kế cạnh cốc: cột đỏ cao phía nóng, cột xanh thấp phía lạnh.
+        tx = vx1 + 22 if side == 0 else vx0 - 22
+        t_top, t_bot = vessel_top + 10, vessel_bot - 34
+        draw.rounded_rectangle([tx - 9, t_top, tx + 9, t_bot], radius=9, outline=white, width=3)
+        fill_frac = 0.85 if kind == "hot" else (0.22 if kind == "cold" else 0.5)
+        m_temp = re.search(r"(-?\d+(?:[.,]\d+)?)\s*°\s*c", label_txt.lower())
+        if m_temp:
+            tv = _parse_number_token(m_temp.group(1))
+            if tv is not None:
+                fill_frac = max(0.06, min(0.96, tv / 100.0))
+        fh = int((t_bot - t_top) * fill_frac)
+        draw.rounded_rectangle([tx - 5, t_bot - fh, tx + 5, t_bot], radius=5, fill=(248, 113, 113) if kind == "hot" else cyan)
+        draw.ellipse([tx - 16, t_bot - 6, tx + 16, t_bot + 26], fill=(248, 113, 113) if kind == "hot" else cyan, outline=white, width=3)
+        _draw_anchored_label(draw, cx, vessel_bot + 14, label_txt, fonts, col, vessel_w + 80, bounds=box)
     mx = (dx0 + dx1) // 2
     my = (vessel_top + vessel_bot) // 2
     draw.line([(mx - 34, my), (mx + 34, my)], fill=green, width=7)
     draw.polygon([(mx + 48, my), (mx + 24, my - 15), (mx + 24, my + 15)], fill=green)
     draw.polygon([(mx - 48, my), (mx - 24, my - 15), (mx - 24, my + 15)], fill=green)
 
+
+def _mech_parts(mechanism, cards, center_label, labels, board_lines, anchors):
+    mech = mechanism or {}
+    elements = dedupe_labels([str(e) for e in (mech.get("elements") or [])])
+    process = clean_renderer_text(mech.get("process"), "")
+    extra = dedupe_labels(
+        [str(x) for x in (labels or [])]
+        + [str(x) for x in (board_lines or [])]
+        + [str(a.get("text") or "") for a in (anchors or []) if isinstance(a, dict)]
+    )
+    clean_cards = dedupe_labels(list(cards or []))
+    title = _stage_title(process, clean_cards, elements)
+    if not title and center_label:
+        title = _stage_title("", [center_label], elements)
+    return elements, process, extra, clean_cards, title
+
+
+def _draw_buoyancy_density_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, cards, center_label, labels=None, board_lines=None, anchors=None):
+    """buoyancy_density: bể nước + vật nổi, phần chìm đúng tỉ lệ mật độ.
+
+    Phần dưới mặt nước / toàn vật = rho_vật/rho_nước suy từ số khai trong
+    elements/labels/board/anchors (vd băng 0,92 · nước 1,00 -> chìm 92%).
+    Nhãn neo vật (trên khối) và mặt nước (ngang mặt thoáng, có đường dẫn).
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
+    gold = (250, 204, 21); cyan = (56, 189, 248); white = (241, 245, 249); green = (52, 211, 153)
+    elements, process, extra, clean_cards, title = _mech_parts(mechanism, cards, center_label, labels, board_lines, anchors)
+    probe = " ".join(elements + [process] + extra).lower()
+    is_ice = any(k in probe for k in ("băng", "ice", "tảng băng", "cục đá lạnh"))
+    obj_label = _pick_element(elements, ("băng", "khối", "vật", "gỗ", "tảng", "đá"), "Cục băng" if is_ice else "Vật nổi")
+    water_label = _pick_element(elements, ("mặt nước", "nước"), "Mặt nước", exclude=obj_label)
+    if _norm_label_key(water_label) == _norm_label_key(obj_label):
+        water_label = "Mặt nước"
+    frac = buoyancy_submerged_fraction(elements + extra + clean_cards)
+    frac_from_numbers = frac is not None
+    if frac is None:
+        frac = 0.917 if is_ice else 0.85
+    title_h = _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 14, title, fonts, gold, dw - 48, bounds=box) if title else 0
+    tank_x0, tank_x1 = dx0 + int(dw * 0.07), dx0 + int(dw * 0.70)
+    tank_top = dy0 + max(int(dh * 0.24), title_h + 70)
+    tank_bot = dy1 - int(dh * 0.15)
+    surface_y = tank_top + int((tank_bot - tank_top) * 0.42)
+    # Nước trong bể: dải gradient + mặt thoáng gợn sóng.
+    for i in range(24):
+        yy0 = surface_y + int((tank_bot - surface_y) * i / 24)
+        yy1 = surface_y + int((tank_bot - surface_y) * (i + 1) / 24) + 1
+        col = lerp_rgb((14, 116, 233), (8, 47, 110), i / 23)
+        draw.rectangle([tank_x0 + 6, yy0, tank_x1 - 6, yy1], fill=col)
+    wave_pts = [(x, surface_y + int(4 * math.sin((x - tank_x0) / 46.0 + t * 2.2)))
+                for x in range(tank_x0 + 8, tank_x1 - 8, 14)]
+    if len(wave_pts) > 1:
+        draw.line(wave_pts, fill=(186, 230, 253), width=5)
+    for i in range(14):
+        f = ((i / 14) + t * 0.22) % 1.0
+        px = tank_x0 + 34 + int(((i * 71) % 11) / 11 * max(30, tank_x1 - tank_x0 - 68))
+        py = int(tank_bot - 26 - f * max(30, tank_bot - surface_y - 46))
+        r = 4 + (i % 4) * 2
+        draw.ellipse([px - r, py - r, px + r, py + r], outline=(147, 197, 253), width=2)
+    # Khối vật: trên mặt pale, dưới mặt xanh + gạch chéo; mặt nước cắt đúng tỉ lệ.
+    block_w, block_h = int(dw * 0.32), int(dh * 0.30)
+    bcx = (tank_x0 + tank_x1) // 2
+    bob = int(3 * math.sin(t * 1.8))
+    block_bot = surface_y + int(block_h * frac) + bob
+    block_top = block_bot - block_h
+    bx0, bx1 = bcx - block_w // 2, bcx + block_w // 2
+    draw.rounded_rectangle([bx0, block_top, bx1, surface_y + bob], radius=18, fill=(224, 242, 254), outline=white, width=4)
+    draw.rounded_rectangle([bx0, surface_y + bob, bx1, block_bot], radius=18, fill=(96, 165, 250), outline=white, width=4)
+    for i in range(5):
+        hx = bx0 + 22 + i * max(20, (block_w - 44) // 5)
+        draw.line([(hx, surface_y + bob + 12), (hx + 26, block_bot - 14)], fill=(191, 219, 254), width=3)
+    # Vết nứt/mặt cắt trên phần nổi.
+    draw.line([(bx0 + 26, block_top + 16), (bcx - 30, surface_y + bob - 12)], fill=(125, 211, 252), width=4)
+    draw.line([(bcx + 18, block_top + 12), (bx1 - 34, surface_y + bob - 16)], fill=(125, 211, 252), width=4)
+    draw.line([(bx0 + 30, block_top + 34), (bx1 - 30, block_top + 22)], fill=white, width=5)
+    # Đường mặt nước đứt nét xuyên khối + thành bể kính.
+    for x in range(bx0 + 8, bx1 - 8, 26):
+        draw.line([(x, surface_y + bob), (min(x + 15, bx1 - 8), surface_y + bob)], fill=gold, width=5)
+    draw.rounded_rectangle([tank_x0, tank_top, tank_x1, tank_bot], radius=22, outline=white, width=5)
+    draw.line([(tank_x0 - 8, tank_bot + 12), (tank_x1 + 8, tank_bot + 12)], fill=(100, 116, 139), width=6)
+    # Nhãn neo vật phía trên khối, đường dẫn xuống khối.
+    obj_y = max(dy0 + title_h + 24, block_top - 78)
+    draw.line([(bcx, obj_y + 52), (bcx, block_top - 6)], fill=gold, width=4)
+    _draw_anchored_label(draw, bcx, obj_y, obj_label, fonts, gold, int(dw * 0.44), bounds=box)
+    # Nhãn mặt nước ngang mặt thoáng bên phải bể.
+    wx = dx0 + int(dw * 0.86)
+    draw.line([(tank_x1 + 6, surface_y), (wx - int(dw * 0.10), surface_y)], fill=cyan, width=4)
+    draw.ellipse([tank_x1 - 6, surface_y - 7, tank_x1 + 8, surface_y + 7], fill=cyan)
+    _draw_anchored_label(draw, wx, surface_y - 26, water_label, fonts, cyan, int(dw * 0.26), bounds=box)
+    # Ngoặc đo phần chìm (chỉ ghi % khi suy được từ số đã khai).
+    brx = tank_x1 + 30
+    draw.line([(brx, surface_y + bob), (brx, block_bot)], fill=green, width=5)
+    draw.line([(brx - 12, surface_y + bob), (brx + 12, surface_y + bob)], fill=green, width=5)
+    draw.line([(brx - 12, block_bot), (brx + 12, block_bot)], fill=green, width=5)
+    if frac_from_numbers:
+        pct = int(round(frac * 100))
+        _draw_anchored_label(draw, wx, (surface_y + block_bot) // 2 + 34, f"≈{pct}% chìm", fonts, green, int(dw * 0.26), bounds=box, optional=True)
+    # Nhãn mật độ thật từ plan neo dưới bể, dedupe, lớp phụ bỏ khi va chạm.
+    density_labels = [x for x in extra if re.search(r"g\s*/\s*cm|mật độ", x, re.IGNORECASE)][:2]
+    for i, lab in enumerate(density_labels):
+        if _norm_label_key(lab) in {_norm_label_key(obj_label), _norm_label_key(water_label)}:
+            continue
+        _draw_anchored_label(draw, dx0 + int(dw * (0.28 if i == 0 else 0.72)), dy1 - int(dh * 0.11),
+                             lab, fonts, cyan if i else gold, int(dw * 0.40), bounds=box, optional=True)
+
+
+def _draw_molecular_lattice_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, cards, center_label, labels=None, board_lines=None, anchors=None):
+    """molecular_lattice: mạng băng mở thưa (nút+liên kết, nhiều khoảng trống)
+    đối chiếu phân tử nước lỏng đặc (cụm 3 nguyên tử sát nhau, rung động).
+    Nhãn neo dưới đúng panel; nhãn mật độ thật neo trong panel nếu có."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
+    gold = (250, 204, 21); cyan = (56, 189, 248); white = (241, 245, 249); green = (52, 211, 153)
+    elements, process, extra, clean_cards, title = _mech_parts(mechanism, cards, center_label, labels, board_lines, anchors)
+    right_label = _pick_element(elements, ("lỏng", "đặc", "liquid"), "Nước lỏng: phân tử đặc hơn")
+    left_label = _pick_element(elements, ("băng", "mạng", "tinh thể", "rắn", "lattice"), "Mạng băng: mở và thưa", exclude=right_label)
+    if _norm_label_key(left_label) == _norm_label_key(right_label):
+        left_label = "Mạng băng: mở và thưa"
+    title_h = _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 14, title, fonts, gold, dw - 48, bounds=box) if title else 0
+    panel_top = dy0 + max(int(dh * 0.20), title_h + 44)
+    panel_bot = dy1 - int(dh * 0.20)
+    panels = [(dx0 + int(dw * 0.04), dx0 + int(dw * 0.47)), (dx0 + int(dw * 0.53), dx0 + int(dw * 0.96))]
+    # Panel trái: mạng lục giác mở — nút xa nhau, liên kết dài, lỗ trống lớn.
+    lx0, lx1 = panels[0]
+    draw.rounded_rectangle([lx0, panel_top, lx1, panel_bot], radius=18, fill=(12, 26, 48), outline=cyan, width=3)
+    cols, rows = 4, 4
+    nodes = []
+    for r in range(rows):
+        row_nodes = []
+        for c in range(cols):
+            px = lx0 + int((lx1 - lx0) * (0.16 + 0.68 * c / max(1, cols - 1))) + (int((lx1 - lx0) * 0.09) if r % 2 else 0)
+            py = panel_top + int((panel_bot - panel_top) * (0.24 + 0.60 * r / max(1, rows - 1)))
+            px = min(px, lx1 - 34)
+            row_nodes.append((px, py))
+        nodes.append(row_nodes)
+    for r in range(rows):
+        for c in range(cols):
+            x, y = nodes[r][c]
+            if c + 1 < cols:
+                draw.line([(x, y), nodes[r][c + 1]], fill=(147, 197, 253), width=5)
+            if r + 1 < rows:
+                draw.line([(x, y), nodes[r + 1][c]], fill=(147, 197, 253), width=5)
+                diag = nodes[r + 1][c - 1] if (r % 2 and c > 0) else (nodes[r + 1][c + 1] if c + 1 < cols else None)
+                if diag:
+                    draw.line([(x, y), diag], fill=(96, 165, 250), width=4)
+    for r in range(rows):
+        for c in range(cols):
+            x, y = nodes[r][c]
+            draw.ellipse([x - 19, y - 19, x + 19, y + 19], fill=(224, 242, 254), outline=white, width=3)
+            draw.ellipse([x - 7, y - 7, x + 7, y + 7], fill=cyan)
+            for ang in (0.6, 2.5):
+                hx, hy = int(x + 26 * math.cos(ang + r)), int(y + 26 * math.sin(ang + c))
+                draw.ellipse([hx - 8, hy - 8, hx + 8, hy + 8], fill=white)
+    # Panel phải: phân tử lỏng đặc — cụm H2O sát nhau, rung, liên kết ngắn đứt.
+    rx0, rx1 = panels[1]
+    draw.rounded_rectangle([rx0, panel_top, rx1, panel_bot], radius=18, fill=(10, 34, 64), outline=green, width=3)
+    mcols, mrows = 6, 6
+    mols = []
+    for r in range(mrows):
+        for c in range(mcols):
+            jx = int(7 * math.sin(t * 2.6 + r * 1.7 + c * 2.3))
+            jy = int(7 * math.cos(t * 2.2 + c * 1.9 + r))
+            px = rx0 + int((rx1 - rx0) * (0.12 + 0.76 * c / max(1, mcols - 1))) + jx
+            py = panel_top + int((panel_bot - panel_top) * (0.22 + 0.66 * r / max(1, mrows - 1))) + jy
+            mols.append((px, py))
+    for i, (x, y) in enumerate(mols):
+        if i + 1 < len(mols) and i % 3 == 0:
+            nx, ny = mols[i + 1]
+            for seg in range(3):
+                f0, f1 = seg / 3, seg / 3 + 0.18
+                draw.line([(int(x + (nx - x) * f0), int(y + (ny - y) * f0)),
+                           (int(x + (nx - x) * f1), int(y + (ny - y) * f1))], fill=(110, 231, 183), width=3)
+    for i, (x, y) in enumerate(mols):
+        ang = i * 2.399
+        for da in (0.0, 2.1):
+            hx, hy = int(x + 20 * math.cos(ang + da)), int(y + 20 * math.sin(ang + da))
+            draw.line([(x, y), (hx, hy)], fill=white, width=4)
+            draw.ellipse([hx - 9, hy - 9, hx + 9, hy + 9], fill=white)
+        draw.ellipse([x - 16, y - 16, x + 16, y + 16], fill=(248, 113, 113), outline=white, width=3)
+    # Mũi tên chuyển trạng thái giữa hai panel.
+    mx, my = (dx0 + dx1) // 2, (panel_top + panel_bot) // 2
+    draw.line([(mx - 26, my), (mx + 26, my)], fill=gold, width=7)
+    draw.polygon([(mx + 42, my), (mx + 18, my - 15), (mx + 18, my + 15)], fill=gold)
+    _draw_anchored_label(draw, (lx0 + lx1) // 2, panel_bot + 16, left_label, fonts, cyan, lx1 - lx0 + 30, bounds=box)
+    _draw_anchored_label(draw, (rx0 + rx1) // 2, panel_bot + 16, right_label, fonts, green, rx1 - rx0 + 30, bounds=box)
+    density_labels = [x for x in extra if re.search(r"g\s*/\s*cm|mật độ", x, re.IGNORECASE)][:2]
+    for i, lab in enumerate(density_labels):
+        if _norm_label_key(lab) in {_norm_label_key(left_label), _norm_label_key(right_label)}:
+            continue
+        px0, px1 = panels[i]
+        _draw_anchored_label(draw, (px0 + px1) // 2, panel_top + 12, lab, fonts, gold, px1 - px0 - 24, bounds=box, optional=True)
+
+
+def _draw_fish(draw, cx, cy, size, col, flip=1):
+    body = [(cx - flip * size, cy), (cx - flip * int(size * 0.35), cy - int(size * 0.42)),
+            (cx + flip * int(size * 0.55), cy - int(size * 0.30)), (cx + flip * size, cy),
+            (cx + flip * int(size * 0.55), cy + int(size * 0.30)), (cx - flip * int(size * 0.35), cy + int(size * 0.42))]
+    draw.polygon(body, fill=col, outline=(241, 245, 249))
+    tail = [(cx - flip * size, cy), (cx - flip * int(size * 1.45), cy - int(size * 0.5)),
+            (cx - flip * int(size * 1.45), cy + int(size * 0.5))]
+    draw.polygon(tail, fill=col, outline=(241, 245, 249))
+    ex = cx + flip * int(size * 0.62)
+    draw.ellipse([ex - 6, cy - 12, ex + 6, cy], fill=(8, 12, 28))
+
+
+def _draw_stratified_layers_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, cards, center_label, labels=None, board_lines=None, anchors=None):
+    """stratified_layers: mặt cắt hồ mùa đông — lớp băng trên mặt, nước dưới
+    ấm dần xuống đáy ~4°C, cá/vật sống dưới lớp băng nếu element nhắc tới."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(10, 16, 34), outline=(40, 60, 90), width=2)
+    gold = (250, 204, 21); cyan = (56, 189, 248); white = (241, 245, 249); green = (52, 211, 153)
+    elements, process, extra, clean_cards, title = _mech_parts(mechanism, cards, center_label, labels, board_lines, anchors)
+    probe = " ".join(elements + [process] + extra + clean_cards).lower()
+    ice_label = _pick_element(elements, ("băng", "lớp băng", "mặt hồ"), "Lớp băng trên mặt hồ")
+    bottom_label = _pick_element(elements, ("4°c", "4 °c", "đáy", "nước ấm"), "Đáy hồ ~4°C", exclude=ice_label)
+    if "4" not in bottom_label:
+        bottom_label = "Đáy hồ ~4°C"
+    fish_label = next((e for e in elements if "cá" in e.lower()), "")
+    title_h = _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 14, title, fonts, gold, dw - 48, bounds=box) if title else 0
+    lake_x0, lake_x1 = dx0 + int(dw * 0.05), dx0 + int(dw * 0.62)
+    sky_top = dy0 + max(int(dh * 0.18), title_h + 36)
+    ice_top = sky_top + int(dh * 0.10)
+    ice_bot = ice_top + int(dh * 0.09)
+    water_bot = dy1 - int(dh * 0.16)
+    # Bầu trời + tuyết rơi nhẹ.
+    draw.rectangle([lake_x0, sky_top, lake_x1, ice_top], fill=(23, 37, 68))
+    for i in range(26):
+        px = lake_x0 + int(((i * 173) % 97) / 97 * max(40, lake_x1 - lake_x0 - 20)) + 10
+        py = sky_top + int((((i * 37) % 53) / 53 + t * 0.05) % 1.0 * max(20, ice_top - sky_top - 12))
+        draw.ellipse([px - 3, py - 3, px + 3, py + 3], fill=white)
+    # Lớp băng: phiến sáng, gồ tuyết, vết nứt.
+    draw.rounded_rectangle([lake_x0, ice_top, lake_x1, ice_bot], radius=12, fill=(186, 230, 253), outline=white, width=4)
+    for i in range(6):
+        px = lake_x0 + int((lake_x1 - lake_x0) * (0.10 + i * 0.16))
+        draw.ellipse([px - 42, ice_top - 16, px + 42, ice_top + 14], fill=white)
+    for i in range(5):
+        px = lake_x0 + int((lake_x1 - lake_x0) * (0.16 + i * 0.18))
+        draw.line([(px, ice_top + 10), (px + 26, ice_bot - 10)], fill=(56, 130, 200), width=4)
+    # Nước phân tầng: lạnh sát băng -> ấm hơn ở đáy.
+    for i in range(28):
+        yy0 = ice_bot + int((water_bot - ice_bot) * i / 28)
+        yy1 = ice_bot + int((water_bot - ice_bot) * (i + 1) / 28) + 1
+        draw.rectangle([lake_x0, yy0, lake_x1, yy1], fill=lerp_rgb((14, 90, 180), (10, 60, 110), i / 27))
+    for i in range(12):
+        f = ((i / 12) + t * 0.16) % 1.0
+        px = lake_x0 + 36 + int(((i * 67) % 10) / 10 * max(30, lake_x1 - lake_x0 - 72))
+        py = int(water_bot - 22 - f * max(30, water_bot - ice_bot - 44))
+        r = 4 + (i % 3) * 2
+        draw.ellipse([px - r, py - r, px + r, py + r], outline=(147, 197, 253), width=2)
+    # Rong đáy + trầm tích.
+    for i in range(7):
+        px = lake_x0 + int((lake_x1 - lake_x0) * (0.10 + i * 0.13))
+        pts = [(px + int(12 * math.sin(t * 1.6 + i + k)), water_bot - k * 22) for k in range(5)]
+        draw.line(pts, fill=(34, 197, 94), width=6)
+    draw.rounded_rectangle([lake_x0, water_bot, lake_x1, water_bot + int(dh * 0.07)], radius=10, fill=(87, 64, 42), outline=(160, 120, 80), width=3)
+    draw.rounded_rectangle([lake_x0, sky_top, lake_x1, water_bot + int(dh * 0.07)], radius=14, outline=white, width=4)
+    # Cá/vật dưới lớp băng khi element nhắc tới.
+    if "cá" in probe:
+        swim = int(18 * math.sin(t * 0.9))
+        _draw_fish(draw, lake_x0 + int((lake_x1 - lake_x0) * 0.36) + swim, ice_bot + int((water_bot - ice_bot) * 0.34), 62, (251, 146, 60), flip=1)
+        _draw_fish(draw, lake_x0 + int((lake_x1 - lake_x0) * 0.62) - swim, ice_bot + int((water_bot - ice_bot) * 0.62), 48, (250, 204, 21), flip=-1)
+    # Nhãn neo từng lớp bên phải, đường dẫn về đúng lớp.
+    label_x = dx0 + int(dw * 0.82)
+    def layer_label(y, txt, col, optional=False):
+        draw.line([(lake_x1 + 6, y + 20), (label_x - int(dw * 0.13), y + 20)], fill=col, width=4)
+        draw.ellipse([lake_x1 - 6, y + 13, lake_x1 + 8, y + 27], fill=col)
+        return _draw_anchored_label(draw, label_x, y, txt, fonts, col, int(dw * 0.32), bounds=box, optional=optional)
+    layer_label(ice_top - 6, ice_label, cyan)
+    layer_label(ice_bot + int((water_bot - ice_bot) * 0.16), "0°C ngay dưới băng", white, optional=True)
+    if fish_label:
+        layer_label(ice_bot + int((water_bot - ice_bot) * 0.44), fish_label, gold, optional=True)
+    layer_label(water_bot - int(dh * 0.10), bottom_label, green)
+
+
+def _draw_text_board_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, cards, center_label, labels=None, board_lines=None, anchors=None):
+    """text_board_fallback: board chữ/số sạch — không bể generic, không thanh cam.
+
+    Dòng chữ từ boardLines/labels/elements/cards đã lọc meta + dedupe; mỗi
+    dòng một hàng, token '·' tách ô số. Primitive lạ cũng rơi về đây.
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(8, 15, 32), outline=(40, 60, 90), width=2)
+    gold = (250, 204, 21); cyan = (56, 189, 248); white = (241, 245, 249)
+    elements, process, extra, clean_cards, title = _mech_parts(mechanism, cards, center_label, labels, board_lines, anchors)
+    lines = dedupe_labels([str(x) for x in (board_lines or [])] + extra + elements)
+    if len(lines) < 2:
+        lines = dedupe_labels(lines + clean_cards)
+    lines = lines[:5]
+    if title and _norm_label_key(title) in {_norm_label_key(x) for x in lines}:
+        title = ""
+    if not lines:
+        lines = [title or clean_renderer_text(center_label, "") or "Ý cốt lõi"]
+        title = ""
+    title_h = _draw_anchored_label(draw, (dx0 + dx1) // 2, dy0 + 18, title, fonts, gold, dw - 64, bounds=box) if title else 0
+    top = dy0 + title_h + int(dh * 0.10)
+    avail = dy1 - int(dh * 0.06) - top
+    row_h = max(72, min(150, avail // max(1, len(lines))))
+    top += max(0, (avail - row_h * len(lines)) // 2)
+    visible = max(1, int(round(min(1.0, max(0.0, t_norm)) * len(lines) + 0.5)))
+    for li, line in enumerate(lines[:visible]):
+        ry0 = top + li * row_h
+        ry1 = ry0 + row_h - 16
+        hot = li == visible - 1
+        draw.rounded_rectangle([dx0 + 36, ry0, dx1 - 36, ry1], radius=18,
+                               fill=(15, 30, 58) if hot else (12, 22, 44),
+                               outline=gold if hot else (51, 85, 125), width=3 if hot else 2)
+        draw.ellipse([dx0 + 58, (ry0 + ry1) // 2 - 9, dx0 + 76, (ry0 + ry1) // 2 + 9], fill=gold if hot else cyan)
+        cells = [c.strip() for c in line.replace("→", "·").split("·") if c.strip()]
+        if len(cells) >= 2 and all(len(c) <= 16 for c in cells):
+            gap = 12
+            cell_w = min(190, (dw - 170 - gap * (len(cells) - 1)) // len(cells))
+            total_w = cell_w * len(cells) + gap * (len(cells) - 1)
+            cx = dx0 + 96 + max(0, (dw - 132 - total_w) // 2)
+            cy = (ry0 + ry1) // 2
+            for cell in cells:
+                draw.rounded_rectangle([cx, cy - 38, cx + cell_w, cy + 38], radius=14, fill=(10, 20, 42), outline=cyan, width=2)
+                fnt = fonts["bold_md"]
+                bb = draw.textbbox((0, 0), cell, font=fnt)
+                for cand in (fonts["bold_sm"], fonts["bold_xs"], fonts["reg_xs"]):
+                    if bb[2] - bb[0] <= cell_w - 14:
+                        break
+                    fnt = cand
+                    bb = draw.textbbox((0, 0), cell, font=fnt)
+                draw.text((cx + (cell_w - (bb[2] - bb[0])) // 2, cy - (bb[3] - bb[1]) // 2 - 2), cell, font=fnt, fill=white)
+                cx += cell_w + gap
+        else:
+            wrapped, fnt = _fit_label_lines(draw, line, fonts, dw - 180, max_lines=2)
+            lh = int(fnt.size * 1.3)
+            ty = (ry0 + ry1) // 2 - lh * len(wrapped) // 2
+            for wl in wrapped:
+                draw.text((dx0 + 96, ty), wl, font=fnt, fill=white)
+                ty += lh
+        _record_drawn_text(line)
+        _LABEL_BOXES.append((dx0 + 36, ry0, dx1 - 36, ry1))
 
 
 def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
@@ -2074,13 +3022,19 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
     cols=[gold,cyan,green,orange,pink]
     cx, cy = dx0+dw//2, dy0+int(dh*0.46)
     def label(x,y,txt,col=white):
-        s=str(txt or "").strip()
+        s=clean_renderer_text(txt,"")
         if not s: return
         if len(s)>36: s=s[:36].rsplit(" ",1)[0]
         bb=draw.textbbox((0,0),s,font=fonts["bold_xs"]); tw=bb[2]-bb[0]
         x=max(dx0+10,min(x,dx1-tw-26))
+        if _label_box_collides((x-8,y-6,x+tw+8,y+30)):
+            y2=y+44
+            if _label_box_collides((x-8,y2-6,x+tw+8,y2+30)) or y2+30>dy1-4: return
+            y=y2
+        _LABEL_BOXES.append((x-8,y-6,x+tw+8,y+30))
         draw.rounded_rectangle([x-8,y-6,x+tw+8,y+30],radius=10,fill=(8,12,28),outline=col,width=2)
         draw.text((x,y),s,font=fonts["bold_xs"],fill=col)
+        _record_drawn_text(s)
     card = cards[scene % len(cards)] if cards else center_label
     _probe = " ".join([str(center_label or "")] + [str(c) for c in (cards or [])]).lower()
     if kind == "body_sense" and any(k in _probe for k in ("dơi", "echolocation", "siêu âm", "sonar")):
@@ -2200,14 +3154,21 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
     focal_y = dy0 + int(dh * min(0.72, max(0.16, fy)))
     prog = 0.5 - 0.5 * math.cos(min(1.0, max(0.0, t_norm)) * math.pi)
     def label(x, y, txt, col=white):
-        s = str(txt or "").strip()
+        s = clean_renderer_text(txt, "")
         if not s: return
         if len(s) > 34: s = s[:34].rsplit(" ", 1)[0]
         bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"])
         tw = bb[2] - bb[0]
         x = max(dx0 + 10, min(x, dx1 - tw - 26))
+        if _label_box_collides((x - 8, y - 6, x + tw + 8, y + 30)):
+            y2 = y + 44
+            if _label_box_collides((x - 8, y2 - 6, x + tw + 8, y2 + 30)) or y2 + 30 > dy1 - 4:
+                return
+            y = y2
+        _LABEL_BOXES.append((x - 8, y - 6, x + tw + 8, y + 30))
         draw.rounded_rectangle([x - 8, y - 6, x + tw + 8, y + 30], radius=10, fill=(8, 12, 28), outline=col, width=2)
         draw.text((x, y), s, font=fonts["bold_xs"], fill=col)
+        _record_drawn_text(s)
     def particles(ox, oy, count, vx, vy, spread=40):
         for i in range(count):
             f = ((i / max(1, count)) + t * 0.5) % 1.0
@@ -4585,23 +5546,39 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
     dw, dh = dx1 - dx0, dy1 - dy0
     gold = (250, 204, 21); cyan = (56, 189, 248); green = (52, 211, 153)
     white = (241, 245, 249); muted = (148, 163, 184)
-    evs = [e for e in (events or []) if isinstance(e, dict)]
+    # Nhãn sự kiện: lọc meta + dedupe nguyên văn trong cảnh trước khi vẽ.
+    evs = []
+    _seen_ev = set()
+    for e in events or []:
+        if not isinstance(e, dict):
+            continue
+        _lab = clean_renderer_text(e.get("label"), "")
+        _key = _norm_label_key(_lab)
+        if not _lab or _key in _seen_ev:
+            continue
+        _seen_ev.add(_key)
+        evs.append({**e, "label": _lab})
     t_local = max(0.0, min(1.0, t_norm)) * max(0.5, float(dur or 6))
     active = -1
     for i, e in enumerate(evs):
         if float(e.get("atSec", 0)) <= t_local:
             active = i
     def chip(x, y, txt, col, filled=False):
-        s = str(txt or "").strip()
+        # Chip sự kiện là lớp chữ phụ: va chạm nhãn đã neo thì bỏ, không đè.
+        s = clean_renderer_text(txt, "")
         if not s:
             return 0
         if len(s) > 30:
             s = s[:30].rsplit(" ", 1)[0]
         bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
+        if _label_box_collides((x, y, x + tw + 20, y + 38)):
+            return 0
+        _LABEL_BOXES.append((x, y, x + tw + 20, y + 38))
         draw.rounded_rectangle([x, y, x + tw + 20, y + 38], radius=10,
                                fill=col if filled else (8, 12, 28), outline=col, width=2)
         draw.text((x + 10, y + 6), s, font=fonts["bold_xs"],
                   fill=(8, 12, 28) if filled else white)
+        _record_drawn_text(s)
         return tw + 20
     if layout == "comparison_split" and evs:
         split_x = dx0 + int(dw * 0.60)
@@ -4615,6 +5592,7 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
                 _pending = str(e.get("label") or "")
                 _lines, _fnt = _fit_label_lines(draw, f"{i + 1}. {_pending}", fonts, dx1 - split_x - 56, max_lines=1)
                 draw.text((split_x + 28, y + 10), _lines[0] if _lines else f"{i + 1}.", font=_fnt, fill=muted)
+                _LABEL_BOXES.append((split_x + 16, y, dx1 - 16, y + 44))
             else:
                 col = gold if i == active else green
                 draw.rounded_rectangle([split_x + 16, y, dx1 - 16, y + 44], radius=10,
@@ -4622,6 +5600,8 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
                 _lines, _fnt = _fit_label_lines(draw, f"{i + 1}. {e.get('label') or ''}", fonts, dx1 - split_x - 56, max_lines=1)
                 draw.text((split_x + 28, y + 10), _lines[0] if _lines else "", font=_fnt,
                           fill=white if i == active else muted)
+                _LABEL_BOXES.append((split_x + 16, y, dx1 - 16, y + 44))
+                _record_drawn_text(str(e.get("label") or ""))
             y += 56
             if y > dy1 - 60:
                 break
@@ -4642,6 +5622,8 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
             if i <= active:
                 _lines, _fnt = _fit_label_lines(draw, str(evs[i].get("label") or ""), fonts, slot - 66, max_lines=1)
                 draw.text((x + 42, strip_y + 13), _lines[0] if _lines else "", font=_fnt, fill=white)
+                _LABEL_BOXES.append((x, strip_y, x + slot - 12, strip_y + 48))
+                _record_drawn_text(str(evs[i].get("label") or ""))
         return (dx0, dy0, dx1, strip_y - 12)
     if layout == "zoom_callout" and evs and active >= 0:
         # Vòng phóng quanh vùng trọng tâm + callout nhãn sự kiện hiện tại.
@@ -4672,16 +5654,37 @@ def draw_concept_stage(
     w, h = x1 - x0, y1 - y0
     pad = 24
     meta = scene_meta or {}
-    raw_cards = meta.get("conceptCards") or []
-    cards: List[str] = [str(c).strip() for c in raw_cards if str(c).strip()][:3]
+    _LABEL_BOXES.clear()
+    # Mọi chữ vào stage qua lọc meta + dedupe: card/center/nhãn/board/event
+    # không lặp nguyên văn, không chuỗi board/plan/scene lên khung.
+    _mech_in = meta.get("mechanism") if isinstance(meta.get("mechanism"), dict) else None
+    _mech_elements = dedupe_labels([str(e) for e in ((_mech_in or {}).get("elements") or [])])
+    _board_lines = dedupe_labels([str(x) for x in (meta.get("boardLines") or [])])
+    _visual_labels = dedupe_labels([str(x) for x in (meta.get("visualLabels") or [])])
+    concept_center = clean_renderer_text(meta.get("conceptCenter"), "")
+    if looks_english_caption(concept_center):
+        concept_center = ""
+    cards = dedupe_labels([str(c) for c in (meta.get("conceptCards") or [])])[:3]
     if not cards:
-        # Không card generic bịa: lấy nhãn sự kiện/claim của chính cảnh.
-        cards = [str(e.get("label")) for e in (meta.get("visualEvents") or [])
-                 if isinstance(e, dict) and str(e.get("label") or "").strip()][:3]
+        cards = dedupe_labels(
+            [str(e.get("label")) for e in (meta.get("visualEvents") or []) if isinstance(e, dict)]
+            + _mech_elements + _board_lines
+        )[:3]
     if not cards:
-        cards = [str(meta.get("conceptCenter") or meta.get("title") or "Cơ chế của cảnh")]
-    while len(cards) < 3:
-        cards.append(cards[len(cards) % len(cards)])
+        cards = [concept_center or clean_renderer_text(meta.get("title"), "") or "Ý cốt lõi"]
+    if concept_center and _norm_label_key(concept_center) in {_norm_label_key(c) for c in cards + _mech_elements}:
+        concept_center = ""
+    # Nhãn node scene-graph cũng là chữ đã neo: event trùng nguyên văn bị dedupe.
+    _graph_labels = dedupe_labels([
+        str(n.get("label") or "")
+        for n in (((_mech_in or {}).get("graph") or {}).get("nodes") or [])
+        if isinstance(n, dict)
+    ]) if isinstance((_mech_in or {}).get("graph"), dict) else []
+    _shown_texts = cards + _mech_elements + _board_lines + _visual_labels + _graph_labels + [concept_center,
+                    clean_renderer_text((_mech_in or {}).get("process"), "")]
+    _events = dedupe_visual_events(meta.get("visualEvents") or [], int(scene_idx), _shown_texts)
+    _layout = str(meta.get("layoutMode") or "mechanism_full")
+    _dur = float(meta.get("durationSec") or 6)
 
     diagram_type = str(meta.get("diagramType") or "concept_map")
 
@@ -4724,8 +5727,7 @@ def draw_concept_stage(
         rest = " ".join(words[idx:])
         return [fit_line(line1, fnt, max_w), fit_line(rest, fnt, max_w)]
 
-    header = f"CẢNH {int(scene_idx) + 1}  |  MÔ PHỎNG & SƠ ĐỒ CƠ CHẾ"
-    draw.text((x0 + pad, y0 + 18), fit_line(header, fonts["mono_sm"], w - 2 * pad), font=fonts["mono_sm"], fill=accent)
+    # Không header meta ("CẢNH n | MÔ PHỎNG & SƠ ĐỒ...") trên khung nữa.
 
     # Per-scene visual role (user-approved direction): each scene gets its own diagram.
     #   CẢNH 1 (role 0) -> topic archetype (overview; generic topics use the concept map)
@@ -4736,7 +5738,8 @@ def draw_concept_stage(
     # skip the bottom numbered list and expand the diagram to fill the full stage height.
     _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
     diagram_reuses_card_text = (
-        diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state")
+        _mech_in is not None
+        or diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state")
         or scene_role == 1
         or scene_role == 2
         or diagram_type == "concept_map"
@@ -4744,14 +5747,13 @@ def draw_concept_stage(
     )
 
     # Top animated STEM diagram (~36% of stage height, or full stage when reusing card text) + topic-specific corner label badges
-    diag_top = y0 + 54
+    diag_top = y0 + 24
     if diagram_reuses_card_text:
         diag_h = max(220, (y1 - 24) - diag_top)
     else:
         diag_h = max(110, int(h * 0.36))
     diag_bot = diag_top + diag_h
     diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
-    concept_center = str(meta.get("conceptCenter") or "")
     # Viral Visual Atoms (generate → slice → animate) — Scene 1 hook for concept_map topics.
     # Opt-out: meta.visualAtoms=false or env M811_VISUAL_ATOMS=0
     atoms_flag = meta.get("visualAtoms")
@@ -4806,25 +5808,91 @@ def draw_concept_stage(
                 draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
                 concept_nodes=cards, concept_center=concept_center,
             )
-    elif isinstance(meta.get("mechanism"), dict) and meta["mechanism"].get("primitive") in ("two_state_comparison", "process_flow", "transformation") and len(meta["mechanism"].get("elements") or []) >= 2:
-        # Chữ phải sát visual: mechanism của scene lái hình hai trạng thái
-        # + quá trình, thắng archetype generic một chủ thể lặp mọi cảnh.
-        _layout = str(meta.get("layoutMode") or "mechanism_full")
-        _events = meta.get("visualEvents") or []
-        _dur = float(meta.get("durationSec") or 6)
+    elif _mech_in is not None:
+        # Scene-graph (mechanism.graph) là đường chính khi hợp lệ: layout
+        # engine đặt node theo quan hệ, renderer vẽ đúng kind/state. Graph
+        # rỗng/hỏng/exception -> warning + fallback primitive cũ, không crash.
+        # Primitive khai trong mechanism vẽ đúng phần tử đó, thắng archetype
+        # generic. Primitive lạ -> board chữ/số sạch + warning metadata.
+        _prim = str(_mech_in.get("primitive") or "")
+        _anchors = meta.get("textAnchors") or []
+        _probe = " ".join(_mech_elements + [clean_renderer_text(_mech_in.get("process"), "")]).lower()
+        _graph = _mech_in.get("graph")
+        _graph_drawn = False
+        if _scene_graph is not None and _scene_graph.is_valid_graph(_graph):
+            _g_inner = diag_box
+            if _events and _layout == "comparison_split":
+                _g_inner = (diag_box[0], diag_box[1], diag_box[0] + int((diag_box[2] - diag_box[0]) * 0.60) - 12, diag_box[3])
+            elif _events and _layout == "step_build":
+                _g_inner = (diag_box[0], diag_box[1], diag_box[2], diag_box[3] - 76)
+            _g_title = _stage_title(
+                clean_renderer_text(_mech_in.get("process"), ""), cards,
+                _mech_elements + _graph_labels,
+            ) or _stage_title("", [concept_center], _mech_elements + _graph_labels)
+
+            def _graph_draw_label(draw_, cx, y, txt, fonts_, col, max_w, bounds=None, optional=False):
+                _before = len(_LABEL_BOXES)
+                _h = _draw_anchored_label(draw_, cx, y, txt, fonts_, col, max_w,
+                                          bounds=bounds, optional=optional)
+                _lbox = _LABEL_BOXES[-1] if len(_LABEL_BOXES) > _before else None
+                return _h, _lbox
+
+            try:
+                _g_res = _scene_graph.draw_scene_graph(
+                    draw, _g_inner, t, t_norm, fonts, _graph, title=_g_title,
+                    draw_label=_graph_draw_label, clean_text=clean_renderer_text,
+                    record_text=_record_drawn_text, accent=accent,
+                )
+                if _g_res is not False:
+                    _graph_drawn = True
+                    for _gw in _g_res:
+                        _record_renderer_warning(f"scene-graph scene {int(scene_idx)}: {_gw}")
+                else:
+                    _record_renderer_warning(
+                        f"scene-graph scene {int(scene_idx)} invalid: fallback primitive '{_prim}'")
+            except Exception as _g_exc:  # graph hỏng không được giết cả frame
+                _record_renderer_warning(
+                    f"scene-graph scene {int(scene_idx)} failed ({type(_g_exc).__name__}: {_g_exc}): "
+                    f"fallback primitive '{_prim}'")
+                _LABEL_BOXES.clear()
+        if not _graph_drawn and _prim not in KNOWN_MECHANISM_PRIMITIVES:
+            _record_renderer_warning(f"unknown mechanism primitive '{_prim}' scene {int(scene_idx)}: fallback text_board_fallback")
+            _prim = "text_board_fallback"
         _inner = diag_box
-        if _events and _layout == "comparison_split":
+        if _events and _layout == "comparison_split" and _prim != "text_board_fallback":
             _inner = (diag_box[0], diag_box[1], diag_box[0] + int((diag_box[2] - diag_box[0]) * 0.60) - 12, diag_box[3])
-        elif _events and _layout == "step_build":
+        elif _events and _layout == "step_build" and _prim != "text_board_fallback":
             _inner = (diag_box[0], diag_box[1], diag_box[2], diag_box[3] - 76)
-        _draw_two_state_stage(draw, _inner, t, t_norm, scene_idx, fonts, meta["mechanism"], cards, concept_center)
-        if _events:
+        if _graph_drawn:
+            pass  # graph stage đã vẽ; events overlay ở dưới như cũ
+        elif _prim == "buoyancy_density":
+            _draw_buoyancy_density_stage(draw, _inner, t, t_norm, scene_idx, fonts, _mech_in, cards, concept_center,
+                                         labels=_visual_labels, board_lines=_board_lines, anchors=_anchors)
+        elif _prim == "molecular_lattice":
+            _draw_molecular_lattice_stage(draw, _inner, t, t_norm, scene_idx, fonts, _mech_in, cards, concept_center,
+                                          labels=_visual_labels, board_lines=_board_lines, anchors=_anchors)
+        elif _prim == "stratified_layers":
+            _draw_stratified_layers_stage(draw, _inner, t, t_norm, scene_idx, fonts, _mech_in, cards, concept_center,
+                                          labels=_visual_labels, board_lines=_board_lines, anchors=_anchors)
+        elif _prim == "text_board_fallback":
+            _draw_text_board_stage(draw, _inner, t, t_norm, scene_idx, fonts, _mech_in, cards, concept_center,
+                                   labels=_visual_labels, board_lines=_board_lines, anchors=_anchors)
+        elif _prim in ("ratio_board", "structure_diagram", "timeline_board", "algorithm_board"):
+            _grammar = {"ratio_board": "ratio_area", "structure_diagram": "structure",
+                        "timeline_board": "timeline", "algorithm_board": "algorithm"}[_prim]
+            _draw_generic_grammar_stage(draw, _inner, t, t_norm, scene_idx, fonts, _grammar, cards, concept_center,
+                                        meta.get("eyePath"), dedupe_labels(_visual_labels + _board_lines))
+        elif _prim == "process_flow" and not any(k in _probe for k in ("cốc", "nước", "nóng", "lạnh", "bình", "bể", "mpemba")):
+            _steps = _mech_elements if len(_mech_elements) >= 2 else cards
+            _draw_process_flow(draw, _inner, t, _steps, fonts, t_norm=t_norm)
+        else:
+            # two_state_comparison / transformation / process_flow kiểu Mpemba:
+            # hai cốc khác trạng thái rõ (nóng cam+hơi vs lạnh xanh+băng).
+            _draw_two_state_stage(draw, _inner, t, t_norm, scene_idx, fonts, _mech_in, cards, concept_center)
+        if _events and (_graph_drawn or _prim != "text_board_fallback"):
             _layout_inner_box(draw, diag_box, _layout, _events, t_norm, _dur, fonts)
     elif diagram_type == "concept_map" or diagram_type in ("vein_skin", "body_heat", "mirror_reflection", "birthday_pairs", "orbit_gravity", "pressure_phase", "wave_medium", "body_sense", "scale_pairs", "material_state"):
         # Khung hình động: bố cục luân phiên + sự kiện reveal theo nhịp.
-        _layout = str(meta.get("layoutMode") or "mechanism_full")
-        _events = meta.get("visualEvents") or []
-        _dur = float(meta.get("durationSec") or 6)
         _inner = diag_box
         if _events and _layout == "comparison_split":
             _inner = (diag_box[0], diag_box[1], diag_box[0] + int((diag_box[2] - diag_box[0]) * 0.60) - 12, diag_box[3])
@@ -4834,7 +5902,7 @@ def draw_concept_stage(
             _draw_generic_grammar_stage(
                 draw, _inner, t, t_norm, scene_idx, fonts,
                 str(meta.get("visualGrammar") or "flow"), cards, concept_center,
-                meta.get("eyePath"), meta.get("visualLabels") or [],
+                meta.get("eyePath"), _visual_labels,
             )
         else:
             _draw_stem_diagram(draw, _inner, diagram_type, t, t_norm, scene_idx, accent, fonts,
@@ -4859,8 +5927,9 @@ def draw_concept_stage(
             concept_nodes=cards,
             concept_center=concept_center,
         )
-    diag_labels = meta.get("diagramLabels") or []
-    if isinstance(diag_labels, list) and len(diag_labels) >= 2 and diagram_type != "three_doors" and scene_role != 2:
+    diag_labels = dedupe_labels([str(x) for x in (meta.get("diagramLabels") or [])]) if isinstance(meta.get("diagramLabels"), list) else []
+    diag_labels = [x for x in diag_labels if _norm_label_key(x) not in {_norm_label_key(y) for y in _shown_texts}]
+    if _mech_in is None and len(diag_labels) >= 2 and diagram_type != "three_doors" and scene_role != 2:
         lbl_l = fit_line(str(diag_labels[0]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
         lbl_r = fit_line(str(diag_labels[1]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
         if lbl_l:
@@ -4883,15 +5952,15 @@ def draw_concept_stage(
         return
 
     # Bottom 3 compact animated concept step cards (~54% of stage height)
-    active_step = min(2, int(max(0.0, min(0.999, t_norm)) * 3.0))
+    active_step = min(len(cards) - 1, int(max(0.0, min(0.999, t_norm)) * len(cards)))
     top_y = diag_bot + 16
     bot_y = y1 - 20
     avail_h = max(150, bot_y - top_y)
     gap_y = max(10, int(avail_h * 0.06))
-    card_h = max(42, (avail_h - 2 * gap_y) // 3)
+    card_h = max(42, (avail_h - (len(cards) - 1) * gap_y) // max(1, len(cards)))
     cx = (x0 + x1) // 2
 
-    for idx_c in range(3):
+    for idx_c in range(len(cards)):
         cy0 = top_y + idx_c * (card_h + gap_y)
         cy1 = cy0 + card_h
         is_active = idx_c == active_step
@@ -4919,7 +5988,7 @@ def draw_concept_stage(
             draw.text((tx0, by - 25), lines[0], font=card_font, fill=txt_col)
             draw.text((tx0, by + 1), lines[1], font=card_font, fill=txt_col)
 
-        if idx_c < 2:
+        if idx_c < len(cards) - 1:
             ay0 = cy1 + 1
             ay1 = cy1 + gap_y - 1
             draw.line([(cx, ay0), (cx, ay1)], fill=accent if idx_c < active_step else (71, 85, 105), width=3)
@@ -5437,7 +6506,11 @@ def draw_natural_viral_caption(
 ) -> None:
     x0, y0, x1, y1 = rect
     cw, ch = x1 - x0, y1 - y0
+    text = clean_caption_text(text, "")
     draw.rounded_rectangle([x0, y0, x1, y1], radius=26, fill=(7, 11, 24), outline=(51, 65, 85), width=2)
+    if not text:
+        return
+    _record_drawn_text(text)
     draw.rounded_rectangle([x0 + 36, y0, x1 - 36, y0 + 4], radius=2, fill=accent)
 
     cap_font = font
@@ -10590,7 +11663,7 @@ def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
     cảnh: mỗi dòng plan là một hàng, token tách bằng '·' thành ô số.
     Không tự sinh số — chỉ vẽ đúng chuỗi plan đưa xuống.
     """
-    lines = [str(x).strip() for x in (board_lines or []) if str(x).strip()][:3]
+    lines = dedupe_labels([str(x) for x in (board_lines or [])])[:3]
     if not lines:
         return
     x0, y0, x1, y1 = stage_rect
@@ -10600,6 +11673,13 @@ def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
     panel_h = 28 + row_h * len(lines)
     py1 = y1 - 96
     py0 = py1 - panel_h
+    # Panel board là lớp phụ: va chạm nhãn đã neo thì dời lên, hết chỗ thì bỏ.
+    while _label_box_collides((px0, py0, px0 + panel_w, py1)) and py0 > y0 + 24:
+        py0 -= 24
+        py1 -= 24
+    if _label_box_collides((px0, py0, px0 + panel_w, py1)):
+        return
+    _LABEL_BOXES.append((px0, py0, px0 + panel_w, py1))
     draw.rounded_rectangle([px0, py0, px0 + panel_w, py1], radius=24,
                            fill=(8, 15, 32), outline=accent, width=3)
     # Reveal từng hàng theo tiến trình cảnh (hàng đầu hiện ngay).
@@ -10616,8 +11696,8 @@ def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
                 # Ô cuối của hàng hiện tại sáng lên theo nhịp reveal.
                 hot = li == visible - 1 and ci == min(len(cells) - 1, int(t_norm * len(cells)))
                 draw.rounded_rectangle([cx, cy - 36, cx + cell_w, cy + 36], radius=16,
-                                       fill=(250, 204, 21) if hot else (15, 23, 42),
-                                       outline=accent, width=2)
+                                       fill=(30, 41, 72) if hot else (15, 23, 42),
+                                       outline=(250, 204, 21) if hot else accent, width=3 if hot else 2)
                 fnt = fonts["bold_md"]
                 bb = draw.textbbox((0, 0), cell, font=fnt)
                 for cand in (fonts["bold_sm"], fonts["bold_xs"], fonts["reg_xs"]):
@@ -10626,7 +11706,7 @@ def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
                     fnt = cand
                     bb = draw.textbbox((0, 0), cell, font=fnt)
                 draw.text((cx + (cell_w - (bb[2] - bb[0])) // 2, cy - (bb[3] - bb[1]) // 2 - 2),
-                          cell, font=fnt, fill=(8, 15, 32) if hot else (255, 255, 255))
+                          cell, font=fnt, fill=(255, 255, 255))
                 cx += cell_w + gap
         else:
             fnt = fonts["bold_md"]
@@ -10636,6 +11716,7 @@ def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
                 bb = draw.textbbox((0, 0), line, font=fnt)
             draw.text((px0 + (panel_w - (bb[2] - bb[0])) // 2, cy - (bb[3] - bb[1]) // 2 - 2),
                       line, font=fnt, fill=(255, 255, 255))
+        _record_drawn_text(line)
 
 
 def main() -> None:
@@ -10656,7 +11737,7 @@ def main() -> None:
     sort_mode = spec.get("sortMode", "merge_sort")
     brand_name = spec.get("brandName", "MathBits")
     domain_badge = spec.get("domainBadge", "THUẬT TOÁN")
-    hook_lines: List[str] = spec.get("hookLines", ["Khám phá thuật toán"])
+    hook_lines: List[str] = dedupe_labels([str(x) for x in (spec.get("hookLines") or [])]) or ["Khám phá cơ chế"]
     scenes: List[Dict[str, Any]] = spec["scenes"]
     total_dur = float(spec["totalDurationSec"])
     total_frames = max(fps, int(round(total_dur * fps)))
@@ -10665,6 +11746,17 @@ def main() -> None:
     fonts = build_fonts(scale)
 
     backdrop = build_backdrop(w, h, accent, accent2)
+    # Ảnh asset từng scene chuẩn bị một lần (cover-crop + gradient); scene
+    # thiếu/hỏng asset nhận None và giữ backdrop procedural nguyên trạng.
+    _payload_dir = os.path.dirname(os.path.abspath(sys.argv[1]))
+    scene_asset_backdrops: List[Optional[Image.Image]] = []
+    scene_asset_status: List[Dict[str, Any]] = []
+    for _idx_sc, _sc_obj in enumerate(scenes):
+        _bg, _status = prepare_scene_asset_backdrop(
+            _sc_obj.get("asset"), w, h, _idx_sc, base_dir=_payload_dir
+        )
+        scene_asset_backdrops.append(_bg)
+        scene_asset_status.append(_status)
     sort_events = build_sorting_events(sort_mode, [38, 27, 43, 3, 9, 82, 10, 19]) if visual_mode == "sorting" else []
 
     scene_windows: List[Tuple[float, float, Dict[str, Any]]] = []
@@ -10676,8 +11768,8 @@ def main() -> None:
 
     rng = np.random.default_rng(42)
     particles = [
-        (float(rng.uniform(0.05, 0.95)), float(rng.uniform(0.0, 1.0)), float(rng.uniform(0.025, 0.065)), int(rng.integers(3, 8)))
-        for _ in range(20)
+        (float(rng.uniform(0.03, 0.97)), float(rng.uniform(0.0, 1.0)), float(rng.uniform(0.045, 0.095)), int(rng.integers(5, 12)))
+        for _ in range(36)
     ]
 
     key_formula_by_mode = {
@@ -10770,14 +11862,17 @@ def main() -> None:
         t_norm = min(1.0, t_local / s_dur)
         entry_ease = 1.0 if (s_idx == 0 and t < 0.05) else ease_out_cubic(min(1.0, t_local / 0.35))
 
-        img = backdrop.copy()
+        asset_bg = scene_asset_backdrops[s_idx] if s_idx < len(scene_asset_backdrops) else None
+        img = asset_bg.copy() if asset_bg is not None else backdrop.copy()
         draw = ImageDraw.Draw(img)
+        _LABEL_BOXES.clear()
 
-        # 1. Floating ambient bokeh particles
-        for px0, py0, spd, rad in particles:
+        # 1. Floating ambient bokeh particles (bỏ trên ảnh asset cho sạch nền)
+        for px0, py0, spd, rad in (particles if asset_bg is None else []):
             px = int(px0 * w + math.sin(t * 1.4 + py0 * 10) * 16)
             py = int(((py0 - t * spd) % 1.0) * h)
-            draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(32, 62, 102))
+            _pc = tuple(int(c * 0.62 + 38) for c in accent)
+            draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=_pc)
 
         # 2. Sleek Top HUD Bar
         top_y = int(h * (0.040 if is_portrait else 0.038))
@@ -10841,7 +11936,7 @@ def main() -> None:
         ):
             h_lines = [hl.strip() for hl in hook_lines]
         else:
-            headline_src = " ".join(hook_lines) if s_idx == 0 else sc.get("title", " ".join(hook_lines))
+            headline_src = " ".join(hook_lines) if s_idx == 0 else clean_renderer_text(sc.get("title"), " ".join(hook_lines))
             h_lines = wrap_lines_exact(draw, headline_src, fonts["hook"], content_w, max_lines=2)
         for li, hl in enumerate(h_lines):
             if li == 0:
@@ -10856,8 +11951,10 @@ def main() -> None:
                 col = accent
             draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)
 
+        for _hl in h_lines:
+            _record_drawn_text(_hl)
         sub_y = hook_y + len(h_lines) * int(fonts["hook"].size * 1.16) + int(8 * scale)
-        sub_txt = "" if is_viral_compact else sc.get("purpose", "").strip()
+        sub_txt = "" if is_viral_compact else clean_renderer_text(sc.get("purpose"), "")
         sub_lines: List[str] = []
         sub_font = fonts["reg_sm"]
         if sub_txt:
@@ -10889,7 +11986,18 @@ def main() -> None:
         # Crisp 0.22s kinetic neon top-sweep pulse on scene cuts (s_idx > 0) for TikTok retention pacing
         cut_pulse = (1.0 - t_local / 0.22) if (s_idx > 0 and t_local < 0.22) else 0.0
         stage_border_col = (255, 255, 255) if cut_pulse > 0.45 else (badge_col if is_viral_compact else accent)
-        draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=stage_border_col, width=4 if cut_pulse > 0.1 else 3)
+        if asset_bg is not None:
+            # Panel stage bán trong suốt: ảnh minh họa còn thấy sau primitive,
+            # lớp tối đủ để nhãn/số cơ chế tương phản như nền procedural.
+            _overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            ImageDraw.Draw(_overlay).rounded_rectangle(
+                stage_rect, radius=30, fill=(10, 17, 34, 88),
+                outline=stage_border_col + (255,), width=4 if cut_pulse > 0.1 else 3,
+            )
+            img = Image.alpha_composite(img.convert("RGBA"), _overlay).convert("RGB")
+            draw = ImageDraw.Draw(img)
+        else:
+            draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=stage_border_col, width=4 if cut_pulse > 0.1 else 3)
         if cut_pulse > 0.02:
             sx0, sy0, sx1, _ = stage_rect
             sweep_w = max(24, int((sx1 - sx0 - 60) * (1.0 - cut_pulse)))
@@ -10965,8 +12073,15 @@ def main() -> None:
         else:
             live_comps, live_swaps = draw_sorting_stage(draw, stage_rect, t, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts)
 
-        # Board số của DesignPlan đè lên hình generic: đúng ví dụ/claim của cảnh.
-        draw_plan_board(draw, stage_rect, sc.get("boardLines") or [], t_norm, accent, fonts)
+        # Board số chỉ đè hình generic; mechanism stage đã neo nhãn/board
+        # trong stage nên panel overlay sẽ chồng chữ — bỏ ở cảnh mechanism.
+        if not isinstance(sc.get("mechanism"), dict):
+            draw_plan_board(draw, stage_rect, sc.get("boardLines") or [], t_norm, accent, fonts)
+
+        # Nhãn neo phần tử trên lớp ảnh (anchorRegions, kẹp trong stage nên
+        # không đè hook trên/caption dưới); nhãn primitive đã vẽ không lặp.
+        if asset_bg is not None:
+            draw_asset_anchor_labels(draw, sc.get("asset"), stage_rect, w, h, fonts, accent)
 
         # Crisp neon horizontal transition wipe across the stage when entering a new scene!
         if s_idx > 0 and t_local < 0.28:
@@ -10976,7 +12091,11 @@ def main() -> None:
             draw.line([(max(stage_rect[0], wx - 12), stage_rect[1] + 12), (max(stage_rect[0], wx - 12), stage_rect[3] - 12)], fill=accent, width=10)
 
         # 5. COMPACT GLOWING STAT PILLS (Snugly positioned right below stage!)
-        pills: List[Tuple[str, str]] = list(sc.get("statPills", []))
+        pills: List[Tuple[str, str]] = [
+            (clean_renderer_text(k, ""), clean_renderer_text(v, ""))
+            for k, v in (sc.get("statPills") or [])
+        ]
+        pills = [(k, v) for k, v in pills if k and v]
         if visual_mode == "sorting":
             comp_label = "O(n log n) TB" if sort_mode == "quick_sort" else ("O(n^2)" if sort_mode == "bubble_sort" else "O(n log n)")
             pills = [("SO SÁNH", str(live_comps)), ("ĐỔI CHỖ", str(live_swaps)), ("TỐC ĐỘ", comp_label)]
@@ -11029,14 +12148,17 @@ def main() -> None:
 
         # 6. NATURAL KEYWORD-EMPHASIZED CAPTIONS (Zero jarring yellow box on filler words!)
         cues = sc.get("cues", [])
-        active_cue_txt = sc.get("purpose", "")
+        _cap_fallback = clean_renderer_text(sc.get("purpose"), "") or next(
+            (clean_renderer_text(c, "") for c in (sc.get("conceptCards") or []) if clean_renderer_text(c, "")), "")
+        active_cue_txt = _cap_fallback
         cue_prog = t_norm
+        _best_cs = -1.0
         for c in cues:
             cs, ce = float(c["startSec"]), float(c["endSec"])
-            if cs <= t_local < ce:
-                active_cue_txt = c["text"]
+            if cs <= t_local < ce and cs >= _best_cs:
+                _best_cs = cs
+                active_cue_txt = clean_caption_text(c.get("text"), _cap_fallback)
                 cue_prog = max(0.0, min(1.0, (t_local - cs) / max(0.1, ce - cs)))
-                break
 
         cap_h = int(h * (0.105 if is_portrait else 0.13))
         draw_natural_viral_caption(draw, (pad_x, cap_top, right_safe_x, cap_top + cap_h), active_cue_txt, cue_prog, accent, fonts["caption"])
@@ -11053,7 +12175,9 @@ def main() -> None:
             draw.rounded_rectangle([pb_x0, pb_y, pb_x1, pb_y + 8], radius=4, fill=(30, 41, 59))
             draw.rounded_rectangle([pb_x0, pb_y, pb_x0 + max(16, int((pb_x1 - pb_x0) * global_t_norm)), pb_y + 8], radius=4, fill=(52, 211, 153) if is_final_cta else accent)
             # Key takeaway formula -> switches to crisp Save & Follow CTA in final 2.5s
-            active_takeaway = (sc.get("conceptKeyLine") or takeaway_str) if visual_mode == "concept" else takeaway_str
+            active_takeaway = clean_renderer_text(
+                (sc.get("conceptKeyLine") or takeaway_str) if visual_mode == "concept" else takeaway_str,
+                f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!")
             foot_text = f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!" if is_final_cta else active_takeaway
             foot_col = (52, 211, 153) if is_final_cta else ((148, 163, 184) if s_idx < len(scenes) - 1 else (250, 204, 21))
             foot_max_w = max(80, content_w - 40)
@@ -11086,6 +12210,12 @@ def main() -> None:
                 {
                     "truncatedCount": len(_TRUNCATED_TEXTS),
                     "truncatedSamples": list(_TRUNCATED_TEXTS),
+                    "rendererWarnings": list(_RENDERER_WARNINGS),
+                    "assetWarnings": [
+                        msg for st in scene_asset_status for msg in st.get("warnings", [])
+                    ],
+                    "assetScenes": scene_asset_status,
+                    "metaTextsFiltered": list(_META_FILTERED_TEXTS),
                 },
                 lqf,
                 ensure_ascii=False,

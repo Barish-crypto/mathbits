@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
+import { visualAssetRows, type SceneVisualAssetLike } from "@/lib/visualAssets";
 import { FormatMetricsPanel } from "./FormatMetricsPanel";
 import {
   formatCreateArtifactKindLabel,
@@ -182,7 +183,10 @@ interface M811AutonomousJob {
     hook: { text: string };
     payoff: { text: string; atSec: number };
     loopOrCommentPrompt: string;
-    scenes: Array<{ sceneIndex: number; startSec: number; endSec: number; objective: string }>;
+    scenes: Array<{
+      sceneIndex: number; startSec: number; endSec: number; objective: string;
+      visual?: { asset?: SceneVisualAssetLike | null } | null;
+    }>;
     overlayCues: Array<{ role: string; text: string; fromSec: number; toSec: number }>;
     cover: { title: string };
     confidence: number;
@@ -1852,6 +1856,48 @@ export function M811AutonomousCreator() {
                 {currentJob.designPlan.overlayCues.length} overlay cues · cover:{" "}
                 {currentJob.designPlan.cover.title}
               </p>
+              {/* Nguồn hình từng scene: credit stock hiện để duyệt credit trước đăng */}
+              <div data-testid="m811-create-visual-assets" className="space-y-1 pt-1">
+                <p className="font-semibold text-violet-200">
+                  Nguồn hình từng scene
+                </p>
+                {visualAssetRows(currentJob.designPlan.scenes).map((row) => (
+                  <div key={row.sceneIndex} className="text-slate-400">
+                    <p>
+                      Scene {row.sceneIndex}:{" "}
+                      <strong className="text-slate-200">{row.sourceLabel}</strong>
+                      {row.title ? ` · ${row.title}` : ""}
+                      {row.creator ? ` · ${row.creator}` : ""}
+                      {row.license ? ` · license ${row.license}` : ""}
+                      {row.sourceUrl ? (
+                        <>
+                          {" "}·{" "}
+                          <a
+                            href={row.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-cyan-300 hover:underline"
+                          >
+                            nguồn gốc
+                          </a>
+                        </>
+                      ) : null}
+                      {row.reason ? ` · ${row.reason}` : ""}
+                    </p>
+                    {row.attribution && (
+                      <p className="select-all text-[11px] text-violet-200/70">
+                        Credit: {row.attribution}
+                      </p>
+                    )}
+                    {row.creditMissing && (
+                      <p className="text-amber-300">
+                        Thiếu credit/license cho ảnh stock scene này — bổ sung
+                        trước khi đăng.
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

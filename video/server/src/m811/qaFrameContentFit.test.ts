@@ -228,3 +228,135 @@ describe("Chữ phải sát visual / sát nội dung", () => {
     assert.ok(text.score <= 9, `text=${text.score}/${text.maxScore}`);
   });
 });
+
+describe("QA cổng ngữ nghĩa vòng 2 (fixture mô phỏng artifact băng nổi)", () => {
+  it("meta/element giả/tautology/nhãn lặp/cover Anh: Hình ≤9 Chữ ≤9, không publishable", () => {
+    const metaProcess = "board chữ/số đúng plan hiện dần theo scene";
+    const scene = (i: number, mech: object, anchors: object[], objective: string) => ({
+      sceneIndex: i,
+      startSec: i * 6,
+      endSec: i * 6 + 6,
+      objective,
+      claimIds: ["claim_1"],
+      visual: {
+        kind: "concept_explainer",
+        description: "hình trực quan",
+        onScreenText: i === 0 ? ["0.917"] : [],
+        grammar: ["flow", "transformation", "comparison", "structure", "flow", "comparison"][i],
+        labels: ["0.917", "1.000"],
+        layoutMode: ["mechanism_full", "comparison_split", "step_build", "zoom_callout"][i % 4],
+        mechanism: mech,
+        textAnchors: anchors,
+        events: [0.2, 1.6, 3.2, 4.8].map((atSec, k) => ({
+          atSec,
+          kind: "reveal",
+          label: k === 1 && i === 0 ? "0.917" : "mặt nước: tinh thể băng lan dần",
+        })),
+      },
+      narration: null,
+      captionCues: [{ startSec: i * 6, endSec: i * 6 + 3, text: "Băng nổi trên mặt nước" }],
+      overlayTexts: [],
+    });
+    const repeatedMech = {
+      primitive: "process_flow", claimId: "claim_1",
+      elements: ["mặt nước"], process: "tinh thể băng lan dần",
+    };
+    const plan = {
+      format: "B_hook_board",
+      durationTargetSec: 36,
+      hook: { text: "Vì sao băng nổi?", claimId: "claim_1" },
+      payoff: { text: "Mật độ băng nhỏ hơn mật độ nước.", claimId: "claim_1", atSec: 30 },
+      payoffEarly: { text: "Mật độ băng nhỏ hơn nước", claimId: "claim_1", atSec: 0 },
+      anchorBadge: null,
+      challengeEnding: { text: "Chọn A hay B?", claimId: "claim_1" },
+      cover: { title: "Vì sao băng nổi", subtitle: "Ice Floats Why Quiz" },
+      loopOrCommentPrompt: "Đáp án của bạn là gì? Comment nhé",
+      captionPost: { text: "Vì sao băng nổi?", hashtags: ["#MathBits", "#STEM", "#hocmoingay"] },
+      overlayCues: [],
+      scenes: [
+        scene(0,
+          { primitive: "process_flow", claimId: "claim_1", elements: ["0.917", "1.000", "Vì sao băng nổi"], process: metaProcess },
+          [{ text: "Vì sao băng nổi", element: "Vì sao băng nổi", mechanism: metaProcess, claimId: "claim_1" }],
+          "Vì sao băng nổi"),
+        scene(1,
+          { primitive: "two_state_comparison", claimId: "claim_1", elements: ["Cơ chế nhân quả"], process: metaProcess },
+          [{ text: "Cơ chế nhân quả", element: "Cơ chế nhân quả", mechanism: metaProcess, claimId: "claim_1" }],
+          "Cơ chế nhân quả: Hầu hết chất rắn chìm trong chất lỏng"),
+        scene(2, repeatedMech,
+          [{ text: "Mạng liên kết hydro tạo khoảng trống", element: "mặt nước", mechanism: "tinh thể băng lan dần", claimId: "claim_1" }],
+          "Biến đổi tiếp theo: Khi đông, mạng liên kết hydro hình thành"),
+        scene(3, repeatedMech,
+          [{ text: "Lớp băng cách nhiệt nước dưới", element: "mặt nước", mechanism: "tinh thể băng lan dần", claimId: "claim_1" }],
+          "Ví dụ cụ thể: Lớp băng nổi cách nhiệt giúp nước dưới còn lỏng"),
+        scene(4, repeatedMech,
+          [{ text: "Mật độ băng nhỏ hơn mật độ nước", element: "mặt nước", mechanism: "tinh thể băng lan dần", claimId: "claim_1" }],
+          "Con số có nguồn: Mật độ băng nhỏ hơn mật độ nước lỏng"),
+        scene(5,
+          { primitive: "process_flow", claimId: "claim_1", elements: ["Giới hạn cần nhớ"], process: metaProcess },
+          [{ text: "Giới hạn cần nhớ", element: "Giới hạn cần nhớ", mechanism: metaProcess, claimId: "claim_1" }],
+          "Giới hạn cần nhớ: Hầu hết chất rắn chìm trong chất lỏng"),
+      ],
+    };
+    const brief = {
+      language: "vi",
+      rawTopic: "Ice Floats Why Quiz",
+      coreIdea: "Băng nổi vì mật độ nhỏ hơn nước",
+      normalizedTopic: "Ice Floats Why Quiz",
+      claims: [{
+        claimId: "claim_1",
+        text: "ρ_băng ≈ 0.917 g/cm³ < ρ_nước ≈ 1.000 g/cm³ nên băng nổi",
+        verifiability: "canonical",
+        mustShowOnScreen: true,
+      }],
+      coverage: { mode: "curated", downgrade: "none" },
+    };
+    const report = buildQaReport({
+      jobId: "job_ice_fixture",
+      round: 0,
+      mp4Sha256: null,
+      topicBrief: brief as never,
+      designPlan: plan as never,
+      durationSec: 36,
+      targetDurationSec: 36,
+      visualFrameQa: {
+        status: "PASSED",
+        openingLuma: 60,
+        openingNotBlack: true,
+        avgSceneDelta: 9,
+        scenesVisuallyDistinct: true,
+        motionDelta: 4,
+        motionDetected: true,
+        sampledTimestampsSec: sampleTimestamps1Fps(36),
+        sampledFrameCount: 36,
+        blackSeconds: [],
+        duplicateSeconds: [],
+        lowMotionSeconds: [],
+        freezeSegments: [],
+        longestFreezeSec: 0,
+        frozenRatio: 0,
+        layoutQa: { truncatedCount: 2, truncatedSamples: ["overlap: nhãn chồng caption", "Dừng lại đoán tr"] },
+        placeholderMosaic: false,
+        stageOccupancyFraction: 0.25,
+        warnings: [],
+        checkedAt: new Date().toISOString(),
+      } as never,
+    });
+    const codes = report.issues.map((i) => i.code);
+    for (const code of [
+      "META_TEXT_ON_SCREEN",
+      "MECHANISM_ELEMENT_NOT_PHYSICAL",
+      "TEXT_ANCHOR_TAUTOLOGY",
+      "STEP_LABEL_REPEATED",
+      "FOREIGN_LANGUAGE_TEXT",
+      "VISUAL_REPEATED_ACROSS_CLAIMS",
+      "TEXT_TRUNCATED_OR_OVERLAP",
+    ]) {
+      assert.ok(codes.includes(code), `${code} missing in ${codes.join(",")}`);
+    }
+    assert.notEqual(report.decision, "publishable");
+    const visual = report.dimensions.find((c) => c.id === "visual")!;
+    const text = report.dimensions.find((c) => c.id === "text")!;
+    assert.ok(visual.score <= 9, `visual=${visual.score}/${visual.maxScore}`);
+    assert.ok(text.score <= 9, `text=${text.score}/${text.maxScore}`);
+  });
+});

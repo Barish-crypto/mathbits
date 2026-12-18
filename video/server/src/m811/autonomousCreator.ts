@@ -89,7 +89,6 @@ import {
   type GeneralResearchOptions,
 } from "./generalResearch.js";
 import { buildDesignPlan, downgradeDesignPlanToMusicOnly, validateDesignPlan } from "./designPlan.js";
-import { edgeTtsPreflight } from "../providers/adapters/edgeTtsAdapter.js";
 import {
   buildQaReport,
   runQaRepairLoop,
@@ -98,6 +97,11 @@ import {
 } from "./qaReport.js";
 import { analyzeSubtitleTiming } from "./subtitleTiming.js";
 import {
+  summarizeVisualAssets,
+  visualAssetCreditLines,
+} from "./visualAssetProvenance.js";
+import {
+  applyVoicePreflightGate,
   buildDesignPlanRenderBinding,
   designPlanExportOptions,
   resolveDesignPlanPackaging,
@@ -1415,98 +1419,117 @@ export class M811AutonomousCreatorService {
           { code: "DESIGN_PLAN_BLOCKED", stage: "PLANNING" as M811JobState, recoverable: true }
         );
       }
-      // Voice preflight TRƯỚC compose/render: Format C cần thoại thật,
-      // provider hỏng mà vẫn render dài rồi QA critical
-      // FORMAT_C_VOICE_MISSING là lãng phí (Mpemba 2026-12-18: render
-      // 297,9s rồi fail). Synth thử câu ngắn bằng đúng voice sẽ dùng;
-      // hỏng thì voice_only dừng sớm có hướng dẫn, voice_and_music hạ
-      // cấp có chủ đích C→B music-only với plan/caption/QA nhất quán và
-      // dashboard thấy trạng thái hạ cấp trước khi render bắt đầu.
+      // Voice preflight TRƯỚC compose/render qua cổng dùng chung
+      // applyVoicePreflightGate (designPlanRender): mọi đường vào render
+      // có thoại đều qua cổng này — PLANNING ở đây, RENDERING sau khi
+      // resolve lại audio mode, QA repair/Grok re-render. Trước vòng 2
+      // preflight chỉ chạy khi plan.format === C ở PLANNING, nên mode
+      // render resolve lệch plan (B bị ép voice, C bị ép music_only),
+      // hạ cấp thất bại vẫn render C, và repair re-render đều bypass →
+      // critical FORMAT_C_VOICE_MISSING sau render (job băng nổi).
       let voiceDowngraded = false;
-      if (produceVideo && designPlan.format === "C_explainer_voice") {
-        const preflight = opts._testTtsUnavailable
-          ? {
-              ok: false,
-              voice: agentLanguage === "en" ? "en-US-JennyNeural" : "vi-VN-HoaiMyNeural",
-              reason: "EDGE_TTS_UNAVAILABLE" as const,
-              error: "TTS simulated unavailable (test hook)",
-              cached: false,
-              checkedAt: new Date().toISOString(),
-            }
-          : await edgeTtsPreflight(agentLanguage === "en" ? "en" : "vi");
-        if (!preflight.ok && designPlan.audio.mode === "voice_only") {
-          job.audioSubtitleStatus.voicePreflight = { ...preflight, downgraded: false };
-          job.audioSubtitleStatus.status = "AUDIO_MODE_UNSATISFIABLE";
-          job.audioSubtitleStatus.fallbackReason = "AUDIO_MODE_UNSATISFIABLE";
-          job.audioSubtitleStatus.actualAudioMode = null;
-          job.audioSubtitleStatus.audioValidation = {
-            requestedMode: "voice_only",
-            actualMode: null,
-            voiceUsed: false,
-            voiceAvailable: false,
-            musicAvailable: false,
-            narrationTracks: 0,
-            musicTracks: 0,
-            satisfied: false,
-            degraded: true,
-            fallbackReason: "AUDIO_MODE_UNSATISFIABLE",
+      const voicePreflightFn = opts._testTtsUnavailable
+        ? async () => ({
+            ok: false,
+            voice: agentLanguage === "en" ? "en-US-JennyNeural" : "vi-VN-HoaiMyNeural",
+            reason: "EDGE_TTS_UNAVAILABLE" as const,
+            error: "TTS simulated unavailable (test hook)",
+            cached: false,
             checkedAt: new Date().toISOString(),
-          };
-          job.warnings.push(
-            `AUDIO_MODE_UNSATISFIABLE: voice preflight failed before render (${preflight.reason}: ${preflight.error ?? "unknown"}). ` +
-              "Cài python package edge-tts (pip install edge-tts) và kiểm tra mạng/IP, hoặc chọn audioMode=music_only/voice_and_music để hạ cấp tự động."
-          );
-          throw Object.assign(
-            new Error(
-              `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but voice preflight failed before render (${preflight.reason}). ` +
-                "Install the python edge-tts package (pip install edge-tts) or choose voice_and_music/music_only."
-            ),
-            { code: "AUDIO_MODE_UNSATISFIABLE", stage: "PLANNING" as M811JobState, recoverable: true }
-          );
+          })
+        : undefined;
+      const voiceDowngradeInput = () => ({
+        brief: topicBrief,
+        selection,
+        research,
+        semanticTruth: canonicalSemantic,
+        p1Creative: job.p1CreativeDirection ?? null,
+        preferViralFormats,
+      });
+      const resolveRenderAudioMode = () =>
+        resolveM811AudioMode({
+          explicit: normalizedCreateOptions.audioMode,
+          topic: selection.selectedTopic,
+          envAudioMode: process.env.M811_AUDIO_MODE,
+          preferViralFormats,
+        });
+      // Áp kết quả cổng vào job/plan/status; voice_only hỏng hoặc hạ cấp
+      // không thành công thì dừng sớm lỗi rõ TRƯỚC render, không để QA
+      // critical sau render dài. Trả true nếu plan đã đổi (caller dựng
+      // lại binding nếu binding đã tồn tại).
+      const applyVoiceGateResult = (
+        gate: Awaited<ReturnType<typeof applyVoicePreflightGate>>,
+        stage: M811JobState
+      ): boolean => {
+        if (gate.action === "not_needed") return false;
+        if (gate.voicePreflight) {
+          job.audioSubtitleStatus.voicePreflight = gate.voicePreflight;
         }
-        if (!preflight.ok) {
-          const downgraded = downgradeDesignPlanToMusicOnly(designPlan, {
-            brief: topicBrief,
-            selection,
-            research,
-            semanticTruth: canonicalSemantic,
-            p1Creative: job.p1CreativeDirection ?? null,
-            preferViralFormats,
-          });
-          if (downgraded) {
-            const downgradedValidation = validateDesignPlan(downgraded, topicBrief);
-            if (downgradedValidation.gate !== "blocked") {
-              designPlan = downgraded;
-              designPlanValidation = downgradedValidation;
-              job.designPlan = designPlan;
-              job.designPlanValidation = designPlanValidation;
-              voiceDowngraded = true;
-            }
-          }
-          job.audioSubtitleStatus.voicePreflight = {
-            ...preflight,
-            downgraded: voiceDowngraded,
-            fromFormat: "C_explainer_voice",
-            toFormat: voiceDowngraded ? "B_hook_board" : "C_explainer_voice",
-          };
-          job.audioSubtitleStatus.voiceAvailable = false;
-          if (voiceDowngraded) {
-            job.audioSubtitleStatus.fallbackReason = preflight.reason ?? "EDGE_TTS_UNAVAILABLE";
-            job.audioSubtitleStatus.status = "DEGRADED_OPTIONAL_AUDIO";
-            job.warnings.push(
-              `voice_preflight_downgrade: thoại không dùng được (${preflight.reason}: ${preflight.error ?? "unknown"}) — ` +
-                "đã hạ cấp Format C → B music-only trước render, caption chữ thay narration. " +
-                "Muốn có thoại: cài python package edge-tts (pip install edge-tts) rồi tạo lại."
-            );
-          } else {
-            job.warnings.push(
-              `voice_preflight_failed: thoại không dùng được (${preflight.reason}) và hạ cấp plan không thành công — render vẫn tiếp tục, QA sẽ báo trung thực`
-            );
-          }
-        } else {
-          job.audioSubtitleStatus.voicePreflight = { ...preflight, downgraded: false };
+        const reason = gate.voicePreflight?.reason ?? "EDGE_TTS_UNAVAILABLE";
+        const detail = gate.voicePreflight?.error ?? "unknown";
+        if (gate.action === "ok") {
           job.audioSubtitleStatus.voiceAvailable = true;
+          return false;
         }
+        if (gate.action === "downgraded") {
+          const planChanged = gate.plan !== designPlan;
+          designPlan = gate.plan;
+          if (gate.validation) designPlanValidation = gate.validation;
+          job.designPlan = designPlan;
+          job.designPlanValidation = designPlanValidation;
+          voiceDowngraded = true;
+          job.audioSubtitleStatus.voiceAvailable = false;
+          job.audioSubtitleStatus.fallbackReason = reason;
+          job.audioSubtitleStatus.status = "DEGRADED_OPTIONAL_AUDIO";
+          job.warnings.push(
+            `voice_preflight_downgrade: thoại không dùng được (${reason}: ${detail}) — ` +
+              `đã hạ cấp ${gate.voicePreflight?.fromFormat ?? "C_explainer_voice"} → ${gate.voicePreflight?.toFormat ?? "B_hook_board"} music-only trước render, caption chữ thay narration. ` +
+              "Muốn có thoại: cài python package edge-tts (pip install edge-tts) rồi tạo lại."
+          );
+          return planChanged;
+        }
+        // voice_only_unavailable | downgrade_failed: dừng sớm.
+        job.audioSubtitleStatus.status = "AUDIO_MODE_UNSATISFIABLE";
+        job.audioSubtitleStatus.fallbackReason = "AUDIO_MODE_UNSATISFIABLE";
+        job.audioSubtitleStatus.actualAudioMode = null;
+        job.audioSubtitleStatus.voiceAvailable = false;
+        job.audioSubtitleStatus.audioValidation = {
+          requestedMode: gate.effectiveAudioMode,
+          actualMode: null,
+          voiceUsed: false,
+          voiceAvailable: false,
+          musicAvailable: false,
+          narrationTracks: 0,
+          musicTracks: 0,
+          satisfied: false,
+          degraded: true,
+          fallbackReason: "AUDIO_MODE_UNSATISFIABLE",
+          checkedAt: new Date().toISOString(),
+        };
+        job.warnings.push(
+          `AUDIO_MODE_UNSATISFIABLE: voice preflight failed before render (${reason}: ${detail}). ` +
+            "Cài python package edge-tts (pip install edge-tts) và kiểm tra mạng/IP, hoặc chọn audioMode=music_only/voice_and_music để hạ cấp tự động."
+        );
+        throw Object.assign(
+          new Error(
+            gate.action === "voice_only_unavailable"
+              ? `AUDIO_MODE_UNSATISFIABLE: VOICE_ONLY requested but voice preflight failed before render (${reason}). ` +
+                "Install the python edge-tts package (pip install edge-tts) or choose voice_and_music/music_only."
+              : `AUDIO_MODE_UNSATISFIABLE: voice preflight failed before render (${reason}) and Format C could not be downgraded to music-only; refusing to render a plan that would fail QA with FORMAT_C_VOICE_MISSING. ` +
+                "Install the python edge-tts package (pip install edge-tts) or choose audioMode=music_only."
+          ),
+          { code: "AUDIO_MODE_UNSATISFIABLE", stage, recoverable: true }
+        );
+      };
+      if (produceVideo) {
+        const gate = await applyVoicePreflightGate({
+          plan: designPlan,
+          audioMode: resolveRenderAudioMode(),
+          language: agentLanguage === "en" ? "en" : "vi",
+          downgradeInput: voiceDowngradeInput(),
+          preflightFn: voicePreflightFn,
+        });
+        applyVoiceGateResult(gate, "PLANNING" as M811JobState);
       }
       // Lát cắt 4: DesignPlan lái render thật — format quyết định thời
       // lượng/scene count khi người dùng không ép tường minh, representation
@@ -1515,7 +1538,7 @@ export class M811AutonomousCreatorService {
       const boardProvidesHookCaption = Boolean(
         findCuratedStemSpec(selection.selectedTopic)?.viralHookLines?.length
       );
-      const designBinding = buildDesignPlanRenderBinding(designPlan, {
+      let designBinding = buildDesignPlanRenderBinding(designPlan, {
         explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
         boardProvidesHookCaption,
       });
@@ -1827,14 +1850,35 @@ export class M811AutonomousCreatorService {
         // người dùng/env/preferViralFormats nói khác. Kết quả resolve
         // thắng và được ghi ngược vào binding để export options, QA và
         // repair cùng nhìn một mode.
-        const requestedAudioMode = voiceDowngraded
+        let requestedAudioMode = voiceDowngraded
           ? "music_only"
-          : resolveM811AudioMode({
-              explicit: normalizedCreateOptions.audioMode,
-              topic: selection.selectedTopic,
-              envAudioMode: process.env.M811_AUDIO_MODE,
-              preferViralFormats,
-            });
+          : resolveRenderAudioMode();
+        // Cổng voice preflight LẠI ở RENDERING với mode vừa resolve:
+        // mode render có thể lệch plan lúc PLANNING (env/topic/explicit
+        // đổi, plan B bị ép voice, plan C bị ép music_only) — đường
+        // bypass của job băng nổi. Verdict ok đã có thì không synth lại;
+        // chưa có/hỏng thì hạ cấp plan+binding ngay tại đây, trước export.
+        const renderGate = await applyVoicePreflightGate({
+          plan: designPlan,
+          audioMode: requestedAudioMode,
+          language: agentLanguage === "en" ? "en" : "vi",
+          downgradeInput: voiceDowngradeInput(),
+          priorPreflight: job.audioSubtitleStatus.voicePreflight ?? null,
+          preflightFn: voicePreflightFn,
+        });
+        const renderPlanChanged = applyVoiceGateResult(
+          renderGate,
+          "RENDERING" as M811JobState
+        );
+        requestedAudioMode = renderGate.effectiveAudioMode;
+        if (renderPlanChanged) {
+          designBinding = buildDesignPlanRenderBinding(designPlan, {
+            explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+            boardProvidesHookCaption,
+          });
+          job.designPlanRender = designBinding;
+          job.warnings.push(...designBinding.notes.map((n) => `DESIGN_PLAN_RENDER: ${n}`));
+        }
         if (designBinding.audioMode !== requestedAudioMode) {
           designBinding.audioMode = requestedAudioMode;
           job.designPlanRender = designBinding;
@@ -1956,6 +2000,64 @@ export class M811AutonomousCreatorService {
                                       : "create_voice_fallback: requested voice_and_music but render completed music_only (no usable narration track)"
                                   );
                                 }
+                // Lưới an toàn cuối: preflight qua nhưng provider chết
+                // giữa synth dài → render music_only trong khi plan vẫn
+                // C. Hạ cấp plan C→B ngay trước QA (ghi rõ trong
+                // voicePreflight/warning/provenance) để không còn
+                // critical FORMAT_C_VOICE_MISSING sau render vì thiếu
+                // provider; trạng thái vẫn DEGRADED trung thực.
+                if (
+                  voiceFellBack &&
+                  requestedAudioMode === "voice_and_music" &&
+                  designPlan.format === "C_explainer_voice"
+                ) {
+                  const downgradedPlan = downgradeDesignPlanToMusicOnly(
+                    designPlan,
+                    voiceDowngradeInput()
+                  );
+                  if (downgradedPlan) {
+                    const downgradedValidation = validateDesignPlan(
+                      downgradedPlan,
+                      topicBrief
+                    );
+                    if (downgradedValidation.gate !== "blocked") {
+                      designPlan = downgradedPlan;
+                      designPlanValidation = downgradedValidation;
+                      job.designPlan = designPlan;
+                      job.designPlanValidation = designPlanValidation;
+                      designBinding = buildDesignPlanRenderBinding(designPlan, {
+                        explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+                        boardProvidesHookCaption,
+                      });
+                      job.designPlanRender = designBinding;
+                      voiceDowngraded = true;
+                      job.audioSubtitleStatus.voicePreflight = {
+                        ...(job.audioSubtitleStatus.voicePreflight ?? {
+                          ok: false,
+                          voice:
+                            agentLanguage === "en"
+                              ? "en-US-JennyNeural"
+                              : "vi-VN-HoaiMyNeural",
+                          cached: false,
+                          checkedAt: new Date().toISOString(),
+                        }),
+                        ok: false,
+                        reason: fallbackReason ?? "EDGE_TTS_UNAVAILABLE",
+                        error:
+                          "Provider thoại hỏng trong lúc render dù preflight đã qua; hạ cấp C→B trước QA",
+                        downgraded: true,
+                        fromFormat: "C_explainer_voice",
+                        toFormat: "B_hook_board",
+                      };
+                      job.audioSubtitleStatus.fallbackReason =
+                        fallbackReason ?? "EDGE_TTS_UNAVAILABLE";
+                      job.audioSubtitleStatus.status = "DEGRADED_OPTIONAL_AUDIO";
+                      job.warnings.push(
+                        "voice_preflight_downgrade: provider thoại hỏng giữa render — đã hạ cấp Format C → B music-only trước QA, caption chữ thay narration"
+                      );
+                    }
+                  }
+                }
                                 if (requestedAudioMode === "voice_only" && actualAudioMode !== "voice_only") {
                                                   job.audioSubtitleStatus.status = "AUDIO_MODE_UNSATISFIABLE";
                                                   throw Object.assign(
@@ -2191,6 +2293,28 @@ export class M811AutonomousCreatorService {
 
                 // 2. Re-render vertical MP4 ONCE (max 1 repair pass) to overwrite renderedMp4Path + subtitles.srt
                 try {
+                  // Re-render cũng qua cổng voice preflight (verdict ok
+                  // đã có thì không synth lại; provider chết giữa chừng
+                  // thì hạ cấp binding trước khi export lại).
+                  const grokGate = await applyVoicePreflightGate({
+                    plan: designPlan,
+                    audioMode: designBinding.audioMode,
+                    language: agentLanguage === "en" ? "en" : "vi",
+                    downgradeInput: voiceDowngradeInput(),
+                    priorPreflight: job.audioSubtitleStatus.voicePreflight ?? null,
+                    preflightFn: voicePreflightFn,
+                  });
+                  if (applyVoiceGateResult(grokGate, "RENDERING" as M811JobState)) {
+                    designBinding = buildDesignPlanRenderBinding(designPlan, {
+                      explicitTextOverlay: normalizedCreateOptions.textOverlay ?? null,
+                      boardProvidesHookCaption,
+                    });
+                    job.designPlanRender = designBinding;
+                  }
+                  if (designBinding.audioMode !== grokGate.effectiveAudioMode) {
+                    designBinding.audioMode = grokGate.effectiveAudioMode;
+                    job.designPlanRender = designBinding;
+                  }
                   const repairedExport = await this.m810.exportFromJob({
                     signal: jobSignal,
                     jobId: job.m810JobId!,
@@ -2208,6 +2332,7 @@ export class M811AutonomousCreatorService {
                       excludeMusicTracks: recentMusicTracks,
                       ...designPlanExportOptions(designBinding),
                       acknowledgeWarnings: true,
+                      _testTtsUnavailable: opts._testTtsUnavailable === true,
                     },
                   });
 
@@ -2499,7 +2624,21 @@ export class M811AutonomousCreatorService {
             initialPlan: job.designPlan,
             initialReport: qaReport,
             brief: job.topicBrief ?? null,
-            evaluate: async (repairedPlan, round) => {
+            evaluate: async (repairedPlanIn, round) => {
+              // Repair re-render cũng qua cổng voice preflight: plan sửa
+              // có thể quay lại Format C/voice mà chưa preflight. Hỏng
+              // voice_and_music → hạ cấp B trước re-render; voice_only
+              // hỏng → throw, vòng repair bị bỏ qua giữ MP4/QA gốc.
+              const repairGate = await applyVoicePreflightGate({
+                plan: repairedPlanIn,
+                audioMode: repairedPlanIn.audio.mode,
+                language: agentLanguage === "en" ? "en" : "vi",
+                downgradeInput: voiceDowngradeInput(),
+                priorPreflight: job.audioSubtitleStatus.voicePreflight ?? null,
+                preflightFn: voicePreflightFn,
+              });
+              applyVoiceGateResult(repairGate, "RENDERING" as M811JobState);
+              const repairedPlan = repairGate.plan;
               // Repair lái output thật: binding dựng lại từ plan đã sửa nên
               // caption cues, payoff/scene timing, narration và audio/loudnorm
               // của vòng sửa đều vào re-render, không chỉ overlay.
@@ -2509,6 +2648,9 @@ export class M811AutonomousCreatorService {
                   findCuratedStemSpec(selection.selectedTopic)?.viralHookLines?.length
                 ),
               });
+              if (repairedBinding.audioMode !== repairGate.effectiveAudioMode) {
+                repairedBinding.audioMode = repairGate.effectiveAudioMode;
+              }
               const repairedExport = await this.m810.exportFromJob({
                 signal: jobSignal,
                 jobId: job.m810JobId!,
@@ -2526,6 +2668,7 @@ export class M811AutonomousCreatorService {
                   excludeMusicTracks: recentMusicTracks,
                   ...designPlanExportOptions(repairedBinding),
                   acknowledgeWarnings: true,
+                  _testTtsUnavailable: opts._testTtsUnavailable === true,
                 },
               });
               if (repairedExport.status !== "COMPLETED" || !repairedExport.validation?.valid) {
@@ -2650,7 +2793,13 @@ export class M811AutonomousCreatorService {
           });
           qaReports = loop.reports;
           repairActions = loop.actions;
-          job.designPlan = loop.finalPlan;
+          // Vòng repair không được khôi phục plan C đè lên hạ cấp voice:
+          // provenance/QA phải giữ plan B music-only đã render thật.
+          job.designPlan =
+            voiceDowngraded && loop.finalPlan.format === "C_explainer_voice"
+              ? designPlan
+              : loop.finalPlan;
+          designPlan = job.designPlan;
           qaReport = loop.finalReport;
           // Best-so-far không phải bản render cuối: khôi phục MP4 của vòng tốt nhất.
           const lastReport = loop.reports[loop.reports.length - 1];
@@ -2947,12 +3096,16 @@ export class M811AutonomousCreatorService {
         qaReports: job.qaReports ?? [],
         repairActions: job.repairActions ?? [],
         designPlanRender: job.designPlanRender ?? null,
+        audioSubtitleStatus: job.audioSubtitleStatus,
         p1FrameVerification: job.p1FrameVerification ?? null,
         videoScorecard: job.videoScorecard ?? null,
         ocrEvidence: job.ocrEvidence ?? null,
         loudnessMeasurement: job.loudnessMeasurement ?? null,
         tiktokAutoPublish,
         musicAttribution,
+        // Nguồn hình từng scene (procedural/stock/generated + credit) để
+        // duyệt trước đăng; đọc từ scene.visual.asset của DesignPlan.
+        visualAssets: summarizeVisualAssets(job.designPlan ?? null),
         knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,
         agentExecution: job.agentExecution ?? null,
@@ -2996,6 +3149,10 @@ export class M811AutonomousCreatorService {
         `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
         postCopy.captionBody,
         ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
+        // Credit ảnh stock (CC BY/BY-SA bắt buộc ghi nguồn khi đăng).
+        ...visualAssetCreditLines(
+          summarizeVisualAssets(job.designPlan ?? designPlan ?? null)
+        ).flatMap((line) => [``, line]),
         ``,
         `--- REVENUE FUNNEL (1) ---`,
         postCopy.funnel?.enabled

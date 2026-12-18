@@ -15,6 +15,154 @@ import {
 } from "../m87/curatedStemRegistry.js";
 import { chooseVisualGrammar } from "./visualGrammar.js";
 
+import {
+  M89_KNOWN_MECHANISM_PRIMITIVES,
+  assessM89SceneGraph,
+  cloneDrawableM89SceneGraph,
+  type M89SceneMechanism,
+  type M89SceneVisualAsset,
+} from "./types.js";
+
+/**
+ * Chuỗi meta nội bộ (board/plan/scene/fallback/hiện dần...) không bao giờ
+ * được vẽ lên khung — lọc ngay ở bridge, renderer Python lọc lần nữa.
+ */
+const META_TEXT_RE =
+  /(\bboard\b|\bplan\b|\bscene\b|\bfallback\b|\bprimitive\b|\bmechanism\b|\blayout\b|\boverlay\b|\brenderer?\b|\bonScreenText\b|\bvisualEvents?\b|\btextAnchors?\b|\bconceptCards?\b|\bstatPills?\b|\bdesignplan\b|hiện dần|theo\s+(scene|cảnh|plan|thiết kế)|đúng\s+(plan|thiết kế)|chữ\s*\/\s*số|sơ đồ cơ chế|mô phỏng\s*&\s*sơ đồ|reveal dần|chip sự kiện|caption cue|theo từng cảnh|hiện theo nhịp)/i;
+
+export function isRendererMetaText(txt: unknown): boolean {
+  return META_TEXT_RE.test(String(txt ?? ""));
+}
+
+export function cleanRendererText(txt: unknown, fallback = ""): string {
+  const s = String(txt ?? "").replace(/\s+/g, " ").trim();
+  if (!s) return fallback;
+  return isRendererMetaText(s) ? fallback : s;
+}
+
+const EN_STOPWORDS = new Set([
+  "the", "of", "and", "to", "in", "is", "are", "was", "were", "why", "how",
+  "what", "when", "with", "from", "that", "this", "it", "its", "on", "for",
+  "as", "at", "by", "an", "be", "or", "not", "but", "than", "then", "into",
+  "over", "under", "because", "which", "their", "they", "you", "your",
+]);
+
+/** Phụ đề Anh lọt vào video Việt: nhiều stopword Anh, không dấu tiếng Việt. */
+export function looksEnglishCaption(txt: unknown): boolean {
+  const s = String(txt ?? "");
+  if (/[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(s)) return false;
+  const words = s.toLowerCase().match(/[a-z']+/g) ?? [];
+  if (words.length < 3) return false;
+  const hits = words.filter((w) => EN_STOPWORDS.has(w)).length;
+  return hits >= 3 || (hits >= 2 && hits / words.length >= 0.35);
+}
+
+export function normLabelKey(txt: unknown): string {
+  return String(txt ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .replace(/^\d+\s*[.)]\s*/, "")
+    .replace(/[^\p{L}\p{N}\s%°.,/+-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Lọc meta + dedupe nguyên văn, giữ thứ tự. */
+export function dedupeRendererLabels(labels: unknown[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const lab of labels ?? []) {
+    const s = cleanRendererText(lab, "");
+    const key = normLabelKey(s);
+    if (s && key && !seen.has(key)) {
+      seen.add(key);
+      out.push(s);
+    }
+  }
+  return out;
+}
+
+export interface RendererVisualEvent {
+  atSec: number;
+  kind: string;
+  label: string;
+}
+
+/**
+ * Dedupe nhãn bước/event trong cảnh và toàn video: nhãn đã hiện ở cảnh
+ * trước (seenAcrossScenes) hoặc trùng chữ đã neo trong cảnh (alreadyShown)
+ * thì không vẽ lại nguyên văn.
+ */
+export function dedupeVisualEventsForRender(
+  events: RendererVisualEvent[] | undefined,
+  seenAcrossScenes: Set<string>,
+  alreadyShown: unknown[] = []
+): RendererVisualEvent[] {
+  const shown = new Set(alreadyShown.map(normLabelKey).filter(Boolean));
+  const out: RendererVisualEvent[] = [];
+  for (const e of events ?? []) {
+    const label = cleanRendererText(e?.label, "");
+    const key = normLabelKey(label);
+    if (!label || !key || shown.has(key) || seenAcrossScenes.has(key)) continue;
+    seenAcrossScenes.add(key);
+    out.push({ ...e, label });
+  }
+  return out;
+}
+
+/**
+ * Mechanism truyền nguyên vẹn (elements/process/graph); primitive lạ hạ
+ * về text_board_fallback + warning cho payload metadata/layout_qa.
+ * Graph hợp lệ (có node kind thuộc registry) được giữ nguyên vẹn kể cả
+ * khi primitive lạ — renderer vẽ graph thay board chữ. Graph hỏng
+ * (rỗng / mọi node kind lạ) thì bỏ graph + warning rõ, không vẽ bừa.
+ */
+export function resolveMechanismForRender(
+  mechanism: M89SceneMechanism | null | undefined,
+  sceneIndex: number
+): { mechanism: M89SceneMechanism | null; warning: string | null } {
+  if (!mechanism) return { mechanism: null, warning: null };
+  const primitive = String(mechanism.primitive ?? "");
+  const elements = [...(mechanism.elements ?? [])];
+  const process = mechanism.process ?? "";
+  const graphAssessment = assessM89SceneGraph(mechanism.graph);
+  const graph = cloneDrawableM89SceneGraph(mechanism.graph);
+  const graphBroken = graphAssessment.status === "empty" || graphAssessment.status === "undrawable";
+  const graphBrokenNote = graphAssessment.status === "empty"
+    ? "scene graph rỗng (không có node) đã bị bỏ"
+    : `scene graph không vẽ được (mọi node kind lạ: ${graphAssessment.unknownKinds.join(", ")}) đã bị bỏ`;
+  const graphPartialNote = graphAssessment.status === "partial"
+    ? `scene graph giữ nguyên (${graphAssessment.drawableNodeCount}/${graphAssessment.nodeCount} node vẽ được, kind lạ ${graphAssessment.unknownKinds.join(", ")} bị renderer bỏ qua)`
+    : null;
+  if (M89_KNOWN_MECHANISM_PRIMITIVES.has(primitive)) {
+    const warnings = [
+      ...(graphBroken ? [`scene ${sceneIndex}: ${graphBrokenNote}`] : []),
+      ...(graphPartialNote ? [`scene ${sceneIndex}: ${graphPartialNote}`] : []),
+    ];
+    return {
+      mechanism: { primitive, elements, process, ...(graph ? { graph } : {}) },
+      warning: warnings.length > 0 ? warnings.join("; ") : null,
+    };
+  }
+  if (graph) {
+    return {
+      mechanism: { primitive: "text_board_fallback", elements, process, graph },
+      warning:
+        `scene ${sceneIndex}: primitive lạ '${primitive}' -> text_board_fallback ` +
+        `nhưng scene graph hợp lệ (${graphAssessment.drawableNodeCount}/${graphAssessment.nodeCount} node vẽ được) ` +
+        `được giữ nguyên để renderer vẽ graph` +
+        (graphPartialNote ? `; ${graphPartialNote}` : ""),
+    };
+  }
+  return {
+    mechanism: { primitive: "text_board_fallback", elements, process },
+    warning:
+      `scene ${sceneIndex}: primitive lạ '${primitive}' -> text_board_fallback (board chữ/số sạch)` +
+      (graphBroken ? `; ${graphBrokenNote}` : ""),
+  };
+}
+
 /** Resolve viral/explainer content format for renderer payload (myth/quiz/number → compact HUD). */
 export function resolveExperienceContentFormat(
   topic: string,
@@ -572,8 +720,10 @@ export async function renderViralMotionVideoOnly(params: {
   visualOnScreenText?: string[][];
   visualLayouts?: string[];
   visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
-  visualMechanisms?: Array<{ primitive: string; elements: string[]; process: string } | null>;
+  visualMechanisms?: Array<M89SceneMechanism | null>;
+  visualMechanismWarnings?: string[];
   visualTextAnchors?: Array<Array<{ text: string; element: string; mechanism: string }>>;
+  visualAssets?: Array<M89SceneVisualAsset | null>;
   eyePath?: Array<{ focalPoint?: { x: number; y: number }; focalZone?: string; captionAnchor?: string }>;
   tempDir: string;
   destVideoPath: string;
@@ -603,7 +753,12 @@ export async function renderViralMotionVideoOnly(params: {
     experience.title,
     theme.kind
   );
-  const hookLines = resolvePlanHookLines(params.hookText, experience.topic, experience.title, locale);
+  const hookLines = dedupeRendererLabels(
+    resolvePlanHookLines(params.hookText, experience.topic, experience.title, locale)
+  );
+  if (hookLines.length === 0) hookLines.push(cleanRendererText(experience.title, "Khám phá cơ chế"));
+  const seenEventLabels = new Set<string>();
+  const mechanismWarnings: string[] = [...(params.visualMechanismWarnings ?? [])];
 
   const activeSession = experience.activeControllerSessionId
     ? experience.controllerSessions[experience.activeControllerSessionId]
@@ -668,7 +823,7 @@ export async function renderViralMotionVideoOnly(params: {
       : null;
     const curatedScene = curatedStem && curatedBeat ? curatedStem.scenes[curatedBeat.beat] : undefined;
     const cleanConcepts = (scene.conceptsCovered ?? [])
-      .map((c) => String(c || "").trim())
+      .map((c) => cleanRendererText(c, ""))
       .filter(
         (c) =>
           c.length > 0 &&
@@ -681,10 +836,12 @@ export async function renderViralMotionVideoOnly(params: {
       localizedTopic.length <= 26
         ? localizedTopic
         : localizedTopic.slice(0, 26).replace(/\s+\S*$/, "").trim() || localizedTopic.slice(0, 26);
-    const boardLines = (params.visualOnScreenText?.[Math.min(i, Math.max(0, (params.visualOnScreenText?.length ?? 1) - 1))] ?? [])
-      .map((x) => String(x || "").trim()).filter(Boolean);
-    const planLabels = (params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? [])
-      .map((x) => String(x || "").trim()).filter(Boolean);
+    const boardLines = dedupeRendererLabels(
+      params.visualOnScreenText?.[Math.min(i, Math.max(0, (params.visualOnScreenText?.length ?? 1) - 1))] ?? []
+    );
+    const planLabels = dedupeRendererLabels(
+      params.visualLabels?.[Math.min(i, Math.max(0, (params.visualLabels?.length ?? 1) - 1))] ?? []
+    );
     const conceptCards: string[] = curatedScene
       ? curatedScene.cards.map((_, ci) =>
           curatedScene.cards[(ci + (curatedBeat?.subBeat ?? 0)) % curatedScene.cards.length]!)
@@ -702,7 +859,7 @@ export async function renderViralMotionVideoOnly(params: {
         if (!conceptCards.some((x) => x.toLowerCase() === c.toLowerCase())) conceptCards.push(c);
       }
       if (conceptCards.length < 3 && loc.purpose) {
-        const pClean = loc.purpose.trim();
+        const pClean = cleanRendererText(loc.purpose, "");
         if (pClean && !conceptCards.includes(pClean)) conceptCards.push(pClean);
       }
       while (conceptCards.length < 3) {
@@ -714,9 +871,12 @@ export async function renderViralMotionVideoOnly(params: {
         conceptCards.push(fallbackSteps[conceptCards.length]!);
       }
     }
-    const conceptKeyLine = curatedStem
-      ? resolveCuratedSceneKeyLine(curatedStem.keyFormula, i)
-      : `KEY: ${hookFull || experience.topic}`;
+    const conceptKeyLine = cleanRendererText(
+      curatedStem
+        ? resolveCuratedSceneKeyLine(curatedStem.keyFormula, i)
+        : `KEY: ${hookFull || experience.topic}`,
+      `KEY: ${hookFull || "Ý cốt lõi"}`
+    );
     if (visualMode === "concept") {
       if (curatedStem) {
         const pillTriplet = curatedStem.statPills.map(
@@ -747,29 +907,38 @@ export async function renderViralMotionVideoOnly(params: {
     const scale = dur / rawDur;
     // Caption karaoke cụm 2-4 từ (hướng video mẫu π): mở rộng cue sẵn có,
     // timing chia tỉ lệ theo từ trong cue gốc, không bịa timing từng từ.
-    const cues = expandCaptionCuesToKaraoke(
-      loc.subtitleCues.length > 0
-        ? loc.subtitleCues.map((c) => ({
-            startSec: Number(((Number(c.startSec) || 0) * scale).toFixed(3)),
-            endSec: Number(((Number(c.endSec) || rawDur) * scale).toFixed(3)),
-            text: c.text,
-          }))
-        : [{ startSec: 0, endSec: dur, text: loc.purpose || loc.title }]
-    );
+    const captionFallback =
+      cleanRendererText(loc.purpose, "") ||
+      dedupeRendererLabels(conceptCards)[0] ||
+      cleanRendererText(loc.title, "");
+    const cleanCueText = (txt: string) => {
+      const clean = cleanRendererText(txt, "");
+      if (!clean || (locale === "vi" && looksEnglishCaption(clean))) return captionFallback;
+      return clean;
+    };
+    const rawCues = (loc.subtitleCues.length > 0
+      ? loc.subtitleCues.map((c) => ({
+          startSec: Number(((Number(c.startSec) || 0) * scale).toFixed(3)),
+          endSec: Number(((Number(c.endSec) || rawDur) * scale).toFixed(3)),
+          text: cleanCueText(c.text),
+        }))
+      : [{ startSec: 0, endSec: dur, text: captionFallback }]
+    ).filter((c, ci, arr) => c.text && (ci === 0 || normLabelKey(c.text) !== normLabelKey(arr[ci - 1]!.text)));
+    const cues = expandCaptionCuesToKaraoke(rawCues);
 
-    const localizedCards = conceptCards
-      .slice(0, 3)
-      .map((c) => localizeViralConceptCardLine(c, locale));
+    const localizedCards = dedupeRendererLabels(
+      conceptCards.slice(0, 3).map((c) => localizeViralConceptCardLine(c, locale))
+    );
 
     return {
       sceneId: scene.sceneId,
-      title: loc.title,
-      purpose: loc.purpose,
+      title: cleanRendererText(loc.title, hookFull),
+      purpose: cleanRendererText(loc.purpose, ""),
       durationSec: dur,
       statPills,
       cues,
       conceptCards: localizedCards,
-      conceptSummary: loc.purpose || hookFull || experience.topic,
+      conceptSummary: cleanRendererText(loc.purpose, "") || hookFull || cleanRendererText(experience.topic, "Ý cốt lõi"),
       conceptKeyLine,
       diagramType: resolveCuratedDiagramType(curatedStem),
       // Grammar tổng quát: generic concept_map render cảnh động theo cơ chế,
@@ -787,18 +956,37 @@ export async function renderViralMotionVideoOnly(params: {
       layoutMode:
         params.visualLayouts?.[Math.min(i, Math.max(0, (params.visualLayouts?.length ?? 1) - 1))] ??
         ["mechanism_full", "comparison_split", "step_build", "zoom_callout"][i % 4],
-      visualEvents:
+      visualEvents: dedupeVisualEventsForRender(
         params.visualEvents?.[Math.min(i, Math.max(0, (params.visualEvents?.length ?? 1) - 1))] ??
-        cues.slice(0, 5).map((c, ci) => ({
-          atSec: Number(Math.max(0, c.startSec).toFixed(2)),
-          kind: ["reveal", "label", "arrow", "highlight", "transform"][ci % 5],
-          label: c.text.split(/\s+/).slice(0, 6).join(" "),
-        })),
+          cues.slice(0, 5).map((c, ci) => ({
+            atSec: Number(Math.max(0, c.startSec).toFixed(2)),
+            kind: ["reveal", "label", "arrow", "highlight", "transform"][ci % 5]!,
+            label: c.text.split(/\s+/).slice(0, 6).join(" "),
+          })),
+        seenEventLabels,
+        [
+          ...boardLines, ...planLabels, ...localizedCards,
+          ...(params.visualMechanisms?.[Math.min(i, Math.max(0, (params.visualMechanisms?.length ?? 1) - 1))]?.elements ?? []),
+          params.visualMechanisms?.[Math.min(i, Math.max(0, (params.visualMechanisms?.length ?? 1) - 1))]?.process ?? "",
+        ]
+      ),
       eyePath: params.eyePath?.[Math.min(i, Math.max(0, (params.eyePath?.length ?? 1) - 1))] ?? null,
-      mechanism:
-        params.visualMechanisms?.[Math.min(i, Math.max(0, (params.visualMechanisms?.length ?? 1) - 1))] ?? null,
+      mechanism: (() => {
+        const resolved = resolveMechanismForRender(
+          params.visualMechanisms?.[Math.min(i, Math.max(0, (params.visualMechanisms?.length ?? 1) - 1))] ?? null,
+          i
+        );
+        if (resolved.warning && !mechanismWarnings.includes(resolved.warning)) {
+          mechanismWarnings.push(resolved.warning);
+        }
+        return resolved.mechanism;
+      })(),
       textAnchors:
         params.visualTextAnchors?.[Math.min(i, Math.max(0, (params.visualTextAnchors?.length ?? 1) - 1))] ?? [],
+      // Asset gắn đúng scene của plan, không clamp nhân bản sang scene
+      // compose thừa (ảnh minh họa sai cảnh tệ hơn procedural). Truyền
+      // nguyên vẹn; renderer fallback + warning khi file thiếu/hỏng.
+      ...(params.visualAssets?.[i] ? { asset: params.visualAssets[i] } : {}),
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
       // Centre label for the generic concept_map archetype (topic name, never invented data)
       // Chữ trung tâm concept-map không được là tiếng Anh chưa Việt hóa
@@ -846,6 +1034,7 @@ export async function renderViralMotionVideoOnly(params: {
     hookLines,
     totalDurationSec,
     scenes: scenesPayload,
+    mechanismWarnings,
   };
 
   const payloadPath = path.join(tempDir, "viral_payload.json");

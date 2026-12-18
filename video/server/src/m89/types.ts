@@ -48,6 +48,209 @@ export interface SceneEyePath {
   rationale: string;
 }
 
+/** Primitive mechanism renderer vẽ thật (M8.11 vòng 2 gồm buoyancy/lattice/layers). */
+export type M89MechanismPrimitive =
+  | "two_state_comparison"
+  | "process_flow"
+  | "transformation"
+  | "ratio_board"
+  | "structure_diagram"
+  | "timeline_board"
+  | "algorithm_board"
+  | "text_board_fallback"
+  | "buoyancy_density"
+  | "molecular_lattice"
+  | "stratified_layers";
+
+export const M89_KNOWN_MECHANISM_PRIMITIVES: ReadonlySet<string> = new Set<M89MechanismPrimitive>([
+  "two_state_comparison", "process_flow", "transformation", "ratio_board",
+  "structure_diagram", "timeline_board", "algorithm_board", "text_board_fallback",
+  "buoyancy_density", "molecular_lattice", "stratified_layers",
+]);
+
+/**
+ * Scene graph (contract "scene-graph.v1"): đồ thị phần tử cơ chế renderer
+ * vẽ trực tiếp (node = vật thể/khái niệm, edge = quan hệ). Graph đi kèm
+ * mechanism qua binding/bridge nguyên vẹn; primitive lạ mà graph hợp lệ
+ * thì graph vẫn vẽ được (primitive hạ text_board_fallback), graph hỏng
+ * (rỗng / mọi node kind lạ) thì bỏ graph + warning, không vẽ bừa.
+ */
+export type M89SceneGraphNodeKind =
+  | "container"
+  | "liquid"
+  | "solid_block"
+  | "particle_field"
+  | "node_link"
+  | "layer_stack"
+  | "bar_compare"
+  | "number_line"
+  | "grid_cells"
+  | "arrow_flow"
+  | "thermometer"
+  | "balance"
+  | "wave"
+  | "orbit"
+  | "timeline_steps"
+  | "tree_nodes"
+  | "concept_node";
+
+export const M89_SCENE_GRAPH_NODE_KINDS: ReadonlySet<string> =
+  new Set<M89SceneGraphNodeKind>([
+    "container", "liquid", "solid_block", "particle_field", "node_link",
+    "layer_stack", "bar_compare", "number_line", "grid_cells", "arrow_flow",
+    "thermometer", "balance", "wave", "orbit", "timeline_steps",
+    "tree_nodes", "concept_node",
+  ]);
+
+export interface M89SceneGraphNode {
+  id: string;
+  /** Kind thuộc registry renderer; lạ = node không vẽ được. */
+  kind: M89SceneGraphNodeKind | (string & {});
+  /** Nhãn hiện trên hình; phải neo mechanism.elements của scene. */
+  label: string;
+  role?: string;
+  /** Trạng thái chuẩn hoá lái hình (nhiệt độ, mực 0..1, tỉ lệ 0..1, tone). */
+  state?: {
+    temperature?: number;
+    level?: number;
+    ratio?: number;
+    value?: number;
+    tone?: "hot" | "cold" | "neutral" | "accent" | "positive" | "negative" | (string & {});
+  };
+  /** Dãy số kèm node (vd cột so sánh, mốc trục số). */
+  values?: number[];
+}
+
+export type M89SceneGraphEdgeRelation =
+  | "inside"
+  | "above"
+  | "below"
+  | "beside"
+  | "flows_to"
+  | "connects"
+  | "contrasts"
+  | "causes";
+
+export interface M89SceneGraphEdge {
+  from: string;
+  to: string;
+  relation: M89SceneGraphEdgeRelation | (string & {});
+  label?: string;
+}
+
+export interface M89SceneGraph {
+  version: "scene-graph.v1" | (string & {});
+  seed: number;
+  nodes: M89SceneGraphNode[];
+  edges: M89SceneGraphEdge[];
+}
+
+export interface M89SceneGraphAssessment {
+  /** absent = không khai graph (plan cũ); empty = khai mà không có node;
+   *  undrawable = có node nhưng mọi kind đều lạ; partial = một phần node
+   *  kind lạ (phần còn lại vẫn vẽ được); valid = vẽ được toàn bộ. */
+  status: "absent" | "empty" | "undrawable" | "partial" | "valid";
+  nodeCount: number;
+  drawableNodeCount: number;
+  /** Kind lạ gặp trong graph (dedupe, giữ thứ tự). */
+  unknownKinds: string[];
+}
+
+/** Đọc graph phòng thủ qua unknown: plan/binding có thể đến từ JSON cũ. */
+export function assessM89SceneGraph(graph: unknown): M89SceneGraphAssessment {
+  if (graph == null) {
+    return { status: "absent", nodeCount: 0, drawableNodeCount: 0, unknownKinds: [] };
+  }
+  const nodes =
+    typeof graph === "object" && !Array.isArray(graph) &&
+    Array.isArray((graph as { nodes?: unknown }).nodes)
+      ? ((graph as { nodes: unknown[] }).nodes)
+      : [];
+  if (nodes.length === 0) {
+    return { status: "empty", nodeCount: 0, drawableNodeCount: 0, unknownKinds: [] };
+  }
+  const unknownKinds: string[] = [];
+  let drawableNodeCount = 0;
+  for (const node of nodes) {
+    const kind =
+      node && typeof node === "object"
+        ? String((node as { kind?: unknown }).kind ?? "")
+        : "";
+    if (M89_SCENE_GRAPH_NODE_KINDS.has(kind)) drawableNodeCount += 1;
+    else if (!unknownKinds.includes(kind || "(thiếu kind)")) {
+      unknownKinds.push(kind || "(thiếu kind)");
+    }
+  }
+  const status =
+    drawableNodeCount === 0 ? "undrawable"
+    : unknownKinds.length > 0 ? "partial"
+    : "valid";
+  return { status, nodeCount: nodes.length, drawableNodeCount, unknownKinds };
+}
+
+/** Graph còn vẽ được (valid/partial) thì clone sâu nguyên vẹn, hỏng thì undefined. */
+export function cloneDrawableM89SceneGraph(
+  graph: unknown
+): M89SceneGraph | undefined {
+  const { status } = assessM89SceneGraph(graph);
+  if (status !== "valid" && status !== "partial") return undefined;
+  try {
+    return JSON.parse(JSON.stringify(graph)) as M89SceneGraph;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface M89SceneMechanism {
+  /** Tên primitive; lạ sẽ được binding/bridge hạ về text_board_fallback + warning. */
+  primitive: M89MechanismPrimitive | (string & {});
+  elements: string[];
+  process: string;
+  /** Scene graph vẽ trực tiếp cơ chế của scene (tùy chọn, plan cũ không có). */
+  graph?: M89SceneGraph;
+}
+
+/** Vùng tỉ lệ 0..1 (contract M8.11: {x,y,w,h}; width/height cũng được nhận). */
+export interface M89AssetRegion {
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  width?: number;
+  height?: number;
+  /** Nhãn phần tử neo tại vùng này (dạng list của anchorRegions). */
+  label?: string;
+  element?: string;
+}
+
+/**
+ * Ảnh minh họa nền một scene (DesignPlan scene.visual.asset). Renderer chỉ
+ * đọc file local tại `path` (không tải mạng): url không có path local,
+ * file thiếu/hỏng đều fallback procedural + warning ASSET_* vào layout QA.
+ * source ngoài licensed_stock/generated không được composite.
+ */
+export interface M89SceneVisualAsset {
+  source: "licensed_stock" | "generated" | (string & {});
+  path?: string | null;
+  url?: string | null;
+  license?: string | null;
+  attribution?: string | null;
+  sourceUrl?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  licenseUrl?: string | null;
+  title?: string | null;
+  creator?: string | null;
+  reason?: string | null;
+  imageStats?: { meanLuma?: number; lumaVariance?: number } | null;
+  /** Phần tử cơ chế hiện trong ảnh, neo nhãn theo anchorRegions. */
+  mechanismElements?: string[];
+  /** Vùng chủ thể chính 0..1: cover-crop căn tâm vùng này. */
+  focalRegion?: M89AssetRegion | null;
+  /** Vùng từng phần tử mechanism (khóa = tên element) theo khung 9:16. */
+  anchorRegions?: Record<string, M89AssetRegion> | M89AssetRegion[] | null;
+}
+
 export interface M89ExportOptions {
   aspectRatio?: M89VideoAspectRatio;
   width?: number;
@@ -96,9 +299,13 @@ export interface M89ExportOptions {
   /** Sự kiện hình từng cảnh (atSec từ đầu cảnh) renderer thực thi reveal mỗi ~1.2-2s. */
   visualEvents?: Array<Array<{ atSec: number; kind: string; label: string }>>;
   /** Cơ chế visual từng scene (primitive/elements/process) gắn claim. */
-  visualMechanisms?: Array<{ primitive: string; elements: string[]; process: string } | null>;
+  visualMechanisms?: Array<M89SceneMechanism | null>;
+  /** Warning binding mechanism (primitive lạ đã hạ board sạch) cho metadata/QA. */
+  visualMechanismWarnings?: string[];
   /** Cặp chữ–visual từng scene: chữ neo phần tử đang hiện. */
   visualTextAnchors?: Array<Array<{ text: string; element: string; mechanism: string }>>;
+  /** Ảnh asset minh họa nền từng scene (null = procedural như cũ). */
+  visualAssets?: Array<M89SceneVisualAsset | null>;
   /** Provenance label for the render binding (e.g. design-plan.v1:B_hook_board:algorithm_board). */
   renderBinding?: string;
   /** Integrated loudness target (LUFS) for loudnorm; default -14. QA repair

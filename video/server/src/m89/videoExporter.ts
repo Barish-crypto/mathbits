@@ -560,6 +560,7 @@ export async function renderExperienceToMp4(params: {
               visualEvents: options.visualEvents,
               visualMechanisms: options.visualMechanisms,
               visualTextAnchors: options.visualTextAnchors,
+              visualAssets: options.visualAssets,
               eyePath: options.eyePath,
               tempDir,
               destVideoPath: viralVideoPath,

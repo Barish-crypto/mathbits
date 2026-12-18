@@ -110,6 +110,17 @@ Providers default to **real**. They **do not pretend success** when credentials 
 
 See `.env.example` for full variable list (placeholders only).
 
+## Ảnh stock có license (sidecar Openverse)
+
+`tools/asset_fetch/fetch_openverse_assets.py` chạy ngoài runtime server:
+đọc DesignPlan JSON, suy từ khóa tiếng Anh từ `visual.mechanism` từng scene,
+tìm ảnh Openverse chỉ license CC0/CC BY/CC BY-SA (lọc thương mại), tải vào
+cache kèm `attribution.json`, ghi `scene.visual.asset` vào bản sao plan.
+Không lấy được ảnh hoặc gặp HTTP 429 (rate limit ẩn danh) thì scene giữ
+procedural kèm lý do, dừng ngay không retry dồn dập. Credit stock hiện trong
+provenance, caption `post_ready.txt` và dashboard (nguồn hình từng scene) để
+duyệt trước đăng. Chi tiết: [tools/asset_fetch/README.md](tools/asset_fetch/README.md).
+
 ## Docs
 
 - [Installation](docs/INSTALLATION.md)

@@ -19,6 +19,7 @@ import {
   resolveExportSceneDurations,
 } from "../m89/renderBindingHelpers.js";
 import type { M87ComposedExperience } from "../m87/types.js";
+import { resolveMechanismForRender } from "../m89/viralMotionBridge.js";
 
 function plan(format: DesignPlan["format"]): DesignPlan {
   const duration = 90; // mặc định 90s mọi format (Abigail 2026-12-15)
@@ -206,5 +207,169 @@ describe("designPlanRender golden (lát 4)", () => {
     );
     assert.deepEqual(matched.found, ["20 lần đoán. Hết."]);
     assert.equal(matched.missing.length, 1);
+  });
+});
+
+describe("designPlanRender mechanism binding (M8.11 vòng 2)", () => {
+  it("primitive mới truyền nguyên vẹn mechanism/anchors, không warning", () => {
+    const p = plan("B_hook_board");
+    const prims = ["buoyancy_density", "molecular_lattice", "stratified_layers"] as const;
+    prims.forEach((primitive, i) => {
+      // DesignPlan type phía designPlan.ts có thể chưa khai primitive mới;
+      // binding phải truyền nguyên vẹn bất kể.
+      (p.scenes[i]!.visual as { mechanism?: unknown }).mechanism = {
+        primitive,
+        claimId: "claim_core",
+        elements: ["Cục băng", "Mặt nước"],
+        process: "Băng nổi trên mặt nước",
+      };
+      (p.scenes[i]!.visual as { textAnchors?: unknown }).textAnchors = [
+        { text: "0,92 g/cm³", element: "Cục băng", mechanism: "nhẹ hơn nước", claimId: "claim_core" },
+      ];
+    });
+    const binding = buildDesignPlanRenderBinding(p);
+    assert.deepEqual(binding.visualMechanisms.slice(0, 3).map((m) => m?.primitive), [...prims]);
+    assert.deepEqual(binding.visualMechanisms[0]?.elements, ["Cục băng", "Mặt nước"]);
+    assert.equal(binding.visualMechanisms[0]?.process, "Băng nổi trên mặt nước");
+    assert.deepEqual(binding.visualTextAnchors[0], [
+      { text: "0,92 g/cm³", element: "Cục băng", mechanism: "nhẹ hơn nước" },
+    ]);
+    assert.deepEqual(binding.visualMechanismWarnings, []);
+    const opts = designPlanExportOptions(binding);
+    assert.deepEqual(opts.visualMechanisms?.slice(0, 3).map((m) => m?.primitive), [...prims]);
+  });
+
+  it("primitive lạ -> text_board_fallback + warning metadata, elements/process giữ nguyên", () => {
+    const p = plan("B_hook_board");
+    (p.scenes[0]!.visual as { mechanism?: unknown }).mechanism = {
+      primitive: "quantum_foam_v9",
+      claimId: "claim_core",
+      elements: ["0,92 < 1,00"],
+      process: "Băng nhẹ hơn nước",
+    };
+    const binding = buildDesignPlanRenderBinding(p);
+    assert.equal(binding.visualMechanisms[0]?.primitive, "text_board_fallback");
+    assert.deepEqual(binding.visualMechanisms[0]?.elements, ["0,92 < 1,00"]);
+    assert.equal(binding.visualMechanisms[0]?.process, "Băng nhẹ hơn nước");
+    assert.equal(binding.visualMechanismWarnings.length, 1);
+    assert.match(binding.visualMechanismWarnings[0]!, /quantum_foam_v9/);
+    assert.ok(binding.notes.some((n) => n.includes("quantum_foam_v9")));
+    const opts = designPlanExportOptions(binding);
+    assert.deepEqual(opts.visualMechanismWarnings, binding.visualMechanismWarnings);
+  });
+});
+
+describe("scene graph qua binding/bridge (scene-graph.v1)", () => {
+  const goodGraph = {
+    version: "scene-graph.v1",
+    seed: 7,
+    nodes: [
+      { id: "ice", kind: "solid_block", label: "Cục băng", state: { ratio: 0.92, tone: "cold" }, values: [0.92] },
+      { id: "water", kind: "liquid", label: "Mặt nước" },
+    ],
+    edges: [{ from: "ice", to: "water", relation: "above" }],
+  };
+  const emptyGraph = { version: "scene-graph.v1", seed: 7, nodes: [], edges: [] };
+  const undrawableGraph = {
+    version: "scene-graph.v1",
+    seed: 7,
+    nodes: [{ id: "x", kind: "hologram_unicorn", label: "Cục băng" }],
+    edges: [],
+  };
+  function planWithMechanism(primitive: string, graph?: unknown): DesignPlan {
+    const p = plan("B_hook_board");
+    (p.scenes[0]!.visual as { mechanism?: unknown }).mechanism = {
+      primitive,
+      claimId: "claim_core",
+      elements: ["Cục băng", "Mặt nước"],
+      process: "Băng nổi trên mặt nước",
+      ...(graph !== undefined ? { graph } : {}),
+    };
+    return p;
+  }
+
+  it("binding: primitive quen mang graph nguyên vẹn xuống export options, không warning", () => {
+    const binding = buildDesignPlanRenderBinding(planWithMechanism("buoyancy_density", goodGraph));
+    assert.equal(binding.visualMechanisms[0]?.primitive, "buoyancy_density");
+    assert.deepEqual(binding.visualMechanisms[0]?.graph, goodGraph);
+    assert.deepEqual(binding.visualMechanismWarnings, []);
+    const opts = designPlanExportOptions(binding);
+    assert.deepEqual(opts.visualMechanisms?.[0]?.graph, goodGraph);
+  });
+
+  it("binding: primitive lạ + graph hợp lệ -> text_board_fallback nhưng graph vẫn giữ + warning rõ", () => {
+    const binding = buildDesignPlanRenderBinding(planWithMechanism("quantum_foam_v9", goodGraph));
+    assert.equal(binding.visualMechanisms[0]?.primitive, "text_board_fallback");
+    assert.deepEqual(binding.visualMechanisms[0]?.graph, goodGraph);
+    assert.equal(binding.visualMechanismWarnings.length, 1);
+    assert.match(binding.visualMechanismWarnings[0]!, /quantum_foam_v9/);
+    assert.match(binding.visualMechanismWarnings[0]!, /scene graph hợp lệ.*giữ nguyên/);
+  });
+
+  it("binding: graph hỏng (rỗng/kind lạ toàn bộ) bị bỏ + warning, primitive quen vẫn giữ", () => {
+    for (const graph of [emptyGraph, undrawableGraph]) {
+      const binding = buildDesignPlanRenderBinding(planWithMechanism("buoyancy_density", graph));
+      assert.equal(binding.visualMechanisms[0]?.primitive, "buoyancy_density");
+      assert.equal(binding.visualMechanisms[0]?.graph, undefined);
+      assert.equal(binding.visualMechanismWarnings.length, 1);
+      assert.match(binding.visualMechanismWarnings[0]!, /scene graph.*đã bị bỏ/);
+    }
+    const binding = buildDesignPlanRenderBinding(planWithMechanism("quantum_foam_v9", emptyGraph));
+    assert.equal(binding.visualMechanisms[0]?.primitive, "text_board_fallback");
+    assert.equal(binding.visualMechanisms[0]?.graph, undefined);
+    assert.match(binding.visualMechanismWarnings[0]!, /quantum_foam_v9/);
+    assert.match(binding.visualMechanismWarnings[0]!, /scene graph rỗng.*đã bị bỏ/);
+  });
+
+  it("bridge resolveMechanismForRender giữ graph qua resolve mọi nhánh", () => {
+    const known = resolveMechanismForRender(
+      { primitive: "buoyancy_density", elements: ["Cục băng", "Mặt nước"], process: "Băng nổi", graph: goodGraph as never },
+      0
+    );
+    assert.equal(known.mechanism?.primitive, "buoyancy_density");
+    assert.deepEqual(known.mechanism?.graph, goodGraph);
+    assert.equal(known.warning, null);
+
+    const unknownValid = resolveMechanismForRender(
+      { primitive: "quantum_foam_v9", elements: ["Cục băng"], process: "Băng nổi", graph: goodGraph as never },
+      1
+    );
+    assert.equal(unknownValid.mechanism?.primitive, "text_board_fallback");
+    assert.deepEqual(unknownValid.mechanism?.graph, goodGraph);
+    assert.match(unknownValid.warning ?? "", /primitive lạ 'quantum_foam_v9'/);
+    assert.match(unknownValid.warning ?? "", /scene graph hợp lệ.*giữ nguyên.*renderer vẽ graph/);
+
+    for (const graph of [emptyGraph, undrawableGraph]) {
+      const broken = resolveMechanismForRender(
+        { primitive: "quantum_foam_v9", elements: ["Cục băng"], process: "Băng nổi", graph: graph as never },
+        2
+      );
+      assert.equal(broken.mechanism?.primitive, "text_board_fallback");
+      assert.equal(broken.mechanism?.graph, undefined);
+      assert.match(broken.warning ?? "", /scene graph.*đã bị bỏ/);
+    }
+
+    // Graph một phần kind lạ: phần vẽ được vẫn giữ nguyên, warning ghi rõ.
+    const partialGraph = {
+      version: "scene-graph.v1", seed: 7,
+      nodes: [...goodGraph.nodes, { id: "ghost", kind: "hologram_unicorn", label: "Bóng ma" }],
+      edges: goodGraph.edges,
+    };
+    const partial = resolveMechanismForRender(
+      { primitive: "buoyancy_density", elements: ["Cục băng", "Mặt nước"], process: "Băng nổi", graph: partialGraph as never },
+      3
+    );
+    assert.deepEqual(partial.mechanism?.graph, partialGraph);
+    assert.match(partial.warning ?? "", /2\/3 node vẽ được/);
+
+    // Không graph: hành vi cũ nguyên vẹn.
+    const legacy = resolveMechanismForRender(
+      { primitive: "quantum_foam_v9", elements: ["Cục băng"], process: "Băng nổi" },
+      4
+    );
+    assert.equal(legacy.mechanism?.graph, undefined);
+    assert.equal(
+      legacy.warning,
+      "scene 4: primitive lạ 'quantum_foam_v9' -> text_board_fallback (board chữ/số sạch)");
   });
 });
