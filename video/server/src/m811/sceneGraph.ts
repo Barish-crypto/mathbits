@@ -281,7 +281,12 @@ export function isLightningRelevant(foldedText: string): boolean {
     (/\bplasma\b/.test(t) && /\b(set|ion|kenh|dien)\b/.test(t)) ||
     (/\bion hoa\b/.test(t) && /\b(khong khi|kenh|set|plasma)\b/.test(t)) ||
     (/\bphong dien\b/.test(t) && /\b(set|may|khong khi)\b/.test(t)) ||
-    /\bset\b/.test(t)
+    // "sét" trơ chỉ tính khi có ngữ cảnh sét thật đi kèm ("Sét nóng
+    // hơn Mặt Trời"): text đã fold nên "set" cũng là động từ tiếng Anh
+    // ("direction that set the projectile's motion") — bare /\bset\b/
+    // từng dựng graph kênh plasma sét cho scene ném xiên.
+    (/\bset\b/.test(t) &&
+      /\b(mat troi|nhiet|plasma|dien|may|sam|tia|kenh|khong khi|ion|nong)\b/.test(t))
   );
 }
 
@@ -295,6 +300,111 @@ export const LIGHTNING_ROLES = [
   "temperature_compare",
   "sun",
 ] as const;
+
+/**
+ * Role họ số mũ/Avogadro (vòng 4): cơ thể người pictogram + trường hạt
+ * nguyên tử + thang lũy thừa mười đếm bậc độ lớn, cầu nối mol/hằng số
+ * Avogadro, phân tử nước/nguyên tử thành phần, trao đổi nguyên tử.
+ */
+export const EXPONENT_ROLES = [
+  "human_body",
+  "atom_field",
+  "exponent_ladder",
+  "mole_bridge",
+  "avogadro_constant",
+  "body_mass",
+  "water_molecule",
+  "element_atom",
+  "atom_exchange",
+] as const;
+
+export function isExponentRelevant(foldedText: string): boolean {
+  const t = foldedText;
+  return (
+    /\bavogadro\b|\bnguyen tu\b|\batom\b|\bso mol\b|\bluy thua\b/.test(t) ||
+    /10[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t)
+  );
+}
+
+/**
+ * Nhãn graph ghép máy móc từ đối tượng generic ("trạng thái của giá
+ * trị", "liên kết của giá trị", "cột tỉ lệ của giá trị", "trục số của
+ * giá trị" — frame thật job Avogadro). Đồng bộ ý với
+ * isGenericMechanismLabel của designPlan (module này không import
+ * designPlan để tránh vòng lặp).
+ */
+const GENERIC_GRAPH_OBJECTS = new Set([
+  "gia tri", "khai niem", "khai niem dang xet", "dai luong",
+  "dai luong dang xet", "trang thai", "lien ket", "doi tuong",
+  "noi dung", "co che", "phan tu", "yeu to", "thong so", "tham so",
+]);
+const GENERIC_GRAPH_FRAMES = [
+  "trang thai", "lien ket", "cot ti le", "truc so", "cot gia tri",
+  "o du lieu", "buoc xu ly", "qua trinh bien doi", "ket qua",
+  "ky vong", "quy luat", "so hang tiep theo", "moc", "truc",
+  "cot so sanh", "so lieu so sanh", "trang thai con lai",
+];
+
+export function isGenericGraphLabel(text: string): boolean {
+  const folded = fold(String(text || ""))
+    .replace(/[?.!,;:"“”'()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!folded) return true;
+  if (GENERIC_GRAPH_OBJECTS.has(folded) || /^gia tri [a-z]$/.test(folded)) {
+    return true;
+  }
+  const template = folded.match(
+    /^(.+?) (la noi co che dien ra|thay doi trang thai|dang bien doi ro dan|duoc doi chieu ro dan)$/
+  );
+  if (template && GENERIC_GRAPH_OBJECTS.has(template[1]!)) return true;
+  for (const frame of GENERIC_GRAPH_FRAMES) {
+    const prefix = `${frame} cua `;
+    if (folded.startsWith(prefix)) {
+      const object = folded.slice(prefix.length).trim();
+      if (GENERIC_GRAPH_OBJECTS.has(object) || /^gia tri [a-z]$/.test(object)) {
+        return true;
+      }
+    }
+  }
+  const anchored = folded.match(/(?:gan voi|—|-)\s*(.+)$/);
+  if (anchored && GENERIC_GRAPH_OBJECTS.has(anchored[1]!.trim())) return true;
+  return false;
+}
+
+/**
+ * Chữ ký graph (tập kind+label+edge, bỏ seed/id) để bắt graph lặp
+ * nguyên trạng qua nhiều scene — dùng chung builder/validator/QA.
+ */
+export function sceneGraphSignature(graph: SceneGraph): string {
+  const normalize = (text: unknown): string =>
+    String(text ?? "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/[^\p{L}\p{N}\s%°.,/+-]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
+  const edges = Array.isArray(graph?.edges) ? graph.edges : [];
+  const keyById = new Map(
+    nodes.map((n) => [String(n.id ?? ""), `${n.kind}:${normalize(n.label)}`])
+  );
+  const nodePart = nodes
+    .map((n) => `${n.kind}:${normalize(n.label)}`)
+    .sort()
+    .join(",");
+  const edgePart = edges
+    .map((e) =>
+      `${keyById.get(String(e.from ?? "")) ?? e.from}->` +
+      `${keyById.get(String(e.to ?? "")) ?? e.to}:` +
+      `${normalize(e.relation)}:${normalize(e.label)}`
+    )
+    .sort()
+    .join(",");
+  return `${nodePart}|${edgePart}`;
+}
 
 const GATED_KINDS: Record<string, (t: string) => boolean> = {
   wave: isWaveRelevant,
@@ -364,7 +474,8 @@ export function validateSceneGraph(
     isWaveRelevant(foldedFocus) ||
     isBalanceRelevant(foldedFocus) ||
     isOrbitRelevant(foldedFocus) ||
-    isLightningRelevant(foldedFocus);
+    isLightningRelevant(foldedFocus) ||
+    isExponentRelevant(foldedFocus);
   const foldedContext = focusHasFamily ? foldedFocus : fold(`${claimContextText} ${focusText}`);
   const foldedElementText = fold(elements.join(" "));
   // Không có context tường minh: chỉ chặn khi elements tự khai một họ
@@ -396,14 +507,28 @@ export function validateSceneGraph(
         `SCENE_GRAPH_FRAGMENT_LABEL: node "${id}" label "${label}" là mảnh từ/tên biến thô, phải là cụm trọn suy từ ngữ cảnh`
       );
     }
+    if (label && isGenericGraphLabel(label)) {
+      errors.push(
+        `SCENE_GRAPH_GENERIC_LABEL: node "${id}" label "${label}" ghép máy móc từ đối tượng generic — nhãn phải là đối tượng thật của claim (cơ thể người, nguyên tử, thang lũy thừa...), không "trạng thái/liên kết/cột tỉ lệ/trục số của giá trị"`
+      );
+    }
     // Cổng liên quan primitive: wave/balance/orbit và tổ hợp plasma chỉ
     // được xuất hiện khi ngữ cảnh scene thật về họ đó.
     const role = String(node.role ?? "");
     const isPlasmaRole = (LIGHTNING_ROLES as readonly string[]).includes(role);
+    const isExponentRole = (EXPONENT_ROLES as readonly string[]).includes(role);
     const gate = GATED_KINDS[String(node.kind)];
-    if (gate || isPlasmaRole) {
-      const relevant = isPlasmaRole ? isLightningRelevant : gate!;
-      const what = isPlasmaRole ? `role "${role}" (kênh plasma sét)` : `kind "${String(node.kind)}"`;
+    if (gate || isPlasmaRole || isExponentRole) {
+      const relevant = isPlasmaRole
+        ? isLightningRelevant
+        : isExponentRole
+          ? isExponentRelevant
+          : gate!;
+      const what = isPlasmaRole
+        ? `role "${role}" (kênh plasma sét)`
+        : isExponentRole
+          ? `role "${role}" (họ số mũ/Avogadro)`
+          : `kind "${String(node.kind)}"`;
       if (foldedContext.trim()) {
         if (!relevant(foldedContext)) {
           errors.push(
@@ -428,7 +553,11 @@ export function validateSceneGraph(
       const plasmaSelfAnchored =
         isPlasmaRole &&
         /\b(may|plasma|tia set|kenh set|mat dat|mat troi|ion hoa|nhiet ke|nhiet do)\b/.test(foldedLabel);
-      if (!plasmaSelfAnchored && !foldedElements.some((el) => el && foldedLabel.includes(el))) {
+      const exponentSelfAnchored =
+        isExponentRole &&
+        /\b(co the nguoi|nguyen tu|thang luy thua|so mol|avogadro|phan tu nuoc|trao doi khi|khoi luong)\b/.test(foldedLabel);
+      if (!plasmaSelfAnchored && !exponentSelfAnchored &&
+          !foldedElements.some((el) => el && foldedLabel.includes(el))) {
         errors.push(
           `SCENE_GRAPH_LABEL_UNANCHORED: node "${id}" label "${label}" không khớp mechanism element nào (${elements.join(", ")})`
         );
@@ -677,6 +806,7 @@ interface DeriveContext {
   claimFolded: string;
   /** Biến thể deterministic 0..2 theo sceneIndex + mệnh đề objective. */
   variant: number;
+  sceneIndex: number;
   elements: string[];
   b: GraphBuilder;
 }
@@ -828,7 +958,25 @@ function repairElements(
   concepts: string[]
 ): string[] {
   const repaired = elements.map((el) => repairElement(el, contextText, concepts));
-  return repaired.filter(
+  // Element generic ("giá trị", "khái niệm đang xét") không phải đối
+  // tượng thật: thay bằng khái niệm danh từ thật từ claim chưa dùng,
+  // không để nhãn graph ghép "trạng thái/liên kết/cột tỉ lệ của giá trị".
+  const used = new Set(repaired.map((e) => fold(e)));
+  const replacements = [
+    ...concepts,
+    ...extractClaimConceptsSimple(contextText, repaired),
+  ]
+    .map((c) => sanitizeNodeLabel(String(c).trim(), fold(contextText)))
+    .filter((c) => c && !isGenericGraphLabel(c) && !isFragmentLabel(c) &&
+      !isMetaLabel(c) && !isPureNumberLabel(c));
+  const fixed = repaired.map((el) => {
+    if (!isGenericGraphLabel(el)) return el;
+    const replacement = replacements.find((c) => !used.has(fold(c)));
+    if (!replacement) return el;
+    used.add(fold(replacement));
+    return replacement;
+  });
+  return fixed.filter(
     (e, i, arr) => e && arr.findIndex((x) => fold(x) === fold(e)) === i
   );
 }
@@ -873,10 +1021,15 @@ function enrichThinGraph(ctx: DeriveContext): void {
     const id = b.add("concept_node", label, { role: "claim_concept", anchorElement: anchor });
     b.edge(id, b.nodes[0]!.id, "connects");
   }
-  // Claim không trích được khái niệm nào: vẫn đủ 3 node neo element.
+  // Claim không trích được khái niệm nào: node bổ sung lấy mệnh đề cơ
+  // chế thật của scene, không template generic "trạng thái của X".
+  const processClause = String(ctx.mechanism.process || "")
+    .split(/;|,\s+/)
+    .map((c) => c.trim())
+    .find((c) => c.split(/\s+/).length >= 4 && !isGenericGraphLabel(c));
   const fallbacks = [
-    `trạng thái của ${ctx.elements[0]}`,
-    `quá trình của ${ctx.elements[0]} tiếp diễn`,
+    ...(processClause ? [processClause] : []),
+    `${ctx.elements[0]} trong cơ chế đang diễn ra`,
   ];
   for (const label of fallbacks) {
     if (b.nodes.length >= 3) break;
@@ -1169,6 +1322,7 @@ function relevantInScene(
     isBalanceRelevant(ctx.focusFolded) ||
     isOrbitRelevant(ctx.focusFolded) ||
     isLightningRelevant(ctx.focusFolded) ||
+    isExponentRelevant(ctx.focusFolded) ||
     /xac suat|ngau nhien|day so|cap so/.test(ctx.focusFolded);
   return !focusHasFamily && relevant(ctx.claimFolded);
 }
@@ -1285,6 +1439,55 @@ function buildLightning(ctx: DeriveContext): void {
     });
     b.edge(plasma, ionized, "beside");
   }
+  // Sub-variant theo vòng scene: cùng biến thể quay lại phải thêm
+  // node thật khác (nhiệt tỏa/nhiệt kế/Mặt Trời/ion hóa) để signature
+  // graph không lặp nguyên trạng >=3 scene trong video dài.
+  // Lệch pha với variant (sceneIndex%3) để tổ hợp variant×sub đủ 9
+  // signature khác nhau khi builder thử variantOffset chống lặp.
+  const sub = Math.floor(Math.abs(ctx.sceneIndex) / 3) % 3;
+  const roles = new Set(b.nodes.map((n) => n.role));
+  const addHeat = (): void => {
+    const heat = b.add(
+      "arrow_flow",
+      setEl ? `nhiệt tỏa ra từ ${setEl}` : "nhiệt tỏa ra từ kênh sét",
+      { role: "heat_radiation", anchor: false, state: { tone: "hot" } }
+    );
+    b.edge(ground, heat, "beside");
+  };
+  const addThermometer = (): void => {
+    const thermometer = b.add(
+      "thermometer",
+      setEl ? `nhiệt kế đo ${setEl}` : "nhiệt kế đo kênh sét",
+      {
+        role: "lightning_temperature",
+        anchor: false,
+        state: { tone: "hot", ...(hotTemp !== undefined ? { temperature: hotTemp } : {}) },
+      }
+    );
+    b.edge(plasma, thermometer, "beside");
+  };
+  const addSun = (): void => {
+    if (!sunEl) return;
+    const sun = b.add("concept_node", sunEl, {
+      role: "sun",
+      anchor: false,
+      state: { tone: "hot" },
+    });
+    b.edge(plasma, sun, "beside");
+  };
+  const addIonized = (): void => {
+    const ionized = b.add("particle_field", ionizedLabel, {
+      role: "ionized_air",
+      anchor: false,
+      state: { tone: "accent", ratio: 0.75 },
+    });
+    b.edge(plasma, ionized, "beside");
+  };
+  if (sub === 0 && !roles.has("heat_radiation")) addHeat();
+  else if (sub === 1 && !roles.has("lightning_temperature")) addThermometer();
+  else if (sub === 2 && sunEl && !roles.has("sun")) addSun();
+  else if (!roles.has("ionized_air")) addIonized();
+  else if (!roles.has("heat_radiation")) addHeat();
 }
 
 /**
@@ -1292,6 +1495,167 @@ function buildLightning(ctx: DeriveContext): void {
  * transformation / text_board_fallback): sóng, xác suất, quỹ đạo, cân
  * bằng/lực, dãy số, tỉ lệ/phần trăm. Trả true nếu đã dựng graph.
  */
+/**
+ * Họ số mũ/Avogadro: cơ thể người (pictogram) chứa trường hạt nguyên
+ * tử chuyển động + thang lũy thừa mười đếm bậc độ lớn; biến thể cầu
+ * nối mol/hằng số Avogadro, phân tử nước/nguyên tử thành phần, trao
+ * đổi nguyên tử. Số mũ đích chỉ lấy từ claim (a×10^n), không bịa.
+ */
+function buildExponentScale(ctx: DeriveContext): void {
+  const { b, claimText } = ctx;
+  const variant = ((ctx.variant % 4) + 4) % 4;
+  const superscripts: Record<string, string> = {
+    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
+    "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+  };
+  const exponents = [...claimText.matchAll(/[×x]\s*10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)]
+    .map((m) => Number([...m[1]!].map((c) => superscripts[c] ?? "").join("")))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const target = exponents.length > 0 ? Math.max(...exponents) : 27;
+  const rungs: number[] = [];
+  for (let e = 0; e < target; e += 3) rungs.push(e);
+  if (rungs[rungs.length - 1] !== target) rungs.push(target);
+  const el = (pattern: RegExp, fallback: string): string =>
+    ctx.elements.find((e) => pattern.test(fold(e))) ?? fallback;
+  const bodyEl = el(/co the nguoi|mot mol chat/, "cơ thể người");
+  const fieldEl = el(/nguyen tu trong co the/, "nguyên tử trong cơ thể");
+  const ladderEl = el(/thang luy thua/, "thang lũy thừa mười");
+  const addBody = (): string =>
+    b.add("concept_node", bodyEl, {
+      role: "human_body",
+      anchor: false,
+      state: { tone: "accent", ratio: 0.85 },
+    });
+  const addField = (): string =>
+    b.add("particle_field", fieldEl, {
+      role: "atom_field",
+      anchor: false,
+      state: { tone: "accent", ratio: 0.95 },
+    });
+  const addLadder = (): string =>
+    b.add("number_line", ladderEl, {
+      role: "exponent_ladder",
+      anchor: false,
+      values: rungs,
+      state: { tone: "positive", value: target, ratio: Math.min(1, target / 27) },
+    });
+  // Sub-variant theo vòng scene: cùng biến thể quay lại sau 4 scene
+  // phải thêm node thật khác (Avogadro/phân tử nước/trường hạt) để
+  // signature graph không lặp nguyên trạng >=3 scene.
+  const sub = Math.abs(ctx.sceneIndex) % 3;
+  const addAvogadro = (): string =>
+    b.add("concept_node", el(/avogadro/, "hằng số Avogadro"), {
+      role: "avogadro_constant",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+  const addWater = (): string =>
+    b.add("node_link", el(/phan tu nuoc/, "phân tử nước"), {
+      role: "water_molecule",
+      anchor: false,
+      state: { tone: "cold", ratio: 0.55 },
+    });
+  if (variant === 1) {
+    const massEl = el(/khoi luong/, "khối lượng cơ thể");
+    const moleEl = el(/so mol/, "số mol");
+    const avogadroEl = el(/avogadro/, "hằng số Avogadro");
+    const mass = b.add("concept_node", massEl, {
+      role: "body_mass",
+      anchor: false,
+      state: { tone: "neutral" },
+    });
+    const mole = b.add("arrow_flow", moleEl, {
+      role: "mole_bridge",
+      anchor: false,
+      state: { tone: "accent" },
+    });
+    const avogadro = b.add("concept_node", avogadroEl, {
+      role: "avogadro_constant",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+    const ladder = addLadder();
+    b.edge(mass, mole, "flows_to", "chia khối lượng mol");
+    b.edge(mole, avogadro, "flows_to", "nhân hằng số Avogadro");
+    b.edge(avogadro, ladder, "flows_to", "ra số hạt nguyên tử");
+    if (sub === 1) {
+      const field = addField();
+      b.edge(ladder, field, "flows_to", "số hạt lấp đầy cơ thể");
+    } else if (sub === 2) {
+      const body = addBody();
+      b.edge(body, mass, "connects", "cân khối lượng cơ thể");
+    }
+    return;
+  }
+  if (variant === 2) {
+    const waterEl = el(/phan tu nuoc/, "phân tử nước");
+    const hydroEl = el(/nguyen tu hydro/, "nguyên tử hydro");
+    const oxyEl = el(/nguyen tu oxy/, "nguyên tử oxy");
+    const water = b.add("node_link", waterEl, {
+      role: "water_molecule",
+      anchor: false,
+      state: { tone: "cold", ratio: 0.55 },
+    });
+    const hydro = b.add("particle_field", hydroEl, {
+      role: "element_atom",
+      anchor: false,
+      state: { tone: "accent", ratio: 0.8 },
+    });
+    const oxy = b.add("particle_field", oxyEl, {
+      role: "element_atom",
+      anchor: false,
+      state: { tone: "negative", ratio: 0.6 },
+    });
+    const body = addBody();
+    b.edge(hydro, water, "inside");
+    b.edge(oxy, water, "inside");
+    b.edge(water, body, "flows_to", "nước chiếm phần lớn cơ thể");
+    if (sub === 1) {
+      const ladder = addLadder();
+      b.edge(body, ladder, "beside", "đếm theo bậc mười");
+    } else if (sub === 2) {
+      const field = addField();
+      b.edge(field, body, "inside");
+    }
+    return;
+  }
+  if (variant === 3) {
+    const exchangeEl = el(/trao doi khi/, "trao đổi khí");
+    const body = addBody();
+    const exchange = b.add("arrow_flow", exchangeEl, {
+      role: "atom_exchange",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+    const field = addField();
+    const ladder = addLadder();
+    b.edge(exchange, body, "flows_to", "nguyên tử mới đi vào");
+    b.edge(field, body, "inside");
+    b.edge(body, ladder, "beside", "bậc độ lớn giữ nguyên");
+    if (sub === 1) {
+      const water = addWater();
+      b.edge(water, body, "inside");
+    } else if (sub === 2) {
+      const avogadro = addAvogadro();
+      b.edge(avogadro, ladder, "beside", "mốc đếm hạt theo mol");
+    }
+    return;
+  }
+  const body = addBody();
+  const field = addField();
+  const ladder = addLadder();
+  b.edge(field, body, "inside");
+  b.edge(body, ladder, "beside", "đếm theo bậc mười");
+  b.edge(field, ladder, "causes", "số hạt quyết định bậc thang");
+  if (sub === 1) {
+    const avogadro = addAvogadro();
+    b.edge(avogadro, ladder, "beside", "mốc đếm hạt theo mol");
+  } else if (sub === 2) {
+    const water = addWater();
+    b.edge(water, body, "inside");
+  }
+}
+
 function buildGenericFamily(ctx: DeriveContext): boolean {
   const { b, claimText, variant } = ctx;
   const el0 = ctx.elements[0]!;
@@ -1444,6 +1808,8 @@ export function deriveSceneGraph(params: {
    * tự trích đơn giản từ claimText/objective.
    */
   concepts?: string[];
+  /** Biến thể hình tường minh (họ exponent 0..3); vắng mặt suy từ sceneIndex. */
+  variant?: number;
 }): SceneGraph {
   const elements = (params.mechanism.elements ?? [])
     .map((e) => String(e).trim())
@@ -1478,7 +1844,8 @@ export function deriveSceneGraph(params: {
       `${params.objective ?? ""} ${params.mechanism.process ?? ""} ${safeElements.join(" ")}`
     ),
     claimFolded: fold(params.claimText ?? ""),
-    variant: (sceneIdx + objectiveOffset) % 3,
+    variant: params.variant ?? (sceneIdx + objectiveOffset) % 3,
+    sceneIndex: sceneIdx,
     elements: safeElements,
     b,
   };
@@ -1511,6 +1878,9 @@ export function deriveSceneGraph(params: {
     case "stratified_layers":
       buildStratified(ctx);
       break;
+    case "exponent_scale":
+      buildExponentScale(ctx);
+      break;
     case "two_state_comparison":
       buildTwoState(ctx);
       break;
@@ -1538,6 +1908,36 @@ export function deriveSceneGraph(params: {
       // niệm từ elements — tuyệt đối không graph rỗng.
       if (!buildGenericFamily(ctx)) buildConceptChain(ctx, "causes");
       break;
+  }
+
+  // Đa dạng hoá signature theo vòng scene cho họ graph deterministic
+  // theo claim (băng nổi/tỉ lệ/cấu trúc...): scene vòng sau thêm node
+  // concept thật từ claim (0/1/2 node phụ theo floor(scene/3)%3, kind
+  // luân phiên) để builder/repair chống lặp graph >=3 scene có biến
+  // thể thật mà thử. Họ exponent/lightning có sub-variant riêng.
+  if (params.mechanism.primitive !== "exponent_scale") {
+    const extraCount = Math.floor(sceneIdx / 3) % 3;
+    const labelPool = [
+      ...ctx.concepts,
+      ...extractClaimConceptsSimple(contextText, safeElements),
+      ...safeElements,
+    ]
+      .map((c) => sanitizeNodeLabel(String(c).trim(), fold(contextText)))
+      .filter((c) => c && !isGenericGraphLabel(c) && !isFragmentLabel(c) &&
+        !isMetaLabel(c) && !isPureNumberLabel(c));
+    const extraKinds = ["particle_field", "node_link", "arrow_flow", "concept_node"] as const;
+    for (let k = 0; k < extraCount && labelPool.length > 0; k++) {
+      const concept = labelPool[(sceneIdx + k) % labelPool.length]!;
+      const existing = new Set(b.nodes.map((n) => fold(n.label)));
+      const label = existing.has(fold(concept))
+        ? `${concept} trong cơ chế`
+        : concept;
+      if (existing.has(fold(label))) continue;
+      const id = b.add(extraKinds[(sceneIdx + k) % extraKinds.length]!, label, {
+        role: "claim_concept",
+      });
+      if (b.nodes.length > 1) b.edge(id, b.nodes[0]!.id, "connects");
+    }
   }
 
   // Graph mỏng được bổ sung concept thật từ claim tới >=3 node.

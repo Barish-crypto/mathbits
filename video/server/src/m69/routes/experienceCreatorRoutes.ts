@@ -13,7 +13,7 @@ export function getMaintenanceMessage(): string {
   const custom = String(process.env.MAINTENANCE_MESSAGE ?? "").trim();
   return (
     custom ||
-    "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked until the system is back."
+    "CREATE is paused for maintenance — one-click CREATE stays locked until the system is back."
   );
 }
 
@@ -718,7 +718,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     if (user.role === "viewer") {
       sendErr(
         "PERMISSION_DENIED",
-        "Viewers cannot trigger Valid 9:16 CREATE — sign in as owner/admin to press CREATE.",
+        "Viewers cannot trigger CREATE — sign in as owner/admin to press CREATE.",
         {}
       );
       return true;
@@ -774,7 +774,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
               ? options.sceneCount
               : ghiPackage !== undefined ? undefined : options.sceneCount,
           });
-          // Echo Create pool defaults so /create can refresh Valid 9:16 CREATE pills without waiting on status poll.
+          // Echo Create pool defaults so /create can refresh pills without waiting on status poll.
           const createDefaults = svc.getStatus(user.id).createDefaults;
           const { withPresentedWarnings } = await import("../../m811/warningPresentation.js");
           sendOk(
@@ -782,7 +782,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
             { status: result.deduplicated ? 200 : 202 },
           );
         } catch (err) {
-          const msg = err instanceof Error ? err.message : "Valid 9:16 CREATE failed";
+          const msg = err instanceof Error ? err.message : "CREATE job failed";
           const code = /TOPIC_POOL_EXHAUSTED/i.test(msg)
         ? "TOPIC_POOL_EXHAUSTED"
         : /M811_(?:INVALID|SCENE_DURATION)|GHI_PACKAGE_INVALID/.test(msg)
@@ -865,7 +865,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const status = svc.getStatus(user.id);
     const { withPresentedWarnings } = await import("../../m811/warningPresentation.js");
     const jobs = svc.listJobs(user.id).map(withPresentedWarnings);
-    // Echo createDefaults so Valid 9:16 CREATE /create clients can refresh pool pills from jobs list too.
+    // Echo createDefaults so /create clients can refresh pool pills from jobs list too.
     sendOk({
       jobs,
       total: jobs.length,
@@ -914,7 +914,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         if (user.role === "viewer") {
           sendErr(
             "PERMISSION_DENIED",
-            "Viewers cannot cancel Valid 9:16 CREATE jobs — sign in as owner/admin.",
+            "Viewers cannot cancel CREATE jobs — sign in as owner/admin.",
             {}
           );
           return true;
@@ -945,7 +945,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         if (user.role === "viewer") {
           sendErr(
             "PERMISSION_DENIED",
-            "Viewers cannot retry Valid 9:16 CREATE jobs — sign in as owner/admin.",
+            "Viewers cannot retry CREATE jobs — sign in as owner/admin.",
             {}
           );
           return true;
@@ -958,7 +958,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       }
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : "Valid 9:16 CREATE job operation failed";
+        err instanceof Error ? err.message : "CREATE job operation failed";
       const code = msg.startsWith("PERMISSION_DENIED")
         ? "PERMISSION_DENIED"
         : msg.includes("NOT_FOUND") || msg.includes("NOT_AVAILABLE")

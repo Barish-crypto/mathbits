@@ -14,7 +14,7 @@ export function AppNav() {
   const pathname = usePathname();
   const navLinks = [...STUDIO_MODULE_NAV, ...MORE_MODULES_NAV];
 
-  // M8.11 Valid 9:16 CREATE: Normal user-facing website (/ and /create) keeps ONLY the single
+  // M8.11 CREATE: Normal user-facing website (/ and /create) keeps ONLY the single
   // CREATE <button> in the hero — header uses pure <Link> (<a>) with zero competing
   // <button>, <input>, or <select> so CREATE stays one-button.
   if (pathname === "/" || pathname === "/create") {
@@ -31,7 +31,7 @@ export function AppNav() {
                 MathBits
               </div>
               <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                Valid 9:16 CREATE · M8.11 one-button
+                M8.11 one-button
               </div>
             </div>
           </Link>
@@ -39,7 +39,7 @@ export function AppNav() {
           <nav
             data-testid="m811-module-nav"
             className="flex flex-wrap items-center gap-x-1 gap-y-1 min-w-0"
-            aria-label="Valid 9:16 CREATE navigation"
+            aria-label="Navigation"
           >
             {navLinks.map((l) => {
               const active = isActivePath(pathname, l.href);
@@ -65,7 +65,7 @@ export function AppNav() {
             className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400 whitespace-nowrap"
           >
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Valid 9:16 CREATE
+            CREATE
           </span>
         </div>
       </header>
@@ -85,12 +85,12 @@ export function AppNav() {
               MathBits
             </div>
             <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-              Valid 9:16 CREATE · M8.11 one-button
+              M8.11 one-button
             </div>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 min-w-0" aria-label="Valid 9:16 CREATE navigation">
+        <nav className="flex items-center gap-1 min-w-0" aria-label="Navigation">
           {PRIMARY.map((l) => {
             const active = isActivePath(pathname, l.href);
             return (

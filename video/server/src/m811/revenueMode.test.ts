@@ -32,7 +32,7 @@ describe("M811 Revenue Mode (funnel + SaaS)", () => {
     assert.equal(status.saas.stripeConnected, false);
     assert.equal(status.ledger.saasCreditsConsumed, 1);
     assert.ok(status.honestLabel.toLowerCase().includes("stripe"));
-    assert.match(status.honestLabel, /Valid 9:16 CREATE/i);
+    assert.match(status.honestLabel, /Local revenue ledger/i);
   });
 
   it("enforces credit exhaustion only when enforceCredits=true", () => {

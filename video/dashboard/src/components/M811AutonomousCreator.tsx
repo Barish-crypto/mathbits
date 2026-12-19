@@ -146,7 +146,7 @@ interface M811AutonomousJob {
     sourcePriorityUsed: string;
     rationale: string;
     trendingClaimed: boolean;
-    /** Valid 9:16 CREATE reused a produced curated topic after pool exhaustion. */
+    /** reused a produced curated topic after pool exhaustion. */
     rotationUsed?: boolean;
   } | null;
   topicBrief?: {
@@ -536,27 +536,27 @@ function getMusicDisplay(job: M811AutonomousJob, videoArt: M811ArtifactRecord | 
 
 function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
   switch (category) {
-    case "CREATE Studio":
+    case "Studio":
       return "border-cyan-500/30 bg-cyan-500/10 text-cyan-300";
-    case "CREATE Pipeline":
+    case "Pipeline":
       return "border-indigo-500/30 bg-indigo-500/10 text-indigo-300";
-    case "CREATE Intelligence":
+    case "Intelligence":
       return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
-    case "CREATE Operations":
+    case "Operations":
       return "border-amber-500/30 bg-amber-500/10 text-amber-300";
   }
 }
 
 /**
- * M8.11 — Zero-Configuration One-Click Valid 9:16 CREATE UI
+ * M8.11 — Zero-Configuration One-Click UI
  *
  * STRICT ONE-BUTTON CONTRACT:
- *   - Exactly ONE <button> element rendered: "CREATE"
- *     (ngoại lệ duy nhất: form clarification khi job AWAITING_CLARIFICATION)
- *   - Zero <input>, <textarea>, <select>, or manual configuration forms
- *     ngoài form clarification nói trên
- *   - Zero secondary creation/export/render/publish/retry buttons
- *   - Informational-only status, stage progress, Valid result preview, error details, and history
+ * - Exactly ONE <button> element rendered: "CREATE"
+ * (ngoại lệ duy nhất: form clarification khi job AWAITING_CLARIFICATION)
+ * - Zero <input>, <textarea>, <select>, or manual configuration forms
+ * ngoài form clarification nói trên
+ * - Zero secondary creation/export/render/publish/retry buttons
+ * - Informational-only status, stage progress, Valid result preview, error details, and history
  */
 export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
@@ -650,9 +650,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "status",
-            raw: `Valid 9:16 CREATE status returned a non-JSON response (HTTP ${res.status}) — retry CREATE status in a moment.`,
+            raw: `Status returned a non-JSON response (HTTP ${res.status}) — retry status in a moment.`,
           }) ||
-            `Valid 9:16 CREATE status returned a non-JSON response (HTTP ${res.status}) — retry CREATE status in a moment.`
+            `Status returned a non-JSON response (HTTP ${res.status}) — retry status in a moment.`
         );
       }
       if (!res.ok || !json.success || !json.data) {
@@ -660,7 +660,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Valid 9:16 CREATE status unavailable (HTTP ${res.status}) — CREATE status will retry shortly.`
+          `Status unavailable (HTTP ${res.status}) — status will retry shortly.`
         );
       }
       setStatusData(json.data);
@@ -711,9 +711,9 @@ export function M811AutonomousCreator() {
             message:
               formatCreateHttpNotice({
                 context: "job_poll",
-                raw: `Valid 9:16 CREATE poll returned a non-JSON response (HTTP ${res.status}) — retrying this CREATE job shortly.`,
+                raw: `Poll returned a non-JSON response (HTTP ${res.status}) — retrying this CREATE job shortly.`,
               }) ||
-              `Valid 9:16 CREATE poll returned a non-JSON response (HTTP ${res.status}) — retrying this CREATE job shortly.`,
+              `Poll returned a non-JSON response (HTTP ${res.status}) — retrying this CREATE job shortly.`,
           });
           return;
         }
@@ -745,7 +745,7 @@ export function M811AutonomousCreator() {
         const raw = e instanceof Error ? e.message : String(e);
         const mapped = formatCreateHttpNotice({
           context: "job_poll",
-          raw: raw || "CREATE failed to fetch",
+          raw: raw || "Failed to fetch",
         });
         if (mapped) {
           setSystemNotice((prev) =>
@@ -825,9 +825,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "create",
-            raw: `Valid 9:16 CREATE got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
+            raw: `CREATE got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
           }) ||
-            `Valid 9:16 CREATE got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
+            `CREATE got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
           );
       }
       const errorDefaults = json.error?.details?.createDefaults;
@@ -839,7 +839,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Valid 9:16 CREATE request failed (HTTP ${res.status}) — press CREATE to retry.`
+          `Request failed (HTTP ${res.status}) — press CREATE to retry.`
         );
       }
       setCurrentJob(json.data.job);
@@ -869,7 +869,7 @@ export function M811AutonomousCreator() {
       let message = raw;
       if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
         message =
-          "Valid 9:16 CREATE pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
+          "Pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool after recent jobs; try CREATE again shortly.";
       } else {
         message = formatCreateHttpNotice({ context: "create", raw }) || raw;
       }
@@ -919,7 +919,7 @@ export function M811AutonomousCreator() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleCreateClick]);
 
-  // Clear informational CREATE notices once the tracked job leaves active pipeline states.
+  // Clear informational notices once the tracked job leaves active pipeline states.
   useEffect(() => {
     if (!currentJob || ACTIVE_STATES.has(currentJob.state)) return;
     setSystemNotice((prev) => (prev?.tone === "info" ? null : prev));
@@ -931,7 +931,7 @@ export function M811AutonomousCreator() {
   const currentStageLabel =
     PIPELINE_STAGES.find((s) => s.id === currentJob?.state)?.label ??
     currentJob?.state ??
-    "CREATE running";
+    "Running";
   const currentStageDetail = (() => {
     if (!currentJob?.stateHistory?.length) return null;
     for (let i = currentJob.stateHistory.length - 1; i >= 0; i -= 1) {
@@ -957,8 +957,8 @@ export function M811AutonomousCreator() {
       })
     : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
         statusData?.createDefaults?.preferViralFormats !== false
-      ? "Valid 9:16 CREATE · CREATE Voice + Music default"
-      : "Valid 9:16 CREATE · CREATE Music Only · No Voice";
+      ? "Voice + Music default"
+      : "Music Only · No Voice";
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat
   );
@@ -975,21 +975,21 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-eyebrow"
             className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400"
           >
-            MathBits Valid 9:16 CREATE · M8.11 one-button
+            MathBits · M8.11 one-button
           </p>
           <h1
             data-testid="m811-create-hero-title"
             className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white"
           >
-            Valid 9:16 CREATE
+            CREATE
           </h1>
           <p
             data-testid="m811-create-hero-copy"
             className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90"
           >
-            Click once. CREATE picks a Valid 9:16 CREATE topic (myth, quiz, or surprising number), researches
-            and verifies CREATE facts, runs real scientific models, validates with CREATE M8.8, CREATE
-            self-repairs safe defects, then produces a Valid 9:16 CREATE MP4 with CREATE Voice + Music by
+            Click once. CREATE picks a topic (myth, quiz, or surprising number), researches
+            and verifies facts, runs real scientific models, validates with the M8.8 quality gate,
+            self-repairs safe defects, then produces an MP4 with Voice + Music by
             default.
           </p>
           <div
@@ -1002,7 +1002,7 @@ export function M811AutonomousCreator() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">
-                  Valid 9:16 CREATE Funnel (Mode 1)
+                  Funnel (Mode 1)
                 </span>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -1012,19 +1012,19 @@ export function M811AutonomousCreator() {
                   }`}
                   title={
                     revenueStatus?.funnel.productConfigured
-                      ? "Valid 9:16 CREATE funnel Mode 1 has a product URL configured for click-out"
-                      : "Valid 9:16 CREATE funnel Mode 1 needs a product URL before click-out revenue can record"
+                      ? "Funnel Mode 1 has a product URL configured for click-out"
+                      : "Funnel Mode 1 needs a product URL before click-out revenue can record"
                   }
                 >
                   {revenueStatus?.funnel.productConfigured
-                    ? "CREATE product URL set"
+                    ? "Product URL set"
                     : "CREATE needs product URL"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `${revenueStatus.funnel.productName} · CREATE revenue $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · ${revenueStatus.ledger.funnelSales} CREATE sales · ${revenueStatus.ledger.funnelImpressions} CREATE impressions · ${revenueStatus.ledger.funnelClicks} CREATE clicks`
-                  : "Loading Valid 9:16 CREATE funnel…"}
+                  ? `${revenueStatus.funnel.productName} · revenue $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · ${revenueStatus.ledger.funnelSales} sales · ${revenueStatus.ledger.funnelImpressions} impressions · ${revenueStatus.ledger.funnelClicks} clicks`
+                  : "Loading funnel…"}
               </p>
               {revenueStatus?.honestLabel && (
                 <p
@@ -1041,23 +1041,23 @@ export function M811AutonomousCreator() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">
-                  Valid 9:16 CREATE SaaS (Mode 3)
+                  SaaS (Mode 3)
                 </span>
                 <span
                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
                   title={
                     revenueStatus?.saas.liveChargesEnabled
-                      ? "Valid 9:16 CREATE Stripe live charges enabled on this host"
-                      : "Valid 9:16 CREATE Stripe live charges are off on this CREATE host (ledger / credits only)"
+                      ? "Stripe live charges enabled on this host"
+                      : "Stripe live charges are off on this host (ledger / credits only)"
                   }
                 >
-                  {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 CREATE Stripe{" "}
+                  {revenueStatus?.saas.planName ?? "—"} · Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled
-                    ? "CREATE live charges"
-                    : "CREATE charges off"}
+                    ? "Live charges"
+                    : "Charges off"}
                   {revenueStatus
                     ? revenueStatus.saas.stripeConnected
-                      ? " · CREATE connected"
+                      ? " · connected"
                       : " · CREATE not connected"
                     : ""}
                 </span>
@@ -1067,28 +1067,28 @@ export function M811AutonomousCreator() {
                 title={
                   revenueStatus
                     ? revenueStatus.saas.enforceCredits
-                      ? "Valid 9:16 CREATE credit gate is on — CREATE may refuse when credits are exhausted"
-                      : "Valid 9:16 CREATE credit gate is off — CREATE is not blocked by credit balance on this host"
-                    : "Loading Valid 9:16 CREATE SaaS credit ledger"
+                      ? "Credit gate is on — CREATE may refuse when credits are exhausted"
+                      : "Credit gate is off — CREATE is not blocked by credit balance on this host"
+                    : "Loading SaaS credit ledger"
                 }
               >
                 {revenueStatus
-                  ? `Valid 9:16 CREATE credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · CREATE used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
+                  ? `Credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · CREATE used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
                       revenueStatus.saas.enforceCredits
-                        ? " · CREATE credit gate on"
-                        : " · CREATE credit gate off"
+                        ? " · credit gate on"
+                        : " · credit gate off"
                     }`
-                  : "Loading Valid 9:16 CREATE plan credits…"}
+                  : "Loading plan credits…"}
               </p>
               {revenueStatus?.nextActions?.length > 0 && (
                 <p
                   data-testid="m811-revenue-next-actions"
                   className="mt-1 text-[10px] text-slate-500"
-                  title={`Valid 9:16 CREATE revenue next actions: ${revenueStatus.nextActions.join(" · ")}`}
+                  title={`Revenue next actions: ${revenueStatus.nextActions.join(" · ")}`}
                 >
-                  CREATE next action: {revenueStatus.nextActions[0]}
+                  next action: {revenueStatus.nextActions[0]}
                   {revenueStatus.nextActions.length > 1
-                    ? ` · +${revenueStatus.nextActions.length - 1} more CREATE actions`
+                    ? ` · +${revenueStatus.nextActions.length - 1} more actions`
                     : ""}
                 </p>
               )}
@@ -1099,14 +1099,14 @@ export function M811AutonomousCreator() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">
-                  Valid 9:16 CREATE singularity planner
+                  singularity planner
                 </span>
                 <span
                   className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200"
                   title={
                     singularityStatus?.config.armed
-                      ? "Valid 9:16 CREATE singularity loop is armed (Safe Fast ticks continue)"
-                      : "Valid 9:16 CREATE singularity loop is braked (no autonomous unbounded spend)"
+                      ? "Singularity loop is armed (Safe Fast ticks continue)"
+                      : "Singularity loop is braked (no autonomous unbounded spend)"
                   }
                 >
                   {formatCreateSingularityProfileLabel(
@@ -1116,26 +1116,26 @@ export function M811AutonomousCreator() {
                     "—"}{" "}
                   ·{" "}
                   {singularityStatus?.config.armed
-                    ? "CREATE loop armed"
-                    : "CREATE loop braked"}
+                    ? "Loop armed"
+                    : "Loop braked"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
                 {singularityStatus?.latestPlan?.selectedTarget
-                  ? `Next Valid 9:16 CREATE: ${
+                  ? `Next CREATE: ${
                       formatCreateSingularityTargetLabel(
                         singularityStatus.latestPlan.selectedTarget
                       ) || singularityStatus.latestPlan.selectedTarget
-                    } (CREATE priority ${singularityStatus.latestPlan.score})`
-                  : "Valid 9:16 CREATE closed-loop planner idle — braked, not unbounded."}
+                    } (priority ${singularityStatus.latestPlan.score})`
+                  : "Closed-loop planner idle — braked, not unbounded."}
               </p>
               {singularityStatus?.latestPlan?.rationale && (
                 <p
                   data-testid="m811-singularity-plan-rationale"
                   className="mt-1 text-[10px] text-slate-500"
-                  title={`Valid 9:16 CREATE singularity plan rationale: ${singularityStatus.latestPlan.rationale}`}
+                  title={`Singularity plan rationale: ${singularityStatus.latestPlan.rationale}`}
                   >
-                  Valid 9:16 CREATE plan:{" "}
+                  plan:{" "}
                   {singularityStatus.latestPlan.rationale.length > 100
                     ? `${singularityStatus.latestPlan.rationale.slice(0, 100)}…`
                     : singularityStatus.latestPlan.rationale}
@@ -1159,9 +1159,9 @@ export function M811AutonomousCreator() {
             data-testid="m811-maintenance-banner"
             className="mx-auto max-w-2xl rounded-xl border border-amber-500/50 bg-amber-950/50 px-4 py-3 text-sm text-amber-200"
           >
-            <strong>Valid 9:16 CREATE Maintenance:</strong>{" "}
+            <strong>Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Valid 9:16 CREATE is paused for CREATE Maintenance — one-click CREATE stays locked; C ignored until CREATE is back."}
+              "CREATE is paused for Maintenance — one-click CREATE stays locked; C ignored until CREATE is back."}
           </div>
         )}
 
@@ -1185,25 +1185,25 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE locked — Valid 9:16 CREATE paused for CREATE Maintenance; C ignored"
+                  ? "CREATE locked — CREATE paused for Maintenance; C ignored"
                   : loadingStatus
-                    ? "CREATE locked — loading Valid 9:16 CREATE status; C ignored"
+                    ? "CREATE locked — loading status; C ignored"
                     : submitting
-                      ? "CREATE locked — submitting Valid 9:16 CREATE request; C ignored"
+                      ? "CREATE locked — submitting request; C ignored"
                       : isRunning
-                        ? `CREATE locked — Valid 9:16 CREATE running (${currentStageLabel}); C ignored; no cancel on /create`
-                        : "Start Valid 9:16 CREATE job with CREATE Voice and Music (shortcut: C)"
+                        ? `CREATE locked — CREATE running (${currentStageLabel}); C ignored; no cancel on /create`
+                        : "Start job with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
-                  ? "Valid 9:16 CREATE paused for CREATE Maintenance; C ignored"
+                  ? "CREATE paused for Maintenance; C ignored"
                   : loadingStatus
-                    ? "Loading Valid 9:16 CREATE status — CREATE locked; C ignored…"
+                    ? "Loading status — CREATE locked; C ignored…"
                     : submitting
-                      ? "Submitting Valid 9:16 CREATE — CREATE locked; C ignored until request finishes…"
+                      ? "Submitting CREATE — CREATE locked; C ignored until request finishes…"
                       : isRunning
-                        ? `Valid 9:16 CREATE running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
-                        : "Press CREATE for a Valid 9:16 CREATE job · CREATE Voice + Music (shortcut: C)"
+                        ? `CREATE running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
+                        : "Press CREATE for a job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-10 sm:px-12 py-5 font-extrabold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 submitting || isRunning || loadingStatus || isMaintenance
@@ -1236,27 +1236,27 @@ export function M811AutonomousCreator() {
           >
             {isMaintenance ? (
               <span className="text-amber-300">
-                CREATE Maintenance · Valid 9:16 CREATE locked; C ignored
+                Maintenance · CREATE locked; C ignored
               </span>
             ) : loadingStatus ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
                 <span data-testid="m811-create-loading-hint" className="text-slate-300 font-medium">
-                  Loading Valid 9:16 CREATE status — CREATE locked; C ignored…
+                  Loading status — CREATE locked; C ignored…
                 </span>
               </>
             ) : submitting ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
                 <span className="text-cyan-200 font-medium">
-                  Starting Valid 9:16 CREATE (topic → research → render) — CREATE locked; C ignored until request finishes...
+                  Starting CREATE (topic → research → render) — CREATE locked; C ignored until request finishes...
                 </span>
               </>
             ) : isRunning ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-cyan-200 font-medium">
-                  Valid 9:16 CREATE running: {currentStageLabel}
+                  CREATE running: {currentStageLabel}
                   {currentJob?.topicSelection?.selectedTopic
                     ? ` · ${currentJob.topicSelection.selectedTopic}`
                     : ""}
@@ -1285,17 +1285,17 @@ export function M811AutonomousCreator() {
                     </>
                   ) : currentJob?.state === "COMPLETED" ? (
                     <>
-                      Valid 9:16 CREATE completed
+                      completed
                       {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
                       <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for the next CREATE myth / quiz / number
+                      for the next myth / quiz / number
                     </>
                   ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
                     <>
-                      Last Valid 9:16 CREATE{" "}
+                      Last CREATE{" "}
                       {(
                         formatCreateJobStateLabel(currentJob.state) ||
                         currentJob.state
@@ -1304,15 +1304,15 @@ export function M811AutonomousCreator() {
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      to retry CREATE Voice + Music
+                      to retry Voice + Music
                     </>
                   ) : (
                     <>
-                      Valid 9:16 CREATE ready · press <strong className="text-white">CREATE</strong> or{" "}
+                      ready · press <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for Valid 9:16 CREATE (CREATE Voice + Music)
+                      for CREATE (Voice + Music)
                     </>
                   )}
                 </span>
@@ -1328,32 +1328,32 @@ export function M811AutonomousCreator() {
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             {isMaintenance
-              ? "Valid 9:16 CREATE: CREATE Maintenance"
+              ? "CREATE: Maintenance"
               : isRunning
-                ? `Valid 9:16 CREATE: ${
+                ? `CREATE: ${
                     formatCreatePipelineStageLabel(currentJob?.state) ||
                     currentJob?.state ||
-                    "CREATE running"
+                    "Running"
                   }`
-                : `Valid 9:16 CREATE: ${
+                : `CREATE: ${
                     String(statusData?.systemState || "IDLE").toUpperCase() === "RUNNING"
-                      ? "CREATE running"
-                      : "CREATE idle"
+                      ? "Running"
+                      : "Idle"
                   }`}
           </span>
           <span
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Valid 9:16 CREATE lifetime · CREATE completed jobs (all-time host total, not just recent gallery)"
+            title="Lifetime · completed jobs (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 CREATE completed:{" "}
+            completed:{" "}
             <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-total-jobs"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Valid 9:16 CREATE lifetime · CREATE total jobs across all states (all-time host total, not just recent gallery)"
+            title="Lifetime · total jobs across all states (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 CREATE total: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
+            total: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-failed-count"
@@ -1362,9 +1362,9 @@ export function M811AutonomousCreator() {
                 ? "border-amber-700/70 bg-amber-950/50 text-amber-200"
                 : "border-slate-800 bg-slate-900/75"
             }`}
-            title="Valid 9:16 CREATE lifetime · CREATE failed jobs (all-time host total, not just recent gallery)"
+            title="Lifetime · failed jobs (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 CREATE failed:{" "}
+            failed:{" "}
             <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
           </span>
           <span
@@ -1374,17 +1374,17 @@ export function M811AutonomousCreator() {
                 ? "border-slate-600 bg-slate-900/90 text-slate-300"
                 : "border-slate-800 bg-slate-900/75"
             }`}
-            title="Valid 9:16 CREATE lifetime · CREATE cancelled jobs (all-time host total, not just recent gallery)"
+            title="Lifetime · cancelled jobs (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 CREATE cancelled:{" "}
+            cancelled:{" "}
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-skills-count"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Valid 9:16 CREATE skills available for CREATE routing on this host (count/17 catalog slots)"
+            title="Skills available for routing on this host (count/17 catalog slots)"
           >
-            Valid 9:16 CREATE skills:{" "}
+            skills:{" "}
             <strong className="text-white">
               {statusData?.createDefaults?.skillsAvailableCount ??
                 statusData?.skillsAvailableCount ??
@@ -1397,9 +1397,9 @@ export function M811AutonomousCreator() {
             <span
               data-testid="m811-create-catalog-count"
               className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-              title="Valid 9:16 CREATE catalog remaining/total — broader topic inventory than the curated myth/quiz/number pool CREATE prefers"
+              title="Catalog remaining/total — broader topic inventory than the curated myth/quiz/number pool CREATE prefers"
             >
-              Valid 9:16 CREATE catalog:{" "}
+              catalog:{" "}
               <strong className="text-white">
                 {typeof statusData?.remainingTopicsCount === "number"
                   ? statusData.remainingTopicsCount
@@ -1416,27 +1416,27 @@ export function M811AutonomousCreator() {
             className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300"
             title={
               statusData?.providerPolicy
-                ? `Valid 9:16 CREATE provider policy controls paid API spend: ${
+                ? `Provider policy controls paid API spend: ${
                     formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                     statusData.providerPolicy
                   }`
-                : "Valid 9:16 CREATE provider policy defaults to local/free preferred with $0 CREATE paid switch until status loads"
+                : "Provider policy defaults to local/free preferred with $0 paid switch until status loads"
             }
           >
             {statusData?.providerPolicy
-              ? `Valid 9:16 CREATE · ${
+              ? `${
                   formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                   statusData.providerPolicy
                 }`
-              : "Valid 9:16 CREATE · local/free preferred · $0 CREATE paid switch"}
+              : "local/free preferred · $0 paid switch"}
           </span>
           {statusData?.createDefaults?.defaultAudioMode && !currentJob && (
             <span
               data-testid="m811-create-default-audio"
               className="rounded-full border border-indigo-800/50 bg-indigo-950/40 px-3 py-1 text-indigo-300/90"
-              title="Valid 9:16 CREATE default audio from createDefaults — CREATE requests this mode unless the job falls back"
+              title="Default audio from createDefaults — CREATE requests this mode unless the job falls back"
             >
-              Valid 9:16 CREATE default:{" "}
+              default:{" "}
               {formatCreateAudioModeLabel(statusData.createDefaults.defaultAudioMode) ||
                 statusData.createDefaults.defaultAudioMode}
             </span>
@@ -1445,10 +1445,10 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-audio-pill"
             title={
               audioDegraded
-                ? "Valid 9:16 CREATE audio degraded — Voice+Music was requested but this job finished Music Only (amber)"
+                ? "Audio degraded — Voice+Music was requested but this job finished Music Only (amber)"
                 : currentJob
-                  ? "Valid 9:16 CREATE audio mode for the active/latest job (Voice+Music or Music Only)"
-                  : "Valid 9:16 CREATE audio mode — idle until a job starts; host default shown in the default-audio pill"
+                  ? "Audio mode for the active/latest job (Voice+Music or Music Only)"
+                  : "Audio mode — idle until a job starts; host default shown in the default-audio pill"
             }
             className={
               audioDegraded
@@ -1463,9 +1463,9 @@ export function M811AutonomousCreator() {
               <span
                 data-testid="m811-create-prefer-viral-off"
                 className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
-                title="Valid 9:16 CREATE preferViralFormats is off — CREATE may pick outside the curated myth/quiz/number pool"
+                title="PreferViralFormats is off — CREATE may pick outside the curated myth/quiz/number pool"
               >
-                Valid 9:16 CREATE curated pool off
+                curated pool off
               </span>
             )}
           {statusData?.createDefaults?.preferViralFormats && (
@@ -1493,7 +1493,7 @@ export function M811AutonomousCreator() {
               ) && (
                 <span
                   data-testid="m811-create-viral-mix-pill"
-                  title="Valid 9:16 CREATE format mix — remaining/total per myth, quiz, and number lane (amber when any lane is empty)"
+                  title="Format mix — remaining/total per myth, quiz, and number lane (amber when any lane is empty)"
                   className={
                     isCreateViralMixLaneEmpty(statusData.createDefaults.viralRemainingFormatCounts)
                       ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
@@ -1511,9 +1511,9 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-brand-pill"
             className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300"
-            title="MathBits Valid 9:16 CREATE is the product brand — vertical 9:16 educational reels with Valid CREATE artifacts"
+            title="MathBits CREATE is the product brand — vertical 9:16 educational reels with Valid artifacts"
           >
-            Brand: MathBits Valid 9:16 CREATE
+            Brand: MathBits CREATE
           </span>
         </div>
 
@@ -1529,7 +1529,7 @@ export function M811AutonomousCreator() {
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 flex-1">
-                <strong>Valid 9:16 CREATE notice:</strong>{" "}
+                <strong>Notice:</strong>{" "}
                 {systemNotice.message}
               </p>
               <span
@@ -1540,7 +1540,7 @@ export function M811AutonomousCreator() {
                     : "shrink-0 text-[11px] text-rose-300/80"
                 }
               >
-                Esc · dismiss Valid 9:16 CREATE notice only (does not cancel job)
+                Esc · dismiss notice only (does not cancel job)
               </span>
             </div>
           </div>
@@ -1556,35 +1556,35 @@ export function M811AutonomousCreator() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
-                Active / Latest Valid 9:16 CREATE
+                Active / Latest CREATE
               </p>
               <h2 className="text-xl font-semibold text-white">
-                {currentJob.topicSelection?.selectedTopic ?? "Selecting Valid 9:16 CREATE topic..."}
+                {currentJob.topicSelection?.selectedTopic ?? "Selecting topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <span
                   className="font-mono text-slate-500"
-                  title="Valid 9:16 CREATE job id — stable handle for status polls and gallery lookup"
+                  title="Job id — stable handle for status polls and gallery lookup"
                 >
                   {currentJob.jobId}
                 </span>
                 <span
                   data-testid="m811-create-job-timestamps"
                   className="rounded-full border border-slate-800 bg-slate-900/80 px-2.5 py-0.5 text-[11px] text-slate-400"
-                  title="Valid 9:16 CREATE job timestamps — CREATE created · CREATE updated · CREATE completed (when finished)"
+                  title="Job timestamps — created · updated · completed (when finished)"
                 >
                   {formatIso(currentJob.createdAt)}
                   {currentJob.updatedAt && currentJob.updatedAt !== currentJob.createdAt
                     ? ` · CREATE upd ${formatIso(currentJob.updatedAt)}`
                     : ""}
                   {currentJob.completedAt
-                    ? ` · CREATE done ${formatIso(currentJob.completedAt)}`
+                    ? ` · done ${formatIso(currentJob.completedAt)}`
                     : ""}
                 </span>
                 {currentJob.topicSelection?.domain && (
                   <span
                     className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300"
-                    title="Valid 9:16 CREATE topic domain for this job (subject area from topic selection)"
+                    title="Topic domain for this job (subject area from topic selection)"
                   >
                     {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
                       currentJob.topicSelection.domain}
@@ -1594,7 +1594,7 @@ export function M811AutonomousCreator() {
                   <span
                     data-testid="m811-create-format-pill"
                     className="rounded-full border border-violet-700/70 bg-violet-950/50 px-2.5 py-0.5 text-[11px] text-violet-200"
-                    title="Valid 9:16 CREATE content format for this job (myth vs fact, quiz reveal, or surprising number)"
+                    title="Content format for this job (myth vs fact, quiz reveal, or surprising number)"
                   >
                     {activeFormatLabel}
                   </span>
@@ -1603,9 +1603,9 @@ export function M811AutonomousCreator() {
                   <span
                     data-testid="m811-create-rotation-pill"
                     className="rounded-full border border-amber-700/70 bg-amber-950/50 px-2.5 py-0.5 text-[11px] text-amber-200"
-                    title="Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic"
+                    title="Curated pool was fully used — this job rotated to a least-used domain topic"
                   >
-                    Valid 9:16 CREATE pool rotated
+                    pool rotated
                   </span>
                 )}
               </div>
@@ -1621,12 +1621,12 @@ export function M811AutonomousCreator() {
                         ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                         : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                   }`}
-                  title={`Valid 9:16 CREATE M8.8 ${
+                  title={`M8.8 ${
                     formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
                     currentJob.quality.releaseDecision
-                  } · CREATE warnings ${currentJob.quality.warningCount}`}
+                  } · warnings ${currentJob.quality.warningCount}`}
                 >
-                  Valid 9:16 CREATE M8.8 ·{" "}
+                  M8.8 ·{" "}
                   {formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
                     currentJob.quality.releaseDecision}{" "}
                   · {currentJob.quality.overallScore}/100
@@ -1643,7 +1643,7 @@ export function M811AutonomousCreator() {
                       : "bg-cyan-950 text-cyan-300 border border-cyan-700/60"
                 }`}
               >
-                Valid 9:16 CREATE ·{" "}
+                CREATE ·{" "}
                 {currentJob.outcome === "qa_failed"
                   ? "QA FAILED — chưa đạt chuẩn đăng"
                   : formatCreateJobStateLabel(currentJob.state) || currentJob.state}
@@ -1681,7 +1681,7 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-stage-detail"
               className="rounded-lg border border-cyan-800/40 bg-cyan-950/25 px-3 py-2 text-xs text-cyan-100/90"
             >
-              <strong className="text-cyan-200">Valid 9:16 CREATE stage:</strong> {currentStageDetail}
+              <strong className="text-cyan-200">Stage:</strong> {currentStageDetail}
             </p>
           )}
 
@@ -1696,24 +1696,24 @@ export function M811AutonomousCreator() {
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
-                    ? "Valid 9:16 CREATE pool needs a moment — no fresh unused topic right now"
-                    : "CREATE catalog exhausted — no unused topics left (duplicate-safe)"
-                  : `Valid 9:16 CREATE failed at ${
+                    ? "Pool needs a moment — no fresh unused topic right now"
+                    : "Catalog exhausted — no unused topics left (duplicate-safe)"
+                  : `Failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||
                       currentJob.error.stage ||
-                      "CREATE unknown stage"
+                      "Unknown stage"
                     } (${
                       formatCreateErrorCodeLabel(currentJob.error.code) ||
                       currentJob.error.code ||
-                      "CREATE no code"
+                      "no code"
                     })`}
               </div>
               <p>
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
-                    ? "CREATE rotates the curated myth / quiz / number pool after recent jobs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Valid 9:16 CREATE."
-                    : "Every CREATE catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
+                    ? "CREATE rotates the curated myth / quiz / number pool after recent jobs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for CREATE."
+                    : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
                   : formatCreateJobErrorMessage(
                       currentJob.error.message,
                       statusData?.createDefaults?.preferViralFormats,
@@ -1724,23 +1724,23 @@ export function M811AutonomousCreator() {
                 data-testid="m811-create-error-meta"
                 className="font-mono text-[11px] text-rose-300/70"
               >
-                Valid 9:16 CREATE error · stage{" "}
+                error · stage{" "}
                 {formatCreatePipelineStageLabel(currentJob.error.stage) ||
                   currentJob.error.stage ||
-                  "CREATE unknown stage"}{" "}
+                  "Unknown stage"}{" "}
                 · code{" "}
                 {formatCreateErrorCodeLabel(currentJob.error.code) ||
                   currentJob.error.code ||
-                  "CREATE no code"}{" "}
+                  "no code"}{" "}
                 ·{" "}
                 {currentJob.error.recoverable
-                  ? "CREATE recoverable"
+                  ? "Recoverable"
                   : "CREATE not recoverable"}
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
-                  ? "This Valid 9:16 CREATE failure is recoverable. Click CREATE when ready to start a fresh job."
-                  : "Blocked by mandatory Valid 9:16 CREATE safety or M8.8 quality gate — no Invalid artifact was released."}
+                  ? "This failure is recoverable. Click CREATE when ready to start a fresh job."
+                  : "Blocked by mandatory safety or M8.8 quality gate — no Invalid artifact was released."}
               </p>
             </div>
           )}
@@ -1964,14 +1964,17 @@ export function M811AutonomousCreator() {
             </div>
           )}
 
-          {/* Final Result Preview & Valid Artifacts (informational only) */}
-          {currentJob.state === "COMPLETED" && (
+          {/* Final Result Preview & Valid Artifacts (informational only).
+              Job cũ FAILED sau render nhưng video đã gắn lại artifact
+              (RECOVERED_RENDERED_VIDEO) cũng phải hiện preview, không
+              giấu mất MP4 trên đĩa. */}
+          {(currentJob.state === "COMPLETED" || videoArtifact) && (
             <div data-testid="m811-final-result" className="space-y-5 border-t border-slate-800/90 pt-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {currentJob.topicSelection && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-cyan-300">Valid 9:16 CREATE topic & semantics</span>
+                      <span className="font-semibold text-cyan-300">Topic & semantics</span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
                           {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
@@ -1981,7 +1984,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-create-subdomain"
                             className="rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-[10px] text-slate-300"
-                            title="Valid 9:16 CREATE semantic subdomain for this job (finer than domain)"
+                            title="Semantic subdomain for this job (finer than domain)"
                           >
                             {formatCreateDomainLabel(currentJob.semanticTruth.subdomain) ||
                               currentJob.semanticTruth.subdomain}
@@ -1999,17 +2002,17 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-normalized-topic"
                           className="text-[11px] text-slate-500"
                         >
-                          Valid 9:16 CREATE normalized: {currentJob.semanticTruth.normalizedTopic}
+                          normalized: {currentJob.semanticTruth.normalizedTopic}
                         </p>
                       )}
                     {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat) && (
                       <p className="text-violet-200/90">
-                        <strong>Valid 9:16 CREATE format:</strong>{" "}
+                        <strong>Format:</strong>{" "}
                         {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat)}
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Valid 9:16 CREATE source:</strong>{" "}
+                      <strong>Source:</strong>{" "}
                       {formatCreateTopicSourceLabel(currentJob.topicSelection.sourcePriorityUsed) ??
                         currentJob.topicSelection.sourcePriorityUsed}
                     </p>
@@ -2017,7 +2020,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-topic-language"
                       className="text-slate-400"
                     >
-                      <strong>Valid 9:16 CREATE language:</strong>{" "}
+                      <strong>Language:</strong>{" "}
                       {formatCreateLanguageLabel(currentJob.topicSelection.language) ||
                         currentJob.topicSelection.language ||
                         "—"}
@@ -2028,21 +2031,21 @@ export function M811AutonomousCreator() {
                             ? "ml-2 text-amber-200/90"
                             : "ml-2 text-slate-500"
                         }
-                        title="Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified"
+                        title="Trending-claimed is a topic-selection signal only — not independently verified"
                       >
-                        · Valid 9:16 CREATE trending:{" "}
+                        · trending:{" "}
                         {currentJob.topicSelection.trendingClaimed
-                          ? "CREATE claimed"
+                          ? "Claimed"
                           : "CREATE not claimed"}
                       </span>
                     </p>
                     <p className="text-slate-400 leading-relaxed">
-                      <strong className="text-slate-300">Valid 9:16 CREATE rationale:</strong>{" "}
+                      <strong className="text-slate-300">Rationale:</strong>{" "}
                       {currentJob.topicSelection.rationale}
                     </p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
-                        <strong>Valid 9:16 CREATE concepts:</strong>{" "}
+                        <strong>Concepts:</strong>{" "}
                         {currentJob.semanticTruth.coreConcepts.join(", ")}
                       </p>
                     )}
@@ -2052,7 +2055,7 @@ export function M811AutonomousCreator() {
                         className="rounded-lg border border-cyan-900/50 bg-cyan-950/20 px-3 py-2 space-y-1"
                       >
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                          Valid 9:16 CREATE research facts
+                          research facts
                         </p>
                         <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                           {currentJob.research.establishedFacts.slice(0, 4).map((fact, idx) => (
@@ -2061,7 +2064,7 @@ export function M811AutonomousCreator() {
                         </ul>
                         {currentJob.research.fabricatedCitations && (
                           <p className="text-[11px] text-amber-300">
-                            Valid 9:16 CREATE note: possible fabricated citations were flagged and withheld from this job.
+                            note: possible fabricated citations were flagged and withheld from this job.
                           </p>
                         )}
                       </div>
@@ -2073,7 +2076,7 @@ export function M811AutonomousCreator() {
                           className="rounded-lg border border-slate-800/80 bg-slate-950/40 px-3 py-2 space-y-1"
                         >
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                            Valid 9:16 CREATE domain checks
+                            domain checks
                           </p>
                           <ul className="space-y-0.5 text-slate-400">
                             {currentJob.research.domainVerificationChecks
@@ -2085,7 +2088,7 @@ export function M811AutonomousCreator() {
                                       check.passed ? "text-emerald-400" : "text-amber-300"
                                     }
                                   >
-                                    {check.passed ? "CREATE pass" : "CREATE warn"}
+                                    {check.passed ? "Pass" : "Warn"}
                                   </span>
                                   <span>{check.statement}</span>
                                 </li>
@@ -2099,10 +2102,10 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-model-assumptions"
                           className="text-slate-500"
                         >
-                          <strong>Valid 9:16 CREATE assumptions:</strong>{" "}
+                          <strong>Assumptions:</strong>{" "}
                           {currentJob.research.modelAssumptions.slice(0, 3).join(" · ")}
                           {currentJob.research.modelAssumptions.length > 3
-                            ? ` · +${currentJob.research.modelAssumptions.length - 3} more CREATE assumptions`
+                            ? ` · +${currentJob.research.modelAssumptions.length - 3} more assumptions`
                             : ""}
                         </p>
                       )}
@@ -2112,18 +2115,18 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-excluded-concepts"
                           className="text-slate-500"
                         >
-                          <strong>Valid 9:16 CREATE excludes:</strong>{" "}
+                          <strong>Excludes:</strong>{" "}
                           {currentJob.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
                         </p>
                       )}
                     <p data-testid="m811-create-scene-count" className="text-slate-500">
-                      <strong>Valid 9:16 CREATE scenes:</strong> {currentJob.sceneCount}
+                      <strong>Scenes:</strong> {currentJob.sceneCount}
                     </p>
                     {currentJob.skillRouting.length > 0 && (
                       <p
                         data-testid="m811-create-skill-routing"
                         className="text-slate-400"
-                        title={`Valid 9:16 CREATE skill routing: ${currentJob.skillRouting
+                        title={`Skill routing: ${currentJob.skillRouting
                           .slice(0, 6)
                           .map((s) => {
                             const skill =
@@ -2136,7 +2139,7 @@ export function M811AutonomousCreator() {
                           })
                           .join(" · ")}`}
                       >
-                        <strong>Valid 9:16 CREATE skills:</strong>{" "}
+                        <strong>Skills:</strong>{" "}
                         {currentJob.skillRouting
                           .slice(0, 4)
                           .map(
@@ -2146,7 +2149,7 @@ export function M811AutonomousCreator() {
                           )
                           .join(" · ")}
                         {currentJob.skillRouting.length > 4
-                          ? ` · +${currentJob.skillRouting.length - 4} more CREATE skills`
+                          ? ` · +${currentJob.skillRouting.length - 4} more skills`
                           : ""}
                       </p>
                     )}
@@ -2156,7 +2159,7 @@ export function M811AutonomousCreator() {
                 {currentJob.quality && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-emerald-300">Valid 9:16 CREATE M8.8 Quality Gate & Audio</span>
+                      <span className="font-semibold text-emerald-300">M8.8 Quality Gate & Audio</span>
                       <span className="rounded-full border border-emerald-600/40 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                         {formatCreateReleaseDecisionLabel(
                           currentJob.quality.releaseDecision
@@ -2168,20 +2171,20 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-quality-counts"
                       className="text-slate-200"
                     >
-                      <strong>Valid 9:16 CREATE evidence:</strong>{" "}
+                      <strong>Evidence:</strong>{" "}
                       {Number.isFinite(currentJob.quality.evidenceCoverage)
                         ? `${(currentJob.quality.evidenceCoverage <= 1
                             ? currentJob.quality.evidenceCoverage * 100
                             : currentJob.quality.evidenceCoverage
                           ).toFixed(1)}%`
                         : "—"}{" "}
-                      · <strong>CREATE critical failures:</strong>{" "}
+                      · <strong>Critical failures:</strong>{" "}
                       {currentJob.quality.criticalFailureCount} ·{" "}
-                      <strong>Valid 9:16 CREATE warnings:</strong> {currentJob.quality.warningCount} ·{" "}
+                      <strong>Warnings:</strong> {currentJob.quality.warningCount} ·{" "}
                       <strong>CREATE self-repairs applied:</strong>{" "}
                       {currentJob.quality.repairsApplied}
                       {currentJob.quality.revalidated
-                        ? " · CREATE revalidated after repair"
+                        ? " · revalidated after repair"
                         : ""}
                     </p>
                     {currentJob.quality.reportId && (
@@ -2189,18 +2192,18 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-quality-report-id"
                         className="font-mono text-[11px] text-slate-500"
                       >
-                        Valid 9:16 CREATE quality report: {currentJob.quality.reportId}
+                        quality report: {currentJob.quality.reportId}
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Valid 9:16 CREATE models:</strong>{" "}
+                      <strong>Models:</strong>{" "}
                       {currentJob.modelsExecuted
                         .map((m) => {
                           const engine =
                             formatCreateModelEngineLabel(m.engine) || m.engine;
                           const model = String(m.modelId || "").trim();
                           return model
-                            ? `${engine} · CREATE model ${model}`
+                            ? `${engine} · model ${model}`
                             : engine;
                         })
                         .join(", ") || "—"}
@@ -2214,7 +2217,7 @@ export function M811AutonomousCreator() {
                             : "rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200 space-y-1"
                         }
                       >
-                        <div>{activeAudioLabel || "Valid 9:16 CREATE audio pending"}</div>
+                        <div>{activeAudioLabel || "Audio pending"}</div>
                         {currentJob.audioSubtitleStatus?.voicePreflight &&
                           !currentJob.audioSubtitleStatus.voicePreflight.ok && (
                             <p data-testid="m811-voice-preflight" className="text-[11px] opacity-90">
@@ -2228,7 +2231,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-audio-tracks"
                             className="text-[11px] opacity-90"
                           >
-                            Valid 9:16 CREATE tracks:{" "}
+                            tracks:{" "}
                             {currentJob.audioSubtitleStatus.narrationTracks} CREATE
                             narration ·{" "}
                             {currentJob.audioSubtitleStatus.subtitleCues} CREATE
@@ -2244,7 +2247,7 @@ export function M811AutonomousCreator() {
                             currentJob.audioSubtitleStatus.audioMode &&
                             currentJob.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
                               currentJob.audioSubtitleStatus.audioMode.toLowerCase()
-                              ? ` · CREATE requested ${
+                              ? ` · requested ${
                                   formatCreateAudioModeLabel(
                                     currentJob.audioSubtitleStatus.requestedAudioMode
                                   ) || currentJob.audioSubtitleStatus.requestedAudioMode
@@ -2264,8 +2267,8 @@ export function M811AutonomousCreator() {
                         className="rounded-lg border border-violet-800/50 bg-violet-950/25 px-3 py-2 text-xs text-violet-100 space-y-1"
                       >
                         <p>
-                          <strong>Valid 9:16 CREATE music:</strong>{" "}
-                          {currentJob.musicAttribution.title || "Untitled CREATE track"}
+                          <strong>Music:</strong>{" "}
+                          {currentJob.musicAttribution.title || "Untitled track"}
                           {currentJob.musicAttribution.author
                             ? ` · ${currentJob.musicAttribution.author}`
                             : ""}
@@ -2278,7 +2281,7 @@ export function M811AutonomousCreator() {
                             : ""}
                         </p>
                         <p className="text-violet-200/80">
-                          Valid 9:16 CREATE license:{" "}
+                          license:{" "}
                           {formatCreateMusicLicenseLabel(
                             currentJob.musicAttribution.license
                           ) ||
@@ -2293,9 +2296,9 @@ export function M811AutonomousCreator() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-cyan-300 hover:underline"
-                                aria-label="Open Valid 9:16 CREATE music license"
+                                aria-label="Open music license"
                               >
-                                Valid 9:16 CREATE license link
+                                license link
                               </a>
                             </>
                           ) : null}
@@ -2308,9 +2311,9 @@ export function M811AutonomousCreator() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-cyan-300 hover:underline"
-                                aria-label="Open Valid 9:16 CREATE music source"
+                                aria-label="Open music source"
                               >
-                                Valid 9:16 CREATE source
+                                source
                               </a>
                             </>
                           ) : null}
@@ -2319,9 +2322,9 @@ export function M811AutonomousCreator() {
                           <p
                             data-testid="m811-create-music-credit"
                             className="select-all text-[11px] text-violet-200/70"
-                            title="Valid 9:16 CREATE music credit line (CREATE click to select / copy CREATE attribution)"
+                            title="Music credit line (click to select / copy attribution)"
                           >
-                            Valid 9:16 CREATE credit: {currentJob.musicAttribution.creditLine}
+                            credit: {currentJob.musicAttribution.creditLine}
                           </p>
                         )}
                       </div>
@@ -2336,19 +2339,19 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         <strong>
-                          Valid 9:16 CREATE Frame QA (
+                          Frame QA (
                           {formatCreateQaStatusLabel(currentJob.visualFrameQa.status) ||
                             currentJob.visualFrameQa.status}
                           ):
                         </strong>{" "}
                         {currentJob.visualFrameQa.openingLuma !== null
-                          ? `CREATE opening luma ${currentJob.visualFrameQa.openingLuma} · CREATE black-frame check passed`
-                          : "CREATE opening luma unavailable"}
+                          ? `Opening luma ${currentJob.visualFrameQa.openingLuma} · black-frame check passed`
+                          : "Opening luma unavailable"}
                         {currentJob.visualFrameQa.avgSceneDelta !== null
-                          ? ` · CREATE scene delta ${currentJob.visualFrameQa.avgSceneDelta}`
+                          ? ` · scene delta ${currentJob.visualFrameQa.avgSceneDelta}`
                           : ""}
                         {currentJob.visualFrameQa.motionDelta !== null
-                          ? ` · CREATE motion delta ${currentJob.visualFrameQa.motionDelta}`
+                          ? ` · motion delta ${currentJob.visualFrameQa.motionDelta}`
                           : ""}
                         {currentJob.visualFrameQa.sampledFrameCount
                           ? ` · QA ${currentJob.visualFrameQa.sampledFrameCount} frame (1 frame/giây)` +
@@ -2362,7 +2365,7 @@ export function M811AutonomousCreator() {
                     {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (
                       <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/25 px-3 py-2.5 text-emerald-100 space-y-1">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                          Valid 9:16 CREATE TikTok caption & hashtags (click to select)
+                          TikTok caption & hashtags (click to select)
                         </div>
                         <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
                           {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
@@ -2377,15 +2380,15 @@ export function M811AutonomousCreator() {
                         className="space-y-1 text-slate-500"
                       >
                         <p>
-                          Valid 9:16 CREATE completed in{" "}
+                          completed in{" "}
                           {Number.isFinite(currentJob.performance.totalDurationMs)
                             ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
                             : "—"}{" "}
-                          · CREATE memory RSS {currentJob.performance.memoryRssMb} MB
+                          · memory RSS {currentJob.performance.memoryRssMb} MB
                           {typeof currentJob.performance.heapUsedMb === "number"
-                            ? ` · CREATE JS heap ${currentJob.performance.heapUsedMb} MB`
+                            ? ` · JS heap ${currentJob.performance.heapUsedMb} MB`
                             : ""}{" "}
-                          · Valid 9:16 CREATE paid API calls:{" "}
+                          · paid API calls:{" "}
                           {currentJob.performance.externalPaidApiCalls}
                           {typeof currentJob.performance.estimatedPaidCostUsd === "number"
                             ? ` · CREATE ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
@@ -2394,7 +2397,7 @@ export function M811AutonomousCreator() {
                               : ""}
                         </p>
                         <p className="text-[11px] text-slate-500/90">
-                          Valid 9:16 CREATE policy:{" "}
+                          policy:{" "}
                           {formatCreateProviderPolicyLabel(
                             currentJob.performance.providerPolicy
                           ) || currentJob.performance.providerPolicy}
@@ -2405,7 +2408,7 @@ export function M811AutonomousCreator() {
                               data-testid="m811-create-stage-durations"
                               className="font-mono text-[11px] text-slate-500"
                             >
-                              Valid 9:16 CREATE stages:{" "}
+                              stages:{" "}
                               {Object.entries(currentJob.performance.stageDurationsMs)
                                 .sort((a, b) => b[1] - a[1])
                                 .slice(0, 4)
@@ -2428,7 +2431,7 @@ export function M811AutonomousCreator() {
                     className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2 text-sm"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-sky-300">Valid 9:16 CREATE agent execution</span>
+                      <span className="font-semibold text-sky-300">Agent execution</span>
                       <span
                         data-testid="m811-create-agent-catalog"
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -2438,17 +2441,17 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.agentExecution.allCatalogAgentsExecuted
-                          ? "CREATE full agent catalog"
-                          : "CREATE partial agent catalog"}
+                          ? "Full agent catalog"
+                          : "Partial agent catalog"}
                       </span>
                     </div>
                     <p className="text-slate-200">
-                      Valid 9:16 CREATE agents: {currentJob.agentExecution.succeededCount}/
-                      {currentJob.agentExecution.executedCount} CREATE succeeded ·{" "}
-                      CREATE agents executed {currentJob.agentExecution.executedCount}/
+                      agents: {currentJob.agentExecution.succeededCount}/
+                      {currentJob.agentExecution.executedCount} succeeded ·{" "}
+                      agents executed {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
                       {typeof currentJob.agentExecution.storyboardSceneCount === "number"
-                        ? ` · ${currentJob.agentExecution.storyboardSceneCount} CREATE storyboard scenes`
+                        ? ` · ${currentJob.agentExecution.storyboardSceneCount} storyboard scenes`
                         : ""}
                     </p>
                     {currentJob.agentExecution.executedCount -
@@ -2458,10 +2461,10 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-failed-count"
                         className="text-amber-200/90"
                       >
-                        Valid 9:16 CREATE agent failures:{" "}
+                        agent failures:{" "}
                         {currentJob.agentExecution.executedCount -
                           currentJob.agentExecution.succeededCount}{" "}
-                        of {currentJob.agentExecution.executedCount} CREATE agents
+                        of {currentJob.agentExecution.executedCount} agents
                       </p>
                     )}
                     {currentJob.agentExecution.logicAudit && (
@@ -2473,12 +2476,12 @@ export function M811AutonomousCreator() {
                             : "text-amber-200/90"
                         }
                       >
-                        Valid 9:16 CREATE logic audit:{" "}
+                        logic audit:{" "}
                         {currentJob.agentExecution.logicAudit.passedCount}/
                         {currentJob.agentExecution.logicAudit.totalChecks}{" "}
-                        CREATE checks
+                        checks
                         {currentJob.agentExecution.logicAudit.passed
-                          ? " CREATE passed"
+                          ? " passed"
                           : " — CREATE needs review"}
                       </p>
                     )}
@@ -2487,7 +2490,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-hook"
                         className="text-slate-400"
                       >
-                        Valid 9:16 CREATE script hook:{" "}
+                        script hook:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.hook}
                         </span>
@@ -2505,7 +2508,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-cta"
                         className="text-slate-400"
                       >
-                        Valid 9:16 CREATE script CTA:{" "}
+                        script CTA:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.cta}
                         </span>
@@ -2516,7 +2519,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-body"
                         className="text-slate-500 leading-relaxed"
                       >
-                        <strong className="text-slate-400">Valid 9:16 CREATE script body:</strong>{" "}
+                        <strong className="text-slate-400">Script body:</strong>{" "}
                         {currentJob.agentExecution.scriptPreview.body.length > 180
                           ? `${currentJob.agentExecution.scriptPreview.body.slice(0, 180)}…`
                           : currentJob.agentExecution.scriptPreview.body}
@@ -2529,7 +2532,7 @@ export function M811AutonomousCreator() {
                       >
                         {currentJob.agentExecution.growthMetadata.title && (
                           <p>
-                            <strong>Valid 9:16 CREATE growth title:</strong>{" "}
+                            <strong>Growth title:</strong>{" "}
                             {currentJob.agentExecution.growthMetadata.title}
                           </p>
                         )}
@@ -2538,7 +2541,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-agent-growth-description"
                             className="text-[11px] text-sky-200/80 leading-relaxed"
                           >
-                            Valid 9:16 CREATE growth description:{" "}
+                            growth description:{" "}
                             {currentJob.agentExecution.growthMetadata.description.length > 160
                               ? `${currentJob.agentExecution.growthMetadata.description.slice(0, 160)}…`
                               : currentJob.agentExecution.growthMetadata.description}
@@ -2549,7 +2552,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-agent-hashtags"
                             className="select-all text-[11px] text-sky-200/85"
                           >
-                            Valid 9:16 CREATE growth hashtags:{" "}
+                            growth hashtags:{" "}
                             {currentJob.agentExecution.growthMetadata.hashtags
                               .map((h) => (h.startsWith("#") ? h : `#${h}`))
                               .join(" ")}
@@ -2559,7 +2562,7 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.agentExecution.workflowId && (
                       <p className="font-mono text-[11px] text-slate-500">
-                        Valid 9:16 CREATE workflow: {currentJob.agentExecution.workflowId}
+                        workflow: {currentJob.agentExecution.workflowId}
                       </p>
                     )}
                   </div>
@@ -2577,7 +2580,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Valid 9:16 CREATE Content Verifier</span>
+                    <span className="font-semibold text-slate-200">Content Verifier</span>
                     {currentJob.unifiedVerification ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -2593,7 +2596,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Valid 9:16 CREATE verifier · Not available
+                        verifier · Not available
                       </span>
                     )}
                   </div>
@@ -2607,23 +2610,23 @@ export function M811AutonomousCreator() {
                               : "border-rose-700/50 bg-rose-950/40 text-rose-300"
                           }`}
                         >
-                          Valid 9:16 CREATE TikTok Auto-Publish:{" "}
+                          TikTok Auto-Publish:{" "}
                           {currentJob.unifiedVerification.shouldAutoPublishToTikTok
-                            ? "CREATE allowed"
-                            : "CREATE blocked"}
+                            ? "Allowed"
+                            : "Blocked"}
                         </span>
                         <span
                           data-testid="m811-create-verifier-severity-counts"
                           className="font-mono text-[10px] text-slate-400"
-                          title="Valid 9:16 CREATE verifier issue severity counts (CREATE High / CREATE Medium / CREATE Low) from unified verification"
+                          title="Verifier issue severity counts (High / Medium / Low) from unified verification"
                         >
-                          CREATE High {currentJob.unifiedVerification.highCount} · CREATE
-                          Medium {currentJob.unifiedVerification.mediumCount} · CREATE Low{" "}
+                          High {currentJob.unifiedVerification.highCount} · CREATE
+                          Medium {currentJob.unifiedVerification.mediumCount} · Low{" "}
                           {currentJob.unifiedVerification.lowCount}
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">
-                        <strong className="text-slate-300">Valid 9:16 CREATE verifier:</strong>{" "}
+                        <strong className="text-slate-300">Verifier:</strong>{" "}
                         {currentJob.unifiedVerification.summary}
                       </p>
                       {currentJob.unifiedVerification.issues?.length > 0 && (
@@ -2649,14 +2652,13 @@ export function M811AutonomousCreator() {
                                   ? `${formatCreateVerifierLayerLabel(issue.layer) || issue.layer}: `
                                   : ""}
                                 {issue.message}
-                                {issue.autoRepairable ? " · CREATE auto-repairable" : ""}
+                                {issue.autoRepairable ? " · auto-repairable" : ""}
                               </span>
                             </li>
                           ))}
                           {currentJob.unifiedVerification.issues.length > 2 && (
                             <li className="text-slate-500">
-                              +{currentJob.unifiedVerification.issues.length - 2} more Valid 9:16 CREATE
-                              verifier issues
+                              +{currentJob.unifiedVerification.issues.length - 2} more verifier issues
                             </li>
                           )}
                         </ul>
@@ -2666,7 +2668,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-verifier-layers"
                           className="font-mono text-[10px] text-slate-500"
                         >
-                          Valid 9:16 CREATE layers:{" "}
+                          layers:{" "}
                           {currentJob.unifiedVerification.layersRun
                             .map(
                               (layer) =>
@@ -2680,14 +2682,14 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-verifier-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Valid 9:16 CREATE verifier checked:{" "}
+                          verifier checked:{" "}
                           {formatIso(currentJob.unifiedVerification.checkedAt)}
                         </p>
                       )}
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Valid 9:16 CREATE verification report unavailable for this historical job.
+                      verification report unavailable for this historical job.
                     </p>
                   )}
                 </div>
@@ -2698,7 +2700,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Valid 9:16 CREATE Vision QA</span>
+                    <span className="font-semibold text-slate-200">Vision QA</span>
                     {currentJob.grokVisionQa ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -2716,7 +2718,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Valid 9:16 CREATE Vision QA · Skipped
+                        Vision QA · Skipped
                       </span>
                     )}
                   </div>
@@ -2731,22 +2733,22 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-vision-provider"
                             className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300"
                           >
-                            Valid 9:16 CREATE provider:{" "}
+                            provider:{" "}
                             {formatCreateModelEngineLabel(
                               currentJob.grokVisionQa.provider
                             ) || currentJob.grokVisionQa.provider}
                           </span>
                         )}
                         <span className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300">
-                          {currentJob.grokVisionQa.findings.length} Valid 9:16 CREATE finding
+                          {currentJob.grokVisionQa.findings.length} finding
                           {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
                           {currentJob.grokVisionQa.findings.length > 0
-                            ? ` (CREATE High ${currentJob.grokVisionQa.highCount} · CREATE Medium ${currentJob.grokVisionQa.mediumCount} · CREATE Low ${currentJob.grokVisionQa.lowCount})`
+                            ? ` (High ${currentJob.grokVisionQa.highCount} · Medium ${currentJob.grokVisionQa.mediumCount} · Low ${currentJob.grokVisionQa.lowCount})`
                             : ""}
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">
-                        <strong className="text-slate-300">Valid 9:16 CREATE Vision QA:</strong>{" "}
+                        <strong className="text-slate-300">Vision QA:</strong>{" "}
                         {currentJob.grokVisionQa.reviewerSummary ||
                           "returned no summary."}
                       </p>
@@ -2783,7 +2785,7 @@ export function M811AutonomousCreator() {
                           ))}
                           {currentJob.grokVisionQa.findings.length > 2 && (
                             <li className="text-slate-500">
-                              +{currentJob.grokVisionQa.findings.length - 2} more Valid 9:16 CREATE
+                              +{currentJob.grokVisionQa.findings.length - 2} more CREATE
                               Vision QA findings
                             </li>
                           )}
@@ -2794,7 +2796,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-frames"
                           className="font-mono text-[10px] text-slate-500"
                         >
-                          Valid 9:16 CREATE frames reviewed:{" "}
+                          frames reviewed:{" "}
                           {currentJob.grokVisionQa.framesReviewed.length}
                         </p>
                       )}
@@ -2803,7 +2805,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-error"
                           className="text-[11px] text-amber-200/90"
                         >
-                          Valid 9:16 CREATE Vision QA error: {currentJob.grokVisionQa.error}
+                          Vision QA error: {currentJob.grokVisionQa.error}
                         </p>
                       )}
                       {currentJob.grokVisionQa.checkedAt && (
@@ -2811,15 +2813,15 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Valid 9:16 CREATE Vision QA checked:{" "}
+                          Vision QA checked:{" "}
                           {formatIso(currentJob.grokVisionQa.checkedAt)}
                         </p>
                       )}
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Paid Grok/xAI Vision is off by default for Valid 9:16 CREATE (CREATE cost control · $0 paid
-                      Vision). Free local CREATE layout QA still runs.
+                      Paid Grok/xAI Vision is off by default for CREATE (cost control · $0 paid
+                      Vision). Free local layout QA still runs.
                     </p>
                   )}
                 </div>
@@ -2830,10 +2832,10 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Valid 9:16 CREATE TikTok Publish</span>
+                    <span className="font-semibold text-slate-200">TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Valid 9:16 CREATE TikTok · Published
+                        TikTok · Published
                       </span>
                     ) : currentJob.tiktokAutoPublish?.enabled ? (
                       <span
@@ -2844,12 +2846,12 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.tiktokAutoPublish.attempted
-                          ? "Valid 9:16 CREATE TikTok · Failed"
-                          : "Valid 9:16 CREATE TikTok · Skipped"}
+                          ? "TikTok · Failed"
+                          : "TikTok · Skipped"}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Valid 9:16 CREATE TikTok · Disabled
+                        TikTok · Disabled
                       </span>
                     )}
                   </div>
@@ -2857,21 +2859,21 @@ export function M811AutonomousCreator() {
                     <div className="space-y-1 text-slate-300">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span className="rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-200">
-                          Valid 9:16 CREATE TikTok ID:{" "}
+                          TikTok ID:{" "}
                           {currentJob.tiktokAutoPublish.publishId ?? "—"}
                         </span>
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
-                          Valid 9:16 CREATE TikTok cover:{" "}
+                          TikTok cover:{" "}
                           {currentJob.tiktokAutoPublish.coverApplied
-                            ? "CREATE cover applied"
-                            : "CREATE original MP4 frame"}
+                            ? "Cover applied"
+                            : "Original MP4 frame"}
                         </span>
                       </div>
                       <p
                         data-testid="m811-create-tiktok-privacy"
                         className="text-[11px] text-slate-400"
                       >
-                        Valid 9:16 CREATE privacy:{" "}
+                        privacy:{" "}
                         {formatCreateTikTokPrivacyLabel(
                           currentJob.tiktokAutoPublish.privacyLevel
                         ) || currentJob.tiktokAutoPublish.privacyLevel}
@@ -2884,10 +2886,10 @@ export function M811AutonomousCreator() {
                               target="_blank"
                               rel="noreferrer"
                               className="text-cyan-400 hover:underline"
-                              aria-label="Open published Valid 9:16 CREATE TikTok post"
-                              title="Open published Valid 9:16 CREATE TikTok post (external)"
+                              aria-label="Open published TikTok post"
+                              title="Open published TikTok post (external)"
                             >
-                              View Valid 9:16 CREATE post
+                              View post
                             </a>
                           </>
                         ) : null}
@@ -2896,23 +2898,23 @@ export function M811AutonomousCreator() {
                   ) : currentJob.tiktokAutoPublish?.enabled ? (
                     <p className="text-amber-200/90 leading-relaxed">
                       {currentJob.tiktokAutoPublish.error ||
-                        "Valid 9:16 CREATE TikTok publish skipped before upload."}
+                        "TikTok publish skipped before upload."}
                     </p>
                   ) : (
                     <p className="text-slate-500">
                       {currentJob.tiktokAutoPublish?.error ||
-                        "Valid 9:16 CREATE TikTok auto-publish is off on this CREATE host."}                    </p>
+                        "TikTok auto-publish is off on this host."} </p>
                   )}
                   {currentJob.tiktokAutoPublish?.checkedAt && (
                     <p
                       data-testid="m811-create-tiktok-checked-at"
                       className="font-mono text-[10px] text-slate-600"
                     >
-                      Valid 9:16 CREATE TikTok publish checked:{" "}
+                      TikTok publish checked:{" "}
                       {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
                       {currentJob.tiktokAutoPublish.attempted
-                        ? " · CREATE upload attempted"
-                        : " · CREATE upload not attempted"}
+                        ? " · upload attempted"
+                        : " · upload not attempted"}
                     </p>
                   )}
                 </div>
@@ -2924,29 +2926,29 @@ export function M811AutonomousCreator() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white">
-                        Valid 9:16 CREATE MP4 ({videoArtifact.fileName})
+                        MP4 ({videoArtifact.fileName})
                       </span>
                       <span
                         data-testid="m811-create-preview-brand"
                         className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200"
-                        title="MathBits Valid 9:16 CREATE brand on this preview — Valid CREATE MP4 only (INVALID CREATE artifacts never stream here)"
+                        title="MathBits brand on this preview — Valid MP4 only (INVALID artifacts never stream here)"
                       >
-                        Brand: MathBits Valid 9:16 CREATE
+                        Brand: MathBits CREATE
                       </span>
                       <span
                         data-testid="m811-video-meta"
                         className="font-mono text-slate-400"
                         title={[
-                          `Valid 9:16 CREATE MP4 sha256:${videoArtifact.sha256.slice(0, 16)}`,
+                          `MP4 sha256:${videoArtifact.sha256.slice(0, 16)}`,
                           formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
                             videoArtifact.validationStatus,
                           typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
                             ? videoArtifact.mediaDetails.frameDecoded
-                              ? "CREATE frame decoded"
-                              : "CREATE frame not decoded"
+                              ? "Frame decoded"
+                              : "Frame not decoded"
                             : null,
                           formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
-                            ? `CREATE audio ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
+                            ? `Audio ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
                             : null,
                         ]
                           .filter(Boolean)
@@ -2962,23 +2964,23 @@ export function M811AutonomousCreator() {
                             videoArtifact.mediaDetails?.audioCodec,
                         ]
                           .filter(Boolean)
-                          .join(" / ") || "CREATE codecs unavailable"}{" "}
+                          .join(" / ") || "Codecs unavailable"}{" "}
                         · {formatBytes(videoArtifact.bytes)}
                         {typeof videoArtifact.mediaDetails?.voiceUsed === "boolean"
                           ? videoArtifact.mediaDetails.voiceUsed
-                            ? " · CREATE voice track"
+                            ? " · voice track"
                             : " · CREATE no voice track"
                           : ""}
                         {typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
                           ? videoArtifact.mediaDetails.frameDecoded
-                            ? " · CREATE frame decoded"
-                            : " · CREATE frame not decoded"
+                            ? " · frame decoded"
+                            : " · frame not decoded"
                           : ""}
                         {formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)
                           ? ` · ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
                           : ""}
                         {" · "}
-                        CREATE sha256:{videoArtifact.sha256.slice(0, 12)}
+                        sha256:{videoArtifact.sha256.slice(0, 12)}
                         {" · "}
                         {formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
                           videoArtifact.validationStatus}
@@ -2988,19 +2990,19 @@ export function M811AutonomousCreator() {
                       <a
                         href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
                         download={videoArtifact.fileName}
-                        aria-label="Download Valid 9:16 CREATE MP4"
+                        aria-label="Download MP4"
                         className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                       >
-                        Download Valid 9:16 CREATE MP4
+                        Download MP4
                       </a>
                       {coverArt && (
                         <a
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           download={coverArt.fileName}
-                          aria-label="Download Valid 9:16 CREATE cover PNG"
+                          aria-label="Download cover PNG"
                           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
                         >
-                          Download Valid 9:16 CREATE Cover
+                          Download Cover
                         </a>
                       )}
                     </div>
@@ -3012,8 +3014,8 @@ export function M811AutonomousCreator() {
                         controls
                         playsInline
                         preload="metadata"
-                        aria-label="Valid 9:16 CREATE preview"
-                        title="Valid 9:16 CREATE job preview — streams Valid CREATE MP4 artifacts only (INVALID CREATE never play here)"
+                        aria-label="Preview"
+                        title="Job preview — streams Valid MP4 artifacts only (INVALID artifacts never play here)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />
@@ -3027,33 +3029,33 @@ export function M811AutonomousCreator() {
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="Open Valid 9:16 CREATE cover PNG"
-                          title="Open Valid 9:16 CREATE TikTok cover (Valid CREATE cover.png artifact only)"
+                          aria-label="Open cover PNG"
+                          title="Open TikTok cover (Valid cover.png artifact only)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
-                            alt="Valid 9:16 CREATE TikTok cover (cover.png)"
+                            alt="TikTok cover (cover.png)"
                             loading="lazy"
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                           />
                         </a>
                         <div className="text-center space-y-0.5">
                           <div className="text-xs font-medium text-emerald-200">
-                            Valid 9:16 CREATE TikTok cover (cover.png)
+                            TikTok cover (cover.png)
                           </div>
                           <div
                             data-testid="m811-cover-meta"
                             className="font-mono text-[10px] text-slate-400"
-                            title={`Valid 9:16 CREATE cover sha256:${coverArt.sha256.slice(0, 12)} · Valid CREATE artifact only`}
+                            title={`Cover sha256:${coverArt.sha256.slice(0, 12)} · Valid artifact only`}
                           >
                             9:16 · {formatBytes(coverArt.bytes)}
                             {coverArt.mediaDetails?.width && coverArt.mediaDetails?.height
                               ? ` · ${coverArt.mediaDetails.width}×${coverArt.mediaDetails.height}`
                               : ""}
                             {" · "}
-                            CREATE sha256:{coverArt.sha256.slice(0, 12)}
+                            sha256:{coverArt.sha256.slice(0, 12)}
                           </div>
                         </div>
                       </div>
@@ -3068,7 +3070,7 @@ export function M811AutonomousCreator() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
               >
                 <span className="text-slate-400">
-                  Valid 9:16 CREATE output
+                  output
                   {videoArtifact
                     ? ` · ${
                         formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
@@ -3083,8 +3085,8 @@ export function M811AutonomousCreator() {
                   className="font-mono text-cyan-300 break-all"
                   title={
                     videoArtifact
-                      ? `Valid 9:16 CREATE job ${currentJob.jobId} · CREATE sha256:${videoArtifact.sha256.slice(0, 12)}`
-                      : `Valid 9:16 CREATE job ${currentJob.jobId}`
+                      ? `Job ${currentJob.jobId} · sha256:${videoArtifact.sha256.slice(0, 12)}`
+                      : `Job ${currentJob.jobId}`
                   }
                 >
                   server/data/m811_autonomous/artifacts/{currentJob.jobId}/
@@ -3095,7 +3097,7 @@ export function M811AutonomousCreator() {
               {currentJob.artifacts.length > 0 && (
                 <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-2.5">
                   <div className="text-xs font-semibold text-slate-300">
-                    Valid 9:16 CREATE Valid artifacts ({currentJob.artifacts.length})
+                    Valid artifacts ({currentJob.artifacts.length})
                   </div>
                   <ul className="space-y-1.5 text-xs">
                     {currentJob.artifacts.map((art) => (
@@ -3113,8 +3115,8 @@ export function M811AutonomousCreator() {
                             }`}
                             title={
                               art.validationStatus === "VALID"
-                                ? "Valid 9:16 CREATE artifact passed validation — downloadable"
-                                : "Valid 9:16 CREATE artifact failed validation — not downloadable"
+                                ? "Artifact passed validation — downloadable"
+                                : "Artifact failed validation — not downloadable"
                             }
                           >
                             {formatCreateValidationStatusLabel(art.validationStatus) ||
@@ -3128,7 +3130,7 @@ export function M811AutonomousCreator() {
                                   formatCreateMimeTypeLabel(art.mimeType) || art.mimeType
                                 }`
                               : ""}{" "}
-                            · {formatBytes(art.bytes)} · CREATE sha256:{art.sha256.slice(0, 12)})
+                            · {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
                           </span>
                         </div>
                         {art.validationStatus === "VALID" ? (
@@ -3137,20 +3139,20 @@ export function M811AutonomousCreator() {
                             className="text-cyan-400 hover:underline"
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`Open Valid 9:16 CREATE artifact ${art.fileName}`}
-                            title={`Open Valid 9:16 CREATE artifact ${art.fileName} (Valid CREATE only)`}
+                            aria-label={`Open artifact ${art.fileName}`}
+                            title={`Open artifact ${art.fileName} (Valid only)`}
                           >
-                            Open Valid 9:16 CREATE artifact
+                            Open artifact
                           </a>
                         ) : (
                           <span
                             data-testid="m811-artifact-invalid"
                             className="text-[11px] text-rose-300/80"
-                            title="Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID CREATE artifacts stay blocked"
+                            title="Downloads require validationStatus=VALID — INVALID artifacts stay blocked"
                           >
-                            Valid 9:16 CREATE{" "}
+                            CREATE{" "}
                             {formatCreateValidationStatusLabel("INVALID") ||
-                              "Invalid CREATE — not downloadable"}
+                              "Invalid — not downloadable"}
                           </span>
                         )}
                       </li>
@@ -3163,7 +3165,7 @@ export function M811AutonomousCreator() {
         </section>
       )}
 
-      {/* Video Gallery & Valid 9:16 CREATE History — collapsible <details> (closed by default, zero extra <button> elements) */}
+      {/* Video Gallery & History — collapsible <details> (closed by default, zero extra <button> elements) */}
       <section
         data-testid="m811-history"
         className="ku-card rounded-2xl p-6"
@@ -3172,20 +3174,20 @@ export function M811AutonomousCreator() {
           <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300 group-hover:text-white transition">
-                Recent Valid 9:16 CREATE · Video Gallery
+                Recent Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Recent Valid 9:16 CREATE jobs with inline MP4 preview, format + audio labels, and Valid-only downloads.
+                Recent jobs with inline MP4 preview, format + audio labels, and Valid-only downloads.
               </p>
               {statusData && (
                 <p
                   data-testid="m811-history-summary-totals"
                   className="pt-1 text-[11px] font-mono text-slate-500"
                 >
-                  Valid 9:16 CREATE lifetime · CREATE completed {statusData.totalCompleted} · CREATE
-                  failed {statusData.totalFailed} · CREATE cancelled{" "}
+                  lifetime · completed {statusData.totalCompleted} · CREATE
+                  failed {statusData.totalFailed} · cancelled{" "}
                   {statusData.totalCancelled ?? 0}
-                  {" · CREATE total "}
+                  {" · total "}
                   {statusData.totalJobs}
                 </p>
               )}
@@ -3194,12 +3196,12 @@ export function M811AutonomousCreator() {
               <span
                 data-testid="m811-create-gallery-recent-count"
                 className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
-                title="Valid 9:16 CREATE gallery shows recentHistory only — lifetime totals are the counters above"
+                title="Gallery shows recentHistory only — lifetime totals are the counters above"
               >
-                {`Valid 9:16 CREATE gallery · ${statusData?.recentHistory.length ?? 0} CREATE recent (not CREATE lifetime total)`}
+                {`Gallery · ${statusData?.recentHistory.length ?? 0} recent (not lifetime total)`}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
-                <span>View recent Valid 9:16 CREATE gallery</span>
+                <span>View recent gallery</span>
                 <span
                   aria-hidden="true"
                   className="inline-block transition-transform duration-200 group-open:rotate-180"
@@ -3215,7 +3217,7 @@ export function M811AutonomousCreator() {
               <div
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
                 aria-busy="true"
-                aria-label="Loading Valid 9:16 CREATE history"
+                aria-label="Loading history"
                 data-testid="m811-history-loading"
               >
                 {[0, 1].map((idx) => (
@@ -3234,10 +3236,10 @@ export function M811AutonomousCreator() {
                 data-testid="m811-history-empty"
                 className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5"
               >
-                <p className="text-sm font-medium text-slate-300">No Valid 9:16 CREATE jobs yet</p>
+                <p className="text-sm font-medium text-slate-300">No jobs yet</p>
                 <p className="text-xs text-slate-500">
-                  Press CREATE or C above to pick a Valid 9:16 CREATE topic, research and verify
-                  facts, then produce a Valid 9:16 CREATE MP4 (CREATE Voice + Music by default).
+                  Press CREATE or C above to pick a topic, research and verify
+                  facts, then produce a MP4 (Voice + Music by default).
                 </p>
                 {statusData?.createDefaults && (
                   <p
@@ -3251,9 +3253,9 @@ export function M811AutonomousCreator() {
                             statusData.createDefaults.viralRemainingTopicsCount,
                           viralPoolMode: statusData.createDefaults.viralPoolMode,
                         })
-                      : "Valid 9:16 CREATE curated pool off"}
+                      : "Curated pool off"}
                     {" · "}
-                    {`CREATE default ${
+                    {`Default ${
                       formatCreateAudioModeLabel(
                         statusData.createDefaults.defaultAudioMode
                       ) || statusData.createDefaults.defaultAudioMode
@@ -3294,7 +3296,7 @@ export function M811AutonomousCreator() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 space-y-1">
                             <h3 className="text-sm font-semibold text-white leading-snug">
-                              {item.topicSelection?.selectedTopic ?? "Valid 9:16 CREATE Run"}
+                              {item.topicSelection?.selectedTopic ?? "Run"}
                             </h3>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               {item.topicSelection?.domain && (
@@ -3307,7 +3309,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-subdomain"
                                   className="rounded-full border border-cyan-700/40 bg-cyan-950/40 px-2 py-0.5 text-cyan-200/90"
-                                  title="Valid 9:16 CREATE semantic subdomain for this gallery job (finer than domain)"
+                                  title="Semantic subdomain for this gallery job (finer than domain)"
                                 >
                                   {formatCreateDomainLabel(item.semanticTruth.subdomain) ||
                                     item.semanticTruth.subdomain}
@@ -3326,8 +3328,8 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                                   title={
                                     item.topicSelection?.sourcePriorityUsed
-                                      ? `Valid 9:16 CREATE topic source: ${item.topicSelection.sourcePriorityUsed}`
-                                      : "Valid 9:16 CREATE topic source"
+                                      ? `Topic source: ${item.topicSelection.sourcePriorityUsed}`
+                                      : "Topic source"
                                   }
                                 >
                                   {formatCreateTopicSourceLabel(
@@ -3339,16 +3341,16 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-rotation-pill"
                                   className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                                  title="Valid 9:16 CREATE curated pool was fully used — this gallery job rotated to a least-used domain topic"
+                                  title="Curated pool was fully used — this gallery job rotated to a least-used domain topic"
                                 >
-                                  Valid 9:16 CREATE pool rotated
+                                  pool rotated
                                 </span>
                               )}
                               {item.topicSelection?.language && (
                                 <span
                                   data-testid="m811-history-language"
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                  title={`Valid 9:16 CREATE topic language: ${
+                                  title={`Topic language: ${
                                     formatCreateLanguageLabel(item.topicSelection.language) ||
                                     item.topicSelection.language
                                   }`}
@@ -3361,18 +3363,18 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-trending-claimed"
                                   className="rounded-full border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                                  title="Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified"
+                                  title="Trending-claimed is a topic-selection signal only — not independently verified"
                                 >
-                                  Valid 9:16 CREATE trending claimed
+                                  trending claimed
                                 </span>
                               )}
                               {item.topicSelection?.rationale && (
                                 <span
                                   data-testid="m811-history-topic-rationale"
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                  title={`Valid 9:16 CREATE topic-selection rationale: ${item.topicSelection.rationale}`}
+                                  title={`Topic-selection rationale: ${item.topicSelection.rationale}`}
                                 >
-                                  Valid 9:16 CREATE rationale:{" "}
+                                  rationale:{" "}
                                   {item.topicSelection.rationale.length > 28
                                     ? `${item.topicSelection.rationale.slice(0, 28)}…`
                                     : item.topicSelection.rationale}
@@ -3381,7 +3383,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-created-at"
                                 className="text-slate-500"
-                                title="Valid 9:16 CREATE gallery job CREATE created timestamp"
+                                title="Gallery job created timestamp"
                               >
                                 {formatIso(item.createdAt)}
                               </span>
@@ -3389,9 +3391,9 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-completed-at"
                                   className="text-slate-500"
-                                  title="Valid 9:16 CREATE gallery job CREATE completed timestamp"
+                                  title="Gallery job completed timestamp"
                                 >
-                                  · CREATE done {formatIso(item.completedAt)}
+                                  · done {formatIso(item.completedAt)}
                                 </span>
                               )}
                             </div>
@@ -3408,20 +3410,20 @@ export function M811AutonomousCreator() {
                                       ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                       : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                                 }`}
-                                title={`Valid 9:16 CREATE gallery M8.8 ${
+                                title={`Gallery M8.8 ${
                                   formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
                                   item.quality.releaseDecision
-                                } · CREATE warnings ${item.quality.warningCount}${
+                                } · warnings ${item.quality.warningCount}${
                                   Number.isFinite(item.quality.evidenceCoverage)
-                                    ? ` · CREATE evidence ${
+                                    ? ` · evidence ${
                                         item.quality.evidenceCoverage <= 1
                                           ? Math.round(item.quality.evidenceCoverage * 100)
                                           : Math.round(item.quality.evidenceCoverage)
                                       }%`
                                     : ""
-                                }${item.quality.revalidated ? " · CREATE revalidated" : ""}`}
+                                }${item.quality.revalidated ? " · revalidated" : ""}`}
                               >
-                                Valid 9:16 CREATE{" "}
+                                CREATE{" "}
                                 {formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
                                   item.quality.releaseDecision}{" "}
                                 ·{" "}
@@ -3430,12 +3432,12 @@ export function M811AutonomousCreator() {
                                   ? ` · ${item.quality.warningCount}w`
                                   : ""}
                                 {item.quality.criticalFailureCount > 0
-                                  ? ` · ${item.quality.criticalFailureCount} CREATE critical`
+                                  ? ` · ${item.quality.criticalFailureCount} critical`
                                   : ""}
                                 {item.quality.repairsApplied > 0
                                   ? ` · ${item.quality.repairsApplied} CREATE repairs`
                                   : ""}
-                                {item.quality.revalidated ? " · CREATE revalidated" : ""}
+                                {item.quality.revalidated ? " · revalidated" : ""}
                               </span>
                             )}
                             {item.agentExecution && (
@@ -3448,25 +3450,25 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.agentExecution.allCatalogAgentsExecuted
-                                    ? "Valid 9:16 CREATE full agent catalog"
-                                    : "Valid 9:16 CREATE partial agent catalog",
+                                    ? "Full agent catalog"
+                                    : "Partial agent catalog",
                                   item.agentExecution.workflowId
-                                    ? `CREATE workflow ${item.agentExecution.workflowId}`
+                                    ? `Workflow ${item.agentExecution.workflowId}`
                                     : null,
                                   typeof item.agentExecution.storyboardSceneCount === "number"
-                                    ? `${item.agentExecution.storyboardSceneCount} CREATE storyboard scenes`
+                                    ? `${item.agentExecution.storyboardSceneCount} storyboard scenes`
                                     : null,
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}
                               >
-                                Valid 9:16 CREATE agents {item.agentExecution.succeededCount}/
+                                agents {item.agentExecution.succeededCount}/
                                 {item.agentExecution.executedCount}
                                 {item.agentExecution.totalCatalogAgents > 0
-                                  ? ` · CREATE catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
+                                  ? ` · catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
                                   : ""}
                                 {typeof item.agentExecution.storyboardSceneCount === "number"
-                                  ? ` · ${item.agentExecution.storyboardSceneCount} CREATE scenes`
+                                  ? ` · ${item.agentExecution.storyboardSceneCount} scenes`
                                   : ""}
                               </span>
                             )}
@@ -3480,15 +3482,15 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={
                                   item.agentExecution.logicAudit.passed
-                                    ? "Valid 9:16 CREATE logic audit CREATE passed"
-                                    : "Valid 9:16 CREATE logic audit CREATE needs review"
+                                    ? "Logic audit passed"
+                                    : "Logic audit CREATE needs review"
                                 }
                               >
-                                Valid 9:16 CREATE logic audit{" "}
+                                logic audit{" "}
                                 {item.agentExecution.logicAudit.passedCount}/
                                 {item.agentExecution.logicAudit.totalChecks}
                                 {item.agentExecution.logicAudit.passed
-                                  ? " CREATE passed"
+                                  ? " passed"
                                   : " CREATE needs review"}
                               </span>
                             )}
@@ -3504,34 +3506,34 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.unifiedVerification.layersRun?.length
-                                    ? `Valid 9:16 CREATE layers: ${item.unifiedVerification.layersRun
+                                    ? `Layers: ${item.unifiedVerification.layersRun
                                         .map(
                                           (layer) =>
                                             formatCreateVerifierLayerLabel(layer) || layer
                                         )
                                         .join(" · ")}`
                                     : item.unifiedVerification.summary ||
-                                      "Valid 9:16 CREATE Content Verifier",
+                                      "Content Verifier",
                                   item.unifiedVerification.shouldAutoPublishToTikTok
-                                    ? "CREATE TikTok auto-publish allowed"
-                                    : "CREATE TikTok auto-publish blocked by verifier",
+                                    ? "TikTok auto-publish allowed"
+                                    : "TikTok auto-publish blocked by verifier",
                                 ].join(" · ")}
                               >
-                                Valid 9:16 CREATE verifier ·{" "}
+                                verifier ·{" "}
                                 {formatCreateQaStatusLabel(item.unifiedVerification.status) ||
                                   item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
-                                  ? ` · ${item.unifiedVerification.layersRun.length} CREATE layers`
+                                  ? ` · ${item.unifiedVerification.layersRun.length} layers`
                                   : ""}
                                 {item.unifiedVerification.issues?.length > 0
-                                  ? ` · ${item.unifiedVerification.issues.length} CREATE issues`
+                                  ? ` · ${item.unifiedVerification.issues.length} issues`
                                   : ""}
                                 {item.unifiedVerification.highCount > 0
-                                  ? ` · CREATE High ${item.unifiedVerification.highCount}`
+                                  ? ` · High ${item.unifiedVerification.highCount}`
                                   : ""}
                                 {item.unifiedVerification.shouldAutoPublishToTikTok
-                                  ? " · CREATE TikTok allowed"
-                                  : " · CREATE TikTok blocked"}
+                                  ? " · TikTok allowed"
+                                  : " · TikTok blocked"}
                               </span>
                             )}
                             {item.tiktokAutoPublish && (
@@ -3550,37 +3552,37 @@ export function M811AutonomousCreator() {
                                 title={[
                                   item.tiktokAutoPublish.error ||
                                     (item.tiktokAutoPublish.published
-                                      ? "Valid 9:16 CREATE TikTok published"
+                                      ? "TikTok published"
                                       : item.tiktokAutoPublish.enabled
-                                        ? "Valid 9:16 CREATE TikTok enabled"
-                                        : "Valid 9:16 CREATE TikTok auto-publish disabled"),
+                                        ? "TikTok enabled"
+                                        : "TikTok auto-publish disabled"),
                                   item.tiktokAutoPublish.privacyLevel
-                                    ? `CREATE privacy ${
+                                    ? `Privacy ${
                                         formatCreateTikTokPrivacyLabel(
                                           item.tiktokAutoPublish.privacyLevel
                                         ) || item.tiktokAutoPublish.privacyLevel
                                       }`
                                     : null,
                                   item.tiktokAutoPublish.publishId
-                                    ? `CREATE TikTok ID ${item.tiktokAutoPublish.publishId}`
+                                    ? `TikTok ID ${item.tiktokAutoPublish.publishId}`
                                     : null,
                                   typeof item.tiktokAutoPublish.coverApplied === "boolean"
                                     ? item.tiktokAutoPublish.coverApplied
-                                      ? "CREATE cover applied"
-                                      : "CREATE original MP4 cover"
+                                      ? "Cover applied"
+                                      : "Original MP4 cover"
                                     : null,
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}
                               >
                                 {item.tiktokAutoPublish.published
-                                  ? "Valid 9:16 CREATE TikTok · Published"
+                                  ? "TikTok · Published"
                                   : item.tiktokAutoPublish.enabled &&
                                       item.tiktokAutoPublish.attempted
-                                    ? "Valid 9:16 CREATE TikTok · Failed"
+                                    ? "TikTok · Failed"
                                     : item.tiktokAutoPublish.enabled
-                                      ? "Valid 9:16 CREATE TikTok · Skipped"
-                                      : "Valid 9:16 CREATE TikTok · Disabled"}
+                                      ? "TikTok · Skipped"
+                                      : "TikTok · Disabled"}
                                 {item.tiktokAutoPublish.privacyLevel
                                   ? ` · ${
                                       formatCreateTikTokPrivacyLabel(
@@ -3590,8 +3592,8 @@ export function M811AutonomousCreator() {
                                   : ""}
                                 {typeof item.tiktokAutoPublish.coverApplied === "boolean"
                                   ? item.tiktokAutoPublish.coverApplied
-                                    ? " · CREATE cover applied"
-                                    : " · CREATE original MP4 frame"
+                                    ? " · cover applied"
+                                    : " · original MP4 frame"
                                   : ""}
                               </span>
                             )}
@@ -3605,23 +3607,23 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.visualFrameQa.openingLuma !== null
-                                    ? `Valid 9:16 CREATE opening luma ${item.visualFrameQa.openingLuma} · CREATE black-frame check passed`
-                                    : "Valid 9:16 CREATE opening luma unavailable",
+                                    ? `Opening luma ${item.visualFrameQa.openingLuma} · black-frame check passed`
+                                    : "Opening luma unavailable",
                                   item.visualFrameQa.avgSceneDelta !== null
-                                    ? `CREATE scene delta ${item.visualFrameQa.avgSceneDelta}`
+                                    ? `Scene delta ${item.visualFrameQa.avgSceneDelta}`
                                     : null,
                                   item.visualFrameQa.motionDelta !== null
-                                    ? `CREATE motion delta ${item.visualFrameQa.motionDelta}`
+                                    ? `Motion delta ${item.visualFrameQa.motionDelta}`
                                     : null,
                                 ]
                                   .filter(Boolean)
-                                  .join(" · ") || "Valid 9:16 CREATE Frame QA"}
+                                  .join(" · ") || "Frame QA"}
                               >
-                                Valid 9:16 CREATE Frame QA ·{" "}
+                                Frame QA ·{" "}
                                 {formatCreateQaStatusLabel(item.visualFrameQa.status) ||
                                   item.visualFrameQa.status}
                                 {item.visualFrameQa.openingLuma !== null
-                                  ? ` · CREATE luma ${item.visualFrameQa.openingLuma}`
+                                  ? ` · luma ${item.visualFrameQa.openingLuma}`
                                   : ""}
                               </span>
                             )}
@@ -3639,8 +3641,8 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={
                                   item.grokVisionQa.reviewerSummary
-                                    ? `Valid 9:16 CREATE Vision QA: ${item.grokVisionQa.reviewerSummary}`
-                                    : `Valid 9:16 CREATE Vision QA · ${
+                                    ? `Vision QA: ${item.grokVisionQa.reviewerSummary}`
+                                    : `Vision QA · ${
                                         formatCreateModelEngineLabel(
                                           item.grokVisionQa.provider
                                         ) ||
@@ -3649,11 +3651,11 @@ export function M811AutonomousCreator() {
                                       }`
                                 }
                               >
-                                Valid 9:16 CREATE Vision ·{" "}
+                                Vision ·{" "}
                                 {formatCreateQaStatusLabel(item.grokVisionQa.status) ||
                                   item.grokVisionQa.status}
                                 {item.grokVisionQa.highCount > 0
-                                  ? ` · CREATE High ${item.grokVisionQa.highCount}`
+                                  ? ` · High ${item.grokVisionQa.highCount}`
                                   : ""}
                               </span>
                             )}
@@ -3661,7 +3663,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-duration"
                                 className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-400"
-                                title="Valid 9:16 CREATE job wall-clock duration (CREATE created → CREATE completed)"
+                                title="Job wall-clock duration (created → completed)"
                               >
                                 {(item.performance.totalDurationMs / 1000).toFixed(1)}s
                               </span>
@@ -3675,30 +3677,30 @@ export function M811AutonomousCreator() {
                                     : "border-emerald-800/50 bg-emerald-950/30 text-emerald-300/90"
                                 }`}
                                 title={[
-                                  `Valid 9:16 CREATE policy: ${
+                                  `Policy: ${
                                     formatCreateProviderPolicyLabel(
                                       item.performance.providerPolicy
                                     ) || item.performance.providerPolicy
                                   }`,
                                   typeof item.performance.heapUsedMb === "number"
-                                    ? `CREATE JS heap ${item.performance.heapUsedMb} MB`
+                                    ? `JS heap ${item.performance.heapUsedMb} MB`
                                     : null,
                                   Number.isFinite(item.performance.memoryRssMb)
-                                    ? `CREATE memory RSS ${item.performance.memoryRssMb} MB`
+                                    ? `Memory RSS ${item.performance.memoryRssMb} MB`
                                     : null,
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}
                               >
                                 {item.performance.externalPaidApiCalls > 0
-                                  ? `Valid 9:16 CREATE paid API calls: ${item.performance.externalPaidApiCalls}${
+                                  ? `Paid API calls: ${item.performance.externalPaidApiCalls}${
                                       typeof item.performance.estimatedPaidCostUsd === "number"
                                         ? ` · CREATE ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
                                         : ""
                                     }`
-                                  : "Valid 9:16 CREATE paid API calls: CREATE $0"}
+                                  : "Paid API calls: CREATE $0"}
                                 {typeof item.performance.heapUsedMb === "number"
-                                  ? ` · CREATE JS heap ${item.performance.heapUsedMb} MB`
+                                  ? ` · JS heap ${item.performance.heapUsedMb} MB`
                                   : ""}
                               </span>
                             )}
@@ -3713,11 +3715,11 @@ export function M811AutonomousCreator() {
                                     ? "border-rose-800/70 bg-rose-950/40 text-rose-300"
                                     : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
                               }`}
-                              title={`Valid 9:16 CREATE gallery job state: ${
+                              title={`Gallery job state: ${
                                 formatCreateJobStateLabel(item.state) || item.state
                               }`}
                             >
-                              Valid 9:16 CREATE ·{" "}
+                              CREATE ·{" "}
                               {item.outcome === "qa_failed"
                                 ? "QA FAILED — chưa đạt chuẩn đăng"
                                 : formatCreateJobStateLabel(item.state) || item.state}
@@ -3728,7 +3730,7 @@ export function M811AutonomousCreator() {
                         {itemVideo ? (
                           <div
                             className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md"
-                            title="Valid 9:16 CREATE gallery preview — streams Valid CREATE MP4 only (INVALID CREATE never play here)"
+                            title="Gallery preview — streams Valid MP4 only (INVALID artifacts never play here)"
                           >
                             <video
                               controls
@@ -3736,7 +3738,7 @@ export function M811AutonomousCreator() {
                               preload="metadata"
                               className="h-full w-full object-cover"
                               src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
-                              aria-label="Valid 9:16 CREATE gallery job preview"
+                              aria-label="Gallery job preview"
                             />
                           </div>
                         ) : null}
@@ -3746,8 +3748,8 @@ export function M811AutonomousCreator() {
                             data-testid="m811-history-audio-pill"
                             title={
                               itemAudioDegraded
-                                ? "Valid 9:16 CREATE audio degraded — Voice+Music was requested but this gallery job finished Music Only (amber)"
-                                : "Valid 9:16 CREATE audio mode for this gallery job (Voice+Music or Music Only)"
+                                ? "Audio degraded — Voice+Music was requested but this gallery job finished Music Only (amber)"
+                                : "Audio mode for this gallery job (Voice+Music or Music Only)"
                             }
                             className={
                               itemAudioDegraded
@@ -3763,7 +3765,7 @@ export function M811AutonomousCreator() {
                               data-testid="m811-history-audio-tracks"
                               className="rounded-md border border-indigo-800/40 bg-indigo-950/30 px-2 py-0.5 text-indigo-200/80"
                               title={[
-                                "Valid 9:16 CREATE narration tracks and CREATE subtitle cues",
+                                "Narration tracks and subtitle cues",
                                 formatCreateAudioStatusLabel(
                                   item.audioSubtitleStatus.status
                                 ),
@@ -3771,7 +3773,7 @@ export function M811AutonomousCreator() {
                                 item.audioSubtitleStatus.audioMode &&
                                 item.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
                                   item.audioSubtitleStatus.audioMode.toLowerCase()
-                                  ? `CREATE requested ${
+                                  ? `Requested ${
                                       formatCreateAudioModeLabel(
                                         item.audioSubtitleStatus.requestedAudioMode
                                       ) || item.audioSubtitleStatus.requestedAudioMode
@@ -3785,9 +3787,9 @@ export function M811AutonomousCreator() {
                                 .filter(Boolean)
                                 .join(" · ")}
                             >
-                              Valid 9:16 CREATE audio:{" "}
+                              audio:{" "}
                               {item.audioSubtitleStatus.narrationTracks} CREATE narr ·{" "}
-                              {item.audioSubtitleStatus.subtitleCues} CREATE cues
+                              {item.audioSubtitleStatus.subtitleCues} cues
                               {formatCreateAudioStatusLabel(
                                 item.audioSubtitleStatus.status
                               )
@@ -3799,7 +3801,7 @@ export function M811AutonomousCreator() {
                               item.audioSubtitleStatus.audioMode &&
                               item.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
                                 item.audioSubtitleStatus.audioMode.toLowerCase()
-                                ? ` · CREATE requested ${
+                                ? ` · requested ${
                                     formatCreateAudioModeLabel(
                                       item.audioSubtitleStatus.requestedAudioMode
                                     ) || item.audioSubtitleStatus.requestedAudioMode
@@ -3815,9 +3817,9 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-quality-report"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-slate-500"
-                              title="Valid 9:16 CREATE M8.8 quality report id for this gallery job"
+                              title="M8.8 quality report id for this gallery job"
                             >
-                              CREATE QA {item.quality.reportId.slice(0, 12)}
+                              QA {item.quality.reportId.slice(0, 12)}
                               {item.quality.reportId.length > 12 ? "…" : ""}
                             </span>
                           )}
@@ -3825,9 +3827,9 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-concepts"
                               className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
-                              title={`Valid 9:16 CREATE core concepts: ${item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}`}
+                              title={`Core concepts: ${item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}`}
                             >
-                              Valid 9:16 CREATE concepts: {item.semanticTruth.coreConcepts.length}
+                              concepts: {item.semanticTruth.coreConcepts.length}
                             </span>
                           )}
                           {item.musicAttribution?.title && (
@@ -3836,20 +3838,20 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-violet-800/50 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
                               title={[
                                 item.musicAttribution.license
-                                  ? `Valid 9:16 CREATE license: ${
+                                  ? `License: ${
                                       formatCreateMusicLicenseLabel(
                                         item.musicAttribution.license
                                       ) || item.musicAttribution.license
                                     }`
-                                  : "Valid 9:16 CREATE music attribution",
+                                  : "Music attribution",
                                 item.musicAttribution.creditLine
-                                  ? `Valid 9:16 CREATE credit: ${item.musicAttribution.creditLine}`
+                                  ? `Credit: ${item.musicAttribution.creditLine}`
                                   : null,
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
                             >
-                              Valid 9:16 CREATE music: {item.musicAttribution.title}
+                              music: {item.musicAttribution.title}
                               {item.musicAttribution.provider
                                 ? ` · ${
                                     formatCreateMusicProviderLabel(
@@ -3870,7 +3872,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-tiktok-caption"
                               className="rounded-md border border-pink-800/40 bg-pink-950/25 px-2 py-0.5 text-pink-200/90"
-                              title={`Valid 9:16 CREATE TikTok caption metadata: ${[
+                              title={`TikTok caption metadata: ${[
                                 item.tiktokIntegration.distribution.tiktokMetadata.description,
                                 ...(item.tiktokIntegration.distribution.tiktokMetadata.hashtags ||
                                   []),
@@ -3879,7 +3881,7 @@ export function M811AutonomousCreator() {
                                 .slice(0, 4)
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 CREATE caption:{" "}
+                              caption:{" "}
                               {item.tiktokIntegration.distribution.tiktokMetadata.title.length > 28
                                 ? `${item.tiktokIntegration.distribution.tiktokMetadata.title.slice(0, 28)}…`
                                 : item.tiktokIntegration.distribution.tiktokMetadata.title}
@@ -3895,9 +3897,9 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-normalized"
                                 className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
-                                title={`Valid 9:16 CREATE normalized topic: ${item.semanticTruth.normalizedTopic}`}
+                                title={`Normalized topic: ${item.semanticTruth.normalizedTopic}`}
                               >
-                                Valid 9:16 CREATE normalized:{" "}
+                                normalized:{" "}
                                 {item.semanticTruth.normalizedTopic.length > 32
                                   ? `${item.semanticTruth.normalizedTopic.slice(0, 32)}…`
                                   : item.semanticTruth.normalizedTopic}
@@ -3907,7 +3909,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-skills"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={`Valid 9:16 CREATE skill routing: ${item.skillRouting
+                              title={`Skill routing: ${item.skillRouting
                                 .slice(0, 6)
                                 .map((s) => {
                                   const skill =
@@ -3920,28 +3922,28 @@ export function M811AutonomousCreator() {
                                 })
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 CREATE skills: {item.skillRouting.length}
+                              skills: {item.skillRouting.length}
                             </span>
                           )}
                           {item.research?.fabricatedCitations && (
                             <span
                               data-testid="m811-history-fabricated-citations"
                               className="rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                              title="Valid 9:16 CREATE research flagged possible fabricated citations and withheld them from this job"
+                              title="Research flagged possible fabricated citations and withheld them from this job"
                             >
-                              Valid 9:16 CREATE citations flagged
+                              citations flagged
                             </span>
                           )}
                           {item.agentExecution?.growthMetadata?.title && (
                             <span
                               data-testid="m811-history-growth-title"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={`Valid 9:16 CREATE growth metadata: ${
+                              title={`Growth metadata: ${
                                 item.agentExecution.growthMetadata.description ||
                                 item.agentExecution.growthMetadata.title
                               }`}
                             >
-                              Valid 9:16 CREATE growth:{" "}
+                              growth:{" "}
                               {item.agentExecution.growthMetadata.title.length > 28
                                 ? `${item.agentExecution.growthMetadata.title.slice(0, 28)}…`
                                 : item.agentExecution.growthMetadata.title}
@@ -3951,11 +3953,11 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-growth-hashtags"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={`Valid 9:16 CREATE growth hashtags: ${item.agentExecution.growthMetadata.hashtags
+                              title={`Growth hashtags: ${item.agentExecution.growthMetadata.hashtags
                                 .slice(0, 6)
                                 .join(" ")}`}
                             >
-                              Valid 9:16 CREATE hashtags:{" "}
+                              hashtags:{" "}
                               {item.agentExecution.growthMetadata.hashtags.length}
                             </span>
                           )}
@@ -3967,15 +3969,15 @@ export function M811AutonomousCreator() {
                                 className="rounded-md border border-cyan-800/50 bg-cyan-950/30 px-2 py-0.5 text-cyan-200/90"
                                 title={
                                   item.research.domainVerificationChecks.length
-                                    ? `Valid 9:16 CREATE domain checks ${
+                                    ? `Domain checks ${
                                         item.research.domainVerificationChecks.filter(
                                           (c) => c.passed,
                                         ).length
                                       }/${item.research.domainVerificationChecks.length} passed`
-                                    : "Valid 9:16 CREATE research facts for this gallery job"
+                                    : "Research facts for this gallery job"
                                 }
                               >
-                                Valid 9:16 CREATE research: {item.research.establishedFacts.length} facts
+                                research: {item.research.establishedFacts.length} facts
                                 {item.research.domainVerificationChecks.length > 0
                                   ? ` · ${
                                       item.research.domainVerificationChecks.filter(
@@ -3989,18 +3991,18 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-assumptions"
                               className="rounded-md border border-amber-800/40 bg-amber-950/30 px-2 py-0.5 text-amber-200/90"
-                              title={`Valid 9:16 CREATE model assumptions: ${item.research.modelAssumptions.slice(0, 3).join(" · ")}`}
+                              title={`Model assumptions: ${item.research.modelAssumptions.slice(0, 3).join(" · ")}`}
                             >
-                              Valid 9:16 CREATE assumptions: {item.research.modelAssumptions.length}
+                              assumptions: {item.research.modelAssumptions.length}
                             </span>
                           )}
                           {item.semanticTruth?.excludedConcepts?.length > 0 && (
                             <span
                               data-testid="m811-history-excludes"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={`Valid 9:16 CREATE excluded concepts: ${item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}`}
+                              title={`Excluded concepts: ${item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}`}
                             >
-                              Valid 9:16 CREATE excludes: {item.semanticTruth.excludedConcepts.length}
+                              excludes: {item.semanticTruth.excludedConcepts.length}
                             </span>
                           )}
                           {(item.userWarnings?.length ?? 0) > 0 && (
@@ -4016,19 +4018,19 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-models"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={`Valid 9:16 CREATE models: ${item.modelsExecuted
+                              title={`Models: ${item.modelsExecuted
                                 .slice(0, 4)
                                 .map((m) => {
                                   const engine =
                                     formatCreateModelEngineLabel(m.engine) || m.engine;
                                   const model = String(m.modelId || "").trim();
                                   return model
-                                    ? `${engine} · CREATE model ${model}`
+                                    ? `${engine} · model ${model}`
                                     : engine;
                                 })
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 CREATE models: {item.modelsExecuted.length}
+                              models: {item.modelsExecuted.length}
                             </span>
                           )}
                           {item.performance?.stageDurationsMs &&
@@ -4036,7 +4038,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-stages"
                                 className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                                title={`Valid 9:16 CREATE stage durations: ${Object.entries(item.performance.stageDurationsMs)
+                                title={`Stage durations: ${Object.entries(item.performance.stageDurationsMs)
                                   .slice(0, 5)
                                   .map(([stage, ms]) => {
                                     const label =
@@ -4045,7 +4047,7 @@ export function M811AutonomousCreator() {
                                   })
                                   .join(" · ")}`}
                               >
-                                Valid 9:16 CREATE stages:{" "}
+                                stages:{" "}
                                 {Object.keys(item.performance.stageDurationsMs).length}
                               </span>
                             )}
@@ -4053,9 +4055,9 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-cover"
                               className="rounded-md border border-violet-800/40 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
-                              title={`Valid 9:16 CREATE gallery cover · ${formatBytes(itemCover.bytes)} · Valid CREATE artifact only`}
+                              title={`Gallery cover · ${formatBytes(itemCover.bytes)} · Valid artifact only`}
                             >
-                              Valid 9:16 CREATE cover · {formatBytes(itemCover.bytes)}
+                              cover · {formatBytes(itemCover.bytes)}
                             </span>
                           )}
                         </div>
@@ -4075,20 +4077,20 @@ export function M811AutonomousCreator() {
                             <p
                               data-testid="m811-history-error-meta"
                               className="font-mono text-[10px] text-rose-200/70"
-                              title={`Valid 9:16 CREATE gallery error stage ${
+                              title={`Gallery error stage ${
                                 formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
-                                "CREATE unknown stage"
+                                "Unknown stage"
                               } · ${
                                 formatCreateErrorCodeLabel(item.error.code) ||
                                 item.error.code ||
-                                "CREATE no code"
+                                "no code"
                               }`}
                             >
-                              Valid 9:16 CREATE failed at{" "}
+                              failed at{" "}
                               {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
-                                "CREATE unknown stage"}
+                                "Unknown stage"}
                               {item.error.code
                                 ? ` · ${
                                     formatCreateErrorCodeLabel(item.error.code) ||
@@ -4096,7 +4098,7 @@ export function M811AutonomousCreator() {
                                   }`
                                 : ""}
                               {item.error.recoverable
-                                ? " · CREATE recoverable — rerun CREATE"
+                                ? " · recoverable — rerun CREATE"
                                 : " · CREATE not recoverable"}
                             </p>
                           </div>
@@ -4110,8 +4112,8 @@ export function M811AutonomousCreator() {
                             className="font-mono text-[11px] text-slate-500"
                             title={[
                               itemVideo
-                                ? `Valid 9:16 CREATE MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
-                                : "Valid 9:16 CREATE job artifacts",
+                                ? `MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
+                                : "Job artifacts",
                               itemVideo
                                 ? formatCreateValidationStatusLabel(itemVideo.validationStatus) ||
                                   itemVideo.validationStatus
@@ -4127,34 +4129,34 @@ export function M811AutonomousCreator() {
                                 null,
                               typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
                                 ? itemVideo.mediaDetails.frameDecoded
-                                  ? "CREATE frame decoded"
-                                  : "CREATE frame not decoded"
+                                  ? "Frame decoded"
+                                  : "Frame not decoded"
                                 : null,
                               formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
-                                ? `CREATE audio ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
+                                ? `Audio ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
                                 : null,
                               typeof itemVideo?.mediaDetails?.voiceUsed === "boolean"
                                 ? itemVideo.mediaDetails.voiceUsed
-                                  ? "CREATE voice track"
+                                  ? "Voice track"
                                   : "CREATE no voice track"
                                 : null,
                             ]
                               .filter(Boolean)
                               .join(" · ")}
                           >
-                            {item.artifacts.length} Valid 9:16 CREATE artifact
+                            {item.artifacts.length} artifact
                             {item.artifacts.length === 1 ? "" : "s"}
                             {item.artifacts.length > 0
                               ? ` · ${
                                   item.artifacts.filter((a) => a.validationStatus === "VALID")
                                     .length
-                                } Valid CREATE`
+                                } Valid`
                               : ""}
                             {item.artifacts.some((a) => a.validationStatus === "INVALID")
                               ? ` · ${
                                   item.artifacts.filter((a) => a.validationStatus === "INVALID")
                                     .length
-                                } Invalid CREATE`
+                                } Invalid`
                               : ""}
                             {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
                             {itemVideo?.mediaDetails?.width && itemVideo?.mediaDetails?.height
@@ -4168,33 +4170,33 @@ export function M811AutonomousCreator() {
                               : ""}
                             {typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
                               ? itemVideo.mediaDetails.frameDecoded
-                                ? " · CREATE frame decoded"
-                                : " · CREATE frame not decoded"
+                                ? " · frame decoded"
+                                : " · frame not decoded"
                               : ""}
                             {formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)
                               ? ` · ${formatCreateAudioModeLabel(itemVideo?.mediaDetails?.audioMode)}`
                               : ""}
                             {typeof item.sceneCount === "number"
-                              ? ` · ${item.sceneCount} CREATE scenes`
+                              ? ` · ${item.sceneCount} scenes`
                               : ""}
                           </span>
                           <p
                             data-testid="m811-history-job-id"
                             className="select-all truncate font-mono text-[10px] text-slate-600"
-                            title="Valid 9:16 CREATE gallery job id — select-all to copy for status/download APIs"
+                            title="Gallery job id — select-all to copy for status/download APIs"
                           >
-                            Valid 9:16 CREATE: {item.jobId}
+                            CREATE: {item.jobId}
                           </p>
                         </div>
                         {itemVideo ? (
                           <a
                             href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
                             download={itemVideo.fileName}
-                            aria-label="Download Valid 9:16 CREATE MP4"
-                            title="Download Valid 9:16 CREATE gallery MP4 — Valid CREATE artifact only"
+                            aria-label="Download MP4"
+                            title="Download gallery MP4 — Valid artifact only"
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
-                            Download Valid 9:16 CREATE MP4
+                            Download MP4
                             {itemVideo.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
                               : ""}
@@ -4203,9 +4205,9 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-history-no-mp4"
                             className="text-[11px] text-slate-500"
-                            title="Valid 9:16 CREATE gallery job has no Valid CREATE MP4 yet (INVALID CREATE or missing)"
+                            title="Gallery job has no Valid MP4 yet (INVALID or missing)"
                           >
-                            No Valid 9:16 CREATE MP4
+                            No MP4
                           </span>
                         )}
                       </div>
@@ -4223,13 +4225,13 @@ export function M811AutonomousCreator() {
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section
         data-testid="m811-quick-access-hub"
-        aria-label="Valid 9:16 CREATE job routes"
+        aria-label="Job routes"
         className="ku-card rounded-2xl overflow-hidden"
       >
         <details className="group">
           <summary
             className="list-none cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 px-6 py-4 hover:bg-slate-900/60 transition [&::-webkit-details-marker]:hidden"
-            title="Valid 9:16 CREATE quick routes — same one-button CREATE flow as / and /create"
+            title="Quick routes — same one-button flow as / and /create"
           >
             <div className="flex items-center gap-3">
               <span
@@ -4240,18 +4242,18 @@ export function M811AutonomousCreator() {
               </span>
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-                  Valid 9:16 CREATE job routes
+                  job routes
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Quick links to / and /create — same one-button Valid 9:16 CREATE job flow.
+                  Quick links to / and /create — same one-button job flow.
                 </p>
               </div>
             </div>
             <span
               className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
-              title="Count of Valid 9:16 CREATE quick-access routes in this hub"
+              title="Count of quick-access routes in this hub"
             >
-              Valid 9:16 CREATE · {QUICK_ACCESS_HUB.length} CREATE routes
+              {QUICK_ACCESS_HUB.length} routes
             </span>
           </summary>
 

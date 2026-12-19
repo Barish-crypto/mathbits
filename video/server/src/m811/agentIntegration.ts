@@ -762,7 +762,7 @@ export class M811AgentSession {
           : `scriptOk=${scriptOk}, scenes=${sbScenes.length}, duration=${sbDuration}s vs target=${this.durationTargetSec}s`,
     });
 
-    // 4b. Valid 9:16 CREATE 3-beat board (when curated format is myth/quiz/number)
+    // 4b. 3-beat board (when curated format is myth/quiz/number)
     const curatedSpec = findCuratedStemSpec(this.topic);
     const viralFormat = curatedSpec?.contentFormat;
     if (isViralContentFormat(viralFormat)) {
@@ -1007,7 +1007,7 @@ export class M811AgentSession {
         ...res.data.metadata,
         hashtags: cleanGrowthHashtags(res.data.metadata.hashtags, params.topic),
       };
-      // Post-growth packaging gate: Valid 9:16 CREATE shorts need format hashtags for TikTok paste.
+      // Post-growth packaging gate: Shorts need format hashtags for TikTok paste.
       if (isViralContentFormat(formatGuidance.contentFormat)) {
         const tagAudit = buildViralFormatQaChecks({
           contentFormat: formatGuidance.contentFormat,
@@ -1052,5 +1052,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 228; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 232; // singularity recursive baseline
 

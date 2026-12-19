@@ -1,6 +1,6 @@
 /**
  * M8.11 Revenue Mode — dual path:
- *  (1) Funnel: Valid 9:16 CREATE shorts → link-in-bio → digital product
+ *  (1) Funnel: Shorts → link-in-bio → digital product
  *  (3) SaaS: sell the video factory via plans + render credits
  *
  * Honesty: Stripe is NOT live-charged here. Local ledger only until
@@ -551,7 +551,7 @@ export class M811RevenueMode {
     return {
       mode: "funnel+saas",
       honestLabel:
-        "Valid 9:16 CREATE local revenue ledger + caption funnel. No invented ad/Creator Fund revenue. Stripe live charges disabled.",
+        "Local revenue ledger + caption funnel. No invented ad/Creator Fund revenue. Stripe live charges disabled.",
       funnel: {
         enabled: cfg.funnel.enabled,
         productConfigured: Boolean(cfg.funnel.productUrl && /^https?:\/\//i.test(cfg.funnel.productUrl)),

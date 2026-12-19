@@ -1,4 +1,4 @@
-/** Create-page audio pill: Valid 9:16 CREATE defaults to voice+music. */
+/** Create-page audio pill: defaults to voice+music. */
 export function formatCreateAudioLabel(params: {
   audioMode?: string | null;
   voiceUsed?: boolean | null;
@@ -21,10 +21,10 @@ export function formatCreateAudioLabel(params: {
     !voiceFellBack &&
     (params.voiceUsed === true || mode === "voice_and_music" || mode === "VOICE_AND_MUSIC");
   const base = voiceFellBack
-    ? "Valid 9:16 CREATE Voice fallback · Music Only"
+    ? "Voice fallback · Music Only"
     : voice
-      ? "Valid 9:16 CREATE Voice + Music"
-      : "Valid 9:16 CREATE Music Only · No Voice";
+      ? "Voice + Music"
+      : "Music Only · No Voice";
   const title = (params.trackTitle || "").trim();
   const provider = (params.provider || "").trim();
   if (title && provider) return `${base} — ${title} (${provider})`;
@@ -33,14 +33,14 @@ export function formatCreateAudioLabel(params: {
   return base;
 }
 
-/** Human label for curated Valid 9:16 CREATE formats (myth / quiz / number). */
+/** Human label for curated formats (myth / quiz / number). */
 export function formatCreateContentFormatLabel(
   format?: string | null
 ): string | null {
-  if (format === "myth_vs_fact") return "Valid 9:16 CREATE Myth vs Fact";
-  if (format === "quiz_reveal") return "Valid 9:16 CREATE Quiz Reveal";
-  if (format === "surprising_number") return "Valid 9:16 CREATE Surprising Number";
-  if (format === "explainer") return "Valid 9:16 CREATE Explainer";
+  if (format === "myth_vs_fact") return "Myth vs Fact";
+  if (format === "quiz_reveal") return "Quiz Reveal";
+  if (format === "surprising_number") return "Surprising Number";
+  if (format === "explainer") return "Explainer";
   return null;
 }
 
@@ -66,12 +66,12 @@ export function formatCreateViralFormatMixLabel(
     const rm = Number(remaining.myth_vs_fact) || 0;
     const rq = Number(remaining.quiz_reveal) || 0;
     const rn = Number(remaining.surprising_number) || 0;
-    return `Valid 9:16 CREATE mix · ${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
+    return `Mix · ${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
   }
-  return `Valid 9:16 CREATE mix · ${myth} myth · ${quiz} quiz · ${number} number`;
+  return `Mix · ${myth} myth · ${quiz} quiz · ${number} number`;
 }
 
-/** Idle Create Valid 9:16 CREATE pool pill: remaining vs total, with rotation honesty at 0. */
+/** Idle Create pool pill: remaining vs total, with rotation honesty at 0. */
 export function formatCreateViralPoolLabel(params: {
   viralTopicsCount: number;
   viralRemainingTopicsCount?: number | null;
@@ -86,38 +86,38 @@ export function formatCreateViralPoolLabel(params: {
     const left = Math.max(0, Math.floor(params.viralRemainingTopicsCount));
     if (left <= 0) {
       return curatedRotate
-        ? `Valid 9:16 CREATE pool · 0/${total} left · curated rotate`
-        : `Valid 9:16 CREATE pool · 0/${total} left · rotating`;
+        ? `Pool · 0/${total} left · curated rotate`
+        : `Pool · 0/${total} left · rotating`;
     }
-    if (left <= 3) return `Valid 9:16 CREATE pool · ${left}/${total} left · low`;
+    if (left <= 3) return `Pool · ${left}/${total} left · low`;
     return curatedRotate
-      ? `Valid 9:16 CREATE pool · ${left}/${total} left · curated`
-      : `Valid 9:16 CREATE pool · ${left}/${total} left`;
+      ? `Pool · ${left}/${total} left · curated`
+      : `Pool · ${left}/${total} left`;
   }
   return curatedRotate
-    ? `Valid 9:16 CREATE pool · ${total} topics · curated rotate`
-    : `Valid 9:16 CREATE pool · ${total} topics`;
+    ? `Pool · ${total} topics · curated rotate`
+    : `Pool · ${total} topics`;
 }
 
-/** Title/tooltip for Create Valid 9:16 CREATE pool pill (API viralPoolMode honesty). */
+/** Title/tooltip for Create pool pill (API viralPoolMode honesty). */
 export function formatCreateViralPoolTitle(params: {
   viralPoolMode?: "curated_rotate" | "catalog_exhaust" | string | null;
 }): string {
   if (params.viralPoolMode === "curated_rotate") {
-    return "Valid 9:16 CREATE stays in the curated myth/quiz/number pool and rotates when remaining hits 0.";
+    return "CREATE stays in the curated myth/quiz/number pool and rotates when remaining hits 0.";
   }
   if (params.viralPoolMode === "catalog_exhaust") {
-    return "Valid 9:16 CREATE uses the broader catalog and fails loudly when topics are exhausted (no silent rotate).";
+    return "CREATE uses the broader catalog and fails loudly when topics are exhausted (no silent rotate).";
   }
-  return "Valid 9:16 CREATE topic pool for one-click CREATE jobs.";
+  return "Topic pool for one-click CREATE jobs.";
 }
 
-/** Amber tone when Create Valid 9:16 CREATE pool is low or rotating. */
+/** Amber tone when Create pool is low or rotating. */
 export function isCreateViralPoolLow(remaining?: number | null): boolean {
   return typeof remaining === "number" && Number.isFinite(remaining) && remaining <= 3;
 }
 
-/** Amber tone when any Valid 9:16 CREATE format lane has 0 remaining. */
+/** Amber tone when any format lane has 0 remaining. */
 export function isCreateViralMixLaneEmpty(remaining?: {
   myth_vs_fact?: number;
   quiz_reveal?: number;
@@ -131,81 +131,81 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
-/** Human Valid 9:16 CREATE pipeline stage label for Create progress / error meta. */
+/** Human pipeline stage label for Create progress / error meta. */
 export function formatCreatePipelineStageLabel(stage?: string | null): string | null {
   const id = String(stage || "").trim();
   if (!id) return null;
   switch (id) {
     case "QUEUED":
-      return "Valid 9:16 CREATE queue";
+      return "Queue";
     case "SELECTING_TOPIC":
-      return "Valid 9:16 CREATE pick topic";
+      return "Pick topic";
     case "RESEARCHING":
-      return "Valid 9:16 CREATE research & fact-check";
+      return "Research & fact-check";
     case "PLANNING":
-      return "Valid 9:16 CREATE script & skills";
+      return "Script & skills";
     case "GENERATING":
-      return "Valid 9:16 CREATE simulate & graphics";
+      return "Simulate & graphics";
     case "COMPOSING":
-      return "Valid 9:16 CREATE compose";
+      return "Compose";
     case "VALIDATING":
-      return "Valid 9:16 CREATE M8.8 quality gate";
+      return "M8.8 quality gate";
     case "REPAIRING":
-      return "Valid 9:16 CREATE auto-repair";
+      return "Auto-repair";
     case "RENDERING":
-      return "Valid 9:16 CREATE render · 60 FPS · CREATE Voice+Music";
+      return "Render · 60 FPS · Voice+Music";
     case "EXPORTING":
-      return "Valid 9:16 CREATE package";
+      return "Package";
     case "SAVING":
-      return "Valid 9:16 CREATE frame QA & knowledge";
+      return "Frame QA & knowledge";
     case "COMPLETED":
-      return "Valid 9:16 CREATE complete";
+      return "Complete";
     case "FAILED":
-      return "Valid 9:16 CREATE failed";
+      return "Failed";
     case "CANCELLED":
-      return "Valid 9:16 CREATE cancelled";
+      return "Cancelled";
     default:
-      return `Valid 9:16 CREATE ${id.replace(/_/g, " ").toLowerCase()}`;
+      return `${id.replace(/_/g, " ").toLowerCase()}`;
   }
 }
 
-/** Compact Create job.state label for pills (no Valid 9:16 prefix — UI already has it). */
+/** Compact job.state label for pills — plain state name, no prefix. */
 export function formatCreateJobStateLabel(state?: string | null): string | null {
   const id = String(state || "").trim().toUpperCase();
   if (!id) return null;
   switch (id) {
     case "IDLE":
-      return "CREATE idle";
+      return "Idle";
     case "QUEUED":
-      return "CREATE queued";
+      return "Queued";
     case "SELECTING_TOPIC":
-      return "CREATE selecting topic";
+      return "Selecting topic";
     case "RESEARCHING":
-      return "CREATE researching";
+      return "Researching";
     case "PLANNING":
-      return "CREATE planning";
+      return "Planning";
     case "GENERATING":
-      return "CREATE generating";
+      return "Generating";
     case "COMPOSING":
-      return "CREATE composing";
+      return "Composing";
     case "VALIDATING":
-      return "CREATE validating";
+      return "Validating";
     case "REPAIRING":
-      return "CREATE repairing";
+      return "Repairing";
     case "RENDERING":
-      return "CREATE rendering";
+      return "Rendering";
     case "EXPORTING":
-      return "CREATE exporting";
+      return "Exporting";
     case "SAVING":
-      return "CREATE saving";
+      return "Saving";
     case "COMPLETED":
-      return "CREATE completed";
+      return "Completed";
     case "FAILED":
-      return "CREATE failed";
+      return "Failed";
     case "CANCELLED":
-      return "CREATE cancelled";
+      return "Cancelled";
     default:
-      return `CREATE ${id.replace(/_/g, " ").toLowerCase()}`;
+      return `${id.replace(/_/g, " ").toLowerCase()}`;
   }
 }
 
@@ -215,9 +215,9 @@ export function formatCreateValidationStatusLabel(
 ): string | null {
   const raw = String(status || "").trim().toUpperCase();
   if (!raw) return null;
-  if (raw === "VALID") return "Valid CREATE artifact";
-  if (raw === "INVALID") return "Invalid CREATE — not downloadable";
-  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
+  if (raw === "VALID") return "Valid artifact";
+  if (raw === "INVALID") return "Invalid — not downloadable";
+  return `${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create singularity config.profile for the Create strip. */
@@ -227,11 +227,11 @@ export function formatCreateSingularityProfileLabel(
   const raw = String(profile || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "safe_fast") return "CREATE Safe Fast";
-  if (key === "safe_dense") return "CREATE Safe Dense";
-  if (key === "singularity_real") return "CREATE Singularity Real";
-  if (key === "maintenance") return "CREATE Maintenance";
-  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  if (key === "safe_fast") return "Safe Fast";
+  if (key === "safe_dense") return "Safe Dense";
+  if (key === "singularity_real") return "Singularity Real";
+  if (key === "maintenance") return "Maintenance";
+  return `${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create singularity latestPlan.selectedTarget ids. */
@@ -241,15 +241,15 @@ export function formatCreateSingularityTargetLabel(
   const raw = String(target || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "revenue_mode_1_plus_3") return "CREATE Revenue Mode 1+3";
+  if (key === "revenue_mode_1_plus_3") return "Revenue Mode 1+3";
   if (key === "viral_formats_myth_quiz_number") {
-    return "CREATE formats (myth / quiz / number)";
+    return "Formats (myth / quiz / number)";
   }
-  if (key === "free_local_qa_layout") return "CREATE free local QA layout";
-  if (key === "agent_suite_reliability") return "CREATE agent suite reliability";
-  if (key === "skill_15_docs_registry") return "CREATE skill docs registry";
-  if (key === "cost_control_grok_off") return "CREATE cost control (Grok off)";
-  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  if (key === "free_local_qa_layout") return "Free local QA layout";
+  if (key === "agent_suite_reliability") return "Agent suite reliability";
+  if (key === "skill_15_docs_registry") return "Skill docs registry";
+  if (key === "cost_control_grok_off") return "Cost control (Grok off)";
+  return `${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create Vision QA finding.category codes. */
@@ -260,18 +260,18 @@ export function formatCreateVisionFindingCategoryLabel(
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
   if (key === "subtitle" || key === "subtitles" || key === "caption") {
-    return "CREATE Subtitle";
+    return "Subtitle";
   }
-  if (key === "diagram" || key === "chart") return "CREATE Diagram";
+  if (key === "diagram" || key === "chart") return "Diagram";
   if (key === "localization" || key === "i18n" || key === "language") {
-    return "CREATE Localization";
+    return "Localization";
   }
-  if (key === "numeric" || key === "number" || key === "math") return "CREATE Numeric";
+  if (key === "numeric" || key === "number" || key === "math") return "Numeric";
   if (key === "layout" || key === "composition" || key === "framing") {
-    return "CREATE Layout";
+    return "Layout";
   }
-  if (key === "other" || key === "misc" || key === "general") return "CREATE Other";
-  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  if (key === "other" || key === "misc" || key === "general") return "Other";
+  return `${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Compact Create musicAttribution.license for pills (keep link for full text). */
@@ -281,22 +281,22 @@ export function formatCreateMusicLicenseLabel(
   const raw = String(license || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase();
-  if (/pixabay content license/i.test(key)) return "CREATE Pixabay Content License";
-  if (/^cc0\b|public domain/i.test(key)) return "CREATE CC0 Public Domain";
+  if (/pixabay content license/i.test(key)) return "Pixabay Content License";
+  if (/^cc0\b|public domain/i.test(key)) return "CC0 Public Domain";
   if (/cc by 4\.0|creative commons attribution 4\.0/i.test(key)) {
-    return "CREATE CC BY 4.0";
+    return "CC BY 4.0";
   }
   if (/cc by-sa 4\.0|attribution-sharealike 4\.0/i.test(key)) {
-    return "CREATE CC BY-SA 4.0";
+    return "CC BY-SA 4.0";
   }
-  if (/cc by 3\.0/i.test(key)) return "CREATE CC BY 3.0";
+  if (/cc by 3\.0/i.test(key)) return "CC BY 3.0";
   if (/generated locally|ffmpeg lavfi|project-owned/i.test(key)) {
-    return "CREATE Local FFmpeg (project-owned)";
+    return "Local FFmpeg (project-owned)";
   }
-  if (/user-supplied local track/i.test(key)) return "CREATE user-supplied local track";
-  if (/epidemic/i.test(key)) return "CREATE Epidemic Sound license";
-  if (raw.length > 64) return `CREATE ${raw.slice(0, 54)}…`;
-  return `CREATE ${raw}`;
+  if (/user-supplied local track/i.test(key)) return "User-supplied local track";
+  if (/epidemic/i.test(key)) return "Epidemic Sound license";
+  if (raw.length > 64) return `${raw.slice(0, 54)}…`;
+  return `${raw}`;
 }
 
 /** Humanize Create musicAttribution.provider / media musicProvider codes. */
@@ -306,19 +306,19 @@ export function formatCreateMusicProviderLabel(
   const raw = String(provider || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "pixabay") return "CREATE Pixabay";
-  if (key === "incompetech") return "CREATE Incompetech";
-  if (key === "freepd" || key === "free_pd") return "CREATE FreePD";
-  if (key === "freesound") return "CREATE Freesound";
-  if (key === "jamendo") return "CREATE Jamendo";
+  if (key === "pixabay") return "Pixabay";
+  if (key === "incompetech") return "Incompetech";
+  if (key === "freepd" || key === "free_pd") return "FreePD";
+  if (key === "freesound") return "Freesound";
+  if (key === "jamendo") return "Jamendo";
   if (key === "ffmpeg_local" || key === "local" || key === "local_ffmpeg") {
-    return "CREATE Local FFmpeg";
+    return "Local FFmpeg";
   }
-  if (key === "epidemic" || key === "epidemic_sound") return "CREATE Epidemic Sound";
+  if (key === "epidemic" || key === "epidemic_sound") return "Epidemic Sound";
   if (key === "youtube_audio_library" || key === "yt_audio_library") {
-    return "CREATE YouTube Audio Library";
+    return "YouTube Audio Library";
   }
-  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  return `${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 /** Humanize Create media video/audio codec codes for MP4 honesty. */
 export function formatCreateCodecLabel(codec?: string | null): string | null {
@@ -326,21 +326,21 @@ export function formatCreateCodecLabel(codec?: string | null): string | null {
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
   if (key === "h264" || key === "avc" || key === "avc1" || key === "libx264") {
-    return "CREATE H.264";
+    return "H.264";
   }
   if (key === "h265" || key === "hevc" || key === "hvc1" || key === "libx265") {
-    return "CREATE H.265";
+    return "H.265";
   }
-  if (key === "vp9" || key === "vp09") return "CREATE VP9";
-  if (key === "av1" || key === "av01") return "CREATE AV1";
-  if (key === "prores") return "CREATE ProRes";
-  if (key === "aac" || key === "mp4a") return "CREATE AAC";
-  if (key === "mp3" || key === "mpeg" || key === "mpeg_audio") return "CREATE MP3";
-  if (key === "opus") return "CREATE Opus";
-  if (key === "flac") return "CREATE FLAC";
-  if (key === "pcm" || key === "pcm_s16le" || key === "pcm_s24le") return "CREATE PCM";
+  if (key === "vp9" || key === "vp09") return "VP9";
+  if (key === "av1" || key === "av01") return "AV1";
+  if (key === "prores") return "ProRes";
+  if (key === "aac" || key === "mp4a") return "AAC";
+  if (key === "mp3" || key === "mpeg" || key === "mpeg_audio") return "MP3";
+  if (key === "opus") return "Opus";
+  if (key === "flac") return "FLAC";
+  if (key === "pcm" || key === "pcm_s16le" || key === "pcm_s24le") return "PCM";
   if (key === "none" || key === "unknown" || key === "n_a" || key === "na") return null;
-  return `CREATE ${raw.toUpperCase()}`;
+  return `${raw.toUpperCase()}`;
 }
 
 /** Humanize Create artifact mimeType for Valid artifact lists. */
@@ -348,23 +348,23 @@ export function formatCreateMimeTypeLabel(mimeType?: string | null): string | nu
   const raw = String(mimeType || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase();
-  if (key === "video/mp4" || key === "video/mpeg4") return "CREATE MP4";
-  if (key === "image/png") return "CREATE PNG";
-  if (key === "image/jpeg" || key === "image/jpg") return "CREATE JPEG";
-  if (key === "image/webp") return "CREATE WebP";
-  if (key === "text/vtt" || key === "text/vtt; charset=utf-8") return "CREATE VTT";
-  if (key === "application/x-subrip" || key === "text/srt") return "CREATE SRT";
-  if (key === "audio/mpeg" || key === "audio/mp3") return "CREATE MP3";
-  if (key === "audio/wav" || key === "audio/x-wav") return "CREATE WAV";
-  if (key === "application/json") return "CREATE JSON";
+  if (key === "video/mp4" || key === "video/mpeg4") return "MP4";
+  if (key === "image/png") return "PNG";
+  if (key === "image/jpeg" || key === "image/jpg") return "JPEG";
+  if (key === "image/webp") return "WebP";
+  if (key === "text/vtt" || key === "text/vtt; charset=utf-8") return "VTT";
+  if (key === "application/x-subrip" || key === "text/srt") return "SRT";
+  if (key === "audio/mpeg" || key === "audio/mp3") return "MP3";
+  if (key === "audio/wav" || key === "audio/x-wav") return "WAV";
+  if (key === "application/json") return "JSON";
   if (key === "application/zip" || key === "application/x-zip-compressed") {
-    return "CREATE ZIP";
+    return "ZIP";
   }
   if (key.includes("/")) {
     const subtype = key.split("/")[1]?.split(";")[0]?.trim();
-    if (subtype) return `CREATE ${subtype.toUpperCase()}`;
+    if (subtype) return `${subtype.toUpperCase()}`;
   }
-  return `CREATE ${raw}`;
+  return `${raw}`;
 }
 
 /** Humanize Create artifact kind codes for Valid artifact lists. */
@@ -372,14 +372,14 @@ export function formatCreateArtifactKindLabel(kind?: string | null): string | nu
   const raw = String(kind || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase();
-  if (key === "video_mp4") return "CREATE MP4 video";
-  if (key === "cover_image" || key === "cover_png") return "CREATE Cover PNG";
-  if (key === "subtitle_vtt" || key === "subtitles_vtt") return "CREATE Subtitles (VTT)";
-  if (key === "subtitle_srt" || key === "subtitles_srt") return "CREATE Subtitles (SRT)";
-  if (key === "audio_mix" || key === "audio_track") return "CREATE Audio mix";
-  if (key === "quality_report" || key === "qa_report") return "CREATE Quality report";
-  if (key === "offline_package" || key === "export_package") return "CREATE Offline package";
-  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
+  if (key === "video_mp4") return "MP4 video";
+  if (key === "cover_image" || key === "cover_png") return "Cover PNG";
+  if (key === "subtitle_vtt" || key === "subtitles_vtt") return "Subtitles (VTT)";
+  if (key === "subtitle_srt" || key === "subtitles_srt") return "Subtitles (SRT)";
+  if (key === "audio_mix" || key === "audio_track") return "Audio mix";
+  if (key === "quality_report" || key === "qa_report") return "Quality report";
+  if (key === "offline_package" || key === "export_package") return "Offline package";
+  return `${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize M8.8 quality.releaseDecision for Create pills. */
@@ -389,13 +389,13 @@ export function formatCreateReleaseDecisionLabel(
   const raw = String(decision || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (key === "APPROVED") return "Approved for CREATE release";
-  if (key === "APPROVED_WITH_WARNINGS") return "Approved for CREATE release · warnings";
+  if (key === "APPROVED") return "Approved for release";
+  if (key === "APPROVED_WITH_WARNINGS") return "Approved for release · warnings";
   if (key === "BLOCKED" || key === "REJECTED" || key === "FAILED") {
-    return "Blocked for CREATE release";
+    return "Blocked for release";
   }
-  if (key === "HOLD" || key === "REVIEW") return "Hold for CREATE review";
-  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
+  if (key === "HOLD" || key === "REVIEW") return "Hold for review";
+  return `${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create providerPolicy codes for status/performance honesty. */
@@ -406,13 +406,13 @@ export function formatCreateProviderPolicyLabel(
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
   if (key === "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH") {
-    return "local/free preferred · $0 CREATE paid switch";
+    return "local/free preferred · $0 paid switch";
   }
-  if (key === "LOCAL_FREE_ONLY") return "local/free only · no CREATE paid APIs";
+  if (key === "LOCAL_FREE_ONLY") return "local/free only · no paid APIs";
   if (key === "PAID_ALLOWED" || key === "PAID_ENABLED") {
-    return "CREATE paid APIs allowed";
+    return "Paid APIs allowed";
   }
-  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
+  return `${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create topic domain/subdomain codes for pills and history. */
@@ -420,28 +420,28 @@ export function formatCreateDomainLabel(domain?: string | null): string | null {
   const raw = String(domain || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "cs" || key === "computer_science") return "CREATE Computer Science";
-  if (key === "ai" || key === "artificial_intelligence") return "CREATE AI";
-  if (key === "ml" || key === "machine_learning") return "CREATE Machine Learning";
-  if (key === "math" || key === "mathematics") return "CREATE Mathematics";
-  if (key === "physics") return "CREATE Physics";
-  if (key === "biology" || key === "bio") return "CREATE Biology";
-  if (key === "chemistry" || key === "chem") return "CREATE Chemistry";
+  if (key === "cs" || key === "computer_science") return "Computer Science";
+  if (key === "ai" || key === "artificial_intelligence") return "AI";
+  if (key === "ml" || key === "machine_learning") return "Machine Learning";
+  if (key === "math" || key === "mathematics") return "Mathematics";
+  if (key === "physics") return "Physics";
+  if (key === "biology" || key === "bio") return "Biology";
+  if (key === "chemistry" || key === "chem") return "Chemistry";
   if (key === "astronomy" || key === "astro" || key === "astrophysics") {
-    return "CREATE Astronomy";
+    return "Astronomy";
   }
-  if (key === "algorithms" || key === "algorithm") return "CREATE Algorithms";
-  if (key === "cryptography" || key === "crypto") return "CREATE Cryptography";
-  if (key === "geometry") return "CREATE Geometry";
-  if (key === "calculus") return "CREATE Calculus";
-  if (key === "statistics" || key === "stats") return "CREATE Statistics";
-  if (key === "probability") return "CREATE Probability";
-  if (key === "number_theory") return "CREATE Number Theory";
-  if (key === "linear_algebra") return "CREATE Linear Algebra";
-  if (key === "data_structures") return "CREATE Data Structures";
-  if (key === "networking" || key === "computer_networks") return "CREATE Networking";
-  if (key === "quantum" || key === "quantum_mechanics") return "CREATE Quantum";
-  return `CREATE ${raw
+  if (key === "algorithms" || key === "algorithm") return "Algorithms";
+  if (key === "cryptography" || key === "crypto") return "Cryptography";
+  if (key === "geometry") return "Geometry";
+  if (key === "calculus") return "Calculus";
+  if (key === "statistics" || key === "stats") return "Statistics";
+  if (key === "probability") return "Probability";
+  if (key === "number_theory") return "Number Theory";
+  if (key === "linear_algebra") return "Linear Algebra";
+  if (key === "data_structures") return "Data Structures";
+  if (key === "networking" || key === "computer_networks") return "Networking";
+  if (key === "quantum" || key === "quantum_mechanics") return "Quantum";
+  return `${raw
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
@@ -451,15 +451,15 @@ export function formatCreateModelEngineLabel(engine?: string | null): string | n
   const raw = String(engine || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "local_llm" || key === "local") return "CREATE Local LLM";
-  if (key === "openai" || key === "open_ai") return "CREATE OpenAI";
-  if (key === "anthropic" || key === "claude") return "CREATE Anthropic";
-  if (key === "grok" || key === "xai" || key === "x_ai") return "CREATE Grok";
-  if (key === "gemini" || key === "google") return "CREATE Gemini";
-  if (key === "ffmpeg" || key === "render") return "CREATE FFmpeg";
-  if (key === "remotion") return "CREATE Remotion";
-  if (key === "tts" || key === "local_tts") return "CREATE TTS";
-  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  if (key === "local_llm" || key === "local") return "Local LLM";
+  if (key === "openai" || key === "open_ai") return "OpenAI";
+  if (key === "anthropic" || key === "claude") return "Anthropic";
+  if (key === "grok" || key === "xai" || key === "x_ai") return "Grok";
+  if (key === "gemini" || key === "google") return "Gemini";
+  if (key === "ffmpeg" || key === "render") return "FFmpeg";
+  if (key === "remotion") return "Remotion";
+  if (key === "tts" || key === "local_tts") return "TTS";
+  return `${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create topic/script language codes for honesty pills. */
@@ -467,18 +467,18 @@ export function formatCreateLanguageLabel(language?: string | null): string | nu
   const raw = String(language || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/_/g, "-");
-  if (key === "en" || key === "en-us" || key === "english") return "CREATE English";
-  if (key === "vi" || key === "vi-vn" || key === "vietnamese") return "CREATE Vietnamese";
-  if (key === "zh" || key === "zh-cn" || key === "zh-hans") return "CREATE Chinese";
-  if (key === "ja" || key === "ja-jp" || key === "japanese") return "CREATE Japanese";
-  if (key === "ko" || key === "ko-kr" || key === "korean") return "CREATE Korean";
-  if (key === "es" || key === "es-es" || key === "spanish") return "CREATE Spanish";
-  if (key === "fr" || key === "fr-fr" || key === "french") return "CREATE French";
-  if (key === "de" || key === "de-de" || key === "german") return "CREATE German";
+  if (key === "en" || key === "en-us" || key === "english") return "English";
+  if (key === "vi" || key === "vi-vn" || key === "vietnamese") return "Vietnamese";
+  if (key === "zh" || key === "zh-cn" || key === "zh-hans") return "Chinese";
+  if (key === "ja" || key === "ja-jp" || key === "japanese") return "Japanese";
+  if (key === "ko" || key === "ko-kr" || key === "korean") return "Korean";
+  if (key === "es" || key === "es-es" || key === "spanish") return "Spanish";
+  if (key === "fr" || key === "fr-fr" || key === "french") return "French";
+  if (key === "de" || key === "de-de" || key === "german") return "German";
   if (raw.length <= 5 && /^[a-z]{2}(-[a-z]{2})?$/i.test(raw)) {
-    return `CREATE ${raw.toUpperCase()}`;
+    return `${raw.toUpperCase()}`;
   }
-  return `CREATE ${raw}`;
+  return `${raw}`;
 }
 /** Humanize Create skillRouting.selectedSkillId for result/history strips. */
 export function formatCreateSkillIdLabel(skillId?: string | null): string | null {
@@ -486,7 +486,7 @@ export function formatCreateSkillIdLabel(skillId?: string | null): string | null
   if (!raw) return null;
   const spaced = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   if (!spaced) return null;
-  return `CREATE ${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  return `${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 
@@ -494,10 +494,9 @@ export function formatCreateSkillIdLabel(skillId?: string | null): string | null
 export function formatCreateCapabilityLabel(capability?: string | null): string | null {
   const raw = String(capability || "").trim();
   if (!raw) return null;
-  if (/\bCREATE\b/i.test(raw) || /Valid 9:16 CREATE/i.test(raw)) return raw;
-  const spaced = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  const spaced = raw.replace(/^CREATE\s+/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
   if (!spaced) return null;
-  return `CREATE ${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  return `${spaced.replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize unifiedVerification.layersRun codes for Create verifier honesty. */
@@ -505,15 +504,15 @@ export function formatCreateVerifierLayerLabel(layer?: string | null): string | 
   const raw = String(layer || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (/GROK_VISION|VISION_QA|VISION/.test(key)) return "CREATE Vision QA";
-  if (/FRAME_QA|VISUAL_FRAME|FRAME/.test(key)) return "CREATE Frame QA";
-  if (/UNIFIED|CONTENT_VERIFIER|CONTENT/.test(key)) return "CREATE Content verifier";
-  if (/LOGIC_AUDIT|LOGIC/.test(key)) return "CREATE Logic audit";
-  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "CREATE M8.8 quality gate";
-  if (/SUBTITLE/.test(key)) return "CREATE Subtitles";
-  if (/AUDIO/.test(key)) return "CREATE Audio";
-  if (/TIKTOK|PUBLISH/.test(key)) return "CREATE TikTok publish";
-  return `CREATE ${raw.replace(/_/g, " ")}`;
+  if (/GROK_VISION|VISION_QA|VISION/.test(key)) return "Vision QA";
+  if (/FRAME_QA|VISUAL_FRAME|FRAME/.test(key)) return "Frame QA";
+  if (/UNIFIED|CONTENT_VERIFIER|CONTENT/.test(key)) return "Content verifier";
+  if (/LOGIC_AUDIT|LOGIC/.test(key)) return "Logic audit";
+  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "M8.8 quality gate";
+  if (/SUBTITLE/.test(key)) return "Subtitles";
+  if (/AUDIO/.test(key)) return "Audio";
+  if (/TIKTOK|PUBLISH/.test(key)) return "TikTok publish";
+  return `${raw.replace(/_/g, " ")}`;
 }
 
 /** Humanize Create QA / verifier status codes (PASS, PASSED, WARN, BLOCKED…). */
@@ -521,17 +520,17 @@ export function formatCreateQaStatusLabel(status?: string | null): string | null
   const raw = String(status || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase();
-  if (key === "PASS" || key === "PASSED") return "CREATE QA passed";
-  if (key === "WARN" || key === "WARNING") return "CREATE QA warning";
+  if (key === "PASS" || key === "PASSED") return "QA passed";
+  if (key === "WARN" || key === "WARNING") return "QA warning";
   if (key === "BLOCKED" || key === "BLOCK" || key === "FAIL" || key === "FAILED") {
-    return "CREATE QA blocked";
+    return "QA blocked";
   }
-  if (key === "SKIPPED" || key === "SKIP") return "CREATE QA skipped";
+  if (key === "SKIPPED" || key === "SKIP") return "QA skipped";
   if (key === "PENDING" || key === "IN_PROGRESS" || key === "RUNNING") {
-    return "CREATE QA in progress";
+    return "QA in progress";
   }
-  if (key === "N/A" || key === "NA" || key === "NONE") return "CREATE QA N/A";
-  return `CREATE ${raw.replace(/_/g, " ")}`;
+  if (key === "N/A" || key === "NA" || key === "NONE") return "QA N/A";
+  return `${raw.replace(/_/g, " ")}`;
 }
 
 /** Humanize TikTok privacyLevel codes for Create publish honesty. */
@@ -540,18 +539,18 @@ export function formatCreateTikTokPrivacyLabel(level?: string | null): string | 
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
   if (key === "PUBLIC_TO_EVERYONE" || key === "PUBLIC") {
-    return "CREATE public to everyone";
+    return "Public to everyone";
   }
   if (key === "MUTUAL_FOLLOW_FRIENDS" || key === "FRIENDS") {
-    return "CREATE friends only";
+    return "Friends only";
   }
   if (key === "FOLLOWER_OF_CREATOR" || key === "FOLLOWERS") {
-    return "CREATE followers only";
+    return "Followers only";
   }
   if (key === "SELF_ONLY" || key === "PRIVATE") {
-    return "CREATE private (self only)";
+    return "Private (self only)";
   }
-  return `CREATE ${raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  return `${raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Compact Create audioMode code → human label (MP4 meta / history). */
@@ -559,10 +558,10 @@ export function formatCreateAudioModeLabel(mode?: string | null): string | null 
   const m = String(mode || "").trim();
   if (!m) return null;
   const key = m.toLowerCase();
-  if (key === "voice_and_music") return "CREATE Voice + Music";
-  if (key === "music_only") return "CREATE Music Only";
-  if (key === "voice_only") return "CREATE Voice Only";
-  return `CREATE ${m.replace(/_/g, " ")}`;
+  if (key === "voice_and_music") return "Voice + Music";
+  if (key === "music_only") return "Music Only";
+  if (key === "voice_only") return "Voice Only";
+  return `${m.replace(/_/g, " ")}`;
 }
 
 /** Humanize Create audioSubtitleStatus.status codes for result/history strips. */
@@ -570,18 +569,18 @@ export function formatCreateAudioStatusLabel(status?: string | null): string | n
   const s = String(status || "").trim();
   if (!s) return null;
   if (s === "DEGRADED_OPTIONAL_AUDIO") {
-    return "CREATE Voice fallback · Music Only";
+    return "Voice fallback · Music Only";
   }
   if (s === "OK" || s === "READY" || s === "COMPLETE") {
-    return "CREATE audio ready";
+    return "Audio ready";
   }
   if (s === "PENDING" || s === "PROCESSING") {
-    return "CREATE audio processing";
+    return "Audio processing";
   }
   if (s === "MISSING" || s === "UNAVAILABLE") {
-    return "CREATE audio unavailable";
+    return "Audio unavailable";
   }
-  return `CREATE ${s.replace(/_/g, " ").toLowerCase()}`;
+  return `${s.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize CREATE/status/job-poll HTTP and catch failures for notice strip. */
@@ -595,77 +594,77 @@ export function formatCreateHttpNotice(params: {
   const raw = String(params.raw || "").trim();
   if (status === 429) {
     if (ctx === "status") {
-      return "Valid 9:16 CREATE status is rate-limited — pausing CREATE status polls for a few seconds.";
+      return "Status is rate-limited — pausing status polls for a few seconds.";
     }
     if (ctx === "job_poll") {
-      return "Valid 9:16 CREATE poll is rate-limited — pausing polls for this CREATE job for a few seconds.";
+      return "Poll is rate-limited — pausing polls for this CREATE job for a few seconds.";
     }
-    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Valid 9:16 CREATE job.";
+    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh job.";
   }
   if (status === 401 || status === 403) {
     if (ctx === "status") {
-      return "Valid 9:16 CREATE status requires sign-in — refresh the session, then reload /create to resume CREATE status.";
+      return "Status requires sign-in — refresh the session, then reload /create to resume status.";
     }
     if (ctx === "job_poll") {
-      return "Valid 9:16 CREATE poll requires sign-in — refresh the session, then reload /create to resume this CREATE job.";
+      return "Poll requires sign-in — refresh the session, then reload /create to resume this CREATE job.";
     }
-    return "Valid 9:16 CREATE requires sign-in — refresh the session, then press CREATE for a fresh job.";
+    return "CREATE requires sign-in — refresh the session, then press CREATE for a fresh job.";
   }
   if (status === 502 || status === 503 || status === 504) {
     if (ctx === "status") {
-      return `Valid 9:16 CREATE status API is temporarily unavailable (HTTP ${status}) — CREATE status will retry shortly.`;
+      return `Status API is temporarily unavailable (HTTP ${status}) — status will retry shortly.`;
     }
     if (ctx === "job_poll") {
-      return `Valid 9:16 CREATE poll API is temporarily unavailable (HTTP ${status}) — retrying this CREATE job shortly.`;
+      return `Poll API is temporarily unavailable (HTTP ${status}) — retrying this CREATE job shortly.`;
     }
-    return `Valid 9:16 CREATE API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
+    return `API is temporarily unavailable (HTTP ${status}). Retry CREATE for a fresh job shortly.`;
   }
   if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
     if (ctx === "status") {
-      return "Cannot reach Valid 9:16 CREATE status — check the local server is running to resume CREATE status.";
+      return "Cannot reach status — check the local server is running to resume status.";
     }
     if (ctx === "job_poll") {
-      return "Cannot reach Valid 9:16 CREATE poll — check the local server is running; CREATE will keep retrying this job.";
+      return "Cannot reach poll — check the local server is running; CREATE will keep retrying this job.";
     }
-    return "Cannot reach Valid 9:16 CREATE API — check the local server is running, then press CREATE for a fresh job.";
+    return "Cannot reach API — check the local server is running, then press CREATE for a fresh job.";
   }
   if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
     if (raw) return raw;
     if (ctx === "status") {
-      return "Valid 9:16 CREATE status returned a non-JSON response — retry CREATE status in a moment.";
+      return "Status returned a non-JSON response — retry status in a moment.";
     }
     if (ctx === "job_poll") {
-      return "Valid 9:16 CREATE poll returned a non-JSON response — retrying this CREATE job shortly.";
+      return "Poll returned a non-JSON response — retrying this CREATE job shortly.";
     }
-    return "Valid 9:16 CREATE returned an unexpected response — retry CREATE in a moment.";
+    return "CREATE returned an unexpected response — retry CREATE in a moment.";
   }
   if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
-    return "This account can view Valid 9:16 CREATE but cannot press CREATE — sign in as owner/admin.";
+    return "This account can view but cannot press CREATE — sign in as owner/admin.";
   }
   if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
-    return "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back.";
+    return "CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back.";
   }
   return null;
 }
 
-/** Humanize CREATE response dedupe reasons for the one-button notice strip. */
+/** Humanize response dedupe reasons for the one-button notice strip. */
 export function formatCreateDedupeNotice(reason?: string | null): string {
   const r = String(reason || "").trim().toUpperCase();
   if (r === "ACTIVE_LOCK_DEDUP") {
-    return "A Valid 9:16 CREATE job is already running — continuing that CREATE job (no duplicate CREATE started).";
+    return "A job is already running — continuing that CREATE job (no duplicate CREATE started).";
   }
   if (r === "IDEMPOTENCY_REPLAY") {
-    return "Replayed the same CREATE request — showing the existing Valid 9:16 CREATE job.";
+    return "Replayed the same CREATE request — showing the existing job.";
   }
-  if (!r) return "Valid 9:16 CREATE deduplicated (existing CREATE job).";
-  return `Valid 9:16 CREATE deduplicated (${r}).`;
+  if (!r) return "CREATE deduplicated (existing CREATE job).";
+  return `CREATE deduplicated (${r}).`;
 }
 
 /** Humanize CREATE started notice (topic known or still selecting). */
 export function formatCreateStartedNotice(selectedTopic?: string | null): string {
   const topic = String(selectedTopic || "").trim();
-  if (topic) return `Valid 9:16 CREATE started — working on "${topic}".`;
-  return "Valid 9:16 CREATE started — CREATE selecting topic, then CREATE research → CREATE render.";
+  if (topic) return `CREATE started — working on "${topic}".`;
+  return "CREATE started — selecting topic, then research → render.";
 }
 
 /** Humanize Create job error messages for history cards and notices. */
@@ -679,60 +678,60 @@ export function formatCreateJobErrorMessage(
   const hay = `${c} ${raw}`;
   if (/TOPIC_POOL_EXHAUSTED/i.test(hay)) {
     if (preferViralFormats !== false) {
-      return "Valid 9:16 CREATE pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
+      return "Pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
     }
-    return "Valid 9:16 CREATE topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
+    return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
-    return "Valid 9:16 CREATE M8.8 quality gate blocked this job's release — no Invalid CREATE MP4 was published.";
+    return "M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
   }
   if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
-    return "Valid 9:16 CREATE subtitle compound issue could not be auto-repaired — this job stopped before release.";
+    return "Subtitle compound issue could not be auto-repaired — this job stopped before release.";
   }
   if (/VIDEO_RENDER_FAILED/i.test(hay) || /MP4 render\/validation failed/i.test(raw)) {
-    return "Valid 9:16 CREATE MP4 render/validation failed — press CREATE to retry this job with Voice + Music.";
+    return "MP4 render/validation failed — press CREATE to retry this job with Voice + Music.";
   }
   if (/GROK_VISION_QA_BLOCKED/i.test(hay) || /Grok Vision QA BLOCKED/i.test(raw)) {
-    return "Valid 9:16 CREATE visual QA blocked this job — review findings, then press CREATE for a fresh job.";
+    return "Visual QA blocked this job — review findings, then press CREATE for a fresh job.";
   }
   if (/RECOVERY_BACKEND_RESTART/i.test(hay)) {
-    return "Valid 9:16 CREATE recovered after a backend restart — press CREATE to start a fresh job.";
+    return "CREATE recovered after a backend restart — press CREATE to start a fresh job.";
   }
   if (/AUTONOMOUS_EXECUTION_FAILED/i.test(hay)) {
     return raw
-      ? `Valid 9:16 CREATE failed: ${raw}`
-      : "Valid 9:16 CREATE failed during pipeline execution — press CREATE to retry.";
+      ? `Failed: ${raw}`
+      : "Failed during pipeline execution — press CREATE to retry.";
   }
   if (/M811_TENANT_LOCK_BUSY|TENANT_LOCK_BUSY/i.test(hay)) {
-    return "Another Valid 9:16 CREATE job is already running for this account — wait for it to finish, then press CREATE.";
+    return "Another job is already running for this account — wait for it to finish, then press CREATE.";
   }
   if (/M811_RETRY_LIMIT_EXCEEDED|RETRY_LIMIT_EXCEEDED/i.test(hay)) {
-    return "Valid 9:16 CREATE retry limit reached — press CREATE for a fresh job instead of retrying this one.";
+    return "Retry limit reached — press CREATE for a fresh job instead of retrying this one.";
   }
   if (/M811_RETRY_NOT_ALLOWED|RETRY_NOT_ALLOWED/i.test(hay)) {
-    return "This Valid 9:16 CREATE job cannot be retried from its current state — press CREATE for a new job.";
+    return "This job cannot be retried from its current state — press CREATE for a new job.";
   }
   if (/CORE_GENERATION_FAILED/i.test(hay)) {
-    return "Valid 9:16 CREATE core generation failed — press CREATE to retry this job with Voice + Music.";
+    return "Core generation failed — press CREATE to retry this job with Voice + Music.";
   }
   if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
-    return "Valid 9:16 CREATE job was not found — it may have been removed; press CREATE for a new job.";
+    return "Job was not found — it may have been removed; press CREATE for a new job.";
   }
   if (
     /M811_ARTIFACT_NOT_FOUND|M811_ARTIFACT_INVALID|M811_ARTIFACT_INVALID_OR_MISSING|M811_VIDEO_NOT_AVAILABLE/i.test(
       hay
     )
   ) {
-    return "Valid 9:16 CREATE artifact is missing or Invalid CREATE — press CREATE for a fresh job.";
+    return "Artifact is missing or Invalid — press CREATE for a fresh job.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
-    return "Valid 9:16 CREATE Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
+    return "Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
-    return "Valid 9:16 CREATE export packaging failed — Valid CREATE MP4 preview may still be available; press CREATE to retry this job.";
+    return "Export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
   }
   if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
-    return "Valid 9:16 CREATE was cancelled — press CREATE when ready for a new job.";
+    return "CREATE was cancelled — press CREATE when ready for a new job.";
   }
   if (!raw) return raw;
   return raw;
@@ -743,25 +742,25 @@ export function formatCreateErrorCodeLabel(code?: string | null): string | null 
   const raw = String(code || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (key === "TOPIC_POOL_EXHAUSTED") return "CREATE topic pool exhausted";
+  if (key === "TOPIC_POOL_EXHAUSTED") return "Topic pool exhausted";
   if (key === "QUALITY_GATE_BLOCKED" || key === "MISSING_QUALITY_REPORT") {
-    return "CREATE quality gate blocked";
+    return "Quality gate blocked";
   }
-  if (key === "SUBTITLE_COMPOUND_UNRESOLVED") return "CREATE subtitle repair failed";
-  if (key === "VIDEO_RENDER_FAILED") return "CREATE MP4 render failed";
-  if (key === "GROK_VISION_QA_BLOCKED") return "CREATE Vision QA blocked";
-  if (key === "RECOVERY_BACKEND_RESTART") return "CREATE backend restart recovery";
-  if (key === "AUTONOMOUS_EXECUTION_FAILED") return "CREATE pipeline execution failed";
+  if (key === "SUBTITLE_COMPOUND_UNRESOLVED") return "Subtitle repair failed";
+  if (key === "VIDEO_RENDER_FAILED") return "MP4 render failed";
+  if (key === "GROK_VISION_QA_BLOCKED") return "Vision QA blocked";
+  if (key === "RECOVERY_BACKEND_RESTART") return "Backend restart recovery";
+  if (key === "AUTONOMOUS_EXECUTION_FAILED") return "Pipeline execution failed";
   if (key === "M811_TENANT_LOCK_BUSY" || key === "TENANT_LOCK_BUSY") {
     return "CREATE job already running";
   }
   if (key === "M811_RETRY_LIMIT_EXCEEDED" || key === "RETRY_LIMIT_EXCEEDED") {
-    return "CREATE retry limit reached";
+    return "Retry limit reached";
   }
   if (key === "M811_RETRY_NOT_ALLOWED" || key === "RETRY_NOT_ALLOWED") {
-    return "CREATE retry not allowed";
+    return "Retry not allowed";
   }
-  if (key === "CORE_GENERATION_FAILED") return "CREATE core generation failed";
+  if (key === "CORE_GENERATION_FAILED") return "Core generation failed";
   if (key === "M811_JOB_NOT_FOUND" || key === "JOB_NOT_FOUND") return "CREATE job not found";
   if (
     key === "M811_ARTIFACT_NOT_FOUND" ||
@@ -769,37 +768,37 @@ export function formatCreateErrorCodeLabel(code?: string | null): string | null 
     key === "M811_ARTIFACT_INVALID_OR_MISSING" ||
     key === "M811_VIDEO_NOT_AVAILABLE"
   ) {
-    return "CREATE artifact missing/invalid";
+    return "Artifact missing/invalid";
   }
   if (key === "UNIFIED_VERIFICATION_BLOCKED" || key === "CONTENT_VERIFIER_BLOCKED") {
-    return "CREATE content verifier blocked";
+    return "Content verifier blocked";
   }
   if (key === "EXPORT_PACKAGE_FAILED" || key === "OFFLINE_PACKAGE_FAILED") {
-    return "CREATE export package failed";
+    return "Export package failed";
   }
-  if (key === "CANCELLED_BY_REQUEST" || key === "JOB_CANCELLED") return "CREATE cancelled";
+  if (key === "CANCELLED_BY_REQUEST" || key === "JOB_CANCELLED") return "Cancelled";
   if (key === "TIKTOK_PUBLISH_FAILED" || key === "TIKTOK_AUTO_PUBLISH_FAILED") {
-    return "CREATE TikTok publish failed";
+    return "TikTok publish failed";
   }
   if (key === "FRAME_QA_BLOCKED" || key === "VISUAL_FRAME_QA_BLOCKED") {
-    return "CREATE Frame QA blocked";
+    return "Frame QA blocked";
   }
   if (key === "AUDIO_MIX_FAILED" || key === "NARRATION_FAILED") {
-    return "CREATE audio mix failed";
+    return "Audio mix failed";
   }
-  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
+  return `${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Human label for Create topic source priority (hide internal queue codes). */
 export function formatCreateTopicSourceLabel(source?: string | null): string | null {
   const s = String(source || "").trim();
   if (!s) return null;
-  if (s === "CONFIGURED_SERIES") return "Valid 9:16 CREATE curated";
-  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Valid 9:16 CREATE catalog";
-  if (s === "USER_TOPIC_QUEUE") return "CREATE user topic queue";
-  if (s === "SAVED_BACKLOG") return "CREATE saved backlog";
-  if (s === "BRAND_NICHE_CANDIDATES") return "CREATE brand niche";
-  return `CREATE ${s.replace(/_/g, " ").toLowerCase()}`;
+  if (s === "CONFIGURED_SERIES") return "Curated";
+  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Catalog";
+  if (s === "USER_TOPIC_QUEUE") return "User topic queue";
+  if (s === "SAVED_BACKLOG") return "Saved backlog";
+  if (s === "BRAND_NICHE_CANDIDATES") return "Brand niche";
+  return `${s.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /**
@@ -821,7 +820,7 @@ export function formatCreateButtonLabel(params: {
   if (params.isRunning) {
     const raw = String(params.stageLabel || "RUNNING").trim();
     const stage = raw
-      .replace(/^Valid 9:16 CREATE\s*/i, "")
+      .replace(/^CREATE\s*/i, "")
       .replace(/\s+/g, " ")
       .trim()
       .toUpperCase()
@@ -838,41 +837,41 @@ export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();
   if (!w) return w;
   if (/create_voice_fallback/i.test(w)) {
-    return "This Valid 9:16 CREATE requested Voice + Music, but finished Music Only (no usable narration track).";
+    return "This requested Voice + Music, but finished Music Only (no usable narration track).";
   }
   if (/viral_scene_count_mismatch/i.test(w)) {
-    return "Valid 9:16 CREATE scene count drifted from the expected 3-beat board.";
+    return "Scene count drifted from the expected 3-beat board.";
   }
   if (/Subtitle auto-repair/i.test(w)) {
-    return "Valid 9:16 CREATE subtitles were auto-repaired so captions stay readable.";
+    return "Subtitles were auto-repaired so captions stay readable.";
   }
   if (/QA frame extraction/i.test(w)) {
-    return "Valid 9:16 CREATE frame extraction for visual QA had a soft warning (job continued).";
+    return "Frame extraction for visual QA had a soft warning (job continued).";
   }
   if (/Grok Vision QA/i.test(w)) {
-    return w.replace(/^Grok Vision QA\s*/i, "Valid 9:16 CREATE visual QA: ");
+    return w.replace(/^Grok Vision QA\s*/i, "Visual QA: ");
   }
   if (/Grok auto-repair subtitle/i.test(w)) {
-    return "Valid 9:16 CREATE subtitle cues were auto-repaired after visual QA.";
+    return "Subtitle cues were auto-repaired after visual QA.";
   }
   if (/Standalone offline package export skipped/i.test(w)) {
-    return "Valid 9:16 CREATE offline package export skipped — Valid CREATE MP4 preview is still available.";
+    return "Offline package export skipped — Valid MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
-    return "Valid 9:16 CREATE TikTok publish warned — finished without requiring publish.";
+    return "TikTok publish warned — finished without requiring publish.";
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
-    return "Valid 9:16 CREATE QA learner saved new checks from this job.";
+    return "QA learner saved new checks from this job.";
   }
   if (/voice_track_missing|narration_track_missing/i.test(w)) {
-    return "Valid 9:16 CREATE narration track was missing — job finished with available audio only.";
+    return "Narration track was missing — job finished with available audio only.";
   }
   if (/music_track_missing|no_music_selected/i.test(w)) {
-    return "Valid 9:16 CREATE music track was unavailable — this job continued without a licensed bed.";
+    return "Music track was unavailable — this job continued without a licensed bed.";
   }
   if (/scene_duration_drift|timing_drift/i.test(w)) {
-    return "Valid 9:16 CREATE scene timing drifted slightly from the planned board (job continued).";
+    return "Scene timing drifted slightly from the planned board (job continued).";
   }
-  if (/Valid 9:16 CREATE|\bCREATE\b/i.test(w)) return w;
-  return `Valid 9:16 CREATE warning: ${w}`;
+  if (/\bCREATE\b/i.test(w)) return w;
+  return `Warning: ${w}`;
 }

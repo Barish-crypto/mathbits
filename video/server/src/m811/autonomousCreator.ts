@@ -1,7 +1,7 @@
 /**
- * M8.11 — Zero-Configuration One-Click Valid 9:16 CREATE Service
+ * M8.11 — Zero-Configuration One-Click CREATE Service
  *
- * Orchestrates the entire zero-input Valid 9:16 CREATE workflow on top of existing:
+ * Orchestrates the entire zero-input workflow on top of existing:
  *   - Autonomous topic selector & domain fact verifier (`topicAndResearch.ts`)
  *   - M8.10 Universal Experience Creator (`M810UniversalExperienceCreator`)
  *   - M7.9/M7.10 canonical semantics & all 17 canonical Skills
@@ -13,7 +13,7 @@
  *   - 15-state validated persistent CREATE job lifecycle (`IDLE` -> ... -> `COMPLETED` | `FAILED` | `CANCELLED`)
  *   - Atomic per-tenant CREATE lock & rapid duplicate-click protection + `Idempotency-Key` replay
  *   - Backend restart crash recovery (stuck in-flight CREATE jobs transitioned honestly to `FAILED`)
- *   - Multi-tenant isolation, SHA-256 verified immutable Valid CREATE artifacts, zero silent paid API switching
+ *   - Multi-tenant isolation, SHA-256 verified immutable artifacts, zero silent paid API switching
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -46,7 +46,7 @@ import {
   selectAutonomousTopic,
   viralSceneCountMismatchWarning,
 } from "./topicAndResearch.js";
-import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
+import { deepInspectMp4, type DeepMp4Report } from "../analysis/mp4DeepInspect.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import {
   generateTikTokCoverImage,
@@ -118,6 +118,7 @@ import {
 import {
   loadLearningDomainStats,
   loadProducedTopicsFromKnowledgeGraph,
+  pruneStaleTempExportsAsync,
   recordJobToKnowledgeAndLearning,
 } from "./knowledgeAndLearningBridge.js";
 import {
@@ -259,7 +260,7 @@ function atomicWriteJson(filePath: string, data: unknown): void {
 }
 
 /**
- * Render fps for CREATE exports. Production default stays 60; operators/tests
+ * Render fps for exports. Production default stays 60; operators/tests
  * on slow runners may set M811_RENDER_FPS (24..60) — the TikTok readiness
  * gate accepts >=30fps, so 30 halves frame count without lowering the gate.
  */
@@ -286,9 +287,117 @@ export function resolveJobTimeoutMs(env: NodeJS.ProcessEnv = process.env): numbe
   const raw = Number(env.M811_JOB_TIMEOUT_MS);
   return Number.isFinite(raw) && raw > 0 ? raw : 45 * 60 * 1000;
 }
-export function resolveStageTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = Number(env.M811_STAGE_TIMEOUT_MS);
-  return Number.isFinite(raw) && raw > 0 ? raw : 20 * 60 * 1000;
+/**
+ * Ngân sách timeout theo stage (vòng 4): một mức 20 phút cho mọi stage
+ * là sai cả hai phía — RENDERING ôm render + frame QA + repair re-render
+ * nên cần dài hơn, còn SAVING chỉ là ghi artifact + bước phụ nên phải
+ * ngắn để lỗi lộ sớm thay vì treo 20 phút rồi FAILED mất video đã QA.
+ * Override: M811_STAGE_TIMEOUT_<STATE>_MS thắng M811_STAGE_TIMEOUT_MS
+ * (mức chung, giữ tương thích cũ), cả hai thắng mặc định theo stage.
+ */
+export const M811_STAGE_TIMEOUT_DEFAULTS_MS: Record<string, number> = {
+  RENDERING: 30 * 60 * 1000,
+  EXPORTING: 10 * 60 * 1000,
+  SAVING: 6 * 60 * 1000,
+};
+export function resolveStageTimeoutMs(
+  state?: string | NodeJS.ProcessEnv,
+  env: NodeJS.ProcessEnv = process.env
+): number {
+  // Tương thích chữ ký cũ resolveStageTimeoutMs(env).
+  const stage = typeof state === "string" ? state : undefined;
+  const source = typeof state === "object" && state !== null ? state : env;
+  if (stage) {
+    const perStage = Number(source[`M811_STAGE_TIMEOUT_${stage}_MS`]);
+    if (Number.isFinite(perStage) && perStage > 0) return perStage;
+  }
+  const raw = Number(source.M811_STAGE_TIMEOUT_MS);
+  if (Number.isFinite(raw) && raw > 0) return raw;
+  return (stage && M811_STAGE_TIMEOUT_DEFAULTS_MS[stage]) || 20 * 60 * 1000;
+}
+
+/**
+ * Bước phụ quanh đường tới hạn (SAVING + OCR/frame QA): mỗi bước có ngân
+ * sách riêng, quá ngân sách hoặc lỗi thì ghi warning và đi tiếp — video
+ * đã render + QA xong không bao giờ FAILED vì knowledge/OCR/learning/
+ * growth/cover/publish phụ. Tổng ngân sách SAVING (~3,5 phút) nằm dưới
+ * stage timeout SAVING (6 phút) để stage timer chỉ còn là lưới cuối.
+ */
+export type M811SavingAuxStep =
+  | "growth_optimizer"
+  | "tiktok_integration"
+  | "cover"
+  | "knowledge_learning"
+  | "auto_publish"
+  | "ocr"
+  | "visual_frame_qa"
+  | "deep_inspect"
+  | "scorecard"
+  | "offline_export";
+
+export const M811_SAVING_AUX_BUDGETS_MS: Record<M811SavingAuxStep, number> = {
+  growth_optimizer: 20_000,
+  tiktok_integration: 90_000,
+  cover: 30_000,
+  knowledge_learning: 15_000,
+  auto_publish: 60_000,
+  ocr: 60_000,
+  visual_frame_qa: 240_000,
+  deep_inspect: 180_000,
+  scorecard: 120_000,
+  offline_export: 120_000,
+};
+
+export function resolveSavingAuxBudgetMs(
+  step: M811SavingAuxStep,
+  env: NodeJS.ProcessEnv = process.env
+): number {
+  const perStep = Number(env[`M811_AUX_BUDGET_${step.toUpperCase()}_MS`]);
+  if (Number.isFinite(perStep) && perStep > 0) return perStep;
+  const shared = Number(env.M811_SAVING_AUX_BUDGET_MS);
+  if (Number.isFinite(shared) && shared > 0) return shared;
+  return M811_SAVING_AUX_BUDGETS_MS[step];
+}
+
+/**
+ * Chạy một bước phụ với ngân sách cứng. Timeout/lỗi → warning
+ * SAVING_AUX_TIMEOUT/SAVING_AUX_FAILED + trả null, không throw. Bước
+ * chạy nền sau timeout bị nuốt rejection muộn để không unhandled; các
+ * bước đồng bộ nặng (knowledge prune) phải tự tách khỏi đường tới hạn
+ * vì race không ngắt được code sync đang chặn event loop.
+ */
+export async function runSavingAuxStep<T>(
+  step: M811SavingAuxStep,
+  budgetMs: number,
+  fn: () => Promise<T> | T,
+  warnings: string[]
+): Promise<T | null> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const work = Promise.resolve().then(fn);
+    // Rejection đến sau khi đã timeout không được thành unhandled.
+    work.catch(() => undefined);
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(Object.assign(new Error(`${step} exceeded ${budgetMs}ms budget`), { code: "SAVING_AUX_TIMEOUT" })),
+          budgetMs
+        );
+        timer.unref?.();
+      }),
+    ]);
+  } catch (err) {
+    const e = err as Error & { code?: string };
+    warnings.push(
+      e.code === "SAVING_AUX_TIMEOUT"
+        ? `SAVING_AUX_TIMEOUT: bước phụ ${step} quá ngân sách ${budgetMs}ms — bỏ qua, video+QA đã xong vẫn giữ`
+        : `SAVING_AUX_FAILED: bước phụ ${step} lỗi (${e.message ?? String(err)}) — bỏ qua, video+QA đã xong vẫn giữ`
+    );
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /** Fingerprint topic+options cho idempotency: cùng key khác request là xung đột. */
@@ -332,6 +441,10 @@ export class M811AutonomousCreatorService {
   private readonly abortReasons = new Map<string, "cancel" | "job_timeout" | "stage_timeout">();
   private readonly runningPromises = new Map<string, Promise<M811AutonomousJob>>();
   private readonly generalResearchOptions?: GeneralResearchOptions;
+  private readonly savingAuxOptions?: {
+    budgetsMs?: Partial<Record<M811SavingAuxStep, number>>;
+    overrides?: Partial<Record<M811SavingAuxStep, () => Promise<unknown> | unknown>>;
+  };
 
   constructor(opts?: {
     storeDir?: string;
@@ -339,8 +452,17 @@ export class M811AutonomousCreatorService {
     exporter?: M89UniversalExperienceExporter;
     /** Inject general-research fetchers/LLM (test fixture, không mạng thật). */
     generalResearch?: GeneralResearchOptions;
+    /**
+     * Ngân sách/override bước phụ SAVING (test mock bước phụ chậm/lỗi;
+     * production để trống, dùng mặc định theo bước + env).
+     */
+    savingAux?: {
+      budgetsMs?: Partial<Record<M811SavingAuxStep, number>>;
+      overrides?: Partial<Record<M811SavingAuxStep, () => Promise<unknown> | unknown>>;
+    };
   }) {
     this.generalResearchOptions = opts?.generalResearch;
+    this.savingAuxOptions = opts?.savingAux;
     this.storeDir = path.resolve(opts?.storeDir ?? path.resolve(process.cwd(), "data", "m811_autonomous"));
     fs.mkdirSync(this.storeDir, { recursive: true });
     this.jobsPath = path.join(this.storeDir, "m811_jobs.json");
@@ -377,11 +499,11 @@ export class M811AutonomousCreatorService {
             at: now,
             durationMs: 0,
             detail:
-              "Valid 9:16 CREATE recovered after backend restart while the CREATE job was in-flight.",
+              "Recovered after backend restart while the CREATE job was in-flight.",
           });
           job.error = {
             code: "RECOVERY_BACKEND_RESTART",
-            message: `Valid 9:16 CREATE interrupted during stage ${prev} by backend restart; press CREATE for a fresh job or retry this CREATE via API.`,
+            message: `Interrupted during stage ${prev} by backend restart; press CREATE for a fresh job or retry this job via API.`,
             stage: prev,
             recoverable: true,
           };
@@ -408,7 +530,13 @@ export class M811AutonomousCreatorService {
           }
         }
       }
-      if (recoveredAny) {
+      // Job cũ FAILED sau render: gắn lại video trên đĩa vào artifacts
+      // để dashboard hiện kèm warning thay vì giấu mất.
+      let recoveredArtifacts = false;
+      for (const job of this.jobs.values()) {
+        if (this.recoverRenderedArtifacts(job, false)) recoveredArtifacts = true;
+      }
+      if (recoveredAny || recoveredArtifacts) {
         this.persistStore();
       }
     } catch (err) {
@@ -434,6 +562,82 @@ export class M811AutonomousCreatorService {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 150);
     atomicWriteJson(this.jobsPath, all);
+  }
+
+  /**
+   * Job cũ FAILED sau render (vd SAVING timeout vòng 4): MP4 đã validate
+   * nằm trong artifacts/<jobId>/ nhưng job.artifacts rỗng nên dashboard
+   * giấu mất video. Quét đĩa gắn lại artifact video/cover kèm warning;
+   * chỉ file MP4 không ẩn, không phải backup .qa_best_*, mới được lộ.
+   */
+  private recoverRenderedArtifacts(job: M811AutonomousJob, persist = true): boolean {
+    job.artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
+    if (job.artifacts.some((a) => a.kind === "video_mp4" && fs.existsSync(a.filePath))) {
+      return false;
+    }
+    const dir = path.join(this.artifactsRoot, job.jobId);
+    let entries: string[] = [];
+    try {
+      entries = fs.readdirSync(dir);
+    } catch {
+      return false;
+    }
+    const mp4s = entries
+      .filter((f) => f.toLowerCase().endsWith(".mp4") && !f.startsWith("."))
+      .map((f) => path.join(dir, f))
+      .filter((f) => {
+        try { return fs.statSync(f).size > 0; } catch { return false; }
+      })
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    if (mp4s.length === 0) return false;
+    const mp4Path = mp4s[0]!;
+    const added: M811ArtifactRecord[] = [
+      {
+        artifactId: `${job.jobId}_video_mp4`,
+        jobId: job.jobId,
+        kind: "video_mp4",
+        fileName: path.basename(mp4Path),
+        filePath: mp4Path,
+        mimeType: "video/mp4",
+        bytes: fs.statSync(mp4Path).size,
+        sha256: sha256File(mp4Path),
+        validationStatus: "VALID",
+        validationChecks: ["RECOVERED_FROM_JOB_ARTIFACT_DIR", "SHA256_COMPUTED"],
+        createdAt: new Date(fs.statSync(mp4Path).mtimeMs).toISOString(),
+      },
+    ];
+    const coverPath = path.join(dir, "cover.png");
+    if (
+      fs.existsSync(coverPath) &&
+      fs.statSync(coverPath).size > 0 &&
+      !job.artifacts.some((a) => a.kind === "cover_image")
+    ) {
+      added.push({
+        artifactId: `${job.jobId}_cover_png`,
+        jobId: job.jobId,
+        kind: "cover_image",
+        fileName: "cover.png",
+        filePath: coverPath,
+        mimeType: "image/png",
+        bytes: fs.statSync(coverPath).size,
+        sha256: sha256File(coverPath),
+        validationStatus: "VALID",
+        validationChecks: ["RECOVERED_FROM_JOB_ARTIFACT_DIR", "SHA256_COMPUTED"],
+        createdAt: new Date(fs.statSync(coverPath).mtimeMs).toISOString(),
+      });
+    }
+    job.artifacts = [
+      ...job.artifacts.filter((a) => !added.some((r) => r.kind === a.kind)),
+      ...added,
+    ];
+    job.warnings = Array.isArray(job.warnings) ? job.warnings : [];
+    job.warnings.push(
+      `RECOVERED_RENDERED_VIDEO: job ${job.state} nhưng video đã render (${path.basename(mp4Path)}) được gắn lại artifact để xem/tải kèm cảnh báo này`
+    );
+    if (persist) {
+      try { this.persistStore(); } catch { /* artifact trong bộ nhớ vẫn lộ ra dashboard */ }
+    }
+    return true;
   }
 
   private transition(job: M811AutonomousJob, next: M811JobState, startedMs: number, detail?: string): void {
@@ -462,14 +666,14 @@ export class M811AutonomousCreatorService {
         new Error(
           reason === "job_timeout"
             ? `CREATE job timeout after ${resolveJobTimeoutMs()}ms`
-            : `CREATE stage timeout after ${resolveStageTimeoutMs()}ms at ${job.state}`
+            : `CREATE stage timeout after ${resolveStageTimeoutMs(job.state)}ms at ${job.state}`
         ),
         { code: reason === "job_timeout" ? "JOB_TIMEOUT" : "STAGE_TIMEOUT", stage: job.state, recoverable: true }
       );
     }
     if (!this.cancelFlags.has(job.jobId) && !this.abortControllers.get(job.jobId)?.signal.aborted) return false;
     if (job.state !== "CANCELLED" && job.state !== "COMPLETED" && job.state !== "FAILED") {
-      this.transition(job, "CANCELLED", stageStartedMs, "Valid 9:16 CREATE cancelled by request");
+      this.transition(job, "CANCELLED", stageStartedMs, "Cancelled by request");
     }
     this.cancelFlags.delete(job.jobId);
     try {
@@ -479,7 +683,7 @@ export class M811AutonomousCreatorService {
   }
 
   /**
-   * Minimal informational Valid 9:16 CREATE status + active job + CREATE history for a tenant.
+   * Minimal informational status + active job + history for a tenant.
    */
   getStatus(tenantId: string) {
     const history = this.listJobs(tenantId);
@@ -545,7 +749,7 @@ export class M811AutonomousCreatorService {
         viralRemainingTopicsCount,
         viralFormatCounts,
         viralRemainingFormatCounts,
-        /** Valid 9:16 CREATE stays in curated pool and rotates when remaining hits 0. */
+        /** CREATE stays in curated pool and rotates when remaining hits 0. */
         viralPoolMode: preferViralFormats ? ("curated_rotate" as const) : ("catalog_exhaust" as const),
         /** Echo skills readiness so /create clients refresh without a second status call. */
         skillsAvailableCount,
@@ -554,6 +758,9 @@ export class M811AutonomousCreatorService {
   }
 
   listJobs(tenantId: string): M811AutonomousJob[] {
+    for (const job of this.jobs.values()) {
+      if (job.tenantId === tenantId) this.recoverRenderedArtifacts(job);
+    }
     return [...this.jobs.values()]
       .filter((j) => j.tenantId === tenantId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -561,8 +768,9 @@ export class M811AutonomousCreatorService {
 
   getJob(jobId: string, tenantId: string): M811AutonomousJob {
     const job = this.jobs.get(jobId);
-    if (!job) throw new Error(`M811_JOB_NOT_FOUND: Valid 9:16 CREATE job ${jobId} was not found`);
+    if (!job) throw new Error(`M811_JOB_NOT_FOUND: CREATE job ${jobId} was not found`);
     assertTenantOwnership({ id: tenantId, role: "owner" }, job.tenantId, "autonomous-job");
+    this.recoverRenderedArtifacts(job);
     return job;
   }
 
@@ -571,12 +779,12 @@ export class M811AutonomousCreatorService {
     const art = job.artifacts.find((a) => a.artifactId === artifactId);
     if (!art) {
       throw new Error(
-        `M811_ARTIFACT_NOT_FOUND: Valid 9:16 CREATE artifact ${artifactId} was not found on this CREATE job`
+        `M811_ARTIFACT_NOT_FOUND: artifact ${artifactId} was not found on this job`
       );
     }
     if (art.validationStatus !== "VALID" || !fs.existsSync(art.filePath)) {
       throw new Error(
-        `M811_ARTIFACT_INVALID_OR_MISSING: Valid 9:16 CREATE artifact ${artifactId} is Invalid or missing (download blocked)`
+        `M811_ARTIFACT_INVALID_OR_MISSING: artifact ${artifactId} is invalid or missing (download blocked)`
       );
     }
     return art;
@@ -587,7 +795,7 @@ export class M811AutonomousCreatorService {
     const mp4 = job.artifacts.find((a) => a.kind === "video_mp4" && a.validationStatus === "VALID");
     if (!mp4 || !fs.existsSync(mp4.filePath)) {
       throw new Error(
-        `M811_VIDEO_NOT_AVAILABLE: Valid 9:16 CREATE job ${jobId} has no Valid MP4 for preview/download`
+        `M811_VIDEO_NOT_AVAILABLE: CREATE job ${jobId} has no valid MP4 for preview/download`
       );
     }
     return mp4;
@@ -616,7 +824,7 @@ export class M811AutonomousCreatorService {
           job,
           "CANCELLED",
           performance.now(),
-          "Valid 9:16 CREATE cancelled while queued"
+          "Cancelled while queued"
         );
         this.releaseTenantLock(tenantId, jobId);
       }
@@ -650,7 +858,7 @@ export class M811AutonomousCreatorService {
       const activeJob = this.jobs.get(activeId);
       if (activeJob && M811_ACTIVE_STATES.has(activeJob.state)) {
         throw new Error(
-          `M811_TENANT_LOCK_BUSY: Another Valid 9:16 CREATE job (${activeId}) is currently active`
+          `M811_TENANT_LOCK_BUSY: Another CREATE job (${activeId}) is currently active`
         );
       }
       this.activeJobByTenant.delete(tenantId);
@@ -699,7 +907,7 @@ export class M811AutonomousCreatorService {
     const p = this.runningPromises.get(jobId);
     if (p) return p;
     const job = this.jobs.get(jobId);
-    if (!job) throw new Error(`M811_JOB_NOT_FOUND: Valid 9:16 CREATE job ${jobId} was not found`);
+    if (!job) throw new Error(`M811_JOB_NOT_FOUND: CREATE job ${jobId} was not found`);
     return job;
   }
 
@@ -713,9 +921,9 @@ export class M811AutonomousCreatorService {
   }
 
   /**
-   * Single-click ZERO-CONFIGURATION Valid 9:16 CREATE entry point.
+   * Single-click ZERO-CONFIGURATION entry point.
    * Acquires an atomic per-tenant CREATE lock, enforces idempotency and duplicate-click protection,
-   * and executes the entire 15-state Valid 9:16 CREATE pipeline.
+   * and executes the entire 15-state pipeline.
    */
   async triggerAutonomousCreate(optsIn: M811TriggerOptions): Promise<M811TriggerResult> {
     const tenantId = optsIn.tenantId;
@@ -879,7 +1087,7 @@ export class M811AutonomousCreatorService {
       job,
       "QUEUED",
       performance.now(),
-      "Valid 9:16 CREATE lock acquired; job queued"
+      "CREATE lock acquired; job queued"
     );
 
     const runPromise = this.runLifecycleGuarded(job, opts).finally(() => {
@@ -902,19 +1110,19 @@ export class M811AutonomousCreatorService {
     const job = this.getJob(jobId, tenantId);
     if (job.state !== "FAILED") {
       throw new Error(
-        `M811_RETRY_NOT_ALLOWED: Valid 9:16 CREATE job ${jobId} is in state ${job.state}, expected FAILED — press CREATE for a fresh job`
+        `M811_RETRY_NOT_ALLOWED: CREATE job ${jobId} is in state ${job.state}, expected FAILED — press CREATE for a fresh job`
       );
     }
     const priorRetries = job.stateHistory.filter((h) => h.from === "FAILED" && h.to === "QUEUED").length;
     if (priorRetries >= 2) {
       throw new Error(
-        `M811_RETRY_LIMIT_EXCEEDED: Valid 9:16 CREATE job ${jobId} already retried ${priorRetries} times — press CREATE for a fresh job`
+        `M811_RETRY_LIMIT_EXCEEDED: CREATE job ${jobId} already retried ${priorRetries} times — press CREATE for a fresh job`
       );
     }
     const activeId = this.activeJobByTenant.get(tenantId);
     if (activeId && activeId !== jobId) {
       throw new Error(
-        `M811_TENANT_LOCK_BUSY: Another Valid 9:16 CREATE job (${activeId}) is currently active`
+        `M811_TENANT_LOCK_BUSY: Another CREATE job (${activeId}) is currently active`
       );
     }
 
@@ -925,7 +1133,7 @@ export class M811AutonomousCreatorService {
       job,
       "QUEUED",
       performance.now(),
-      `Valid 9:16 CREATE safe retry attempt #${priorRetries + 1}`
+      `Safe retry attempt #${priorRetries + 1}`
     );
 
     const retryOpts: M811TriggerOptions = {
@@ -970,7 +1178,7 @@ export class M811AutonomousCreatorService {
         const now = new Date().toISOString();
         job.error = job.error ?? {
           code: "LIFECYCLE_UNHANDLED",
-          message: `Valid 9:16 CREATE failed unexpectedly at ${prev}: ${message} — press CREATE for a fresh job.`,
+          message: `Failed unexpectedly at ${prev}: ${message} — press CREATE for a fresh job.`,
           stage: prev,
           recoverable: true,
         };
@@ -1044,7 +1252,7 @@ export class M811AutonomousCreatorService {
       stageTimer = setTimeout(() => {
         if (!this.abortReasons.has(job.jobId)) this.abortReasons.set(job.jobId, "stage_timeout");
         abortController.abort();
-      }, resolveStageTimeoutMs());
+      }, resolveStageTimeoutMs(job.state));
       stageTimer.unref?.();
     };
     armStageTimer();
@@ -1059,6 +1267,30 @@ export class M811AutonomousCreatorService {
       this.abortControllers.delete(job.jobId);
       this.abortReasons.delete(job.jobId);
     };
+
+    // Bước phụ có ngân sách riêng; override chỉ dùng cho test mock.
+    const runAux = async <T>(
+      step: M811SavingAuxStep,
+      fn: () => Promise<T> | T
+    ): Promise<T | null> => {
+      const budgetMs =
+        this.savingAuxOptions?.budgetsMs?.[step] ?? resolveSavingAuxBudgetMs(step);
+      const override = this.savingAuxOptions?.overrides?.[step];
+      return runSavingAuxStep(
+        step,
+        budgetMs,
+        override ? (override as () => Promise<T>) : fn,
+        job.warnings
+      );
+    };
+    // Ảnh chụp cứu hộ: QA xong là job không còn được FAILED vì
+    // EXPORTING/SAVING phụ (timeout/lỗi ghi) — catch dùng snapshot này
+    // để COMPLETED kèm warning thay vì mất video đã render+QA.
+    let salvageAfterQa: {
+      artifacts: M811ArtifactRecord[];
+      qaDecision: string | null;
+      qaScore: number | null;
+    } | null = null;
 
     try {
       // Yield one macrotask so async callers observe QUEUED immediately
@@ -1098,7 +1330,7 @@ export class M811AutonomousCreatorService {
         job,
         "SELECTING_TOPIC",
         stageStart,
-        "Valid 9:16 CREATE evaluating topic sources & deduplicating"
+        "Evaluating topic sources & deduplicating"
       );
 
       const previouslyProduced = [...this.jobs.values()]
@@ -1164,7 +1396,7 @@ export class M811AutonomousCreatorService {
         job,
         "RESEARCHING",
         stageStart,
-        `Valid 9:16 CREATE researching & fact-checking "${selection.selectedTopic}"`
+        `Researching & fact-checking "${selection.selectedTopic}"`
       );
 
       const canonicalSemantic = buildM810SemanticTruth(selection.selectedTopic, selection.language);
@@ -1362,7 +1594,7 @@ export class M811AutonomousCreatorService {
         job,
         "PLANNING",
         stageStart,
-        "Valid 9:16 CREATE planning concepts, learning objectives, skills & scenes"
+        "Planning concepts, learning objectives, skills & scenes"
       );
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
@@ -1560,7 +1792,7 @@ export class M811AutonomousCreatorService {
         job,
         "GENERATING",
         stageStart,
-        "Valid 9:16 CREATE executing domain models, visualizations & narration"
+        "Executing domain models, visualizations & narration"
       );
 
       const injectDefect =
@@ -1623,7 +1855,7 @@ export class M811AutonomousCreatorService {
         job,
         "COMPOSING",
         stageStart,
-        "Valid 9:16 CREATE composing 9:16 scenes & synchronized timeline"
+        "Composing 9:16 scenes & synchronized timeline"
       );
 
       if (m810Job.experience) {
@@ -1680,7 +1912,7 @@ export class M811AutonomousCreatorService {
         job,
         "VALIDATING",
         stageStart,
-        "Valid 9:16 CREATE evaluating mandatory M8.8 quality gate"
+        "Evaluating mandatory M8.8 quality gate"
       );
 
       const qr = m810Job.qualityReport;
@@ -1702,7 +1934,7 @@ export class M811AutonomousCreatorService {
           job,
           "REPAIRING",
           repStart,
-          `Valid 9:16 CREATE applied ${m810Job.repairAppliedCount} bounded safe automatic repair(s) and revalidated`
+          `Applied ${m810Job.repairAppliedCount} bounded safe automatic repair(s) and revalidated`
         );
         recordStageDur("REPAIRING", repStart);
         const revalStart = performance.now();
@@ -1710,7 +1942,7 @@ export class M811AutonomousCreatorService {
           job,
           "VALIDATING",
           revalStart,
-          "Valid 9:16 CREATE re-verifying post-repair M8.8 release gate"
+          "Re-verifying post-repair M8.8 release gate"
         );
         recordStageDur("REVALIDATING", revalStart);
       } else {
@@ -1769,7 +2001,7 @@ export class M811AutonomousCreatorService {
             job,
             "VALIDATING",
             revalStart,
-            "Valid 9:16 CREATE re-verifying subtitle cues after auto-repair"
+            "Re-verifying subtitle cues after auto-repair"
           );
           recordStageDur("REVALIDATING_SUBTITLES", revalStart);
           if (!postRepairAudit.passed || repair.unresolved.length > 0) {
@@ -1814,6 +2046,25 @@ export class M811AutonomousCreatorService {
       fs.mkdirSync(jobArtifactDir, { recursive: true });
       const qaFramesDir = path.join(jobArtifactDir, "qa_frames");
       const collectedArtifacts: M811ArtifactRecord[] = [];
+      // Ghi artifact tăng dần: MP4 vừa render xong là lộ ra job record
+      // + đĩa ngay, không chờ cuối SAVING. Trước vòng 4 job.artifacts
+      // chỉ gán ở dòng cuối SAVING nên job FAILED tại SAVING giấu mất
+      // video đã render (file có trên đĩa, dashboard không thấy).
+      const publishArtifacts = () => {
+        job.artifacts = [...collectedArtifacts];
+        try {
+          this.persistStore();
+        } catch (err) {
+          job.warnings.push(
+            `ARTIFACT_PUBLISH_WARNING: không persist được artifact list (${err instanceof Error ? err.message : String(err)})`
+          );
+        }
+      };
+      const upsertArtifact = (record: M811ArtifactRecord) => {
+        const idx = collectedArtifacts.findIndex((a) => a.kind === record.kind);
+        if (idx >= 0) collectedArtifacts[idx] = record;
+        else collectedArtifacts.push(record);
+      };
       let renderedMp4Path: string | undefined;
       let renderedSrtPath: string | undefined;
       let loudnormApplied = false;
@@ -1828,7 +2079,97 @@ export class M811AutonomousCreatorService {
       let loudnessMeasurement: M811AutonomousJob["loudnessMeasurement"] = null;
       let coverGenerated = false;
       let latestDeepInspect: { freezeEvents?: number; duplicatePairs?: number; durationSec?: number } | null = null;
+      // Đọc qua getter: gán chỉ xảy ra trong closure deepInspectCached,
+      // đọc trực tiếp bị TS thu hẹp thành null vĩnh viễn.
+      const getLatestDeepInspect = () => latestDeepInspect;
       let recentMusicTracks: string[] = [];
+      // Cache chuỗi frame theo SHA của MP4: cùng một bản render chỉ
+      // decode frame một lần cho deep-inspect/OCR/cover; repair đổi MP4
+      // thì SHA đổi và cache tự hết hạn. Trước vòng 4 SAVING decode lại
+      // toàn bộ (M31 deep-inspect + silence/clipping + cover) dù QA vừa
+      // làm xong, cộng knowledge prune đồng bộ — treo tới stage timeout.
+      let renderedMp4Sha: string | null = null;
+      let latestDeepReport: DeepMp4Report | null = null;
+      let latestDeepSha: string | null = null;
+      let coverSourceSha: string | null = null;
+      const visualQaCache = new Map<string, M811VisualFrameQaResult>();
+      const ocrCache = new Map<string, OcrEvidenceResult>();
+      const refreshMp4Sha = (): string | null => {
+        if (!renderedMp4Path || !fs.existsSync(renderedMp4Path)) return null;
+        renderedMp4Sha = sha256File(renderedMp4Path);
+        return renderedMp4Sha;
+      };
+      const deepInspectCached = async (): Promise<DeepMp4Report | null> => {
+        if (!renderedMp4Path) return null;
+        const sha = refreshMp4Sha();
+        if (latestDeepReport && sha && latestDeepSha === sha) return latestDeepReport;
+        const report = await runAux("deep_inspect", () =>
+          deepInspectMp4(renderedMp4Path!, qaFramesDir)
+        );
+        if (!report) return null;
+        latestDeepReport = report;
+        latestDeepSha = sha;
+        latestDeepInspect = {
+          freezeEvents: report.freezeEvents,
+          duplicatePairs: report.duplicatePairs,
+          durationSec: report.durationSec,
+        };
+        return report;
+      };
+      const runVisualFrameQaCached = async (
+        sceneCount: number
+      ): Promise<M811VisualFrameQaResult> => {
+        const sha = refreshMp4Sha();
+        if (sha && visualQaCache.has(sha)) return visualQaCache.get(sha)!;
+        const result = await runAux("visual_frame_qa", () =>
+          runVisualFrameQa({
+            mp4Path: renderedMp4Path!,
+            sceneCount,
+            durationSec: durationTargetSec,
+          })
+        );
+        // Timeout/lỗi frame QA = SKIPPED trung thực, không chặn job và
+        // không mặc định PASS.
+        const settled: M811VisualFrameQaResult = result ?? {
+          status: "SKIPPED",
+          openingLuma: null,
+          openingNotBlack: null,
+          avgSceneDelta: null,
+          scenesVisuallyDistinct: null,
+          motionDelta: null,
+          motionDetected: null,
+          sampledTimestampsSec: [],
+          layoutQa: null,
+          warnings: ["Visual Frame QA quá ngân sách/lỗi — bỏ qua bằng chứng frame"],
+          checkedAt: new Date().toISOString(),
+        };
+        if (sha) visualQaCache.set(sha, settled);
+        return settled;
+      };
+      const runOcrCached = async (
+        expectedTexts: string[]
+      ): Promise<OcrEvidenceResult> => {
+        const sha = refreshMp4Sha() ?? "no-mp4";
+        const key = `${sha}|${expectedTexts.join("|")}`;
+        if (ocrCache.has(key)) return ocrCache.get(key)!;
+        const budgetMs =
+          this.savingAuxOptions?.budgetsMs?.ocr ?? resolveSavingAuxBudgetMs("ocr");
+        const result =
+          (await runAux("ocr", () =>
+            runOcrEvidence({ framesDir: qaFramesDir, expectedTexts, budgetMs })
+          )) ??
+          ({
+            status: "UNAVAILABLE",
+            tool: null,
+            framesChecked: 0,
+            expectedTexts,
+            foundTexts: [],
+            detail: "OCR quá ngân sách/lỗi — bằng chứng OCR bỏ qua, QA còn lại vẫn giữ",
+            checkedAt: new Date().toISOString(),
+          } satisfies OcrEvidenceResult);
+        ocrCache.set(key, result);
+        return result;
+      };
 
       if (produceVideo) {
         stageStart = performance.now();
@@ -1889,10 +2230,10 @@ export class M811AutonomousCreatorService {
                   "RENDERING",
                   stageStart,
                   requestedAudioMode === "voice_and_music"
-                    ? "Valid 9:16 CREATE rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
+                    ? "Rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
                     : requestedAudioMode === "voice_only"
-                      ? "Valid 9:16 CREATE rendering 9:16 MP4 (Voice Only, no music) via local FFmpeg & FFprobe"
-                      : "Valid 9:16 CREATE rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
+                      ? "Rendering 9:16 MP4 (Voice Only, no music) via local FFmpeg & FFprobe"
+                      : "Rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
                 );
 
                 const mp4Export = await this.m810.exportFromJob({
@@ -2152,6 +2493,9 @@ export class M811AutonomousCreatorService {
             { code: "RENDER_NO_MP4", stage: "RENDERING", recoverable: true },
           );
         }
+        // Video đã render+validate: lộ ra dashboard ngay từ đây.
+        refreshMp4Sha();
+        publishArtifacts();
         await agentSession.runVideoGenerator({
           m811Stage: "RENDERING",
           renderedMp4Path,
@@ -2181,25 +2525,10 @@ export class M811AutonomousCreatorService {
           fs.existsSync(qaFramesDir) &&
           fs.readdirSync(qaFramesDir).some((f) => /\.(png|jpe?g|webp)$/i.test(f));
         if (!hasQaFrameImages) {
-          try {
-            const deepReport = await deepInspectMp4(renderedMp4Path, qaFramesDir);
-            latestDeepInspect = {
-                          freezeEvents: deepReport.freezeEvents,
-                          duplicatePairs: deepReport.duplicatePairs,
-                          durationSec: deepReport.durationSec,
-                        };
-          } catch (err) {
-            job.warnings.push(
-              `QA frame extraction before Grok Vision QA warning: ${err instanceof Error ? err.message : String(err)}`
-            );
-          }
+          await deepInspectCached();
         }
 
-        visualFrameQa = await runVisualFrameQa({
-                  mp4Path: renderedMp4Path,
-                  sceneCount: m810Job.experience.scenes.length,
-                  durationSec: durationTargetSec,
-                });
+        visualFrameQa = await runVisualFrameQaCached(m810Job.experience.scenes.length);
         if (visualFrameQa.warnings.length > 0) {
           for (const w of visualFrameQa.warnings) job.warnings.push(w);
         }
@@ -2387,18 +2716,10 @@ export class M811AutonomousCreatorService {
                         }
                       }
                     }
-                    try {
-                      const deepReport = await deepInspectMp4(renderedMp4Path, qaFramesDir);
-                      latestDeepInspect = {
-                                    freezeEvents: deepReport.freezeEvents,
-                                    duplicatePairs: deepReport.duplicatePairs,
-                                    durationSec: deepReport.durationSec,
-                                  };
-                    } catch (inspectErr) {
-                      job.warnings.push(
-                        `QA frame re-extraction after Grok auto-repair warning: ${inspectErr instanceof Error ? inspectErr.message : String(inspectErr)}`
-                      );
-                    }
+                    // MP4 đã đổi sau repair: SHA mới làm cache hết hạn,
+                    // deep-inspect trích frame tươi cho Grok/OCR.
+                    await deepInspectCached();
+                    publishArtifacts();
 
                     // Re-run Grok Vision QA ONCE after the single repair pass
                     const updatedSubtitleExcerpt = fs.existsSync(subtitlesPath)
@@ -2479,9 +2800,9 @@ export class M811AutonomousCreatorService {
         claims: job.research?.establishedFacts ?? [],
         visualFrameQa,
                 mp4DeepInspect: {
-                          ...(latestDeepInspect ?? job.tiktokIntegration?.mediaVerification?.mp4DeepInspect ?? {}),
+                          ...(getLatestDeepInspect() ?? job.tiktokIntegration?.mediaVerification?.mp4DeepInspect ?? {}),
                           durationSec:
-                            latestDeepInspect?.durationSec ??
+                            getLatestDeepInspect()?.durationSec ??
                             job.tiktokIntegration?.mediaVerification?.mp4DeepInspect?.durationSec ??
                             durationTargetSec,
                         },
@@ -2530,9 +2851,7 @@ export class M811AutonomousCreatorService {
         buildQaReport({
           jobId: job.jobId,
           round,
-          mp4Sha256: renderedMp4Path && fs.existsSync(renderedMp4Path)
-            ? sha256File(renderedMp4Path)
-            : null,
+          mp4Sha256: renderedMp4Sha ?? refreshMp4Sha(),
           topicBrief: job.topicBrief ?? null,
           designPlan: job.designPlan ?? null,
           designPlanValidation: job.designPlanValidation ?? null,
@@ -2567,39 +2886,31 @@ export class M811AutonomousCreatorService {
             ),
             commentPromptPresent: Boolean(job.designPlan?.loopOrCommentPrompt?.trim()),
           },
-          durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,
+          durationSec: getLatestDeepInspect()?.durationSec ?? durationTargetSec,
           targetDurationSec: durationTargetSec,
         });
       if (renderedMp4Path && fs.existsSync(renderedMp4Path)) {
         // Cover từ DesignPlan trước QA để packaging evidence là thật.
-        try {
-          const coverPathEarly = path.join(jobArtifactDir, "cover.png");
-          coverGenerated = await generateTikTokCoverImage(
-            renderedMp4Path,
-            coverPathEarly,
-            designBinding.coverTitle,
-            selection.domain
-          );
-        } catch (coverErr) {
-          job.warnings.push(
-            `Cover generation before QA warning: ${coverErr instanceof Error ? coverErr.message : String(coverErr)}`
-          );
-        }
-        try {
-          latestScorecard = await buildVideoScorecard({
-            mp4Path: renderedMp4Path,
+        // Ghi SHA nguồn: SAVING chỉ vẽ lại cover khi repair đã đổi MP4.
+        const coverPathEarly = path.join(jobArtifactDir, "cover.png");
+        coverGenerated =
+          (await runAux("cover", () =>
+            generateTikTokCoverImage(
+              renderedMp4Path!,
+              coverPathEarly,
+              designBinding.coverTitle,
+              selection.domain
+            )
+          )) ?? false;
+        if (coverGenerated) coverSourceSha = refreshMp4Sha();
+        latestScorecard = await runAux("scorecard", () =>
+          buildVideoScorecard({
+            mp4Path: renderedMp4Path!,
             srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : undefined,
-          });
-          job.videoScorecard = latestScorecard;
-        } catch (scoreErr) {
-          job.warnings.push(
-            `Video scorecard warning: ${scoreErr instanceof Error ? scoreErr.message : String(scoreErr)}`
-          );
-        }
-        latestOcr = await runOcrEvidence({
-          framesDir: qaFramesDir,
-          expectedTexts: [designPlan.hook.text, designPlan.payoff.text],
-        });
+          })
+        );
+        if (latestScorecard) job.videoScorecard = latestScorecard;
+        latestOcr = await runOcrCached([designPlan.hook.text, designPlan.payoff.text]);
         job.ocrEvidence = latestOcr;
       }
       let qaReport = buildJobQaReport(0);
@@ -2743,25 +3054,33 @@ export class M811AutonomousCreatorService {
                 };
               }
               if (renderedMp4Path && fs.existsSync(renderedMp4Path)) {
-                try {
-                  latestScorecard = await buildVideoScorecard({
-                    mp4Path: renderedMp4Path,
+                // MP4 vòng repair là bản mới: trích frame tươi (cache
+                // theo SHA tự hết hạn) để OCR/unified/QA nhìn đúng bản
+                // vừa render thay vì qa_frames của vòng trước, và để
+                // SAVING dùng lại deep-inspect này thay vì decode lại.
+                if (fs.existsSync(qaFramesDir)) {
+                  for (const f of fs.readdirSync(qaFramesDir)) {
+                    if (/\.(png|jpe?g|webp)$/i.test(f)) {
+                      try { fs.unlinkSync(path.join(qaFramesDir, f)); } catch { /* ignore */ }
+                    }
+                  }
+                }
+                await deepInspectCached();
+                const repairedScorecard = await runAux("scorecard", () =>
+                  buildVideoScorecard({
+                    mp4Path: renderedMp4Path!,
                     srtPath: renderedSrtPath && fs.existsSync(renderedSrtPath) ? renderedSrtPath : undefined,
-                  });
+                  })
+                );
+                if (repairedScorecard) {
+                  latestScorecard = repairedScorecard;
                   job.videoScorecard = latestScorecard;
-                } catch { /* giữ scorecard vòng trước, QA vẫn có bằng chứng cũ */ }
-                latestOcr = await runOcrEvidence({
-                  framesDir: qaFramesDir,
-                  expectedTexts: [repairedPlan.hook.text, repairedPlan.payoff.text],
-                });
+                }
+                latestOcr = await runOcrCached([repairedPlan.hook.text, repairedPlan.payoff.text]);
                 job.ocrEvidence = latestOcr;
               }
               if (renderedMp4Path && m810Job.experience) {
-                visualFrameQa = await runVisualFrameQa({
-                  mp4Path: renderedMp4Path,
-                  sceneCount: m810Job.experience.scenes.length,
-                  durationSec: durationTargetSec,
-                });
+                visualFrameQa = await runVisualFrameQaCached(m810Job.experience.scenes.length);
                 job.visualFrameQa = visualFrameQa;
               }
               unifiedVerification = runUnifiedContentVerification({
@@ -2775,8 +3094,8 @@ export class M811AutonomousCreatorService {
                 claims: job.research?.establishedFacts ?? [],
                 visualFrameQa,
                 mp4DeepInspect: {
-                  ...(latestDeepInspect ?? {}),
-                  durationSec: latestDeepInspect?.durationSec ?? durationTargetSec,
+                  ...(getLatestDeepInspect() ?? {}),
+                  durationSec: getLatestDeepInspect()?.durationSec ?? durationTargetSec,
                 },
                 grokVisionQa,
                 expectedDurationSec: durationTargetSec,
@@ -2846,6 +3165,203 @@ export class M811AutonomousCreatorService {
         };
       }
 
+      // ── Ghi artifact thiết yếu NGAY sau render+QA, trước mọi bước phụ ──
+      // provenance/post_ready/qa_report/topic_brief/design_plan/cover
+      // lên đĩa + job.artifacts persist ngay tại đây; SAVING chạy lại
+      // bundle này lần cuối để bổ sung knowledge/tiktok/auto-publish.
+      // Mỗi file ghi lỗi chỉ thành warning, không đánh FAILED job.
+      let packagingSourceLogged = false;
+      let funnelImpressionRecorded = false;
+      const writeSavingBundle = (
+        knowledgeAndLearning: ReturnType<typeof recordJobToKnowledgeAndLearning> | null,
+        tiktokAutoPublish: M811TikTokAutoPublishResult | null
+      ) => {
+        const writeJsonArtifact = (
+          kind: M811ArtifactRecord["kind"],
+          artifactSuffix: string,
+          fileName: string,
+          payload: unknown,
+          validationChecks: string[]
+        ) => {
+          try {
+            const filePath = path.join(jobArtifactDir, fileName);
+            atomicWriteJson(filePath, payload);
+            upsertArtifact({
+              artifactId: `${job.jobId}_${artifactSuffix}`,
+              jobId: job.jobId,
+              kind,
+              fileName,
+              filePath,
+              mimeType: "application/json",
+              bytes: fs.statSync(filePath).size,
+              sha256: sha256File(filePath),
+              validationStatus: "VALID",
+              validationChecks,
+              createdAt: new Date().toISOString(),
+            });
+          } catch (err) {
+            job.warnings.push(
+              `SAVING_WRITE_FAILED: ghi ${fileName} lỗi (${err instanceof Error ? err.message : String(err)}) — video+QA vẫn giữ`
+            );
+          }
+        };
+        writeJsonArtifact(
+          "quality_report",
+          "quality_report",
+          "quality_and_provenance.json",
+          {
+            schemaVersion: M811_SCHEMA_VERSION,
+            jobId: job.jobId,
+            tenantId: job.tenantId,
+            topicSelection: job.topicSelection,
+            research: job.research,
+            topicBrief: job.topicBrief ?? null,
+            topicBriefValidation: job.topicBriefValidation ?? null,
+            generalResearch: job.generalResearch ?? null,
+            clarification: job.clarification ?? null,
+            designPlan: job.designPlan ?? null,
+            designPlanValidation: job.designPlanValidation ?? null,
+            semanticTruth: job.semanticTruth,
+            skillRouting: job.skillRouting,
+            modelsExecuted: job.modelsExecuted,
+            qualityReport: qr,
+            visualFrameQa,
+            grokVisionQa,
+            unifiedVerification,
+            qaReports: job.qaReports ?? [],
+            repairActions: job.repairActions ?? [],
+            designPlanRender: job.designPlanRender ?? null,
+            audioSubtitleStatus: job.audioSubtitleStatus,
+            p1FrameVerification: job.p1FrameVerification ?? null,
+            videoScorecard: job.videoScorecard ?? null,
+            ocrEvidence: job.ocrEvidence ?? null,
+            loudnessMeasurement: job.loudnessMeasurement ?? null,
+            tiktokAutoPublish,
+            musicAttribution,
+            visualAssets: summarizeVisualAssets(job.designPlan ?? null),
+            knowledgeAndLearning,
+            tiktokIntegration: job.tiktokIntegration ?? null,
+            agentExecution: job.agentExecution ?? null,
+            revenue: getSharedRevenueMode().getStatus(job.tenantId),
+            warnings: job.warnings,
+            versionId: job.versionId,
+            savedAt: new Date().toISOString(),
+          },
+          ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"]
+        );
+        try {
+          const postReadyPath = path.join(jobArtifactDir, "post_ready.txt");
+          const localizedPostTitle = localizeTopicTitle(
+            m810Job.experience?.title || selection.selectedTopic,
+            m810Job.experience?.topic || selection.selectedTopic,
+            agentLanguage === "en" ? "en" : "vi"
+          );
+          const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
+          const legacyPostCopy = buildViralPostReadyCopy({
+            topic: selection.selectedTopic,
+            fallbackTitle: localizedPostTitle,
+            tiktokTitle: tiktokMeta?.title,
+            tiktokDescription: tiktokMeta?.description,
+            tiktokHashtags: tiktokMeta?.hashtags,
+            language: agentLanguage === "en" ? "en" : "vi",
+            includeFunnelCta: true,
+          });
+          const packaged = resolveDesignPlanPackaging(job.designPlan ?? designPlan, legacyPostCopy);
+          const postCopy = { ...legacyPostCopy, ...packaged };
+          if (!packagingSourceLogged) {
+            job.warnings.push(`PACKAGING_SOURCE: ${packaged.source}`);
+            packagingSourceLogged = true;
+          }
+          if (!funnelImpressionRecorded) {
+            getSharedRevenueMode().recordFunnelImpression({
+              tenantId: job.tenantId,
+              jobId: job.jobId,
+              topic: selection.selectedTopic,
+            });
+            funnelImpressionRecorded = true;
+          }
+          const revenueStatus = getSharedRevenueMode().getStatus(job.tenantId);
+          const captionLines = [
+            `=== MATHBITS TIKTOK POST READY ===`,
+            `Chủ đề: ${postCopy.title} (${selection.domain})`,
+            ``,
+            `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
+            postCopy.captionBody,
+            ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
+            ...visualAssetCreditLines(
+              summarizeVisualAssets(job.designPlan ?? designPlan ?? null)
+            ).flatMap((line) => [``, line]),
+            ``,
+            `--- REVENUE FUNNEL (1) ---`,
+            postCopy.funnel?.enabled
+              ? postCopy.funnel.productConfigured
+                ? `Product: ${postCopy.funnel.productName}\nBio hint: ${postCopy.funnel.bioHint}\nTracking URL: ${postCopy.funnel.trackingUrl}`
+                : `Product URL chưa gắn — set M811_FUNNEL_PRODUCT_URL\nBio hint: ${postCopy.funnel.bioHint}`
+              : `Funnel disabled`,
+            ``,
+            `--- SAAS CREDITS (3) ---`,
+            `Plan: ${revenueStatus.saas.planName} · Credits left: ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · Stripe live: ${revenueStatus.saas.liveChargesEnabled}`,
+            ``,
+            `--- FILES ---`,
+            `Video: ${renderedMp4Path || "(none)"}`,
+            `Cover: ${path.join(jobArtifactDir, "cover.png")}`,
+            ``,
+          ];
+          fs.writeFileSync(postReadyPath, captionLines.join("\n"), "utf8");
+        } catch (err) {
+          job.warnings.push(
+            `SAVING_WRITE_FAILED: ghi post_ready.txt lỗi (${err instanceof Error ? err.message : String(err)}) — video+QA vẫn giữ`
+          );
+        }
+        if (job.topicBrief) {
+          writeJsonArtifact("topic_brief", "topic_brief", "topic_brief.json", {
+            topicBrief: job.topicBrief,
+            validation: job.topicBriefValidation ?? null,
+            generalResearch: job.generalResearch ?? null,
+            clarification: job.clarification ?? null,
+          }, ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"]);
+        }
+        if (job.designPlan) {
+          writeJsonArtifact("design_plan", "design_plan", "design_plan.json", {
+            designPlan: job.designPlan,
+            validation: job.designPlanValidation ?? null,
+          }, ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"]);
+        }
+        if ((job.qaReports ?? []).length > 0) {
+          writeJsonArtifact("qa_report", "qa_report", "qa_report.json", {
+            schemaVersion: "qa-report.v1",
+            jobId: job.jobId,
+            finalDecision: qaReport.decision,
+            finalScore: qaReport.overallScore,
+            reports: job.qaReports ?? [],
+            repairActions: job.repairActions ?? [],
+          }, ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"]);
+        }
+        const coverPath = path.join(jobArtifactDir, "cover.png");
+        if (fs.existsSync(coverPath) && fs.statSync(coverPath).size > 0) {
+          upsertArtifact({
+            artifactId: `${job.jobId}_cover_png`,
+            jobId: job.jobId,
+            kind: "cover_image",
+            fileName: "cover.png",
+            filePath: coverPath,
+            mimeType: "image/png",
+            bytes: fs.statSync(coverPath).size,
+            sha256: sha256File(coverPath),
+            validationStatus: "VALID",
+            validationChecks: ["PNG_EXISTS", "NON_EMPTY_COVER", "SHA256_COMPUTED"],
+            createdAt: new Date().toISOString(),
+          });
+        }
+        publishArtifacts();
+      };
+      writeSavingBundle(null, null);
+      salvageAfterQa = {
+        artifacts: [...collectedArtifacts],
+        qaDecision: qaReport.decision,
+        qaScore: qaReport.overallScore,
+      };
+
                               // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
@@ -2853,22 +3369,25 @@ export class M811AutonomousCreatorService {
         job,
         "EXPORTING",
         stageStart,
-        "Valid 9:16 CREATE packaging validated experience"
+        "Packaging validated experience"
       );
 
-      const offlineExport = await this.m810.exportFromJob({
-        signal: jobSignal,
-        jobId: job.m810JobId!,
-        actor: { id: job.tenantId, role: "owner" },
-        formatId: "standalone_offline",
-        options: {
-          includeSubtitles: true,
-          includeQualityReport: true,
-          acknowledgeWarnings: true,
-        },
-      });
+      // Gói offline là bước phụ sau QA: lỗi/timeout chỉ warning.
+      const offlineExport = await runAux("offline_export", () =>
+        this.m810.exportFromJob({
+          signal: jobSignal,
+          jobId: job.m810JobId!,
+          actor: { id: job.tenantId, role: "owner" },
+          formatId: "standalone_offline",
+          options: {
+            includeSubtitles: true,
+            includeQualityReport: true,
+            acknowledgeWarnings: true,
+          },
+        })
+      );
 
-      if (offlineExport.status === "COMPLETED" && offlineExport.validation?.valid) {
+      if (offlineExport?.status === "COMPLETED" && offlineExport.validation?.valid) {
         const primaryArt = offlineExport.artifacts[0];
         if (primaryArt) {
           let srcPath = primaryArt.internalPath;
@@ -2902,8 +3421,9 @@ export class M811AutonomousCreatorService {
           }
         }
       } else {
-        job.warnings.push(`Standalone offline package export skipped: ${offlineExport.error?.message ?? "validation warning"}`);
+        job.warnings.push(`Standalone offline package export skipped: ${offlineExport?.error?.message ?? "validation warning"}`);
       }
+      publishArtifacts();
       recordStageDur("EXPORTING", stageStart);
 
       // ── STAGE 10: SAVING (M31 M14/M15/M28/M29/M30 integration + full provenance bundle) ──
@@ -2913,19 +3433,26 @@ export class M811AutonomousCreatorService {
         job,
         "SAVING",
         stageStart,
-        "Valid 9:16 CREATE persisting artifacts, provenance & knowledge"
+        "Persisting artifacts, provenance & knowledge"
       );
 
-      await agentSession.runGrowthOptimizer({
-        topic: localizedAgentTopic,
-        language: agentLanguage,
-      });
+      // SAVING nhanh: artifact thiết yếu đã ghi ngay sau QA; dưới đây
+      // chỉ còn bước phụ, mỗi bước ngân sách riêng, lỗi/timeout thành
+      // warning chứ không FAILED mất video đã render+QA.
+      publishArtifacts();
+      await runAux("growth_optimizer", () =>
+        agentSession.runGrowthOptimizer({
+          topic: localizedAgentTopic,
+          language: agentLanguage,
+        })
+      );
       job.agentExecution = agentSession.buildSummary();
 
       if (m810Job.experience) {
-        try {
-          job.tiktokIntegration = await runM31TikTokIntegration({
-            experience: m810Job.experience,
+        const experienceForM31 = m810Job.experience;
+        const integration = await runAux("tiktok_integration", () =>
+          runM31TikTokIntegration({
+            experience: experienceForM31,
             research: job.research,
                         locale: agentLanguage === "en" ? "en" : "vi",
             mp4Path: renderedMp4Path,
@@ -2934,8 +3461,17 @@ export class M811AutonomousCreatorService {
             loudnormApplied,
             loudnormTargetLufs,
             tiktokSafeZoneCompliant,
-          });
-          if (!latestDeepInspect && job.tiktokIntegration?.mediaVerification?.mp4DeepInspect) {
+            // Cache chuỗi frame: deep-inspect của đúng bản MP4 này đã
+            // chạy ở QA/repair thì SAVING không decode lại.
+            cachedDeepInspect:
+              latestDeepReport && latestDeepSha && latestDeepSha === refreshMp4Sha()
+                ? latestDeepReport
+                : null,
+          })
+        );
+        if (integration) {
+          job.tiktokIntegration = integration;
+          if (!getLatestDeepInspect() && job.tiktokIntegration?.mediaVerification?.mp4DeepInspect) {
             unifiedVerification = runUnifiedContentVerification({
               topic: selection.selectedTopic,
               domain: selection.domain,
@@ -2983,61 +3519,56 @@ export class M811AutonomousCreatorService {
                                                   }
                                                 }
                                               }
-                                            } catch (err) {
-          job.warnings.push(
-            `M31 TikTok integration evaluation warning: ${err instanceof Error ? err.message : String(err)}`
-          );
         }
       }
 
       if (renderedMp4Path && m810Job.experience) {
-        // Generate ultra-minimalist 9:16 TikTok Cover PNG right inside the same job folder
+        // Cover đã vẽ trước QA cho đúng bản MP4 này thì không vẽ lại;
+        // chỉ repair đổi MP4 (SHA khác) mới cần cover mới.
         const coverPath = path.join(jobArtifactDir, "cover.png");
-        const localizedCoverTitle = localizeTopicTitle(
-          m810Job.experience.title,
-          m810Job.experience.topic || selection.selectedTopic,
-          agentLanguage === "en" ? "en" : "vi"
-        );
-        const coverTitle =
-          designBinding.coverTitle ||
-          resolveViralCoverTitle(
-            selection.selectedTopic || m810Job.experience.topic,
-            localizedCoverTitle
+        const currentSha = refreshMp4Sha();
+        const coverFresh =
+          coverGenerated && coverSourceSha && coverSourceSha === currentSha && fs.existsSync(coverPath);
+        if (!coverFresh) {
+          const localizedCoverTitle = localizeTopicTitle(
+            m810Job.experience.title,
+            m810Job.experience.topic || selection.selectedTopic,
+            agentLanguage === "en" ? "en" : "vi"
           );
-        const coverOk = await generateTikTokCoverImage(
-          renderedMp4Path,
-          coverPath,
-          coverTitle,
-          selection.domain
-        );
-        if (coverOk && !collectedArtifacts.some((a) => a.kind === "cover_image")) {
-          collectedArtifacts.push({
-            artifactId: `${job.jobId}_cover_png`,
-            jobId: job.jobId,
-            kind: "cover_image",
-            fileName: "cover.png",
-            filePath: coverPath,
-            mimeType: "image/png",
-            bytes: fs.statSync(coverPath).size,
-            sha256: sha256File(coverPath),
-            validationStatus: "VALID",
-            validationChecks: ["PNG_EXISTS", "NON_EMPTY_COVER", "SHA256_COMPUTED"],
-            createdAt: new Date().toISOString(),
-          });
+          const coverTitle =
+            designBinding.coverTitle ||
+            resolveViralCoverTitle(
+              selection.selectedTopic || m810Job.experience.topic,
+              localizedCoverTitle
+            );
+          const coverOk = await runAux("cover", () =>
+            generateTikTokCoverImage(renderedMp4Path!, coverPath, coverTitle, selection.domain)
+          );
+          if (coverOk) {
+            coverGenerated = true;
+            coverSourceSha = currentSha;
+          }
         }
       }
 
-      const knowledgeAndLearning = recordJobToKnowledgeAndLearning({
-        storeDir: this.storeDir,
-        jobId: job.jobId,
-        topic: selection.selectedTopic,
-        domain: selection.domain,
-        coreConcepts: job.research?.establishedFacts ?? [],
-        overallScore: qr?.weightedScore ?? 0,
-        sceneCount: m810Job.experience?.scenes.length ?? 0,
-        totalDurationMs: Number((performance.now() - overallStart).toFixed(2)),
-        visualFrameQa,
-      });
+      // Knowledge/learning là bước phụ: ngân sách riêng, prune thư mục
+      // export cũ chạy nền async (trước đây rmSync đệ quy đồng bộ chặn
+      // event loop ngay trong SAVING).
+      const knowledgeAndLearning = await runAux("knowledge_learning", () =>
+        recordJobToKnowledgeAndLearning({
+          storeDir: this.storeDir,
+          jobId: job.jobId,
+          topic: selection.selectedTopic,
+          domain: selection.domain,
+          coreConcepts: job.research?.establishedFacts ?? [],
+          overallScore: qr?.weightedScore ?? 0,
+          sceneCount: m810Job.experience?.scenes.length ?? 0,
+          totalDurationMs: Number((performance.now() - overallStart).toFixed(2)),
+          visualFrameQa,
+          pruneStaleExports: false,
+        })
+      );
+      void pruneStaleTempExportsAsync(this.storeDir).catch(() => undefined);
 
       let tiktokAutoPublish: M811TikTokAutoPublishResult | null = null;
       if (renderedMp4Path && isTikTokAutoPublishEnabled()) {
@@ -3058,199 +3589,26 @@ export class M811AutonomousCreatorService {
           const growthCaption =
             ttMeta?.title || localizeTopicTitle(selection.selectedTopic, selection.selectedTopic, agentLanguage === "en" ? "en" : "vi");
           const growthHashtags = ttMeta?.hashtags ?? ["#MathBits", "#STEM"];
-          tiktokAutoPublish = await autoPublishToTikTok({
-            videoPath: renderedMp4Path,
-            coverPath: path.join(jobArtifactDir, "cover.png"),
-            title: growthCaption,
-            description: ttMeta?.description,
-            hashtags: growthHashtags,
-            grokVisionQa,
-          });
-          if (!tiktokAutoPublish.published && tiktokAutoPublish.error) {
+          tiktokAutoPublish = await runAux("auto_publish", () =>
+            autoPublishToTikTok({
+              videoPath: renderedMp4Path!,
+              coverPath: path.join(jobArtifactDir, "cover.png"),
+              title: growthCaption,
+              description: ttMeta?.description,
+              hashtags: growthHashtags,
+              grokVisionQa,
+            })
+          );
+          if (tiktokAutoPublish && !tiktokAutoPublish.published && tiktokAutoPublish.error) {
             job.warnings.push(`TikTok Auto-Publish: ${tiktokAutoPublish.error}`);
           }
         }
       }
       job.tiktokAutoPublish = tiktokAutoPublish;
 
-      const qualityReportPath = path.join(jobArtifactDir, "quality_and_provenance.json");
-      atomicWriteJson(qualityReportPath, {
-        schemaVersion: M811_SCHEMA_VERSION,
-        jobId: job.jobId,
-        tenantId: job.tenantId,
-        topicSelection: job.topicSelection,
-        research: job.research,
-        topicBrief: job.topicBrief ?? null,
-        topicBriefValidation: job.topicBriefValidation ?? null,
-        generalResearch: job.generalResearch ?? null,
-        clarification: job.clarification ?? null,
-        designPlan: job.designPlan ?? null,
-        designPlanValidation: job.designPlanValidation ?? null,
-        semanticTruth: job.semanticTruth,
-        skillRouting: job.skillRouting,
-        modelsExecuted: job.modelsExecuted,
-        qualityReport: qr,
-        visualFrameQa,
-        grokVisionQa,
-        unifiedVerification,
-        qaReports: job.qaReports ?? [],
-        repairActions: job.repairActions ?? [],
-        designPlanRender: job.designPlanRender ?? null,
-        audioSubtitleStatus: job.audioSubtitleStatus,
-        p1FrameVerification: job.p1FrameVerification ?? null,
-        videoScorecard: job.videoScorecard ?? null,
-        ocrEvidence: job.ocrEvidence ?? null,
-        loudnessMeasurement: job.loudnessMeasurement ?? null,
-        tiktokAutoPublish,
-        musicAttribution,
-        // Nguồn hình từng scene (procedural/stock/generated + credit) để
-        // duyệt trước đăng; đọc từ scene.visual.asset của DesignPlan.
-        visualAssets: summarizeVisualAssets(job.designPlan ?? null),
-        knowledgeAndLearning,
-        tiktokIntegration: job.tiktokIntegration ?? null,
-        agentExecution: job.agentExecution ?? null,
-        revenue: getSharedRevenueMode().getStatus(job.tenantId),
-        warnings: job.warnings,
-        versionId: job.versionId,
-        savedAt: new Date().toISOString(),
-      });
-
-      // Write copy-ready TikTok post bundle (post_ready.txt) right alongside experience.mp4 and cover.png
-      const postReadyPath = path.join(jobArtifactDir, "post_ready.txt");
-      const localizedPostTitle = localizeTopicTitle(
-        m810Job.experience?.title || selection.selectedTopic,
-        m810Job.experience?.topic || selection.selectedTopic,
-        agentLanguage === "en" ? "en" : "vi"
-      );
-      const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
-      const legacyPostCopy = buildViralPostReadyCopy({
-        topic: selection.selectedTopic,
-        fallbackTitle: localizedPostTitle,
-        tiktokTitle: tiktokMeta?.title,
-        tiktokDescription: tiktokMeta?.description,
-        tiktokHashtags: tiktokMeta?.hashtags,
-        language: agentLanguage === "en" ? "en" : "vi",
-        includeFunnelCta: true,
-      });
-      const packaged = resolveDesignPlanPackaging(job.designPlan ?? designPlan, legacyPostCopy);
-      const postCopy = { ...legacyPostCopy, ...packaged };
-      job.warnings.push(`PACKAGING_SOURCE: ${packaged.source}`);
-      // Revenue Mode path (1): funnel impression when caption packaged
-      getSharedRevenueMode().recordFunnelImpression({
-        tenantId: job.tenantId,
-        jobId: job.jobId,
-        topic: selection.selectedTopic,
-      });
-      const revenueStatus = getSharedRevenueMode().getStatus(job.tenantId);
-      const captionLines = [
-        `=== MATHBITS TIKTOK POST READY ===`,
-        `Chủ đề: ${postCopy.title} (${selection.domain})`,
-        ``,
-        `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
-        postCopy.captionBody,
-        ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
-        // Credit ảnh stock (CC BY/BY-SA bắt buộc ghi nguồn khi đăng).
-        ...visualAssetCreditLines(
-          summarizeVisualAssets(job.designPlan ?? designPlan ?? null)
-        ).flatMap((line) => [``, line]),
-        ``,
-        `--- REVENUE FUNNEL (1) ---`,
-        postCopy.funnel?.enabled
-          ? postCopy.funnel.productConfigured
-            ? `Product: ${postCopy.funnel.productName}\nBio hint: ${postCopy.funnel.bioHint}\nTracking URL: ${postCopy.funnel.trackingUrl}`
-            : `Product URL chưa gắn — set M811_FUNNEL_PRODUCT_URL\nBio hint: ${postCopy.funnel.bioHint}`
-          : `Funnel disabled`,
-        ``,
-        `--- SAAS CREDITS (3) ---`,
-        `Plan: ${revenueStatus.saas.planName} · Credits left: ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · Stripe live: ${revenueStatus.saas.liveChargesEnabled}`,
-        ``,
-        `--- FILES ---`,
-        `Video: ${renderedMp4Path || "(none)"}`,
-        `Cover: ${path.join(jobArtifactDir, "cover.png")}`,
-        ``,
-      ];
-      fs.writeFileSync(postReadyPath, captionLines.join("\n"), "utf8");
-      if (job.topicBrief) {
-        const topicBriefPath = path.join(jobArtifactDir, "topic_brief.json");
-        atomicWriteJson(topicBriefPath, {
-          topicBrief: job.topicBrief,
-          validation: job.topicBriefValidation ?? null,
-          generalResearch: job.generalResearch ?? null,
-          clarification: job.clarification ?? null,
-        });
-        collectedArtifacts.push({
-          artifactId: `${job.jobId}_topic_brief`,
-          jobId: job.jobId,
-          kind: "topic_brief",
-          fileName: "topic_brief.json",
-          filePath: topicBriefPath,
-          mimeType: "application/json",
-          bytes: fs.statSync(topicBriefPath).size,
-          sha256: sha256File(topicBriefPath),
-          validationStatus: "VALID",
-          validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
-          createdAt: new Date().toISOString(),
-        });
-      }
-      if (job.designPlan) {
-        const designPlanPath = path.join(jobArtifactDir, "design_plan.json");
-        atomicWriteJson(designPlanPath, {
-          designPlan: job.designPlan,
-          validation: job.designPlanValidation ?? null,
-        });
-        collectedArtifacts.push({
-          artifactId: `${job.jobId}_design_plan`,
-          jobId: job.jobId,
-          kind: "design_plan",
-          fileName: "design_plan.json",
-          filePath: designPlanPath,
-          mimeType: "application/json",
-          bytes: fs.statSync(designPlanPath).size,
-          sha256: sha256File(designPlanPath),
-          validationStatus: "VALID",
-          validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
-          createdAt: new Date().toISOString(),
-        });
-      }
-      if ((job.qaReports ?? []).length > 0) {
-        const qaReportPath = path.join(jobArtifactDir, "qa_report.json");
-        atomicWriteJson(qaReportPath, {
-          schemaVersion: "qa-report.v1",
-          jobId: job.jobId,
-          finalDecision: qaReport.decision,
-          finalScore: qaReport.overallScore,
-          reports: job.qaReports ?? [],
-          repairActions: job.repairActions ?? [],
-        });
-        collectedArtifacts.push({
-          artifactId: `${job.jobId}_qa_report`,
-          jobId: job.jobId,
-          kind: "qa_report",
-          fileName: "qa_report.json",
-          filePath: qaReportPath,
-          mimeType: "application/json",
-          bytes: fs.statSync(qaReportPath).size,
-          sha256: sha256File(qaReportPath),
-          validationStatus: "VALID",
-          validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
-          createdAt: new Date().toISOString(),
-        });
-      }
-      collectedArtifacts.push({
-        artifactId: `${job.jobId}_quality_report`,
-        jobId: job.jobId,
-        kind: "quality_report",
-        fileName: "quality_and_provenance.json",
-        filePath: qualityReportPath,
-        mimeType: "application/json",
-        bytes: fs.statSync(qualityReportPath).size,
-        sha256: sha256File(qualityReportPath),
-        validationStatus: "VALID",
-        validationChecks: ["JSON_PARSED", "JOB_ID_LINKED", "SHA256_COMPUTED"],
-        createdAt: new Date().toISOString(),
-      });
-
-      job.artifacts = collectedArtifacts;
+      // Ghi lại bundle thiết yếu lần cuối với knowledge/tiktok/publish
+      // (bản đầu đã lên đĩa ngay sau QA, trước mọi bước phụ).
+      writeSavingBundle(knowledgeAndLearning, tiktokAutoPublish);
       recordStageDur("SAVING", stageStart);
 
       const mem = process.memoryUsage();
@@ -3264,9 +3622,18 @@ export class M811AutonomousCreatorService {
         estimatedPaidCostUsd: 0,
       };
 
-      // Timeout/cancel bắn trong lúc stage cuối chạy đồng bộ: không được
-      // nuốt thành COMPLETED sạch.
-      if (this.checkCancelled(job, overallStart)) return job;
+      // Cancel vẫn thắng. Nhưng stage/job timeout bắn trong SAVING sau
+      // khi video+QA đã xong thì COMPLETED kèm warning, không FAILED
+      // mất video (job Avogadro vòng 4).
+      const finalAbortReason = this.abortReasons.get(job.jobId);
+      if (finalAbortReason === "stage_timeout" || finalAbortReason === "job_timeout") {
+        job.warnings.push(
+          `SAVING_TIMEOUT_SALVAGED: ${finalAbortReason} tại SAVING sau khi render+QA xong — job COMPLETED, video/artifact giữ nguyên`
+        );
+        this.abortReasons.delete(job.jobId);
+      } else if (this.checkCancelled(job, overallStart)) {
+        return job;
+      }
       const finalQa = (job.qaReports ?? [])[(job.qaReports ?? []).length - 1];
       const hasMp4 = collectedArtifacts.some((a) => a.kind === "video_mp4");
       job.outcome = resolveJobOutcome(finalQa?.decision, hasMp4);
@@ -3282,8 +3649,8 @@ export class M811AutonomousCreatorService {
         "COMPLETED",
         overallStart,
         job.outcome === "qa_failed"
-          ? "Valid 9:16 CREATE completed with QA FAILED (not publishable) \"" + selection.selectedTopic + "\" — MP4 vẫn xem được"
-          : `Valid 9:16 CREATE completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
+          ? "Completed with QA FAILED (not publishable) \"" + selection.selectedTopic + "\" — MP4 vẫn xem được"
+          : `Completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
       );
       return job;
     } catch (err) {
@@ -3291,10 +3658,51 @@ export class M811AutonomousCreatorService {
       clearAbortTimers();
       if (abortReason === "cancel" && job.state !== "CANCELLED" && job.state !== "COMPLETED" && job.state !== "FAILED") {
         job.outcome = "cancelled";
-        this.transition(job, "CANCELLED", overallStart, "Valid 9:16 CREATE cancelled by request");
+        this.transition(job, "CANCELLED", overallStart, "Cancelled by request");
         try {
           getSharedRevenueMode().refundRenderCredit({ tenantId: job.tenantId, jobId: job.jobId });
         } catch { /* best-effort */ }
+        return job;
+      }
+      // Cứu hộ sau QA: lỗi/timeout ở EXPORTING/SAVING (bước phụ) không
+      // được đánh FAILED job đã render+QA xong — COMPLETED kèm warning,
+      // artifact/video đã publish từ trước vẫn lộ ra dashboard.
+      if (
+        salvageAfterQa &&
+        (job.state === "EXPORTING" || job.state === "SAVING" || job.state === "RENDERING")
+      ) {
+        const message = err instanceof Error ? err.message : String(err);
+        job.warnings.push(
+          `SAVING_SALVAGED_COMPLETED: lỗi tại ${job.state} sau render+QA (${message}) — job COMPLETED, video/artifact giữ nguyên`
+        );
+        if (!job.artifacts.some((a) => a.kind === "video_mp4")) {
+          job.artifacts = [...salvageAfterQa.artifacts];
+        }
+        const hasMp4 = job.artifacts.some((a) => a.kind === "video_mp4");
+        job.outcome = resolveJobOutcome(salvageAfterQa.qaDecision, hasMp4);
+        job.error = null;
+        const mem = process.memoryUsage();
+        job.performance = {
+          totalDurationMs: Number((performance.now() - overallStart).toFixed(2)),
+          stageDurationsMs: stageDurations,
+          memoryRssMb: Number((mem.rss / (1024 * 1024)).toFixed(2)),
+          heapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
+          providerPolicy: "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH",
+          externalPaidApiCalls: 0,
+          estimatedPaidCostUsd: 0,
+        };
+        if (job.state === "RENDERING") {
+          this.transition(job, "EXPORTING", overallStart, "QA xong, chuyển đóng gói (cứu hộ sau lỗi bước phụ)");
+        }
+        if (job.state === "EXPORTING") {
+          this.transition(job, "SAVING", overallStart, "QA xong, chuyển lưu artifact (cứu hộ sau lỗi bước phụ)");
+        }
+        this.transition(
+          job,
+          "COMPLETED",
+          overallStart,
+          `Completed with saving warning (QA ${salvageAfterQa.qaScore ?? "?"}/100) — MP4 vẫn xem được`
+        );
         return job;
       }
       const e = err as Error & { code?: string; stage?: M811JobState; recoverable?: boolean };
@@ -3304,7 +3712,7 @@ export class M811AutonomousCreatorService {
         e.message =
           abortReason === "job_timeout"
             ? `CREATE job timeout after ${resolveJobTimeoutMs()}ms`
-            : `CREATE stage timeout after ${resolveStageTimeoutMs()}ms at ${job.state}`;
+            : `CREATE stage timeout after ${resolveStageTimeoutMs(job.state)}ms at ${job.state}`;
       }
       const failStage = e.stage ?? job.state;
             job.error = {
@@ -3358,15 +3766,17 @@ export class M811AutonomousCreatorService {
         externalPaidApiCalls: 0,
         estimatedPaidCostUsd: 0,
       };
+      // Dù FAILED, video đã render trên đĩa vẫn phải lộ ra dashboard.
+      this.recoverRenderedArtifacts(job, false);
       if (job.state !== "FAILED" && job.state !== "CANCELLED" && job.state !== "COMPLETED") {
         job.outcome = "failed";
         this.transition(
           job,
           "FAILED",
           overallStart,
-          String(job.error.message ?? "").startsWith("Valid 9:16 CREATE")
+          String(job.error.message ?? "").startsWith("Failed:")
             ? job.error.message
-            : `Valid 9:16 CREATE failed: ${job.error.message}`
+            : `Failed: ${job.error.message}`
         );
       } else {
         this.persistStore();

@@ -481,10 +481,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(recovered.state, "FAILED");
     assert.equal(recovered.error?.code, "RECOVERY_BACKEND_RESTART");
     assert.equal(recovered.error?.recoverable, true);
-    assert.match(recovered.error?.message || "", /Valid 9:16 CREATE interrupted/i);
+    assert.match(recovered.error?.message || "", /Interrupted during stage/i);
     assert.match(
       String(recovered.stateHistory?.at(-1)?.detail || ""),
-      /Valid 9:16 CREATE recovered after backend restart/i
+      /Recovered after backend restart/i
     );
 
     // Safe retry brings recovered job to COMPLETED
@@ -651,7 +651,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(
       (createDefaults as { viralPoolMode?: string }).viralPoolMode,
       "curated_rotate",
-      "Valid 9:16 CREATE must advertise curated_rotate pool mode"
+      "CREATE must advertise curated_rotate pool mode"
     );
     assert.ok(createDefaults.viralTopicsCount >= 15);
     assert.ok(

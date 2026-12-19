@@ -64,7 +64,7 @@
     "stop singularity",
     "stop loop"
   ],
-  "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
+  "honestLabel": "Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
   "updatedAt": "2026-12-12T19:19:35.000Z",
   "notes": "Multi-branch recursion: full code surface allowlisted + focusFiles per branch. Loop pinned qwen2.5-coder:7b, fallback 7b, interval 90s, improvementsPerWave=5 (user choice; 9 is max), softBrakes=false. HARD rails + kill switch. No paid Grok."

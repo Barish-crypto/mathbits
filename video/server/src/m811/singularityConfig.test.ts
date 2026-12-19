@@ -50,7 +50,7 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.equal(cfg.improvementsPerWave, 5, "live wave should use 5");
     assert.equal(cfg.closedLoop?.enabled, true);
     assert.ok((cfg.closedLoop?.scoreThreshold ?? 15) <= 20, "aggressive scoreThreshold ≤20");
-    assert.match(cfg.honestLabel, /Valid 9:16 CREATE/i);
+    assert.match(cfg.honestLabel, /Singularity Real/i);
     assert.match(cfg.honestLabel, /no soft brakes|aggressive closed-loop/i);
     assert.match(cfg.honestLabel, /NOT Skynet|NOT unbounded/i);
     assert.ok(cfg.forbidden.includes("C:/Project/trade"));

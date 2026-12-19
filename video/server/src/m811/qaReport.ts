@@ -30,6 +30,13 @@ import {
   isForeignLanguageText,
   isPureNumberText,
   isGenericRoleLabel,
+  isGenericMechanismLabel,
+  hasMaskedStatPlaceholder,
+  payoffGateNumberSet,
+  payoffPropositionIssues,
+  derivePayoffProposition,
+  stripRoleLabelPrefix,
+  sceneGraphSignature,
   isSupportedMechanismPrimitive,
   maskPayoffNumbers,
   validateSceneVisualAsset,
@@ -296,15 +303,28 @@ function assessSceneGraphForQa(mechanism: unknown): SceneGraphQa {
       id: String(node.id ?? ""),
       kind: String(node.kind ?? ""),
       label: String(node.label ?? ""),
+      role: String(node.role ?? ""),
     };
   });
   const undrawableNodes = nodes
     .filter((n) => !M89_SCENE_GRAPH_NODE_KINDS.has(n.kind))
     .map((n) => `"${n.label || n.id || "?"}" (kind "${n.kind || "thiếu"}")`);
+  // Node họ số mũ/Avogadro (sub-variant: hằng số Avogadro/phân tử
+  // nước/trường hạt/cơ thể) neo chính phần tử nó vẽ như validator
+  // sceneGraph — không bắt chứa trong mechanism.elements.
+  const exponentRoles = new Set([
+    "human_body", "atom_field", "exponent_ladder", "mole_bridge",
+    "avogadro_constant", "body_mass", "water_molecule", "element_atom",
+    "atom_exchange",
+  ]);
   const unanchoredLabels = nodes
     .filter((n) => {
       const label = normalizeGraphLabel(n.label);
       if (!label) return true;
+      if (exponentRoles.has(n.role) &&
+          /\b(co the nguoi|nguyen tu|thang luy thua|so mol|avogadro|phan tu nuoc|trao doi khi|khoi luong)\b/.test(label)) {
+        return false;
+      }
       return !elements.some((el) =>
         label === el ||
         (label.length >= 3 && el.length >= 3 &&
@@ -423,9 +443,10 @@ class ReportBuilder {
  * cũ là lộ đáp án hook, không còn là PASS.
  */
 export function payoffGateNumbers(plan: DesignPlan): Set<string> {
-  return new Set(
-    numbersIn(plan.payoff.text).filter((n) => Number(n) >= 3 || /\./.test(n))
-  );
+  // Dùng chung cổng với builder/validator: cơ số 10 của "7×10²⁷"
+  // không phải stat payoff — hằng số Avogadro 6,022×10²³ hiện trước
+  // payoff không bị coi là lộ đáp án.
+  return payoffGateNumberSet(plan.payoff.text);
 }
 
 export function payoffStatLeaks(plan: DesignPlan): string[] {
@@ -777,6 +798,7 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     const tautologyHits: string[] = [];
     const unknownPrimitiveHits: string[] = [];
     const repeatedLabelHits: string[] = [];
+    const genericLabelHits: string[] = [];
     const foreignHits: string[] = [];
     if (plan.cover?.subtitle) {
       if (isMetaText(plan.cover.subtitle)) metaHits.push(`cover.subtitle: "${plan.cover.subtitle}"`);
@@ -796,6 +818,9 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       }
       for (const t of [...(sc.visual?.onScreenText ?? []), ...(sc.visual?.labels ?? [])]) {
         if (isMetaText(t)) metaHits.push(`scene ${sc.sceneIndex} onScreenText: "${t}"`);
+        if (isGenericMechanismLabel(t) || hasMaskedStatPlaceholder(t)) {
+          genericLabelHits.push(`scene ${sc.sceneIndex} nhãn: "${t}"`);
+        }
       }
       if (mech) {
         if (!isSupportedMechanismPrimitive(mech.primitive)) {
@@ -810,6 +835,11 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
             nonPhysicalHits.push(`scene ${sc.sceneIndex}: "${el}"`);
           }
         }
+        for (const node of mech.graph?.nodes ?? []) {
+          if (isGenericMechanismLabel(node.label) || hasMaskedStatPlaceholder(node.label)) {
+            genericLabelHits.push(`scene ${sc.sceneIndex} node graph: "${node.label}"`);
+          }
+        }
       }
       for (const a of sc.visual?.textAnchors ?? []) {
         if (isMetaText(a.text) || isMetaText(a.mechanism) || isMetaText(a.element)) {
@@ -817,6 +847,10 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         }
         if (isTextAnchorTautology(a.text, a.element)) {
           tautologyHits.push(`scene ${sc.sceneIndex}: "${a.text}" = "${a.element}"`);
+        }
+        if (isGenericMechanismLabel(a.text) || isGenericMechanismLabel(a.mechanism) ||
+            hasMaskedStatPlaceholder(a.text)) {
+          genericLabelHits.push(`scene ${sc.sceneIndex} anchor: "${a.text}"`);
         }
       }
       const sceneLabelCounts = new Map<string, number>();
@@ -828,6 +862,9 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         if (isMetaText(ev.label)) metaHits.push(`scene ${sc.sceneIndex} nhãn bước: "${ev.label}"`);
         if (isPureNumberText(ev.label) || isGenericRoleLabel(ev.label)) {
           repeatedLabelHits.push(`scene ${sc.sceneIndex}: nhãn bước số thuần/nhãn vai "${ev.label}"`);
+        }
+        if (isGenericMechanismLabel(ev.label) || hasMaskedStatPlaceholder(ev.label)) {
+          genericLabelHits.push(`scene ${sc.sceneIndex} nhãn bước: "${ev.label}"`);
         }
       }
       for (const [label, count] of sceneLabelCounts) {
@@ -889,7 +926,8 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
         `, graph lỗi=${graphIssueCount} (rỗng=${graphEmptyHits.length} khôngVẽĐược=${graphUndrawableHits.length} nhãnLệch=${graphUnanchoredHits.length} mồCôi=${graphOrphanHits.length})`);
     const semanticVisualOk =
       metaHits.length === 0 && nonPhysicalHits.length === 0 &&
-      tautologyHits.length === 0 && unknownPrimitiveHits.length === 0 && graphOk;
+      tautologyHits.length === 0 && unknownPrimitiveHits.length === 0 && graphOk &&
+      genericLabelHits.length === 0;
     b.check("visual", "semantic_mechanism_gate", "Cơ chế thật: không meta/element giả/tautology/primitive lạ/graph hỏng",
       semanticVisualOk ? "PASS" : "FAIL", 4,
       (semanticVisualOk
@@ -910,7 +948,8 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       "design_plan", true);
     const semanticTextOk =
       metaHits.length === 0 && tautologyHits.length === 0 &&
-      repeatedLabelHits.length === 0 && foreignHits.length === 0;
+      repeatedLabelHits.length === 0 && foreignHits.length === 0 &&
+      genericLabelHits.length === 0;
     b.check("text", "semantic_text_gate", "Chữ người xem: không meta/tautology/nhãn lặp/ngoại ngữ",
       semanticTextOk ? "PASS" : "FAIL", 4,
       semanticTextOk
@@ -947,6 +986,11 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
       b.issue("text", "error", "STEP_LABEL_REPEATED",
         `Nhãn bước lặp/không neo nội dung (${repeatedLabelHits.length} chỗ): ${repeatedLabelHits.slice(0, 4).join("; ")}`,
         "designPlan.scenes[].visual.events", true, "visual_grammar", "designPlan.scenes[].visual.events");
+    }
+    if (genericLabelHits.length > 0) {
+      b.issue("text", "error", "GENERIC_MECHANISM_LABEL",
+        `Nhãn ghép máy móc từ đối tượng generic/placeholder che số (${genericLabelHits.length} chỗ): ${genericLabelHits.slice(0, 4).join("; ")} — nhãn phải là đối tượng thật của claim`,
+        "designPlan.scenes[].visual", true, "visual_grammar", "designPlan.scenes[].visual");
     }
     if (foreignHits.length > 0) {
       b.issue("text", "error", "FOREIGN_LANGUAGE_TEXT",
@@ -1127,10 +1171,20 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     }
     const genericHook = /^điều này hoạt động thế nào\??$/i.test(plan.hook.text.trim());
     const payoffTrunc = isTruncatedText(plan.payoff.text) || isTruncatedText(plan.cover.title);
+    const payoffIssues = payoffPropositionIssues(
+      plan.payoff.text,
+      (brief?.claims ?? []).map((c) => c.text).join(" ")
+    );
     b.check("text", "hook_payoff_complete", "Hook sát nội dung, payoff/cover trọn nghĩa",
-      !genericHook && !payoffTrunc ? "PASS" : "FAIL", 2,
-      `hook "${plan.hook.text}"; payoff "${plan.payoff.text}"; cover "${plan.cover.title}"`,
+      !genericHook && !payoffTrunc && payoffIssues.length === 0 ? "PASS" : "FAIL", 2,
+      `hook "${plan.hook.text}"; payoff "${plan.payoff.text}"; cover "${plan.cover.title}"` +
+        (payoffIssues.length ? `; payoff chưa là mệnh đề: ${payoffIssues.join(", ")}` : ""),
       "design_plan", true);
+    if (payoffIssues.length > 0) {
+      b.issue("text", "error", "PAYOFF_NOT_PROPOSITION",
+        `Payoff "${plan.payoff.text}" không phải mệnh đề trọn có số liệu thật (${payoffIssues.join(", ")}) — placeholder/biến/mảnh công thức không được lên màn hình`,
+        "designPlan.payoff.text", true, "hook_rewrite", "designPlan.payoff.text");
+    }
     if (genericHook) {
       b.issue("text", "error", "HOOK_SCRIPT_MISMATCH",
         `Hook plan generic "${plan.hook.text}" lệch nội dung/script`,
@@ -1810,6 +1864,17 @@ export function planRepairActions(
         break;
       }
       case "hook_rewrite": {
+        // Payoff placeholder/biến/mảnh công thức: viết lại thành mệnh
+        // đề trọn suy từ claim của brief, không rút ngắn mảnh cụt.
+        if (issue.target === "designPlan.payoff.text") {
+          const proposition = brief ? derivePayoffProposition(brief) : null;
+          if (!proposition || proposition === plan.payoff.text) {
+            skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Không suy được mệnh đề payoff trọn từ claim của brief" });
+            break;
+          }
+          push(issue, "hook_rewrite", "designPlan.payoff.text", plan.payoff.text, proposition);
+          break;
+        }
         const shortened = shortenPreservingNumbers(plan.hook.text, HOOK_MAX_WORDS, OVERLAY_MAX_CHARS);
         if (!shortened) {
           skipped.push({ issueId: issue.issueId, code: issue.code, reason: "Hook không rút ngắn được mà giữ số liệu" });
@@ -1923,6 +1988,26 @@ export function applyRepairActions(
         }
       } else {
         reason = "overlay cue đích không khớp before (plan đã đổi)";
+      }
+    } else if (action.kind === "hook_rewrite" && action.target === "designPlan.payoff.text") {
+      // Số payoff mới phải truy về claim/coreIdea/topic của brief —
+      // payoff cũ là placeholder nên không bắt bằng số payoff cũ.
+      const briefNumbers = new Set(numbersIn(
+        `${(brief?.claims ?? []).map((c) => c.text).join(" ")} ${brief?.coreIdea ?? ""} ${brief?.normalizedTopic ?? ""}`));
+      const traceable = numbersIn(action.after).every((n) => briefNumbers.has(n));
+      if (next.payoff.text === action.before && traceable &&
+          payoffPropositionIssues(action.after).length === 0) {
+        const old = next.payoff.text;
+        next.payoff.text = action.after;
+        for (const cue of next.overlayCues) if (cue.text === old) cue.text = action.after;
+        for (const scene of next.scenes) {
+          for (const overlay of scene.overlayTexts) {
+            if (overlay.text === old) overlay.text = action.after;
+          }
+        }
+        ok = true;
+      } else {
+        reason = "payoff không khớp before, chưa là mệnh đề, hoặc số không truy về brief";
       }
     } else if (action.kind === "hook_rewrite") {
       if (next.hook.text === action.before &&
@@ -2105,6 +2190,12 @@ export function applyRepairActions(
           next.cover.subtitle = null;
         }
         const usedEventLabels = new Set<string>();
+        // Chống lặp thật sau repair: mechanism/graph signature mỗi
+        // loại tối đa 2 scene — thử variantOffset kế tiếp thay vì
+        // dựng lại đúng biến thể đã lặp (bệnh repair vòng 1 không hết
+        // VISUAL_REPEATED_ACROSS_CLAIMS/STEP_LABEL_REPEATED).
+        const usedGraphSignatures = new Map<string, number>();
+        const usedMechanismKeys = new Map<string, number>();
         next.scenes.forEach((scene, i) => {
           scene.visual.grammar = nextVisualGrammar(scene.visual.grammar);
           // Đổi bố cục luân phiên + sinh lại sự kiện hình theo nhịp và
@@ -2113,13 +2204,16 @@ export function applyRepairActions(
           scene.visual.layoutMode = layoutModeForScene(i + 1);
           const genericLabel = /thế hệ|thích nghi|chuỗi gen|fitness|cấu trúc phân tử|liên kết động/i;
           scene.visual.labels = scene.visual.labels.filter(
-            (l) => !genericLabel.test(l) && !isMetaText(l) && !isPureNumberText(l));
+            (l) => !genericLabel.test(l) && !isMetaText(l) && !isPureNumberText(l) &&
+              !isGenericMechanismLabel(l) && !hasMaskedStatPlaceholder(l) &&
+              !isGenericRoleLabel(l));
           scene.visual.onScreenText = scene.visual.onScreenText.filter(
-            (l) => !genericLabel.test(l) && !isMetaText(l));
+            (l) => !genericLabel.test(l) && !isMetaText(l) &&
+              !isGenericMechanismLabel(l) && !hasMaskedStatPlaceholder(l));
           // Dựng lại mechanism + textAnchors từ claim của scene: chữ
           // neo đúng phần tử visual sau repair, không chỉ đổi grammar.
           const claim = (brief?.claims ?? []).find((c) => scene.claimIds.includes(c.claimId));
-          scene.visual.mechanism = deriveSceneMechanism({
+          let mechanism = deriveSceneMechanism({
             claimText: claim?.localizedText ?? claim?.text ?? scene.objective,
             objective: scene.objective,
             grammar: scene.visual.grammar,
@@ -2127,21 +2221,48 @@ export function applyRepairActions(
             boardLines: [...scene.visual.labels, scene.objective],
             sceneIndex: i,
           });
+          for (let attempt = 1; attempt <= 11; attempt++) {
+            const sig = mechanism.graph ? sceneGraphSignature(mechanism.graph) : "";
+            const key = `${mechanism.primitive}|${mechanism.elements.join(",")}|${mechanism.process}`;
+            if ((usedGraphSignatures.get(sig) ?? 0) < 2 &&
+                (usedMechanismKeys.get(key) ?? 0) < 2) break;
+            mechanism = deriveSceneMechanism({
+              claimText: claim?.localizedText ?? claim?.text ?? scene.objective,
+              objective: scene.objective,
+              grammar: scene.visual.grammar,
+              claimId: scene.claimIds[0] ?? claim?.claimId ?? "claim_unknown",
+              boardLines: [...scene.visual.labels, scene.objective],
+              sceneIndex: i,
+              variantOffset: attempt,
+            });
+          }
+          const finalSig = mechanism.graph ? sceneGraphSignature(mechanism.graph) : "";
+          const finalKey = `${mechanism.primitive}|${mechanism.elements.join(",")}|${mechanism.process}`;
+          usedGraphSignatures.set(finalSig, (usedGraphSignatures.get(finalSig) ?? 0) + 1);
+          usedMechanismKeys.set(finalKey, (usedMechanismKeys.get(finalKey) ?? 0) + 1);
+          scene.visual.mechanism = mechanism;
           scene.visual.textAnchors = buildSceneTextAnchors({
             texts: [scene.objective, ...scene.overlayTexts.map((o) => o.text)],
             mechanism: scene.visual.mechanism,
           });
+          // Nhãn bước từ mệnh đề cơ chế thật + anchor + objective đã
+          // gỡ prefix vai; không template "element: process" rút
+          // thành element trần, không nhãn vai/generic/placeholder.
+          const processClauses = scene.visual.mechanism.process
+            .split(/;|,\s+/)
+            .map((c) => c.trim())
+            .filter((c) => c.split(/\s+/).length >= 3);
           scene.visual.events = buildSceneVisualEvents({
             spanSec: Math.max(0.5, scene.endSec - scene.startSec),
             grammar: scene.visual.grammar,
             layoutMode: scene.visual.layoutMode,
             labels: [
-              ...scene.visual.mechanism.elements.map(
-                (el) => `${el}: ${scene.visual.mechanism!.process}`),
+              ...processClauses,
               ...scene.visual.textAnchors.map((a) => a.text),
               ...scene.visual.labels,
-              scene.objective.replace(/^[^:]{2,40}:\s*/, ""),
-            ],
+              stripRoleLabelPrefix(scene.objective),
+            ].filter((l) => !isGenericRoleLabel(l) && !isGenericMechanismLabel(l) &&
+              !hasMaskedStatPlaceholder(l) && !isMetaText(l)),
             usedLabels: usedEventLabels,
           });
         });

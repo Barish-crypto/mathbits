@@ -214,6 +214,27 @@ def _group_decimals(values: List[float]) -> int:
     return needed
 
 
+def _fmt_bar_value(v: float, group_decimals: int) -> str:
+    """Nhãn thanh vi-VN: pad thập phân chung chỉ cho nhóm mật độ nhỏ
+    (|v|<=2: 0,917/1,000); số nguyên lớn giữ nguyên "18"/"70", không
+    thành "18,000" khi đi cùng 6,022. Giá trị thập phân lớn hiện đúng
+    số thập phân nó cần (18,5)."""
+    if group_decimals == 0:
+        return _fmt_grouped(v)
+    if abs(v) <= 2:
+        return _fmt_num(v, group_decimals)
+    if abs(v - round(v)) < 1e-9:
+        return _fmt_grouped(v)
+    needed = 0
+    for d in range(5):
+        if abs(round(v, d) - v) < 1e-9:
+            needed = d
+            break
+    else:
+        needed = 4
+    return _fmt_num(v, needed)
+
+
 def _stable_seed(seed: int, node_id: str) -> int:
     return (int(seed) * 1_000_003) ^ zlib.crc32(str(node_id).encode("utf-8"))
 
@@ -426,10 +447,13 @@ _PICTOGRAM_PATTERNS: List[Tuple[str, str]] = [
     ("fish", r"con ca|ca chep|ca vang|ca bien|ca song|ca hoi"),
     ("lake", r"mat ho|ho nuoc|day ho|ven ho|ho ca|ho sau"),
     ("tree", r"cay xanh|cay co|than cay|la cay|cay an qua|goc cay|\bcay\b"),
-    ("drop", r"giot nuoc|giot mua|giot suong|giot mau"),
+    ("drop", r"giot nuoc|giot mua|giot suong|giot mau|phan tu nuoc"),
     ("fire", r"ngon lua|dam chay|lua chay|lua hong"),
     ("thermometer", r"nhiet ke"),
     ("bulb", r"bong den|den dien|den led|den sang"),
+    # Người/cơ thể trước mắt/não/tim/xương (cụm cơ thể chứa các từ đó);
+    # không bắt "mọi người/người xem" là đối tượng hình.
+    ("person", r"co the nguoi|co the ban|con nguoi|nhan vat|nguoi dan ong|nguoi phu nu|than the nguoi"),
     ("eye", r"con mat|mat nguoi|dong tu|vong mac|giac mac|thuy tinh the"),
     ("brain", r"bo nao|nao bo|vo nao"),
     ("heart", r"trai tim|qua tim|nhip tim|tim mach|co tim"),
@@ -922,6 +946,52 @@ def _icon_rocket(draw, box, t, label=""):
               fill=(160, 180, 205), width=3)
 
 
+def _person_silhouette(draw, cx, cy, s, t, fill, outline):
+    """Silhouette người đứng: đầu/thân/tay/chân, thở + tay đung đưa theo t."""
+    breath = 1 + 0.03 * math.sin(t * 2.2)
+    head_r = 0.20 * s
+    head_cy = cy - 0.72 * s
+    draw.ellipse([cx - head_r, head_cy - head_r, cx + head_r, head_cy + head_r],
+                 fill=fill, outline=outline, width=3)
+    shoulder_y = cy - 0.44 * s
+    hip_y = cy + 0.28 * s
+    half_w = 0.30 * s * breath
+    draw.polygon([
+        (cx - half_w, shoulder_y), (cx + half_w, shoulder_y),
+        (cx + 0.22 * s, hip_y), (cx - 0.22 * s, hip_y),
+    ], fill=fill, outline=outline, width=3)
+    swing = 0.06 * s * math.sin(t * 2.2)
+    for side in (-1, 1):
+        draw.line([(cx + side * half_w, shoulder_y + 0.06 * s),
+                   (cx + side * 0.48 * s, cy + 0.02 * s + side * swing),
+                   (cx + side * 0.44 * s, cy + 0.34 * s + side * swing)],
+                  fill=outline, width=max(5, int(s * 0.11)), joint="curve")
+        draw.line([(cx + side * 0.13 * s, hip_y),
+                   (cx + side * 0.20 * s, cy + 0.62 * s),
+                   (cx + side * 0.22 * s, cy + 0.92 * s)],
+                  fill=outline, width=max(6, int(s * 0.13)), joint="curve")
+
+
+def _icon_person(draw, box, t, label=""):
+    cx, cy, s = _icon_frame(box)
+    # Vòng quỹ đạo hạt quanh người: cơ thể là tập hợp nguyên tử chuyển động.
+    for i in range(10):
+        ang = t * 1.4 + i * math.tau / 10
+        px = cx + 0.88 * s * math.cos(ang)
+        py = cy + 0.88 * s * math.sin(ang) * 0.92
+        r = 0.045 * s + 0.02 * s * math.sin(t * 3 + i * 1.7)
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=GOLD)
+    _person_silhouette(draw, cx, cy, s, t, (56, 120, 200), (190, 225, 255))
+    # Hạt nguyên tử nhấp nháy trong thân.
+    for i in range(14):
+        fx = ((i * 37) % 10) / 10 - 0.5
+        fy = ((i * 53) % 10) / 10 - 0.5
+        px = cx + fx * 0.44 * s + 0.03 * s * math.sin(t * 2.6 + i * 2.1)
+        py = cy - 0.08 * s + fy * 0.62 * s + 0.03 * s * math.cos(t * 2.2 + i * 1.3)
+        r = 0.035 * s * (1 + 0.4 * math.sin(t * 4 + i))
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=(253, 230, 150))
+
+
 PICTOGRAM_DRAWERS: Dict[str, Callable] = {
     "cloud": _icon_cloud,
     "storm_cloud": _icon_storm_cloud,
@@ -940,6 +1010,7 @@ PICTOGRAM_DRAWERS: Dict[str, Callable] = {
     "fire": _icon_fire,
     "thermometer": _icon_thermometer,
     "bulb": _icon_bulb,
+    "person": _icon_person,
     "eye": _icon_eye,
     "brain": _icon_brain,
     "heart": _icon_heart,
@@ -1153,6 +1224,21 @@ def _node_box_in_cell(node: Dict[str, Any], cell: Box) -> Box:
         node_h = int(min(node_h, max(170, cell_w * 0.52)))
     elif kind == "wave":
         node_h = int(min(node_h, max(200, cell_w * 0.62)))
+    # Họ số mũ/Avogadro: hình cơ thể/thang/phân tử là sân khấu chính,
+    # không cap như thẻ khái niệm/mũi tên chỉ hướng; nhãn pill nằm
+    # dưới node nên chừa dải nhãn thật.
+    if role in ("human_body", "avogadro_constant", "body_mass",
+                "water_molecule", "element_atom", "atom_exchange"):
+        label_reserve = max(label_reserve, 64) if cell_h > 240 else label_reserve
+        node_h = int(min(max(60, cell_h - label_reserve), 460))
+        node_w = int(min(cell_w, 560))
+    elif role == "exponent_ladder":
+        label_reserve = max(label_reserve, 64) if cell_h > 240 else label_reserve
+        node_h = int(min(max(60, cell_h - label_reserve), max(380, cell_w * 0.95)))
+        node_w = int(min(cell_w, 640))
+    elif role == "mole_bridge":
+        node_h = int(min(node_h, 230))
+        node_w = int(min(cell_w, 680))
     # Tổ hợp kênh plasma sét (role chuyên biệt, kind giữ registry cũ):
     # kênh sét cao hẹp để tia zigzag mây->đất đọc rõ, mây/mặt đất bè ngang.
     if role == "plasma_channel":
@@ -1710,12 +1796,15 @@ def _draw_edge(ctx: _Ctx, edge, boxes) -> None:
     p0, p1 = _border_point(a, cb), _border_point(b, ca)
     draw = ctx.draw
     if rel == "contrasts":
-        # Mũi tên hai đầu, đứt nét vàng: đối chiếu, không phải dòng chảy.
+        # Mũi tên hai đầu, đứt nét vàng chạy pha theo t: đối chiếu,
+        # không phải dòng chảy nhưng hình vẫn chuyển động liên tục.
         steps = 14
+        phase = (ctx.t * 0.35) % (2 / steps)
         for i in range(steps):
             if i % 2:
                 continue
-            s0, s1 = i / steps, (i + 1) / steps
+            s0 = min(1.0, i / steps + phase)
+            s1 = min(1.0, (i + 1) / steps + phase)
             draw.line([
                 (int(_lerp(p0[0], p1[0], s0)), int(_lerp(p0[1], p1[1], s0))),
                 (int(_lerp(p0[0], p1[0], s1)), int(_lerp(p0[1], p1[1], s1))),
@@ -1732,16 +1821,24 @@ def _draw_edge(ctx: _Ctx, edge, boxes) -> None:
         draw.line([p0, p1], fill=(100, 140, 180), width=4)
         for p in (p0, p1):
             draw.ellipse([p[0] - 7, p[1] - 7, p[0] + 7, p[1] + 7], fill=CYAN)
+        # Hạt chạy dọc liên kết hai chiều.
+        for i in range(3):
+            u = (ctx.t * 0.4 + i / 3) % 1.0
+            if i % 2:
+                u = 1.0 - u
+            px, py = int(_lerp(p0[0], p1[0], u)), int(_lerp(p0[1], p1[1], u))
+            draw.ellipse([px - 8, py - 8, px + 8, py + 8],
+                         fill=_lerp_rgb(CYAN, WHITE, 0.4))
         return
     # flows_to / causes: mũi tên + hạt chảy theo t.
     col = CYAN if rel == "flows_to" else GOLD
     draw.line([p0, p1], fill=_shade(col, 0.55), width=6)
     ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
     _arrow_head(draw, p1, ang, 26, col)
-    for i in range(4):
-        u = (ctx.t * 0.45 + i / 4) % 1.0
+    for i in range(6):
+        u = (ctx.t * 0.55 + i / 6) % 1.0
         px, py = int(_lerp(p0[0], p1[0], u)), int(_lerp(p0[1], p1[1], u))
-        r = 6 + int(3 * math.sin(ctx.t * 4 + i * 1.7))
+        r = 7 + int(3 * math.sin(ctx.t * 4 + i * 1.7))
         draw.ellipse([px - r, py - r, px + r, py + r], fill=col)
 
 
@@ -1750,10 +1847,14 @@ def _draw_edge(ctx: _Ctx, edge, boxes) -> None:
 # ---------------------------------------------------------------------------
 
 def _draw_node(ctx: _Ctx, node, box: Box) -> None:
-    # Role tổ hợp kênh plasma sét vẽ đúng phần tử của nó (mây/kênh
-    # plasma/mặt đất/không khí ion hóa) thay hình generic của kind.
+    # Role tổ hợp kênh plasma sét / họ số mũ vẽ đúng phần tử của nó
+    # (mây/kênh plasma/cơ thể người/thang lũy thừa...) thay hình
+    # generic của kind; role drawer là pictogram thật nên không bị
+    # QA PICTOGRAM_MISSING bắt oan.
     fn = _ROLE_DRAWERS.get(str(node.get("role") or ""))
-    if fn is None:
+    if fn is not None:
+        ctx.icons_drawn.add(node["id"])
+    else:
         fn = _NODE_DRAWERS.get(node["kind"], _draw_concept_node)
     fn(ctx, node, box)
 
@@ -1951,23 +2052,32 @@ def _draw_particle_field(ctx: _Ctx, node, box: Box) -> None:
                                    fill=(10, 22, 44), outline=SLATE_DARK, width=2)
     col = _tone_color(node)
     ratio = _frac(_num(_state(node).get("ratio")), 0.6)
-    count = int(16 + 44 * ratio)
+    count = int(24 + 66 * ratio)
     temp = _explicit_temp_frac(node)
-    speed = 0.5 + 1.6 * (0.45 if temp is None else temp)
+    speed = 0.7 + 2.0 * (0.45 if temp is None else temp)
     rng = ctx.rng(node)
     palette = [col, _lerp_rgb(col, WHITE, 0.45), _shade(col, 0.75)]
+    pts = []
     for i in range(count):
         fx, fy, phase = rng.random(), rng.random(), rng.random() * math.tau
-        drift = ((fx + ctx.t * 0.012 * speed * (0.5 + fy)) % 1.0)
+        drift = ((fx + ctx.t * 0.03 * speed * (0.5 + fy)) % 1.0)
         px = int(x0 + 18 + drift * max(20, x1 - x0 - 36)
-                 + 9 * math.sin(ctx.t * speed + phase))
+                 + 13 * math.sin(ctx.t * speed + phase))
         py = int(y0 + 18 + fy * max(20, y1 - y0 - 36)
-                 + 9 * math.cos(ctx.t * speed * 0.9 + phase * 1.3))
-        r = 4 + (i % 4) * 2
+                 + 13 * math.cos(ctx.t * speed * 0.9 + phase * 1.3))
+        r = int((4 + (i % 4) * 2) * (1 + 0.35 * math.sin(ctx.t * 3.2 + phase)))
         px = max(x0 + r + 4, min(px, x1 - r - 4))
         py = max(y0 + r + 4, min(py, y1 - r - 4))
+        pts.append((px, py))
         ctx.draw.ellipse([px - r, py - r, px + r, py + r],
                          fill=palette[i % len(palette)])
+    # Nối hạt gần nhau (mẫu thưa) — lưới liên kết đổi hình mỗi giây.
+    for i in range(0, len(pts) - 1, 3):
+        px, py = pts[i]
+        qx, qy = pts[i + 1]
+        if (px - qx) ** 2 + (py - qy) ** 2 < 130 ** 2:
+            ctx.draw.line([(px, py), (qx, qy)],
+                          fill=_lerp_rgb(col, (10, 22, 44), 0.45), width=2)
 
 
 def _draw_node_link(ctx: _Ctx, node, box: Box) -> None:
@@ -1986,8 +2096,8 @@ def _draw_node_link(ctx: _Ctx, node, box: Box) -> None:
         jx, jy = (rng.random() - 0.5) * 0.12, (rng.random() - 0.5) * 0.12
         fx = _lerp(gx + jx, 0.5 + (gx - 0.5) * 0.55, ratio)
         fy = _lerp(gy + jy, 0.5 + (gy - 0.5) * 0.55, ratio)
-        px = int(x0 + fx * (x1 - x0) + 4 * math.sin(ctx.t * 1.6 + i * 1.9))
-        py = int(y0 + fy * (y1 - y0) + 4 * math.cos(ctx.t * 1.4 + i * 2.3))
+        px = int(x0 + fx * (x1 - x0) + 9 * math.sin(ctx.t * 1.9 + i * 1.9))
+        py = int(y0 + fy * (y1 - y0) + 9 * math.cos(ctx.t * 1.7 + i * 2.3))
         pts.append((px, py))
     pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
     pairs.sort(key=lambda p: (pts[p[0]][0] - pts[p[1]][0]) ** 2
@@ -2037,6 +2147,11 @@ def _draw_layer_stack(ctx: _Ctx, node, box: Box) -> None:
         ctx.draw.line([(x0 + inset + slide + 16, ly0 + 12),
                        (x1 - inset + slide - 16, ly0 + 12)],
                       fill=_lerp_rgb(col, WHITE, 0.5), width=4)
+        # Dải sáng quét ngang từng lớp, lệch pha theo lớp.
+        sweep_u = (ctx.t * 0.4 + i * 0.17) % 1.0
+        sx = int(_lerp(x0 + inset + slide + 10, x1 - inset + slide - 10, sweep_u))
+        ctx.draw.rectangle([sx - 14, ly0 + 5, sx + 14, ly1 - 5],
+                           fill=_lerp_rgb(col, WHITE, 0.55))
         if i < len(values):
             ctx.text(((x0 + x1) // 2 + slide, (ly0 + ly1) // 2),
                      _fmt_num(values[i]), "mono_sm", WHITE)
@@ -2059,10 +2174,7 @@ def _draw_bar_compare(ctx: _Ctx, node, box: Box) -> None:
         palette = [TONE_COLORS[tone], GOLD, GREEN, VIOLET]
     # Cả nhóm cùng số thập phân (0,917 / 1,000), chừa chỗ theo nhãn dài nhất.
     decimals = _group_decimals(values)
-    labels = [
-        _fmt_grouped(v) if decimals == 0 else _fmt_num(v, decimals)
-        for v in values
-    ]
+    labels = [_fmt_bar_value(v, decimals) for v in values]
     fnt = ctx.font("mono_sm")
     label_w = max(ctx.draw.textbbox((0, 0), s, font=fnt)[2] for s in labels)
     axis_x = x0 + 14
@@ -2083,6 +2195,17 @@ def _draw_bar_compare(ctx: _Ctx, node, box: Box) -> None:
             ctx.draw.line([(axis_x + 10, cy - bar_h // 2 + 9),
                            (axis_x + bw - 10, cy - bar_h // 2 + 9)],
                           fill=_lerp_rgb(col, WHITE, 0.55), width=4)
+            # Vệt sáng quét dọc thanh + đầu thanh nhấp nháy: chuyển
+            # động liên tục sau khi prog bão hòa cuối scene.
+            sweep_u = (ctx.t * 0.45 + i * 0.23) % 1.0
+            sx = int(axis_x + sweep_u * bw)
+            ctx.draw.rectangle([max(axis_x + 3, sx - 16), cy - bar_h // 2 + 4,
+                                min(axis_x + bw - 3, sx + 16), cy + bar_h // 2 - 4],
+                               fill=_lerp_rgb(col, WHITE, 0.65))
+            cap_r = int(bar_h * (0.30 + 0.10 * math.sin(ctx.t * 3.4 + i * 1.9)))
+            ctx.draw.ellipse([axis_x + bw - cap_r, cy - cap_r,
+                              axis_x + bw + cap_r, cy + cap_r],
+                             fill=_lerp_rgb(col, WHITE, 0.35), outline=WHITE, width=3)
         ctx.text((track_x1 + 14, cy), labels[i], "mono_sm", col, anchor="lm")
     ctx.draw.line([(axis_x, y0 + 6), (axis_x, y1 - 6)], fill=SLATE, width=4)
 
@@ -2136,6 +2259,12 @@ def _draw_number_line(ctx: _Ctx, node, box: Box) -> None:
                      start=180, end=360, fill=_shade(col, 0.7), width=3)
     else:
         px, py = vx(values[0]), axis_y - 26 - int(8 * abs(math.sin(ctx.t * 2.4)))
+    # Marker bob + vệt quét dọc trục: trục số không đứng yên cuối scene.
+    py = py + int(7 * math.sin(ctx.t * 3.1))
+    scan_u = (ctx.t * 0.3) % 1.0
+    scan_x = int(_lerp(ax0, ax1, scan_u))
+    ctx.draw.line([(scan_x, axis_y - 22), (scan_x, axis_y + 22)],
+                  fill=_lerp_rgb(col, WHITE, 0.5), width=5)
     ctx.draw.ellipse([px - 17, py - 17, px + 17, py + 17],
                      fill=col, outline=WHITE, width=3)
     ctx.text((px, py - 40), _fmt_num(shown), "bold_sm", col)
@@ -2159,12 +2288,18 @@ def _draw_grid_cells(ctx: _Ctx, node, box: Box) -> None:
         cx0 = x0 + c * (cell_w + gap)
         cy0 = y0 + r * (cell_h + gap)
         cell = [cx0, cy0, cx0 + cell_w, cy0 + cell_h]
+        # Sóng sáng quét cột liên tục sau khi lưới đã sáng hết.
+        sweep_col = int(ctx.t * 1.6) % cols
         if i < lit:
             fill = _shade(GOLD, 0.55) if i in special else _shade(col, 0.5)
+            if c == sweep_col:
+                fill = _lerp_rgb(fill, WHITE, 0.45)
             outline = GOLD if i == lit - 1 else col
             width = 4 if i == lit - 1 else 2
         else:
             fill, outline, width = (16, 26, 48), SLATE_DARK, 2
+            if c == sweep_col:
+                fill = (30, 48, 84)
         ctx.draw.rounded_rectangle(cell, radius=9, fill=fill,
                                    outline=outline, width=width)
         if i < len(values) and cell_w >= 34 and cell_h >= 34:
@@ -2376,6 +2511,11 @@ def _draw_timeline_steps(ctx: _Ctx, node, box: Box) -> None:
                          fill=_shade(col, 0.8) if on else (20, 30, 52),
                          outline=GOLD if i == active else (col if on else SLATE),
                          width=4)
+        if i == active:
+            # Vòng xung nở quanh bước đang active.
+            pr = int(r + 10 + 8 * math.sin(ctx.t * 3.8))
+            ctx.draw.ellipse([px - pr, cy - pr, px + pr, cy + pr],
+                             outline=GOLD, width=3)
         ctx.text((px, cy), str(i + 1), "bold_sm", WHITE if on else SLATE)
         if i < len(values) and spacing >= 54:
             ctx.text((px, cy + r + 28), _fmt_num(values[i]), "mono_xs",
@@ -2401,9 +2541,14 @@ def _draw_tree_nodes(ctx: _Ctx, node, box: Box) -> None:
                 on = child < lit
                 ctx.draw.line([pts[i], pts[child]],
                               fill=col if on else SLATE_DARK, width=4 if on else 3)
+    pulse_idx = int(ctx.t * 1.8) % total
     for i, (px, py) in enumerate(pts):
         on = i < lit
         r = 24 if i == 0 else 19
+        if i == pulse_idx:
+            pr = int(r + 9 + 6 * math.sin(ctx.t * 4.2))
+            ctx.draw.ellipse([px - pr, py - pr, px + pr, py + pr],
+                             outline=GOLD, width=3)
         ctx.draw.ellipse([px - r, py - r, px + r, py + r],
                          fill=_shade(GOLD if i == 0 else col, 0.85) if on
                          else (20, 30, 52),
@@ -2449,6 +2594,16 @@ def _draw_concept_node(ctx: _Ctx, node, box: Box) -> None:
         label_h = 58 if h >= 170 else 42
         pad = int(min(26, w * 0.08))
         icon_box = (x0 + pad, y0 + 4, x1 - pad, y1 - label_h)
+        # Vòng chấm quay quanh pictogram: chuyển động nền liên tục.
+        icx, icy = (icon_box[0] + icon_box[2]) // 2, (icon_box[1] + icon_box[3]) // 2
+        ring_r = int(min(icon_box[2] - icon_box[0], icon_box[3] - icon_box[1]) * 0.52)
+        for i in range(12):
+            ang = ctx.t * 1.1 + i * math.tau / 12
+            px = int(icx + ring_r * math.cos(ang))
+            py = int(icy + ring_r * math.sin(ang))
+            r = 4 + int(2 * math.sin(ctx.t * 3 + i))
+            ctx.draw.ellipse([px - r, py - r, px + r, py + r],
+                             fill=_shade(col, 0.75))
         if draw_pictogram(ctx.draw, icon, icon_box, ctx.t, label):
             ctx.icons_drawn.add(node["id"])
         if label:
@@ -2467,16 +2622,21 @@ def _draw_concept_node(ctx: _Ctx, node, box: Box) -> None:
                                width=5 if primary else 3)
     rng = ctx.rng(node)
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-    motif_r = int(min(w, h) * 0.34)
+    motif_r = int(min(w, h) * 0.34 * (1 + 0.05 * math.sin(ctx.t * 2.4)))
     for r in (motif_r, int(motif_r * 0.66), int(motif_r * 0.34)):
         if r > 6:
             ctx.draw.ellipse([cx - r, cy - r, cx + r, cy + r],
                              outline=_shade(col, 0.45), width=3)
-    for _i in range(5):
-        ang = rng.random() * math.tau
-        px = int(cx + motif_r * math.cos(ang))
-        py = int(cy + motif_r * math.sin(ang))
-        ctx.draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=_shade(col, 0.8))
+    # Chấm quỹ đạo quay liên tục quanh motif (không đứng yên cuối scene).
+    for i in range(7):
+        base_ang = rng.random() * math.tau
+        ang = base_ang + ctx.t * (0.9 + 0.12 * i) * (1 if i % 2 == 0 else -1)
+        rr = motif_r * (0.66 if i % 2 else 1.0)
+        px = int(cx + rr * math.cos(ang))
+        py = int(cy + rr * math.sin(ang))
+        r = 6 + int(3 * math.sin(ctx.t * 3.6 + i * 1.9))
+        ctx.draw.ellipse([px - r, py - r, px + r, py + r],
+                         fill=_lerp_rgb(col, WHITE, 0.3))
     if label:
         lines, font_key = _concept_label_lines(ctx, label, w - 44, 3)
         lh = int(ctx.font(font_key).size * 1.3)
@@ -2628,11 +2788,306 @@ def _draw_ionized_air(ctx: _Ctx, node, box: Box) -> None:
         ctx.text((px, py - 1), "+" if positive else "−", "bold_sm", col)
 
 
+# ---------------------------------------------------------------------------
+# Họ số mũ/Avogadro (vòng 4): cơ thể người + trường hạt nguyên tử +
+# thang lũy thừa mười, cầu nối mol, phân tử nước, trao đổi nguyên tử.
+# Mọi drawer chuyển động liên tục theo t (hạt, thang đếm, xung quét)
+# để low-motion fixture giảm rõ sau khi prog bão hòa.
+# ---------------------------------------------------------------------------
+
+_SUPERSCRIPTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+
+def _pow10_text(exp: int) -> str:
+    return "10" + str(int(exp)).translate(_SUPERSCRIPTS)
+
+
+def _atom_particles(ctx: _Ctx, node, box: Box, count: int, col: Color,
+                    speed: float = 1.0) -> None:
+    x0, y0, x1, y1 = box
+    if x1 - x0 < 24 or y1 - y0 < 24:
+        return
+    rng = ctx.rng(node)
+    palette = [col, _lerp_rgb(col, WHITE, 0.5), GOLD, _shade(col, 0.7)]
+    for i in range(count):
+        fx, fy, phase = rng.random(), rng.random(), rng.random() * math.tau
+        drift = (fx + ctx.t * 0.045 * speed * (0.5 + fy)) % 1.0
+        px = int(x0 + drift * (x1 - x0) + 10 * math.sin(ctx.t * 2.2 * speed + phase))
+        py = int(y0 + fy * (y1 - y0) + 10 * math.cos(ctx.t * 1.9 * speed + phase * 1.4))
+        r = int((3 + (i % 4) * 2) * (1 + 0.45 * math.sin(ctx.t * 3.6 + phase)))
+        px = max(x0 + r, min(px, x1 - r))
+        py = max(y0 + r, min(py, y1 - r))
+        ctx.draw.ellipse([px - r, py - r, px + r, py + r],
+                         fill=palette[i % len(palette)])
+
+
+def _draw_human_body(ctx: _Ctx, node, box: Box) -> None:
+    """Cơ thể người pictogram chứa trường hạt nguyên tử chuyển động."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    s = max(40.0, min(x1 - x0, y1 - y0) * 0.52)
+    # Quầng + vòng hạt quỹ đạo quanh cơ thể.
+    for rr, col in ((int(s * 1.02), (24, 44, 84)), (int(s * 0.9), (18, 36, 72))):
+        ctx.draw.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=col)
+    for i in range(16):
+        ang = ctx.t * 1.5 + i * math.tau / 16
+        px = int(cx + s * 0.96 * math.cos(ang))
+        py = int(cy + s * 0.96 * math.sin(ang))
+        r = int(5 + 3 * math.sin(ctx.t * 3.4 + i * 1.7))
+        ctx.draw.ellipse([px - r, py - r, px + r, py + r], fill=GOLD)
+    _person_silhouette(ctx.draw, cx, cy, s, ctx.t,
+                       (56, 120, 200), (190, 225, 255))
+    # Hạt nguyên tử dày trong thân/đầu, trôi + nhấp nháy liên tục.
+    _atom_particles(ctx, node,
+                    (int(cx - s * 0.30), int(cy - s * 0.86),
+                     int(cx + s * 0.30), int(cy + s * 0.34)),
+                    46, (253, 230, 150), speed=1.2)
+    _atom_particles(ctx, node,
+                    (int(cx - s * 0.24), int(cy + s * 0.30),
+                     int(cx + s * 0.24), int(cy + s * 0.90)),
+                    18, CYAN, speed=0.9)
+
+
+def _draw_atom_field(ctx: _Ctx, node, box: Box) -> None:
+    """Trường hạt nguyên tử dày đặc, trôi nhanh + nối hạt gần."""
+    x0, y0, x1, y1 = box
+    if node["id"] not in ctx.parent:
+        ctx.draw.rounded_rectangle([x0, y0, x1, y1], radius=16,
+                                   fill=(10, 22, 44), outline=SLATE_DARK, width=2)
+    _atom_particles(ctx, node, _inner(box, 14), 95, _tone_color(node), speed=1.5)
+    # Cụm hạt nhân sáng chạy chéo qua trường.
+    u = (ctx.t * 0.22) % 1.0
+    px = int(_lerp(x0 + 30, x1 - 30, u))
+    py = int(_lerp(y1 - 40, y0 + 40, u))
+    for r, col in ((34, (90, 70, 20)), (22, (170, 130, 30)), (12, GOLD)):
+        rr = int(r * (1 + 0.15 * math.sin(ctx.t * 4)))
+        ctx.draw.ellipse([px - rr, py - rr, px + rr, py + rr], fill=col)
+
+
+def _draw_exponent_ladder(ctx: _Ctx, node, box: Box) -> None:
+    """Thang lũy thừa mười: bậc 10^0..10^target sáng dần, marker leo
+    bậc, bộ đếm số mũ đổi mỗi giây + hạt nhân lên liên tục."""
+    x0, y0, x1, y1 = box
+    values = [int(v) for v in (node.get("values") or []) if _num(v) is not None]
+    target = _num(_state(node).get("value"))
+    if not values:
+        top = int(target) if target is not None else 27
+        values = list(range(0, top, 3)) + [top]
+    top = max(values)
+    col = _tone_color(node)
+    ctx.draw.rounded_rectangle([x0, y0, x1, y1], radius=16,
+                               fill=(10, 22, 44), outline=SLATE_DARK, width=2)
+    n = len(values)
+    top_pad = 64
+    slot_h = max(18, (y1 - y0 - top_pad - 16) // max(1, n))
+    bar_h = max(10, int(slot_h * 0.58))
+    # Bậc sáng theo t_norm (leo thang) rồi quét sáng liên tục theo t.
+    lit = int(round(ctx.prog * n))
+    scan = int(ctx.t * 1.4) % n
+    counter_exp = values[min(n - 1, int(ctx.t * 1.4) % n)] if ctx.t_norm > 0.85 \
+        else values[max(0, lit - 1)]
+    for i, exp in enumerate(values):
+        # i=0 bậc thấp ở đáy, bậc cao nhất trên đỉnh.
+        cy = y1 - 16 - slot_h * i - slot_h // 2
+        frac = 0.22 + 0.72 * (exp / max(1, top))
+        bw = int((x1 - x0 - 150) * frac)
+        bx0 = x0 + 118
+        on = i < lit
+        fill = _shade(col, 0.75) if on else (24, 38, 66)
+        if i == scan:
+            fill = _lerp_rgb(fill, WHITE, 0.5)
+        ctx.draw.rounded_rectangle([bx0, cy - bar_h // 2, bx0 + bw, cy + bar_h // 2],
+                                   radius=8, fill=fill,
+                                   outline=GOLD if i == scan else _shade(col, 0.6),
+                                   width=3 if i == scan else 2)
+        ctx.text((bx0 - 12, cy), _pow10_text(exp), "mono_xs",
+                  GOLD if i == scan else (WHITE if on else SLATE), anchor="rm")
+        # Hạt nhân lên dọc đầu bậc.
+        u = (ctx.t * 0.5 + i / max(1, n)) % 1.0
+        px = bx0 + bw - 8
+        py = int(cy - u * slot_h * 1.6)
+        ctx.draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=GOLD)
+    # Bộ đếm bậc độ lớn hiện tại, đổi theo thang leo/quét.
+    ctx.text(((x0 + x1) // 2, y0 + 30), _pow10_text(counter_exp),
+             "bold_sm", GOLD)
+    ctx.text(((x0 + x1) // 2, y0 + 30 + 34), "mỗi bậc ×10",
+             "mono_xs", SLATE)
+
+
+def _draw_mole_bridge(ctx: _Ctx, node, box: Box) -> None:
+    """Cầu nối mol: chip gam -> mol -> hạt, chấm chạy + chip xung tuần tự."""
+    x0, y0, x1, y1 = box
+    cy = (y0 + y1) // 2
+    labels = ["gam", "mol", "hạt"]
+    chip_w = int(min(150, (x1 - x0) * 0.24))
+    chip_h = int(min(84, (y1 - y0) * 0.5))
+    centers = [int(_lerp(x0 + chip_w // 2 + 8, x1 - chip_w // 2 - 8, i / 2))
+               for i in range(3)]
+    active = int(ctx.t * 1.2) % 3
+    for i, (cx, lab) in enumerate(zip(centers, labels)):
+        col = [CYAN, GOLD, GREEN][i]
+        pulse = 1 + (0.08 * math.sin(ctx.t * 4) if i == active else 0)
+        cw, ch = int(chip_w * pulse), int(chip_h * pulse)
+        ctx.draw.rounded_rectangle([cx - cw // 2, cy - ch // 2,
+                                    cx + cw // 2, cy + ch // 2],
+                                   radius=16, fill=_shade(col, 0.4),
+                                   outline=GOLD if i == active else col, width=4)
+        ctx.text((cx, cy), lab, "bold_sm", WHITE)
+        if i < 2:
+            ax0 = cx + chip_w // 2 + 8
+            ax1 = centers[i + 1] - chip_w // 2 - 8
+            ctx.draw.line([(ax0, cy), (ax1, cy)], fill=SLATE, width=5)
+            _arrow_head(ctx.draw, (ax1, cy), 0, 20, GOLD)
+            for k in range(3):
+                u = (ctx.t * 0.7 + k / 3 + i * 0.3) % 1.0
+                px = int(_lerp(ax0, ax1, u))
+                ctx.draw.ellipse([px - 7, cy - 7, px + 7, cy + 7], fill=GOLD)
+
+
+def _draw_avogadro_constant(ctx: _Ctx, node, box: Box) -> None:
+    """Hằng số Avogadro: nguyên tử trung tâm + vòng hạt quay đếm theo mol."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    s = max(36.0, min(x1 - x0, y1 - y0) * 0.46)
+    for i in range(18):
+        ang = ctx.t * 1.8 + i * math.tau / 18
+        px = int(cx + s * 0.98 * math.cos(ang))
+        py = int(cy + s * 0.98 * math.sin(ang))
+        r = int(6 + 3 * math.sin(ctx.t * 3.8 + i * 1.3))
+        ctx.draw.ellipse([px - r, py - r, px + r, py + r],
+                         fill=GREEN if i % 2 else GOLD)
+    _icon_atom(ctx.draw, (int(cx - s * 0.72), int(cy - s * 0.72),
+                          int(cx + s * 0.72), int(cy + s * 0.72)), ctx.t, "")
+
+
+def _draw_body_mass(ctx: _Ctx, node, box: Box) -> None:
+    """Khối lượng cơ thể: người đứng trên cân, kim cân dao động."""
+    x0, y0, x1, y1 = box
+    cx = (x0 + x1) // 2
+    s = max(36.0, min(x1 - x0, y1 - y0) * 0.40)
+    _person_silhouette(ctx.draw, cx, int(y0 + (y1 - y0) * 0.42), s, ctx.t,
+                       (70, 130, 190), (190, 225, 255))
+    plat_y = int(y0 + (y1 - y0) * 0.42 + s * 0.98)
+    plat_w = int(min(x1 - x0 - 30, s * 2.4))
+    ctx.draw.rounded_rectangle([cx - plat_w // 2, plat_y,
+                                cx + plat_w // 2, plat_y + 26],
+                               radius=10, fill=(40, 60, 100),
+                               outline=SLATE, width=3)
+    # Mặt đồng hồ cân + kim quét.
+    dial_cy = min(y1 - 34, plat_y + 62)
+    dial_r = int(min(42, (y1 - plat_y) * 0.42))
+    if dial_r > 16:
+        ctx.draw.ellipse([cx - dial_r, dial_cy - dial_r,
+                          cx + dial_r, dial_cy + dial_r],
+                         fill=(14, 26, 52), outline=WHITE, width=3)
+        ang = -math.pi / 2 + 0.7 * math.sin(ctx.t * 1.6) * ctx.prog
+        ctx.draw.line([(cx, dial_cy),
+                       (int(cx + dial_r * 0.8 * math.cos(ang)),
+                        int(dial_cy + dial_r * 0.8 * math.sin(ang)))],
+                      fill=GOLD, width=5)
+        ctx.draw.ellipse([cx - 6, dial_cy - 6, cx + 6, dial_cy + 6], fill=GOLD)
+
+
+def _draw_water_molecule(ctx: _Ctx, node, box: Box) -> None:
+    """Phân tử nước: O lớn đỏ + 2 H nhỏ trắng dao động quanh liên kết."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    s = max(36.0, min(x1 - x0, y1 - y0) * 0.42)
+    wob = 0.10 * math.sin(ctx.t * 2.6)
+    o_r = int(s * 0.42)
+    h_r = int(s * 0.26)
+    h_pts = []
+    for side in (-1, 1):
+        ang = math.pi * (0.78 if side < 0 else 0.22) + side * wob
+        hx = int(cx + s * 0.78 * math.cos(ang))
+        hy = int(cy - s * 0.62 * math.sin(ang) + 6 * math.sin(ctx.t * 3 + side))
+        h_pts.append((hx, hy))
+        ctx.draw.line([(cx, cy), (hx, hy)], fill=(170, 210, 245), width=9)
+    for hx, hy in h_pts:
+        ctx.draw.ellipse([hx - h_r, hy - h_r, hx + h_r, hy + h_r],
+                         fill=(240, 248, 255), outline=(150, 190, 230), width=3)
+        ctx.text((hx, hy), "H", "bold_sm", (30, 80, 140))
+    pulse = 1 + 0.04 * math.sin(ctx.t * 3.2)
+    rr = int(o_r * pulse)
+    ctx.draw.ellipse([cx - rr, cy - rr, cx + rr, cy + rr],
+                     fill=(220, 60, 60), outline=WHITE, width=4)
+    ctx.text((cx, cy), "O", "bold_sm", WHITE)
+    _atom_particles(ctx, node, _inner(box, 10), 16, CYAN, speed=0.8)
+
+
+def _draw_element_atom(ctx: _Ctx, node, box: Box) -> None:
+    """Nguyên tử thành phần H/O/C/N: hạt nhân ký hiệu + electron quay."""
+    x0, y0, x1, y1 = box
+    label = _fold_vi(node.get("label"))
+    symbol, col = "H", CYAN
+    if "oxy" in label:
+        symbol, col = "O", RED
+    elif "carbon" in label:
+        symbol, col = "C", (148, 163, 184)
+    elif "nito" in label or "nitrogen" in label:
+        symbol, col = "N", VIOLET
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    s = max(34.0, min(x1 - x0, y1 - y0) * 0.44)
+    _atom_particles(ctx, node, _inner(box, 12), 34, col, speed=1.1)
+    for k, rot in enumerate((0.0, math.pi / 3, 2 * math.pi / 3)):
+        pts = []
+        for i in range(37):
+            ang = i * math.tau / 36
+            ex, ey = s * 0.95 * math.cos(ang), s * 0.40 * math.sin(ang)
+            pts.append((cx + ex * math.cos(rot) - ey * math.sin(rot),
+                        cy + ex * math.sin(rot) + ey * math.cos(rot)))
+        ctx.draw.line(pts, fill=_shade(col, 0.8), width=3)
+        ang = ctx.t * 2.4 + k * 2.1
+        ex, ey = s * 0.95 * math.cos(ang), s * 0.40 * math.sin(ang)
+        px = int(cx + ex * math.cos(rot) - ey * math.sin(rot))
+        py = int(cy + ex * math.sin(rot) + ey * math.cos(rot))
+        ctx.draw.ellipse([px - 9, py - 9, px + 9, py + 9],
+                         fill=GOLD, outline=WHITE, width=2)
+    r = int(s * 0.34 * (1 + 0.05 * math.sin(ctx.t * 3.4)))
+    ctx.draw.ellipse([cx - r, cy - r, cx + r, cy + r],
+                     fill=col, outline=WHITE, width=4)
+    ctx.text((cx, cy), symbol, "bold_sm", WHITE)
+
+
+def _draw_atom_exchange(ctx: _Ctx, node, box: Box) -> None:
+    """Trao đổi nguyên tử: dòng hạt vào/ra quanh cơ thể, mũi tên vòng."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    s = max(36.0, min(x1 - x0, y1 - y0) * 0.40)
+    _person_silhouette(ctx.draw, cx, cy, s, ctx.t,
+                       (56, 140, 170), (190, 240, 230))
+    # Hai dòng hạt: xanh đi vào từ trái, vàng rời ra bên phải.
+    for i in range(16):
+        u = (ctx.t * 0.55 + i / 16) % 1.0
+        px = int(_lerp(x0 + 14, cx - s * 0.4, u))
+        py = int(cy - s * 0.5 + (i % 4) * s * 0.3 + 10 * math.sin(ctx.t * 3 + i))
+        ctx.draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=GREEN)
+        px2 = int(_lerp(cx + s * 0.4, x1 - 14, u))
+        py2 = int(cy + s * 0.5 - (i % 4) * s * 0.3 + 10 * math.cos(ctx.t * 3 + i))
+        ctx.draw.ellipse([px2 - 9, py2 - 9, px2 + 9, py2 + 9], fill=GOLD)
+    # Mũi tên vòng quanh thân.
+    for k in range(2):
+        start = int((ctx.t * 90 + k * 180) % 360)
+        rr = int(s * 1.05)
+        ctx.draw.arc([cx - rr, cy - rr, cx + rr, cy + rr],
+                     start=start, end=start + 110,
+                     fill=CYAN if k == 0 else GOLD, width=6)
+
+
 _ROLE_DRAWERS: Dict[str, Callable] = {
     "storm_cloud": _draw_storm_cloud,
     "plasma_channel": _draw_plasma_channel,
     "ground": _draw_ground,
     "ionized_air": _draw_ionized_air,
+    "human_body": _draw_human_body,
+    "atom_field": _draw_atom_field,
+    "exponent_ladder": _draw_exponent_ladder,
+    "mole_bridge": _draw_mole_bridge,
+    "avogadro_constant": _draw_avogadro_constant,
+    "body_mass": _draw_body_mass,
+    "water_molecule": _draw_water_molecule,
+    "element_atom": _draw_element_atom,
+    "atom_exchange": _draw_atom_exchange,
 }
 
 _NODE_DRAWERS: Dict[str, Callable] = {

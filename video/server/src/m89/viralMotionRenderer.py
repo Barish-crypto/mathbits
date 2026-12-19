@@ -1336,6 +1336,7 @@ KNOWN_MECHANISM_PRIMITIVES = frozenset({
     "ratio_board", "structure_diagram", "timeline_board", "algorithm_board",
     "text_board_fallback",
     "buoyancy_density", "molecular_lattice", "stratified_layers",
+    "exponent_scale",
 })
 
 _RENDERER_WARNINGS: List[str] = []
@@ -5975,9 +5976,13 @@ def draw_concept_stage(
         elif _prim == "text_board_fallback":
             _draw_text_board_stage(draw, _inner, t, t_norm, scene_idx, fonts, _mech_in, cards, concept_center,
                                    labels=_visual_labels, board_lines=_board_lines, anchors=_anchors)
-        elif _prim in ("ratio_board", "structure_diagram", "timeline_board", "algorithm_board"):
+        elif _prim in ("ratio_board", "structure_diagram", "timeline_board", "algorithm_board", "exponent_scale"):
+            # exponent_scale bình thường vẽ bằng scene graph (cơ thể +
+            # trường hạt + thang lũy thừa); graph hỏng thì hạ grammar
+            # ratio_area thay vì hai cốc Mpemba.
             _grammar = {"ratio_board": "ratio_area", "structure_diagram": "structure",
-                        "timeline_board": "timeline", "algorithm_board": "algorithm"}[_prim]
+                        "timeline_board": "timeline", "algorithm_board": "algorithm",
+                        "exponent_scale": "ratio_area"}[_prim]
             _draw_generic_grammar_stage(draw, _inner, t, t_norm, scene_idx, fonts, _grammar, cards, concept_center,
                                         meta.get("eyePath"), dedupe_labels(_visual_labels + _board_lines))
         elif _prim == "process_flow" and not any(k in _probe for k in ("cốc", "nước", "nóng", "lạnh", "bình", "bể", "mpemba")):

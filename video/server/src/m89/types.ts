@@ -60,12 +60,13 @@ export type M89MechanismPrimitive =
   | "text_board_fallback"
   | "buoyancy_density"
   | "molecular_lattice"
-  | "stratified_layers";
+  | "stratified_layers"
+  | "exponent_scale";
 
 export const M89_KNOWN_MECHANISM_PRIMITIVES: ReadonlySet<string> = new Set<M89MechanismPrimitive>([
   "two_state_comparison", "process_flow", "transformation", "ratio_board",
   "structure_diagram", "timeline_board", "algorithm_board", "text_board_fallback",
-  "buoyancy_density", "molecular_lattice", "stratified_layers",
+  "buoyancy_density", "molecular_lattice", "stratified_layers", "exponent_scale",
 ]);
 
 /**

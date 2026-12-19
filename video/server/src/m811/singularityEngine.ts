@@ -190,7 +190,7 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     },
     killSwitchPhrases: ["tạm dừng", "pause", "stop singularity", "stop loop"],
     honestLabel:
-      "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
+      "Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
     ownerSkill: "15-supreme-ai-orchestrator",
     updatedAt: new Date().toISOString(),
     closedLoop: {
@@ -713,7 +713,7 @@ export function collectEvidenceSignals(params?: {
       target: "viral_formats_myth_quiz_number",
       severity: "medium",
       score: 70,
-      detail: `Valid 9:16 CREATE contentFormat specs counted myth=${viral.myth} quiz=${viral.quiz} number=${viral.number} (total ${viral.total} < 15)`,
+      detail: `contentFormat specs counted myth=${viral.myth} quiz=${viral.quiz} number=${viral.number} (total ${viral.total} < 15)`,
       measured: true,
     });
   } else if (viral.myth < 5 || viral.quiz < 3 || viral.number < 3) {
@@ -722,7 +722,7 @@ export function collectEvidenceSignals(params?: {
       target: "viral_formats_myth_quiz_number",
       severity: "medium",
       score: 60,
-      detail: `Valid 9:16 CREATE format imbalance myth=${viral.myth} quiz=${viral.quiz} number=${viral.number}`,
+      detail: `Format imbalance myth=${viral.myth} quiz=${viral.quiz} number=${viral.number}`,
       measured: true,
     });
   }

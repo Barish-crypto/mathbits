@@ -365,7 +365,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(computeSceneBudget(90), 15);
   });
 
-  it("resolveM811AudioMode defaults voice_and_music for curated Valid 9:16 CREATE topics", () => {
+  it("resolveM811AudioMode defaults voice_and_music for curated topics", () => {
     assert.equal(
       resolveM811AudioMode({ topic: "ISS Microgravity Myth", envAudioMode: "" }),
       "voice_and_music"
@@ -439,143 +439,143 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
   });
 
-  it("Create trigger option JSDoc names Valid 9:16 CREATE audio/pool honesty", () => {
+  it("Create trigger option JSDoc names audio/pool honesty", () => {
     const typesSrc = fs.readFileSync(path.join(m811Dir, "types.ts"), "utf8");
     assert.match(
       typesSrc,
-      /Audio policy for Valid 9:16 CREATE MP4 \(defaults voice_and_music for curated CREATE topics/
+      /Audio policy for MP4 \(defaults voice_and_music for curated topics/
     );
     assert.match(
       typesSrc,
-      /prioritize Valid 9:16 CREATE myth\/quiz\/number topics in autonomous selection/
+      /prioritize myth\/quiz\/number topics in autonomous selection/
     );
     assert.match(
       typesSrc,
-      /Valid 9:16 CREATE zero-config autonomous mode picks the topic/
+      /zero-config autonomous mode picks the topic/
     );
     assert.match(
       typesSrc,
-      /Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4/
+      /Production profile defaults to real vertical MP4/
     );
     assert.doesNotMatch(typesSrc, /prioritize viral myth_vs_fact \/ quiz_reveal STEM topics/);
   });
 
-  it("Create service header JSDoc names Valid 9:16 CREATE lock/lifecycle honesty", () => {
+  it("Create service header JSDoc names CREATE lock/lifecycle honesty", () => {
     const creatorSrc = fs.readFileSync(path.join(m811Dir, "autonomousCreator.ts"), "utf8");
-    assert.match(creatorSrc, /One-Click Valid 9:16 CREATE Service/);
+    assert.match(creatorSrc, /One-Click CREATE Service/);
     assert.match(creatorSrc, /Atomic per-tenant CREATE lock/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE status \+ active job \+ CREATE history/);
-    assert.match(creatorSrc, /ZERO-CONFIGURATION Valid 9:16 CREATE entry point/);
+    assert.match(creatorSrc, /status \+ active job \+ history/);
+    assert.match(creatorSrc, /ZERO-CONFIGURATION entry point/);
     assert.doesNotMatch(creatorSrc, /Atomic per-tenant creation lock & rapid/);
   });
 
-  it("OpenAPI Create routes document Valid 9:16 CREATE createDefaults and Voice+Music", async () => {
+  it("OpenAPI Create routes document createDefaults and Voice+Music", async () => {
     const { M69_V1_ROUTE_CATALOG } = await import("../m69/openapi.js");
     const status = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/status"
     );
     assert.ok(status, "Expected autonomous-creator status route in OpenAPI catalog");
-    assert.match(status.summary, /Valid 9:16 CREATE/i);
+    assert.match(status.summary, /Get status: active CREATE job/i);
     assert.match(status.summary, /createDefaults/);
     assert.match(status.summary, /format mix|pool remaining/i);
     assert.match(status.summary, /curated_rotate/);
     assert.match(status.summary, /cancelled/i);
     assert.match(status.summary, /total CREATE jobs/i);
-    assert.match(status.summary, /Recent Valid 9:16 CREATE/);
+    assert.match(status.summary, /Recent gallery/);
     assert.match(status.summary, /recent jobs window/i);
     assert.match(status.summary, /skillsAvailableCount/);
     assert.match(status.summary, /recentHistory/);
     assert.match(status.summary, /artifacts\/warnings\/quality|warnings/);
     assert.match(status.summary, /providerPolicy/);
-    assert.match(status.summary, /\$0 CREATE paid switch/);
+    assert.match(status.summary, /\$0 paid switch/);
     assert.match(status.summary, /singularity/i);
-    assert.match(status.summary, /Idle\/Running\/Maintenance CREATE status|Safe Fast/i);
-    assert.match(status.summary, /CREATE Safe Fast/);
-    assert.match(status.summary, /CREATE High\/Medium\/Low/);
-    assert.match(status.summary, /CREATE domains\/skills\/engines/);
-    assert.match(status.summary, /network CREATE honesty/);
+    assert.match(status.summary, /Idle\/Running\/Maintenance status|Safe Fast/i);
+    assert.match(status.summary, /Safe Fast labels/);
+    assert.match(status.summary, /severity High\/Medium\/Low/);
+    assert.match(status.summary, /domains\/skills\/engines/);
+    assert.match(status.summary, /network honesty/);
     assert.match(status.summary, /active CREATE job/);
     const createValidated = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/quality/create-validated"
     );
     assert.ok(createValidated, "Expected quality create-validated route in OpenAPI catalog");
-    assert.match(createValidated.summary, /Valid 9:16 CREATE workflow/);
-    assert.match(createValidated.summary, /CREATE M8\.8 quality gate/);
-    assert.match(createValidated.summary, /CREATE safe repair/);
-    assert.match(createValidated.summary, /CREATE quality report/);
+    assert.match(createValidated.summary, /One-click workflow/);
+    assert.match(createValidated.summary, /M8\.8 quality gate/);
+    assert.match(createValidated.summary, /safe repair/);
+    assert.match(createValidated.summary, /quality report/);
     const composerCreate = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/composer/create"
     );
     assert.ok(composerCreate, "Expected composer create route in OpenAPI catalog");
-    assert.match(composerCreate.summary, /Valid 9:16 CREATE compose/);
-    assert.match(composerCreate.summary, /CREATE Validation/);
+    assert.match(composerCreate.summary, /One-click compose/);
+    assert.match(composerCreate.summary, /Validation/);
     const universalCreate = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/universal-creator/create"
     );
     assert.ok(universalCreate, "Expected universal-creator create route in OpenAPI catalog");
-    assert.match(universalCreate.summary, /Valid 9:16 CREATE end-to-end/);
-    assert.match(universalCreate.summary, /CREATE Skills/);
-    assert.match(universalCreate.summary, /CREATE M8\.8 Quality Gate/);
+    assert.match(universalCreate.summary, /One-click end-to-end/);
+    assert.match(universalCreate.summary, /17 Skills/);
+    assert.match(universalCreate.summary, /M8\.8 Quality Gate/);
     const universalJobs = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/universal-creator/jobs"
     );
     assert.ok(universalJobs);
-    assert.match(universalJobs.summary, /Valid 9:16 CREATE M8\.10 jobs/);
-    assert.match(universalJobs.summary, /CREATE progress/);
+    assert.match(universalJobs.summary, /M8\.10 jobs/);
+    assert.match(universalJobs.summary, /stage-based progress/);
     const createPlan = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/create/plan"
     );
     assert.ok(createPlan, "Expected create/plan route in OpenAPI catalog");
-    assert.match(createPlan.summary, /Valid 9:16 CREATE CreateVideoRequest/);
-    assert.match(createPlan.summary, /CREATE production plan/);
+    assert.match(createPlan.summary, /a CreateVideoRequest/);
+    assert.match(createPlan.summary, /production plan/);
     const universalEdit = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "PATCH" && r.path === "/api/v1/universal-creator/jobs/{id}/edit"
     );
     assert.ok(universalEdit);
-    assert.match(universalEdit.summary, /Valid 9:16 CREATE scene/);
-    assert.match(universalEdit.summary, /CREATE M8\.8 revalidation/);
+    assert.match(universalEdit.summary, /Edit scene/);
+    assert.match(universalEdit.summary, /M8\.8 revalidation/);
     const universalVersions = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/universal-creator/versions"
     );
     assert.ok(universalVersions);
-    assert.match(universalVersions.summary, /Valid 9:16 CREATE experience versions/);
+    assert.match(universalVersions.summary, /experience versions/);
     const vizCreate = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/visualizations/create"
     );
     assert.ok(vizCreate);
-    assert.match(vizCreate.summary, /Valid 9:16 CREATE a semantic-driven M8\.1/);
-    assert.match(vizCreate.summary, /CREATE context/);
+    assert.match(vizCreate.summary, /Create a semantic-driven M8\.1/);
+    assert.match(vizCreate.summary, /M7\.9\/M7\.10 context/);
     const expCreate = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/experiences/create"
     );
     assert.ok(expCreate);
-    assert.match(expCreate.summary, /Valid 9:16 CREATE a semantic-driven M8\.3/);
-    assert.match(expCreate.summary, /CREATE simulations/);
+    assert.match(expCreate.summary, /Create a semantic-driven M8\.3/);
+    assert.match(expCreate.summary, /M8\.2 simulations/);
     const simCreate = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/simulations/experiments"
     );
     assert.ok(simCreate);
-    assert.match(simCreate.summary, /Valid 9:16 CREATE, execute/);
-    assert.match(simCreate.summary, /CREATE simulation experiment/);
+    assert.match(simCreate.summary, /Create, execute/);
+    assert.match(simCreate.summary, /simulation experiment/);
     const exportProfiles = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/exports/profiles"
     );
     assert.ok(exportProfiles);
-    assert.match(exportProfiles.summary, /Valid 9:16 CREATE or update/);
-    assert.match(exportProfiles.summary, /CREATE export profile/);
+    assert.match(exportProfiles.summary, /Create or update/);
+    assert.match(exportProfiles.summary, /export profile/);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );
     assert.ok(create, "Expected autonomous-creator create route in OpenAPI catalog");
-    assert.match(create.summary, /Valid 9:16 CREATE/i);
-    assert.match(create.summary, /Valid 9:16 CREATE job/);
+    assert.match(create.summary, /Zero-configuration CREATE for a CREATE job/i);
+    assert.match(create.summary, /CREATE job/);
     assert.match(create.summary, /voice\+music/i);
     assert.match(create.summary, /createDefaults/);
     assert.match(create.summary, /success and failure/i);
     assert.match(create.summary, /ACTIVE_LOCK_DEDUP/);
     assert.match(create.summary, /IDEMPOTENCY_REPLAY/);
     assert.match(create.summary, /per-tenant CREATE lock/i);
-    assert.match(create.summary, /network CREATE notices/i);
+    assert.match(create.summary, /network notices/i);
     const jobList = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs"
     );
@@ -583,12 +583,12 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(jobList.summary, /createDefaults echo/i);
     assert.match(jobList.summary, /totals/i);
     assert.match(jobList.summary, /catalog remaining|skills/i);
-    assert.match(jobList.summary, /CREATE Voice \+ Music/);
+    assert.match(jobList.summary, /Voice \+ Music/);
     const jobGet = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}"
     );
     assert.ok(jobGet);
-    assert.match(jobGet.summary, /Valid 9:16 CREATE/i);
+    assert.match(jobGet.summary, /Inspect CREATE job/i);
     assert.match(jobGet.summary, /music attribution/i);
     assert.match(jobGet.summary, /agentExecution/i);
     assert.match(jobGet.summary, /growth hashtags/i);
@@ -611,41 +611,41 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(jobGet.summary, /Vision categories|findings categories/i);
     assert.match(jobGet.summary, /requiredCapability/i);
     assert.match(jobGet.summary, /coverApplied/i);
-    assert.match(jobGet.summary, /CREATE job poll|CREATE release/i);
-    assert.match(jobGet.summary, /network CREATE poll honesty/);
+    assert.match(jobGet.summary, /CREATE job poll/i);
+    assert.match(jobGet.summary, /network poll honesty/);
     const jobCancel = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/cancel"
     );
     assert.ok(jobCancel);
-    assert.match(jobCancel.summary, /Valid 9:16 CREATE/i);
+    assert.match(jobCancel.summary, /Cancel an active CREATE job/i);
     assert.match(jobCancel.summary, /CANCELLED|per-tenant/i);
-    assert.match(jobCancel.summary, /Esc dismisses CREATE notices only/i);
+    assert.match(jobCancel.summary, /Esc dismisses notices only/i);
     assert.match(jobCancel.summary, /per-tenant CREATE lock/i);
     const jobRetry = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/retry"
     );
     assert.ok(jobRetry);
-    assert.match(jobRetry.summary, /Valid 9:16 CREATE/i);
+    assert.match(jobRetry.summary, /retry a FAILED CREATE job/i);
     assert.match(jobRetry.summary, /bounded retries|RETRY_LIMIT/i);
-    assert.match(jobRetry.summary, /pressing CREATE for a fresh Valid 9:16 CREATE job/i);
+    assert.match(jobRetry.summary, /pressing CREATE for a fresh CREATE job/i);
     const jobVideo = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/video"
     );
     assert.ok(jobVideo);
-    assert.match(jobVideo.summary, /validated Valid 9:16 CREATE MP4/i);
-    assert.match(jobVideo.summary, /Valid video_mp4/i);
-    assert.match(jobVideo.summary, /verified CREATE preview player/);
+    assert.match(jobVideo.summary, /validated MP4/i);
+    assert.match(jobVideo.summary, /valid video_mp4/i);
+    assert.match(jobVideo.summary, /verified preview player/);
     const jobDownload = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/download"
     );
     assert.ok(jobDownload);
-    assert.match(jobDownload.summary, /Valid 9:16 CREATE artifact/i);
+    assert.match(jobDownload.summary, /SHA-256 artifact/i);
     assert.match(jobDownload.summary, /SHA-256/i);
-    assert.match(jobDownload.summary, /rejects Invalid CREATE|artifactId/i);
-    assert.match(jobDownload.summary, /marks Invalid CREATE as not downloadable/);
+    assert.match(jobDownload.summary, /rejects invalid artifacts|artifactId/i);
+    assert.match(jobDownload.summary, /marks invalid artifacts as not downloadable/);
   });
 
-  it("Create route echoes createDefaults on failure and uses Valid 9:16 CREATE maintenance copy", async () => {
+  it("Create route echoes createDefaults on failure and uses CREATE maintenance copy", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -658,17 +658,17 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(routeSrc, /Still echo createDefaults on failure/);
     assert.match(
       routeSrc,
-      /Valid 9:16 CREATE is paused for maintenance/
+      /CREATE is paused for maintenance/
     );
     assert.match(
       routeSrc,
-      /Viewers cannot trigger Valid 9:16 CREATE/
+      /Viewers cannot trigger CREATE/
     );
-    assert.match(routeSrc, /Viewers cannot cancel Valid 9:16 CREATE jobs/);
-    assert.match(routeSrc, /Viewers cannot retry Valid 9:16 CREATE jobs/);
+    assert.match(routeSrc, /Viewers cannot cancel CREATE jobs/);
+    assert.match(routeSrc, /Viewers cannot retry CREATE jobs/);
   });
 
-  it("Create status exposes totalCancelled for Valid 9:16 CREATE honesty strip", async () => {
+  it("Create status exposes totalCancelled for honesty strip", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -680,24 +680,24 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
     assert.match(creatorSrc, /skillsAvailableCount,/);
     assert.match(creatorSrc, /listCanonicalSkills\(\)/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE cancelled by request/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE cancelled while queued/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE safe retry attempt/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE lock acquired/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE evaluating topic sources/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE researching & fact-checking/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE evaluating mandatory M8\.8/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE completed "/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE rendering 9:16 MP4 \(Voice \+ Music/);
-    assert.match(creatorSrc, /Valid 9:16 CREATE failed:/);
-    assert.match(creatorSrc, /M811_RETRY_NOT_ALLOWED: Valid 9:16 CREATE job/);
-    assert.match(creatorSrc, /M811_RETRY_LIMIT_EXCEEDED: Valid 9:16 CREATE job/);
-    assert.match(creatorSrc, /M811_TENANT_LOCK_BUSY: Another Valid 9:16 CREATE job/);
-    assert.match(creatorSrc, /M811_VIDEO_NOT_AVAILABLE: Valid 9:16 CREATE job/);
-    assert.match(creatorSrc, /M811_ARTIFACT_INVALID_OR_MISSING: Valid 9:16 CREATE artifact/);
+    assert.match(creatorSrc, /Cancelled by request/);
+    assert.match(creatorSrc, /Cancelled while queued/);
+    assert.match(creatorSrc, /Safe retry attempt/);
+    assert.match(creatorSrc, /CREATE lock acquired/);
+    assert.match(creatorSrc, /Evaluating topic sources/);
+    assert.match(creatorSrc, /Researching & fact-checking/);
+    assert.match(creatorSrc, /Evaluating mandatory M8\.8/);
+    assert.match(creatorSrc, /Completed "/);
+    assert.match(creatorSrc, /Rendering 9:16 MP4 \(Voice \+ Music/);
+    assert.match(creatorSrc, /Failed: \$\{job\.error\.message\}/);
+    assert.match(creatorSrc, /M811_RETRY_NOT_ALLOWED: CREATE job/);
+    assert.match(creatorSrc, /M811_RETRY_LIMIT_EXCEEDED: CREATE job/);
+    assert.match(creatorSrc, /M811_TENANT_LOCK_BUSY: Another CREATE job/);
+    assert.match(creatorSrc, /M811_VIDEO_NOT_AVAILABLE: CREATE job/);
+    assert.match(creatorSrc, /M811_ARTIFACT_INVALID_OR_MISSING: artifact/);
   });
 
-  it("Create jobs list echoes createDefaults and Valid 9:16 CREATE totals", async () => {
+  it("Create jobs list echoes createDefaults and totals", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -709,8 +709,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(routeSrc, /autonomous-creator\/jobs/);
     assert.match(routeSrc, /createDefaults: status\.createDefaults/);
     assert.match(routeSrc, /totalCancelled: status\.totalCancelled/);
-    assert.match(routeSrc, /Valid 9:16 CREATE job operation failed/);
-    assert.match(routeSrc, /Valid 9:16 CREATE failed/);
+    assert.match(routeSrc, /CREATE job operation failed/);
+    assert.match(routeSrc, /CREATE job failed/);
     assert.match(routeSrc, /TENANT_LOCK_BUSY/);
   });
 
@@ -746,7 +746,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(viralSceneCountMismatchWarning("Huffman Coding Compression", 5), null);
   });
 
-  it("resolveViralCoverTitle prefers curated ≤2s hooks for Valid 9:16 CREATE topics", async () => {
+  it("resolveViralCoverTitle prefers curated ≤2s hooks for curated topics", async () => {
     const { resolveViralCoverTitle } = await import("./visualFrameQa.js");
     assert.equal(
       resolveViralCoverTitle("ISS Microgravity Myth", "Some long localized title"),
@@ -1654,7 +1654,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     }
   });
 
-  it("selectAutonomousTopic attaches curated contentFormat for Valid 9:16 CREATE topics", async () => {
+  it("selectAutonomousTopic attaches curated contentFormat for curated topics", async () => {
     const { selectAutonomousTopic } = await import("./topicAndResearch.js");
     const os = await import("node:os");
     const path = await import("node:path");
@@ -1923,7 +1923,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(numberStory.contentFormat, "surprising_number");
     assert.ok(numberStory.storyboardHint && /90s/i.test(numberStory.storyboardHint));
 
-    // Valid 9:16 CREATE rotates instead of TOPIC_POOL_EXHAUSTED when curated pool is fully used.
+    // CREATE rotates instead of TOPIC_POOL_EXHAUSTED when curated pool is fully used.
     const producedAll = VIRAL_CURATED_TOPICS.map((v) => {
       const truth = buildM810SemanticTruth(v.topic);
       return {
@@ -1940,8 +1940,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(rotated.rotationUsed, true);
     assert.ok(
       VIRAL_CURATED_TOPICS.some((v) => v.topic === rotated.selectedTopic),
-      `Expected Valid 9:16 CREATE rotation to stay in curated pool, got "${rotated.selectedTopic}"`
+      `Expected rotation to stay in curated pool, got "${rotated.selectedTopic}"`
     );
-    assert.match(rotated.rationale, /Valid 9:16 CREATE pool exhausted/i);
+    assert.match(rotated.rationale, /Pool exhausted/i);
   });
 });

@@ -24,7 +24,7 @@ import { analyzeRetention } from "../content/retentionEngine.js";
 import { scoreContent, SCORE_DISCLAIMER } from "../content/contentScore.js";
 import type { FactClaim, ScriptVariant, StoryBeat } from "../content/types.js";
 import { detectClipping, detectSilenceRatio } from "../audio/audioScore.js";
-import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
+import { deepInspectMp4, type DeepMp4Report } from "../analysis/mp4DeepInspect.js";
 import { analyzeSubtitlesCalibrated } from "../analysis/subtitleCalibrated.js";
 import { platformCapabilityRegistry } from "../distribution/platformCapabilityRegistry.js";
 import { platformMetadataEngine } from "../distribution/platformMetadataEngine.js";
@@ -544,6 +544,8 @@ export async function runM31TikTokIntegration(params: {
   loudnormApplied?: boolean;
   loudnormTargetLufs?: number;
   tiktokSafeZoneCompliant?: boolean;
+  /** Deep-inspect đã chạy cho đúng bản MP4 này (QA/repair): SAVING không decode frame lại. */
+  cachedDeepInspect?: DeepMp4Report | null;
 }): Promise<M31TikTokProductionIntegration> {
   const locale: M89VideoLocale = params.locale ?? DEFAULT_M89_VIDEO_LOCALE;
   const { localizedTitle, script, beats, claims } = buildContentInputsFromExperience(
@@ -622,7 +624,7 @@ export async function runM31TikTokIntegration(params: {
       : path.join(path.dirname(params.mp4Path), "qa_frames");
     fs.mkdirSync(inspectDir, { recursive: true });
 
-    const deep = await deepInspectMp4(params.mp4Path, inspectDir);
+    const deep = params.cachedDeepInspect ?? (await deepInspectMp4(params.mp4Path, inspectDir));
     probedWidth = deep.width ?? null;
     probedHeight = deep.height ?? null;
     probedDurationSec = deep.durationSec ?? null;
@@ -634,8 +636,16 @@ export async function runM31TikTokIntegration(params: {
       deep.durationSec && deep.durationSec > 0
         ? deep.durationSec
         : params.experience.timeline.totalEstimatedDurationSec;
-    const silence = await detectSilenceRatio(params.mp4Path, durForAudio);
-    const clip = await detectClipping(params.mp4Path);
+    // deep-inspect đã đo silence/clipping trong cùng lượt decode audio;
+    // đo lại bằng 2 lượt ffmpeg nữa trong SAVING là việc trùng.
+    const silence =
+      typeof deep.silenceRatio === "number"
+        ? { ratio: deep.silenceRatio, silenceSec: deep.silenceRatio * durForAudio }
+        : await detectSilenceRatio(params.mp4Path, durForAudio);
+    const clip =
+      typeof deep.clipped === "boolean"
+        ? { clipped: deep.clipped, peak: undefined as number | undefined }
+        : await detectClipping(params.mp4Path);
     const audioPassed = deep.hasAudio && silence.ratio < 0.45 && !clip.clipped;
 
     const subWorkDir = params.jobArtifactDir ?? path.dirname(params.mp4Path);

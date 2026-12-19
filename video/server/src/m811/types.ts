@@ -114,7 +114,7 @@ export interface M811TopicSelectionRecord {
   normalizedTopic: string;
   domain: string;
   language: string;
-  /** Curated Valid 9:16 CREATE format when topic matches myth/quiz/number registry. */
+  /** Curated format when topic matches myth/quiz/number registry. */
   contentFormat?: "explainer" | "myth_vs_fact" | "quiz_reveal" | "surprising_number";
   sourcePriorityUsed: M811TopicSourcePriority;
   configuredBrandId: string;
@@ -391,11 +391,11 @@ export interface M811TriggerOptions {
   tenantId: string;
   ownerId: string;
   idempotencyKey?: string;
-  /** Optional explicit user topic; when omitted/blank, Valid 9:16 CREATE zero-config autonomous mode picks the topic */
+  /** Optional explicit user topic; when omitted/blank, zero-config autonomous mode picks the topic */
   topic?: string;
   /** Gói chủ đề GHI (ghi-topic-package.v1, unknown JSON) — adapter map thẳng vào TopicBrief ở RESEARCHING. */
   ghiPackage?: unknown;
-  /** Audio policy for Valid 9:16 CREATE MP4 (defaults voice_and_music for curated CREATE topics; music_only when explicit/env forces it). */
+  /** Audio policy for MP4 (defaults voice_and_music for curated topics; music_only when explicit/env forces it). */
     audioMode?: string | null;
     /** Requested total MP4 duration in seconds. Defaults to 90 and is validated against sceneCount. */
     durationTargetSec?: number | string | null;
@@ -403,7 +403,7 @@ export interface M811TriggerOptions {
     language?: string | null;
     /** Requested scene count. Defaults to 15; validated against durationTargetSec (min 1.5s/scene). */
     sceneCount?: number | string | null;
-    /** When true (or M811_PREFER_VIRAL=1), prioritize Valid 9:16 CREATE myth/quiz/number topics in autonomous selection */
+    /** When true (or M811_PREFER_VIRAL=1), prioritize myth/quiz/number topics in autonomous selection */
     preferViralFormats?: boolean | string | null;
     /**
      * When true (or MATHBITS_ALLOW_TOPIC_REPEAT=1), disable the near-duplicate
@@ -415,9 +415,9 @@ export interface M811TriggerOptions {
     textOverlay?: M89TextOverlayCue[];
     /** Câu trả lời clarification đã gắn vào topic khi resume cùng job. */
     clarificationAnswer?: string;
-  /** Default true for /create UI responsiveness; false or waitForCompletion for synchronous CREATE runs/tests */
+  /** Default true for /create UI responsiveness; false or waitForCompletion for synchronous runs/tests */
   async?: boolean;
-  /** Production CREATE profile defaults to real vertical Valid 9:16 CREATE MP4 + standalone offline package */
+  /** Production profile defaults to real vertical MP4 + standalone offline package */
   produceVideo?: boolean;
   /** Optional internal/test defect injector (never exposed in normal user UI) */
   _testDefect?: "bitcoin_neural_poison" | "subtitle_overflow" | "invalid_si_unit" | "audio_failure" | "core_model_failure";

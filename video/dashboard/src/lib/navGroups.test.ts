@@ -12,8 +12,8 @@ describe("AppNav IA groups (M8.11 pruned)", () => {
   it("Primary nav only points to / and /create", () => {
     const hrefs = PRIMARY.map((l) => l.href);
     assert.deepEqual(hrefs, ["/", "/create"]);
-    assert.equal(PRIMARY.find((l) => l.href === "/create")?.label, "Valid 9:16 CREATE");
-    assert.equal(STUDIO_MODULE_NAV.find((l) => l.href === "/create")?.label, "Valid 9:16 CREATE");
+    assert.equal(PRIMARY.find((l) => l.href === "/create")?.label, "CREATE");
+    assert.equal(STUDIO_MODULE_NAV.find((l) => l.href === "/create")?.label, "CREATE");
   });
 
   it("no duplicate hrefs inside Primary", () => {
@@ -36,11 +36,11 @@ describe("AppNav IA groups (M8.11 pruned)", () => {
     for (const item of QUICK_ACCESS_HUB) {
       assert.ok(item.label.trim().length > 0, `Missing label for ${item.href}`);
       assert.ok(item.description.trim().length > 0, `Missing description for ${item.href}`);
-      assert.match(item.label, /Valid 9:16 CREATE/i, `Create hub label must name Valid 9:16 CREATE (${item.href})`);
+      assert.match(item.label, /CREATE/i, `Create hub label must name CREATE (${item.href})`);
       assert.match(
         item.description,
-        /Valid 9:16 CREATE/i,
-        `Create hub description must name Valid 9:16 CREATE (${item.href})`
+        /CREATE/i,
+        `Create hub description must name CREATE (${item.href})`
       );
     }
   });

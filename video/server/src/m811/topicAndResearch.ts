@@ -39,7 +39,7 @@ import { parseAudioMode } from "./createOptions.js";
 
 /**
  * Default audio path for M8.11 renders:
- * explicit opt > env > Valid 9:16 CREATE topic (myth/quiz/number) → voice_and_music > music_only.
+ * explicit opt > env > topic (myth/quiz/number) → voice_and_music > music_only.
  * VOICE_ONLY is explicit-only; it never falls back to music.
  */
 export function resolveM811AudioMode(params: {
@@ -62,7 +62,7 @@ export function resolveM811AudioMode(params: {
 }
 
 /**
- * MathBits Valid 9:16 CREATE shorts: viral-first curated pool by default.
+ * MathBits shorts: viral-first curated pool by default.
  * explicit false / M811_PREFER_VIRAL=0|false|off turns it off; =1|true|on forces on.
  */
 export function resolveM811PreferViral(params: {
@@ -127,7 +127,7 @@ export function auditViralCuratedTopicRegistry(): {
   return { ok: failures.length === 0, failures, counts };
 }
 
-/** Remaining unused Valid 9:16 CREATE topics by format (Create pool honesty). */
+/** Remaining unused topics by format (Create pool honesty). */
 export function countViralRemainingByFormat(
   producedTopicsLower: Iterable<string>
 ): { myth_vs_fact: number; quiz_reveal: number; surprising_number: number } {
@@ -898,7 +898,7 @@ export function selectAutonomousTopic(params: {
     params.preferViralFormats === true ||
     (params.preferViralFormats !== false && process.env.M811_PREFER_VIRAL === "1");
   if (preferViral) {
-    // Create stays inside the curated Valid 9:16 CREATE pool (rotate when exhausted) — no silent catalog fallback.
+    // Create stays inside the curated pool (rotate when exhausted) — no silent catalog fallback.
     VIRAL_CURATED_TOPICS.forEach((entry, idx) => {
       addCandidate(entry.topic, "CONFIGURED_SERIES", entry.educationalValue, entry.feasibility, 0.96, idx);
     });
@@ -1009,7 +1009,7 @@ export function selectAutonomousTopic(params: {
   if (eligible.length > 0) {
     chosen = eligible[0]!;
   } else if (preferViral) {
-    // Valid 9:16 CREATE: when the curated myth/quiz/number pool is fully used, rotate
+    // CREATE: when the curated myth/quiz/number pool is fully used, rotate
     // least-used domain rather than blocking operators on USER_TOPIC_QUEUE.
     const viralRotated = evaluations
       .slice()
@@ -1024,7 +1024,7 @@ export function selectAutonomousTopic(params: {
       });
     if (viralRotated.length === 0) {
       const err = new Error(
-        `TOPIC_POOL_EXHAUSTED: Valid 9:16 CREATE curated pool is empty — no myth / quiz / number candidates available for CREATE.`
+        `TOPIC_POOL_EXHAUSTED: Curated pool is empty — no myth / quiz / number candidates available for CREATE.`
       );
       err.name = "TopicPoolExhaustedError";
       throw err;
@@ -1066,7 +1066,7 @@ export function selectAutonomousTopic(params: {
     configuredNicheId: brandPref.nicheId,
     rationale: rotationUsed
       ? preferViral
-        ? `Valid 9:16 CREATE pool exhausted (${evaluations.length} curated candidates already produced); rotated least-used domain "${chosen.domain}" ("${chosen.topic}") for CREATE. No live trend claims made.`
+        ? `Pool exhausted (${evaluations.length} curated candidates already produced); rotated least-used domain "${chosen.domain}" ("${chosen.topic}") for CREATE. No live trend claims made.`
         : `All ${evaluations.length} catalog candidates were previously produced; rotated least-used domain "${chosen.domain}" ("${chosen.topic}", score=${chosen.compositeScore}). No live trend claims made.`
       : `Selected "${chosen.topic}" (${chosen.domain}) from ${chosen.source} with composite score ${chosen.compositeScore} after evaluating ${evaluations.length} candidates (${rejectedCount} duplicate/near-duplicate filtered). No unverified trend claims made.`,
     rotationUsed,

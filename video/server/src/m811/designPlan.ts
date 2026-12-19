@@ -34,10 +34,11 @@ import { numbersIn } from "./numbers.js";
 export { numbersIn };
 import {
   deriveSceneGraph,
+  sceneGraphSignature,
   validateSceneGraph,
   type SceneGraph,
 } from "./sceneGraph.js";
-export { deriveSceneGraph, validateSceneGraph };
+export { deriveSceneGraph, sceneGraphSignature, validateSceneGraph };
 export type {
   SceneGraph,
   SceneGraphEdge,
@@ -156,7 +157,13 @@ export function buildSceneVisualEvents(input: {
   const count = Math.max(2, Math.ceil(span / 1.8));
   const kinds = EVENT_KINDS_BY_GRAMMAR[input.grammar] ?? EVENT_KINDS_BY_GRAMMAR.flow;
   const shortenLabel = (l: string): string => {
-    const clean = displayLabelText(l).replace(/[.;:]$/, "");
+    // Nhãn vai storyboard đứng đầu objective/anchor ("Hiểu lầm thường
+    // gặp: ...") là planning language: gỡ prefix vai trước khi cắt mệnh
+    // đề, nếu không clause đầu tiên chính là nhãn vai trần (job Avogadro
+    // repair sinh STEP_LABEL_REPEATED từ chính đường này).
+    const clean = displayLabelText(stripRoleLabelPrefix(l)).replace(/[.;:]$/, "");
+    // Placeholder gate ngắn "? lần đoán" chờ payoff là nhãn hợp lệ.
+    if (/^\?\s+\S+( \S+)?$/.test(clean)) return clean;
     // Nhãn bước phải là mệnh đề trọn: không cắt theo số từ thành mảnh cụt
     // ("quang cầu trong quá trình", "trời trong quá khi" — job sét vòng 3).
     // Nhãn dài thì lấy mệnh đề con trọn đầu tiên vừa khung; không có mệnh
@@ -168,12 +175,23 @@ export function buildSceneVisualEvents(input: {
     const clauses = clean
       .split(/(?<=[,;:])\s+|\s+—\s+/)
       .map((c) => c.trim().replace(/[,;:]$/, ""))
-      .filter(Boolean);
-    for (const clause of clauses) {
-      if (words(clause).length >= 3 && words(clause).length <= 10 &&
-          !isTruncatedText(clause) && !isStepLabelFragment(clause)) {
-        return clause;
-      }
+      .filter(Boolean)
+      // Mệnh đề dài >10 từ tách tại liên từ thành mệnh đề con trọn
+      // ("phân tử nước gồm nguyên tử hydro và nguyên tử oxy" -> phần
+      // đầu 7 từ) thay vì bỏ nhãn thành event rỗng.
+      .flatMap((c) => words(c).length > 10
+        ? [c, ...c.split(/\s+(?:và|thành|trong|khi|quanh|trước|sau|trên|dưới|bằng|theo|với|nên|ở|cùng|không|của|cho|ra|xuống|lên)\s+/)
+            .map((p) => p.trim()).filter(Boolean)]
+        : [c]);
+    // Ưu tiên mệnh đề nội dung dài nhất: "cơ thể người: nguyên tử dày
+    // đặc khắp mọi mô" không rút thành element trần "cơ thể người".
+    const validClauses = clauses.filter((clause) =>
+      words(clause).length >= 3 && words(clause).length <= 10 &&
+      !isTruncatedText(clause) && !isStepLabelFragment(clause) &&
+      !isGenericRoleLabel(clause) && !isGenericMechanismLabel(clause) &&
+      !clause.includes("?"));
+    if (validClauses.length > 0) {
+      return validClauses.sort((a, b) => words(b).length - words(a).length)[0]!;
     }
     // Không mệnh đề trọn nào vừa khung: bỏ nhãn, không cắt ngang.
     return "";
@@ -181,8 +199,36 @@ export function buildSceneVisualEvents(input: {
   const cleanLabels = [...new Set(
     input.labels
       .map(shortenLabel)
-      .filter((l) => l && words(l).length >= 3 && !isTruncatedText(l) && !isStepLabelFragment(l) && !isRawVariableLabel(l) && !hasNonViNumberFormat(l) && !/\.\.\.|…/.test(l) && !isMetaText(l) && !isPureNumberText(l))
+      // Placeholder gate ngắn "? lần đoán" là nhãn chờ payoff hợp lệ;
+      // "?" giữa mệnh đề che số ("khoảng? nguyên tử") mới bị loại.
+      .filter((l) => l && (/^\?\s+\S+( \S+)?$/.test(l) ||
+        (words(l).length >= 3 && !isTruncatedText(l) && !isStepLabelFragment(l) && !isRawVariableLabel(l) && !hasNonViNumberFormat(l) && !/\.\.\.|…/.test(l) && !isMetaText(l) && !isPureNumberText(l) && !isGenericRoleLabel(l) && !isGenericMechanismLabel(l) && !hasMaskedStatPlaceholder(l) && !l.includes("?"))))
   )];
+  // Mọi nhãn ứng viên bị cổng generic/placeholder/công thức loại:
+  // suy nhãn dự phòng từ chính label gốc đã gỡ token công thức/số che,
+  // không bao giờ để event label rỗng (validator chặn plan).
+  if (cleanLabels.length === 0) {
+    for (const raw of input.labels) {
+      const cleaned = displayLabelText(stripRoleLabelPrefix(raw))
+        .replace(/[?≈=<>·…]/g, " ")
+        .replace(/\.\.\./g, " ")
+        .split(/\s+/)
+        .filter((w) => w && !/^[\d.,()^]+$/.test(w) && !/^[A-Za-z]\(/.test(w) &&
+          !/^[A-Za-z]$/.test(w))
+        .slice(0, 8)
+        .join(" ")
+        .trim();
+      if (words(cleaned).length >= 3 && !isTruncatedText(cleaned) &&
+          !isStepLabelFragment(cleaned) && !isMetaText(cleaned) &&
+          !isGenericRoleLabel(cleaned) && !isGenericMechanismLabel(cleaned)) {
+        cleanLabels.push(cleaned);
+        break;
+      }
+    }
+    if (cleanLabels.length === 0) {
+      cleanLabels.push("cơ chế đang diễn ra trên hình");
+    }
+  }
   const used = input.usedLabels ?? new Set<string>();
   // Dedupe theo dạng chuẩn hoá (validator/QA so nhãn không phân biệt hoa
   // thường/dấu): "Binary Search..." và "binary Search..." là một nhãn.
@@ -210,8 +256,13 @@ export function buildSceneVisualEvents(input: {
       if (!used.has(labelKey(cand)) && !inScene.has(labelKey(cand)) &&
           !isTruncatedText(cand) && !isStepLabelFragment(cand)) return cand;
     }
-    // Đếm theo toàn plan để nhãn dự phòng cũng không lặp giữa các scene.
-    return `${base} (bước ${used.size + 1})`;
+    // Đếm theo toàn plan để nhãn dự phòng cũng không lặp giữa các
+    // scene; hậu tố chữ cái, không số (số đếm có thể trùng stat
+    // payoff và bị cổng PAYOFF_STAT_LEAK bắt oan).
+    const suffix =
+      String.fromCharCode(65 + Math.floor(used.size / 26) % 26) +
+      String.fromCharCode(65 + (used.size % 26));
+    return `${base} (bước ${suffix})`;
   };
   const events: SceneVisualEvent[] = [];
   for (let i = 0; i < count; i++) {
@@ -253,7 +304,10 @@ export type SceneMechanismPrimitive =
   // thật thay vì board chữ/số generic.
   | "buoyancy_density"
   | "molecular_lattice"
-  | "stratified_layers";
+  | "stratified_layers"
+  // Họ số mũ/Avogadro (vòng 4, job Human Body 7e27 Atoms): cơ thể người
+  // + trường hạt nguyên tử + thang lũy thừa mười đếm bậc độ lớn.
+  | "exponent_scale";
 
 /**
  * Registry primitive renderer hỗ trợ. Validator/QA chặn primitive ngoài
@@ -271,6 +325,7 @@ export const SCENE_MECHANISM_PRIMITIVES: readonly SceneMechanismPrimitive[] = [
   "buoyancy_density",
   "molecular_lattice",
   "stratified_layers",
+  "exponent_scale",
 ] as const;
 
 export function isSupportedMechanismPrimitive(primitive: string): boolean {
@@ -664,6 +719,9 @@ const META_TEXT_PATTERNS: RegExp[] = [
   /hiện dần/i,
   /đúng plan|theo plan|theo scene|trong scene|scene này/i,
   /thân bài cảnh|chủ thể động dẫn mắt|chừa khoảng trống|hook nghịch lý|payoff sớm|anchor badge/i,
+  // "hook số" (card curated) là nhãn planning tiếng Anh, không phải
+  // đối tượng visual (frame thật job Avogadro).
+  /\bhook\b/i,
   /claim truy|chứng minh bằng claim/i,
   /\boverlay\b|\bcaption cue\b/i,
 ];
@@ -701,6 +759,111 @@ export function isGenericRoleLabel(text: string): boolean {
 }
 
 /**
+ * Gỡ prefix nhãn vai storyboard ("Hiểu lầm thường gặp: ...", "Kiểm
+ * chứng lại: ...") khỏi chữ nội dung. Objective/anchor giữ prefix vai
+ * cho mạch cảnh, nhưng nhãn bước/caption không bao giờ được là nhãn
+ * vai trần — repair vòng 1 job Avogadro cắt clause đầu thành đúng
+ * nhãn vai và tự sinh STEP_LABEL_REPEATED.
+ */
+export function stripRoleLabelPrefix(text: string): string {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const colon = t.indexOf(": ");
+  if (colon > 0 && isGenericRoleLabel(t.slice(0, colon))) {
+    return t.slice(colon + 2).trim();
+  }
+  return t;
+}
+
+/**
+ * Đối tượng generic không phải vật thể/khái niệm thật: "giá trị" (sản
+ * phẩm humanize biến lạ N_A -> "giá trị a" rồi trích thành element),
+ * "khái niệm đang xét", "đại lượng", "trạng thái", "liên kết" đứng
+ * trần... Element/nhãn neo vào các từ này là hộp chữ generic lặp khắp
+ * khung hình (frame thật job Avogadro: "trạng thái của giá trị",
+ * "liên kết của giá trị", "cột tỉ lệ của giá trị", "trục số của giá
+ * trị", "giá trị là nơi cơ chế diễn ra" x4).
+ */
+const GENERIC_OBJECT_PHRASES = new Set([
+  "gia tri", "khai niem", "khai niem dang xet", "khai niem chinh",
+  "dai luong", "dai luong dang xet", "trang thai", "lien ket",
+  "doi tuong", "noi dung", "co che", "phan tu", "yeu to",
+  "thong so", "tham so", "bien so", "ket qua", "hien tuong dang xet",
+]);
+
+export function isGenericObjectPhrase(text: string): boolean {
+  const folded = fold(String(text || ""))
+    .replace(/[?.!,;:"“”'()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!folded) return true;
+  if (GENERIC_OBJECT_PHRASES.has(folded)) return true;
+  // "giá trị a" / "giá trị x": placeholder biến, không phải đối tượng.
+  if (/^gia tri [a-z]$/.test(folded)) return true;
+  return false;
+}
+
+/**
+ * Nhãn ghép máy móc "X của Y" khi Y không phải đối tượng thật, hoặc
+ * template element trần ("giá trị là nơi cơ chế diễn ra", "giá trị
+ * thay đổi trạng thái"). X là khung vẽ (trạng thái/liên kết/cột tỉ
+ * lệ/trục số/cột giá trị/ô dữ liệu/bước xử lý/quá trình biến đổi...)
+ * và Y generic/mảnh thì nhãn không nói gì về cơ chế — cấm ở builder,
+ * validator và QA. Y là đối tượng thật ("cột tỉ lệ của cơ thể người",
+ * "trạng thái của cục băng") vẫn hợp lệ.
+ */
+const GENERIC_LABEL_FRAMES = [
+  "trang thai", "lien ket", "cot ti le", "truc so", "cot gia tri",
+  "o du lieu", "buoc xu ly", "qua trinh bien doi", "qua trinh cua",
+  "ket qua", "ky vong", "quy luat", "so hang tiep theo", "moc",
+  "truc", "cot so sanh", "so lieu so sanh", "trang thai con lai",
+  "tam quy dao", "nguon phat", "huong chuyen dong", "bien do song",
+  "do lon hai luc", "ti le kha nang", "cac moc", "cac so hang",
+];
+
+export function isGenericMechanismLabel(text: string): boolean {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return true;
+  if (isGenericObjectPhrase(t) || isGenericRoleLabel(t)) return true;
+  const folded = fold(t).replace(/[?.!,;:]+$/g, "").trim();
+  // Template element trần ghép máy móc từ element generic.
+  const template = folded.match(
+    /^(.+?) (la noi co che dien ra|thay doi trang thai|dang bien doi ro dan|duoc doi chieu ro dan)$/
+  );
+  if (template && isGenericObjectPhrase(template[1]!)) return true;
+  for (const frame of GENERIC_LABEL_FRAMES) {
+    const prefix = `${frame} cua `;
+    if (folded.startsWith(prefix)) {
+      const object = folded.slice(prefix.length).trim();
+      // Fragment check trên text gốc có dấu: "trao đổi khí" là đối
+      // tượng thật, bản fold "trao doi khi" bị verb-fragment bắt oan.
+      const rawObject = t.slice(prefix.length).trim();
+      if (isGenericObjectPhrase(object) || isMechanismElementFragment(rawObject)) {
+        return true;
+      }
+    }
+  }
+  // "X gắn với giá trị" / "X — giá trị": neo vào đối tượng generic.
+  const anchored = folded.match(/(?:gan voi|—|-)\s*(.+)$/);
+  if (anchored && isGenericObjectPhrase(anchored[1]!.trim())) return true;
+  // Template pha/beat không chứa đối tượng thật nào của claim.
+  if (/^(khi|luc|o) (bien doi tiep dien|trang thai (ro dan|thay doi)|doi chieu ket qua|kiem chung lai)(,? trang thai thay doi)?$/.test(folded)) {
+    return true;
+  }
+  if (/^(co che bat dau tu nguyen nhan truc tiep|ung dung thuc te dung dung co che|diem quyet dinh cuoi cung nam o buoc)$/.test(folded)) {
+    return true;
+  }
+  return false;
+}
+
+/** Chữ chứa placeholder che stat payoff ("?×?²⁷", "? kg") — không lên nhãn bước. */
+export function hasMaskedStatPlaceholder(text: string): boolean {
+  const t = String(text || "");
+  return /\?\s*[×x]\s*\?/.test(t) || /(^|\s)\?\s*(kg|g|mol|nguyên tử|atom)\b/i.test(t) ||
+    /\?\s*[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t) ||
+    /\b(khoảng|chứa|đạt|gấp)\?\s/.test(t);
+}
+
+/**
  * Element mechanism không phải vật thể/khái niệm thật: số thuần, hook/câu
  * hỏi, nhãn vai generic, chữ meta, hoặc mệnh đề dài nguyên câu.
  */
@@ -708,6 +871,7 @@ export function isNonPhysicalMechanismElement(element: string): boolean {
   const t = String(element || "").trim();
   if (!t) return true;
   if (isMetaText(t) || isPureNumberText(t) || isGenericRoleLabel(t)) return true;
+  if (isGenericObjectPhrase(t) || isGenericMechanismLabel(t)) return true;
   if (isMechanismElementFragment(t) || isRawVariableLabel(t)) return true;
   if (/\?/.test(t)) return true;
   const folded = fold(t);
@@ -763,6 +927,9 @@ const SINGLE_FRAGMENT_WORDS = new Set([
 const EXACT_FRAGMENT_PHRASES = new Set([
   "truc giac", "dong cuc", "troi nhin", "dat nhiet", "trong qua trinh",
   "trong qua khi", "qua trinh", "trang thai", "dieu nay", "hien tuong",
+  // Frame thật job Avogadro.
+  "uong lien tuc", "hook so", "lon phu thuoc", "uoc luong bac",
+  "gia tri",
 ]);
 const FRAGMENT_END_WORDS = new Set([
   "cuc", "trong", "qua", "khi", "va", "la", "cua", "de", "voi", "cho",
@@ -834,7 +1001,10 @@ export function isStepLabelFragment(label: string): boolean {
   const fw = fold(t).replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
   if (fw.length < 3) return true;
   if (["ngot", "kich", "hoa", "troi", "dot"].includes(fw[0]!)) return true;
-  if (FRAGMENT_STARTERS.has(fw[0]!) && fw[0] !== "khi" && fw[0] !== "trong") return true;
+  // "băng" (chủ ngữ thật) fold trùng "bằng" (giới từ mảnh): xét chữ gốc.
+  const rawFirst = t.split(/\s+/).filter(Boolean)[0]?.toLowerCase() ?? "";
+  if (FRAGMENT_STARTERS.has(fw[0]!) && fw[0] !== "khi" && fw[0] !== "trong" &&
+      !["băng", "cơ", "mặt", "điện", "động"].includes(rawFirst)) return true;
   const joined = fw.join(" ");
   if (/(trong qua trinh|trong qua khi|qua trinh|dang trong|bat dau trong)$/.test(joined)) return true;
   if (joined.includes("trong qua khi")) return true;
@@ -847,7 +1017,8 @@ export function isStepLabelFragment(label: string): boolean {
 const VARIABLE_BASE_NAMES: Record<string, string> = {
   t: "nhiệt độ", v: "vận tốc", p: "áp suất", m: "khối lượng",
   "ρ": "mật độ", f: "tần số", e: "năng lượng", h: "độ cao",
-  l: "chiều dài", r: "bán kính", a: "gia tốc",
+  l: "chiều dài", r: "bán kính", a: "gia tốc", n: "số hạt",
+  k: "hằng số", q: "điện tích", i: "cường độ dòng điện",
 };
 const VARIABLE_SUBSCRIPT_NAMES: Record<string, string> = {
   "sét": "kênh sét", "set": "kênh sét", "plasma": "kênh plasma sét",
@@ -866,6 +1037,13 @@ const VARIABLE_SUBSCRIPT_NAMES: Record<string, string> = {
 export function humanizeVariableLabels(text: string): string {
   let out = String(text || "");
   out = out.replace(/\bKEY\s*:\s*/gi, "");
+  // Hằng số có tên thật: N_A là số Avogadro, không phải "giá trị a"
+  // (gốc bệnh payoff/element generic job Human Body 7e27 Atoms).
+  out = out
+    .replace(/\bN_A\b/g, "số Avogadro")
+    .replace(/\bN_bp\b/g, "số cặp bazơ")
+    .replace(/\bk_B\b/g, "hằng số Boltzmann")
+    .replace(/\bN_A(?=[\s·≈=<>),.;:]|$)/g, "số Avogadro");
   out = out.replace(/Δ\s*T\b/g, "chênh lệch nhiệt độ");
   out = out.replace(/Δ\s*([A-Za-zÀ-ỹ]+)/g, (_m, sub: string) =>
     `chênh lệch ${VARIABLE_SUBSCRIPT_NAMES[fold(sub)] ?? sub.toLowerCase()}`);
@@ -878,7 +1056,15 @@ export function humanizeVariableLabels(text: string): string {
       VARIABLE_SUBSCRIPT_NAMES[sub.toLowerCase()] ??
       VARIABLE_SUBSCRIPT_NAMES[fold(sub)] ??
       (/^\d+$/.test(sub) ? `thứ ${sub}` : sub.toLowerCase());
-    const label = baseName ? `${baseName} ${subName}` : `giá trị ${subName}`;
+    // Biến lạ không có tên tiếng người: bỏ ký hiệu thay vì sinh
+    // placeholder generic "giá trị a" (element/nhãn generic lặp khắp
+    // khung). Chỉ số một chữ cái cũng không thành tên đối tượng.
+    if (!baseName && subName.length <= 2) return "";
+    const label = baseName
+      ? subName.length <= 2 && !/^\d+$/.test(sub)
+        ? baseName
+        : `${baseName} ${subName}`
+      : subName;
     const before = out.slice(0, offset).trimEnd();
     const sentenceStart = before.length === 0 || /[.!?:]$/.test(before);
     return sentenceStart && /^[A-ZÀ-Ỹ]/.test(match)
@@ -920,11 +1106,21 @@ function isVersionNumberContext(before: string): boolean {
 }
 
 export function formatViNumberText(text: string): string {
-  const src = String(text || "");
+  // Hệ số của lũy thừa mười là thập phân: "6.022×10²³" (kiểu Anh) phải
+  // thành "6,022×10²³", không đọc thành phân nghìn 6022 (badge job
+  // Avogadro hiện "6.022" không đơn vị, sai thang).
+  const src = String(text || "").replace(
+    /(\d+)\.(\d+)(?=\s*[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹])/g,
+    "$1,$2"
+  );
   const formatted = src.replace(/\d+(?:[.,]\d+)*/g, (token, offset: number) => {
     const before = src.slice(Math.max(0, offset - 40), offset).toLowerCase();
     const after = src.slice(offset + token.length, offset + token.length + 16);
     if (isVersionNumberContext(before)) return token;
+    // Hệ số lũy thừa mười: thập phân dấu phẩy, không phân nghìn.
+    if (/^\s*[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(after)) {
+      return token.replace(".", ",");
+    }
     // Năm (năm 2026, 2026Q2) không phải số lượng: giữ nguyên.
     if (/^\d{4}$/.test(token) && Number(token) >= 1000 && Number(token) <= 2099 &&
         (/\bnăm\s*$/.test(before) || /^Q\d/.test(after))) {
@@ -964,6 +1160,12 @@ export function hasNonViNumberFormat(text: string): boolean {
     const after = src.slice(m.index! + token.length, m.index! + token.length + 16);
     const before = src.slice(Math.max(0, m.index! - 40), m.index!).toLowerCase();
     if (isVersionNumberContext(before)) continue;
+    // Hệ số lũy thừa mười: "6.022×10²³" sai thang vi-VN (phải 6,022),
+    // "6,022×10²³" là thập phân đúng, không phải phân nghìn kiểu Anh.
+    if (/^\s*[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(after)) {
+      if (token.includes(".")) return true;
+      continue;
+    }
     if (/^\d{4}$/.test(token) && Number(token) >= 1000 && Number(token) <= 2099 &&
         (/\bnăm\s*$/.test(before) || /^Q\d/.test(after))) continue;
     if (/^\d{5,}$/.test(token)) return true;
@@ -986,13 +1188,42 @@ export function displayLabelText(text: string): string {
   return formatViNumberText(humanizeVariableLabels(sanitizeOnScreenText(text)));
 }
 
+/**
+ * Tập số stat payoff bị gate trước mốc payoff (dùng chung builder/
+ * validator/QA): số trong payoff text, bỏ số generic 0/1/2 và bỏ cơ số
+ * 10 của biểu thức lũy thừa ("7×10²⁷": đáp án là hệ số+số mũ, cơ số 10
+ * xuất hiện ở mọi thang lũy thừa — gate cả 10 làm hằng số Avogadro
+ * 6,022×10²³ và "10²⁷" cơ chế bị mask oan thành "?×?²⁷").
+ */
+export function payoffGateNumberSet(payoffText: string): Set<string> {
+  const text = String(payoffText || "");
+  const exponentBases = (text.match(/[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹]/g) ?? []).length;
+  const nums = numbersIn(text).filter((n) => Number(n) >= 3 || /\./.test(n));
+  const out = new Set<string>();
+  let basesLeft = exponentBases;
+  for (const n of nums) {
+    if (n === "10" && basesLeft > 0) {
+      basesLeft -= 1;
+      continue;
+    }
+    out.add(n);
+  }
+  return out;
+}
+
 /** Ẩn số payoff thành dấu hỏi trước mốc payoff (stat pill/nhãn/bar). */
 export function maskPayoffNumbers(
   text: string,
   payoffNumbers: ReadonlySet<string>
 ): string {
   if (payoffNumbers.size === 0) return text;
-  return String(text || "").replace(/\d+(?:[.,]\d+)*/g, (token) =>
+  // Biểu thức lũy thừa che nguyên cụm: "7×10²⁷" -> "?", không để lại
+  // mảnh "?×?²⁷" vô nghĩa trên hình.
+  const maskedExponent = String(text || "").replace(
+    /\d+(?:[.,]\d+)?\s*[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,
+    (expr) => (numbersIn(expr).some((n) => payoffNumbers.has(n)) ? "?" : expr)
+  );
+  return maskedExponent.replace(/\d+(?:[.,]\d+)*/g, (token) =>
     numbersIn(token).some((n) => payoffNumbers.has(n)) ? "?" : token);
 }
 
@@ -1278,6 +1509,21 @@ export function auditOnScreenText(text: string, language: string): string[] {
   return issues;
 }
 
+/**
+ * Title tiếng Anh chưa Việt hóa lọt trong câu có dấu tiếng Việt
+ * ("Hiểu ý cốt lõi của Blood Blue Veins Myth"): auditOnScreenText chỉ
+ * chặn câu Anh khi không có dấu, nên builder phải tự loại ứng viên
+ * hook/payoff/objective mang >=2 từ Anh nội dung khi job tiếng Việt.
+ * Tên riêng một từ (Binary Search, Merge Sort) không bị chặn.
+ */
+function hasUnlocalizedEnglishWords(text: string, language: string): boolean {
+  if (language !== "vi") return false;
+  const hits = words(text).filter((w) =>
+    ENGLISH_ON_SCREEN_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, ""))
+  ).length;
+  return hits >= 2;
+}
+
 function shorten(text: string, maxWords: number): string {
   const clean = sanitizeOnScreenText(text).replace(/[.;:]$/, "");
   const ws = words(clean);
@@ -1296,6 +1542,9 @@ const DANGLING_END_WORDS = new Set([
   "trong", "của", "và", "là", "để", "khi", "với", "cho", "vào", "ở", "tại",
   "theo", "bằng", "qua", "từ", "đến", "hay", "hoặc", "nhưng", "nên", "thì",
   "mà", "vì", "các", "một", "này", "đó", "=>", "—", "–", "-",
+  // Động từ/giới từ treo cuối mệnh đề bị cắt: "chứa khoảng", "liên tục
+  // thay", "gồm", "hơn" (so sánh thiếu vế sau).
+  "khoảng", "thay", "gồm", "chứa", "hơn", "gấp", "nhiêu", "bao",
   // Nửa đầu cụm ghép bị cắt ngang (hiện tượng, cơ chế, toàn bộ, hấp thụ,
   // liên kết, đối lưu, chuyển động, biến đổi, năng lượng...).
   "hiện", "cơ", "toàn", "hấp", "liên", "đối", "chuyển", "biến", "phát",
@@ -1312,7 +1561,7 @@ export function isTruncatedText(text: string): boolean {
   const ws = words(t.replace(/[?.!,;:]+$/, ""));
   const last = (ws[ws.length - 1] ?? "").toLowerCase();
   // Câu hỏi kết thúc "thì?/sao?/không?" là trọn nghĩa, không phải cụt.
-  if (/\?$/.test(t) && ["thì", "sao", "không", "nào", "chưa"].includes(last)) return false;
+  if (/\?$/.test(t) && ["thì", "sao", "không", "nào", "chưa", "nhiêu"].includes(last)) return false;
   return DANGLING_END_WORDS.has(last);
 }
 
@@ -1477,6 +1726,7 @@ function deriveHook(
 ): string {
   const clean = (text: string) =>
     auditOnScreenText(text, brief.language).length === 0 &&
+    !hasUnlocalizedEnglishWords(text, brief.language) &&
     !isTruncatedText(text) &&
     numbersTraceable(text, brief, coreClaim);
   // Fallback tiếng Việt khi mọi nguồn curated đều là tiếng Anh nội bộ:
@@ -1528,23 +1778,231 @@ function deriveHook(
   if (/\?$/.test(topicQuestion) && words(topicQuestion).length <= 9) {
     return ensure(topicQuestion);
   }
+  // Họ số nguyên tử/Avogadro: câu hỏi chủ thể thật, không cắt objective
+  // thành "Hiểu vì sao cơ thể người chứa khoảng?" (job Human Body).
+  const exponentContext = fold(
+    `${brief.rawTopic} ${brief.normalizedTopic} ${claimDisplayText(coreClaim)}`
+  );
+  if (/avogadro|nguyen tu|atom/.test(exponentContext) &&
+      exponentStatsIn(claimDisplayText(coreClaim)).length > 0) {
+    const question = /co the|nguoi/.test(exponentContext)
+      ? "Cơ thể bạn chứa bao nhiêu nguyên tử?"
+      : "Một mol chứa bao nhiêu hạt?";
+    if (clean(question)) return question;
+  }
   // Claim sourced tiếng Anh chưa dịch không được thành hook chữ Anh trên
   // video tiếng Việt: fallback tiếng Việt thay vì chặn job.
   return ensure(`${shorten(firstSentence(displaySegment(brief.coreIdea)), 8)}?`);
 }
 
+/**
+ * Payoff phải là mệnh đề trọn có số liệu thật khi claim có stat, không
+ * placeholder/biến/mảnh công thức cụt. Bệnh job Human Body 7e27 Atoms:
+ * payoff "N ≈ · giá trị a." qua validator proceed vì chỉ kiểm tra cắt
+ * cụt theo từ treo. Các cổng dưới chặn đúng họ đó ở builder (ứng viên
+ * payoff), validator (PAYOFF_NOT_PROPOSITION) và QA/repair.
+ */
+export function payoffPropositionIssues(
+  text: string,
+  claimText?: string | null
+): string[] {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const issues: string[] = [];
+  if (!t) return ["payoff trống"];
+  if (isTruncatedText(t)) issues.push("payoff cắt cụt");
+  if (isMetaText(t) || isGenericRoleLabel(t) || isGenericMechanismLabel(t)) {
+    issues.push("payoff là nhãn vai/meta/generic, không phải mệnh đề");
+  }
+  if (/\bKEY\s*:/i.test(t) || /\.\.\.|…/.test(t) || hasMaskedStatPlaceholder(t)) {
+    issues.push("payoff chứa placeholder/KEY/che số");
+  }
+  if (/\bgia tri [a-z]\b/.test(fold(t)) || /\bgiá trị [a-z]\b/i.test(t)) {
+    issues.push("payoff chứa placeholder biến \"giá trị x\"");
+  }
+  if (isRawVariableLabel(t)) issues.push("payoff chứa tên biến thô");
+  // Mảnh công thức: biến một chữ cái đứng riêng (N, n, m, M) ngoài đơn
+  // vị, phương trình biến, ngoặc công thức (m / M), toán tử treo.
+  const unitLetters = new Set(["K", "m", "g", "s", "A", "V", "W", "J", "N"]);
+  const tokens = t.split(/\s+/).map((w) => w.replace(/^[("“]+|[)"”?.!,;:]+$/g, ""));
+  const bareVariables = tokens.filter(
+    (w) => /^[A-Za-z]$/.test(w) && !unitLetters.has(w)
+  );
+  // "N" chỉ là đơn vị Newton khi đứng sau số; đứng đầu/trước toán tử là biến.
+  const nAsVariable = /(^|\s)N\s*[≈=<>·]/.test(t) || /^N\s/.test(t);
+  if (bareVariables.length > 0 || nAsVariable) {
+    issues.push(
+      `payoff chứa biến đứng riêng (${[...bareVariables, ...(nAsVariable ? ["N"] : [])].join(", ")}) — mảnh công thức, không phải mệnh đề`
+    );
+  }
+  if (/(^|\s)[A-Za-z]\s*[≈=]\s*(\(|[A-Za-z]\b|·)/.test(t) ||
+      /\([A-Za-z]\s*\/\s*[A-Za-z]\)/.test(t) ||
+      /[≈=·+\-/]\s*[?.!]?$/.test(t) || /^[≈=·]/.test(t)) {
+    issues.push("payoff là mảnh công thức cụt");
+  }
+  if (words(t).length < 4) {
+    issues.push("payoff quá ngắn, không phải mệnh đề trọn");
+  }
+  // Claim có stat thật (lũy thừa/đơn vị/số lớn) thì payoff phải mang số
+  // liệu đó, không câu trung tính không số.
+  if (claimText) {
+    const claimHasStat =
+      /[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(claimText) ||
+      /\d[\d.,]*\s*(K\b|°C|%|GHz|eV|kg|g\/mol)/.test(claimText);
+    if (claimHasStat && numbersIn(t).length === 0) {
+      issues.push("claim có số liệu thật nhưng payoff không chứa số nào");
+    }
+  }
+  return issues;
+}
+
+export function isPayoffProposition(
+  text: string,
+  claimText?: string | null
+): boolean {
+  return payoffPropositionIssues(text, claimText).length === 0;
+}
+
+const SUPERSCRIPT_DIGITS: Record<string, string> = {
+  "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
+  "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+};
+
+export interface ExponentStat {
+  /** Biểu thức hiển thị chuẩn vi-VN, vd "7×10²⁷" / "6,022×10²³". */
+  expr: string;
+  coefficient: string;
+  exponent: number;
+  index: number;
+}
+
+/** Mọi biểu thức a×10^n (số mũ thượng) trong text, chuẩn hoá hệ số vi-VN. */
+export function exponentStatsIn(text: string): ExponentStat[] {
+  const out: ExponentStat[] = [];
+  for (const m of String(text || "").matchAll(
+    /(\d+(?:[.,]\d+)?)\s*[×x]\s*10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g
+  )) {
+    const coefficient = m[1]!.replace(".", ",");
+    const exponent = Number(
+      [...m[2]!].map((c) => SUPERSCRIPT_DIGITS[c] ?? "").join("")
+    );
+    out.push({
+      expr: `${coefficient}×10${m[2]}`,
+      coefficient,
+      exponent,
+      index: m.index!,
+    });
+  }
+  return out;
+}
+
+/**
+ * Mệnh đề stat trọn suy từ claim lũy thừa/Avogadro: chủ thể thật +
+ * động từ + số liệu thật của claim, không mảnh công thức. Trả null khi
+ * claim không có biểu thức lũy thừa hoặc mệnh đề không truy vết được.
+ */
+function deriveExponentPayoff(
+  brief: TopicBrief,
+  coreClaim: TopicBriefClaim
+): string | null {
+  const claims = [coreClaim, ...verifiedClaims(brief).filter(
+    (c) => c.claimId !== coreClaim.claimId
+  )];
+  for (const claim of claims) {
+    const text = claimDisplayText(claim);
+    const stats = exponentStatsIn(text);
+    if (stats.length === 0) continue;
+    const context = fold(`${brief.rawTopic} ${brief.normalizedTopic} ${text}`);
+    const bodyContext = /co the|nguoi|atom|nguyen tu/.test(context);
+    for (const stat of stats) {
+      const candidates: string[] = [];
+      if (bodyContext && stat.exponent >= 25) {
+        const mass = text.match(/(\d+(?:[.,]\d+)?)\s*kg/i)?.[1]?.replace(".", ",");
+        candidates.push(
+          mass
+            ? `Cơ thể ${mass} kg chứa khoảng ${stat.expr} nguyên tử.`
+            : `Cơ thể người chứa khoảng ${stat.expr} nguyên tử.`
+        );
+      }
+      if (/avogadro|mol/.test(context) && stat.exponent >= 20 && stat.exponent <= 24) {
+        candidates.push(
+          `Một mol chứa khoảng ${stat.expr} hạt, theo hằng số Avogadro.`
+        );
+      }
+      if (candidates.length === 0 && stat.exponent >= 12) {
+        const concept = extractClaimNounConcepts(text, brief.learningObjective)
+          .find((c) => !isGenericObjectPhrase(c));
+        if (concept) {
+          candidates.push(
+            `${concept.charAt(0).toUpperCase()}${concept.slice(1)} đạt khoảng ${stat.expr}.`
+          );
+        }
+      }
+      for (const candidate of candidates) {
+        if (isPayoffProposition(candidate, text) &&
+            auditOnScreenText(candidate, brief.language).length === 0 &&
+            numbersTraceable(candidate, brief, coreClaim)) {
+          return candidate;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Mệnh đề nội dung sạch của một claim cho headline/narration/payoff:
+ * claim công thức KEY (N ≈ (m/M)·N_A | ≈ 7×10²⁷ atom...) không được
+ * lên headline/thoại nguyên văn — lấy mệnh đề stat trọn hoặc mệnh đề
+ * con sạch biến nhất của chính claim.
+ */
+export function claimPropositionText(claimText: string): string {
+  const humanized = formatViNumberText(humanizeVariableLabels(
+    sanitizeOnScreenText(String(claimText || ""))
+  ));
+  const segments = humanized
+    .split(/\s*[|;]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const scored = segments
+    .map((segment) => {
+      const clean = segment.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      let score = 0;
+      if (/\d/.test(clean)) score += 2;
+      if (exponentStatsIn(clean).length > 0) score += 4;
+      if (words(clean).length >= 5) score += 2;
+      if (payoffPropositionIssues(clean).length === 0) score += 3;
+      if (/[≈=·]/.test(clean)) score -= 3;
+      if (/(^|\s)[A-Za-z]\s*[≈=<>·]/.test(clean)) score -= 4;
+      if (isMetaText(clean)) score -= 4;
+      return { clean, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  const best = scored[0]?.clean;
+  if (best && words(best).length >= 3) return best;
+  return humanized;
+}
+
 function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
+  const claimText = claimDisplayText(coreClaim);
+  // Mọi ứng viên payoff phải là mệnh đề trọn (không placeholder/biến/
+  // mảnh công thức) + sạch audit + số truy vết được về claim lõi.
+  const acceptable = (candidate: string): boolean =>
+    isPayoffProposition(candidate, claimText) &&
+    auditOnScreenText(candidate, brief.language).length === 0 &&
+    !hasUnlocalizedEnglishWords(candidate, brief.language) &&
+    numbersTraceable(candidate, brief, coreClaim);
+  // Họ lũy thừa/Avogadro: mệnh đề stat trọn từ biểu thức a×10^n của
+  // claim ("Cơ thể 70 kg chứa khoảng 7×10²⁷ nguyên tử"), không lấy
+  // vế công thức KEY làm payoff (bệnh "N ≈ · giá trị a").
+  const exponentPayoff = deriveExponentPayoff(brief, coreClaim);
+  if (exponentPayoff) return exponentPayoff;
   // Cặp stat so sánh cùng đơn vị (30.000 K vs 5.772 K gấp 5 lần) là
   // payoff thật: payoff chỉ "5 lần." làm gate không biết số nào phải ẩn
   // trước mốc payoff và stat pill lộ ngay frame đầu (job sét).
-  const claimText = claimDisplayText(coreClaim);
   const unitStats = claimText.match(/\d[\d.,]*\s*(?:K\b|°C|%|GHz|eV)/g) ?? [];
   if (unitStats.length >= 2) {
     const candidate = `${shortenCompleteClause(firstSentence(displaySegment(claimText)), 16).replace(/[.]$/, "")}.`;
-    if (auditOnScreenText(candidate, brief.language).length === 0 &&
-        numbersTraceable(candidate, brief, coreClaim)) {
-      return candidate;
-    }
+    if (acceptable(candidate)) return candidate;
   }
   const m = claimText.match(
     /(tối đa\s+)?(\d[\d.,]*\s*(?:lần đoán|lần|bước|giây|phần trăm|%|ngày|năm))/i
@@ -1553,37 +2011,54 @@ function derivePayoff(brief: TopicBrief, coreClaim: TopicBriefClaim): string {
     const isMax = Boolean(m[1]) || /tối đa/i.test(coreClaim.text);
     const phrase = `${isMax ? "Tối đa " : ""}${m[2]}`.trim();
     const payoff = `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`;
-    if (numbersTraceable(payoff, brief, coreClaim)) return payoff;
+    if (acceptable(payoff)) return payoff;
   }
-  const candidate = `${shortenCompleteClause(firstSentence(displaySegment(claimDisplayText(coreClaim))), 12).replace(/[.]$/, "")}.`;
-  if (
-    auditOnScreenText(candidate, brief.language).length === 0 &&
-    numbersTraceable(candidate, brief, coreClaim)
-  ) {
-    return candidate;
+  // Mệnh đề sạch của chính claim lõi (claim công thức đã gỡ vế biến),
+  // rồi objective/claim verified khác — tất cả qua cổng mệnh đề.
+  // Toán tử rời trong claim curated ("'Xanh' = tán xạ ... + thành
+  // mạch") đọc thành chữ ("là ... và ...") để mệnh đề lõi qua audit
+  // thay vì rơi xuống learningObjective mang title tiếng Anh.
+  const verbalizeOperators = (text: string): string =>
+    text.replace(/\s=\s/g, " là ").replace(/\s\+\s/g, " và ");
+  const clauseCandidates = [
+    verbalizeOperators(claimPropositionText(claimText)),
+    verbalizeOperators(firstSentence(displaySegment(claimText))),
+    firstSentence(brief.learningObjective),
+    ...verifiedClaims(brief).map((c) =>
+      verbalizeOperators(claimPropositionText(claimDisplayText(c)))),
+  ];
+  for (const raw of clauseCandidates) {
+    const candidate = `${shortenCompleteClause(raw, 14).replace(/[.]$/, "")}.`;
+    if (acceptable(candidate)) return candidate;
   }
-  // Registry curated có learningObjective tiếng Anh nội bộ (vd Merge Sort:
-  // "Explain how merge sort recursively splits...") — payoff cũ lấy thẳng
-  // làm fallback nên validator chặn chết job. Chuỗi fallback: objective
-  // sạch tiếng Việt -> claim verified khác có đoạn tiếng Việt -> câu payoff
-  // tiếng Việt trung tính không số liệu (không hứa quá bằng chứng).
-  const objective = `${shortenCompleteClause(firstSentence(brief.learningObjective), 12).replace(/[.]$/, "")}.`;
-  if (
-    auditOnScreenText(objective, brief.language).length === 0 &&
-    numbersTraceable(objective, brief, coreClaim)
-  ) {
-    return objective;
-  }
-  for (const claim of verifiedClaims(brief)) {
-    const text = `${shortenCompleteClause(firstSentence(displaySegment(claimDisplayText(claim))), 12).replace(/[.]$/, "")}.`;
-    if (
-      auditOnScreenText(text, brief.language).length === 0 &&
-      numbersTraceable(text, brief, coreClaim)
-    ) {
-      return text;
-    }
+  // Stat có nhãn đối tượng+đơn vị: dựng mệnh đề theo đơn vị thật.
+  for (const labeled of labeledNumbers(claimText)) {
+    const verb = /K\b|°C/.test(labeled)
+      ? "đạt"
+      : /%/.test(labeled)
+        ? "chiếm"
+        : /kg/.test(labeled)
+          ? "nặng"
+          : null;
+    if (!verb) continue;
+    const match = labeled.match(/^(.*?)\s+(\d[\d.,]*\s*(?:K|°C|%|kg))$/);
+    if (!match) continue;
+    const candidate = `${match[1]} ${verb} ${match[2]}.`;
+    if (acceptable(candidate)) return candidate;
   }
   return "Xem hình sẽ thấy toàn bộ cơ chế.";
+}
+
+/**
+ * Payoff mệnh đề trọn suy lại từ TopicBrief cho QA repair: plan cũ mang
+ * payoff placeholder/mảnh công thức được sửa bằng đúng đường builder,
+ * số liệu vẫn truy về claim lõi đã kiểm chứng.
+ */
+export function derivePayoffProposition(brief: TopicBrief): string | null {
+  const coreClaim = coreClaimOf(brief);
+  if (!coreClaim) return null;
+  const payoff = displayLabelText(derivePayoff(brief, coreClaim));
+  return isPayoffProposition(payoff, claimDisplayText(coreClaim)) ? payoff : null;
 }
 
 function deriveLabel(
@@ -1641,20 +2116,41 @@ export function labeledNumbers(claimText: string): string[] {
   // "Quang cầu Mặt Trời 5.772 K" — không t_sét, không 30000,000/5,772.
   const text = humanizeVariableLabels(String(claimText || ""));
   const out: string[] = [];
+  // Stat lũy thừa mười có nhãn đối tượng trọn: "Nguyên tử trong cơ thể
+  // 7×10²⁷", "Hằng số Avogadro 6,022×10²³" — không badge số trần
+  // "6.022" thiếu đơn vị/nhãn (frame thật job Avogadro).
+  for (const stat of exponentStatsIn(text)) {
+    const folded = fold(text);
+    const label = /avogadro|mol/.test(folded) && stat.exponent <= 24
+      ? `Hằng số Avogadro ${stat.expr}`
+      : /co the|nguoi|atom|nguyen tu/.test(folded)
+        ? `Nguyên tử trong cơ thể ${stat.expr}`
+        : `Bậc độ lớn ${stat.expr}`;
+    if (!out.includes(label)) out.push(label);
+  }
   const entities = [
     "nhiệt độ kênh sét", "nhiệt độ kênh plasma sét", "kênh plasma sét",
     "kênh sét", "tia sét", "quang cầu mặt trời", "quang cầu", "mặt trời",
     "nhiệt độ quang cầu", "đô la", "euro", "vàng", "dự trữ ngoại hối",
     "tỷ trọng đô la", "ngân hàng trung ương", "mật độ băng", "mật độ nước",
+    "cơ thể người", "khối lượng cơ thể", "hằng số avogadro", "số avogadro",
+    "phân tử nước", "khối lượng mol", "nước", "người",
+    "khoảng tìm kiếm", "số ứng viên",
   ];
-  for (const m of text.matchAll(/(\d[\d.,]*\s*(?:%|K\b|°C|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ|g\/cm³|g\/cm3)?)/g)) {
+  for (const m of text.matchAll(/(\d[\d.,]*\s*(?:%|K\b|°C|điểm phần trăm|tấn|tỷ|triệu|nghìn tỷ|g\/cm³|g\/cm3|kg|g\/mol)?)/g)) {
     const rawNum = m[1]!.trim();
-    if (!/%|K\b|°C|điểm|tấn|tỷ|triệu|g\/cm/.test(rawNum) && !/\d[.,]\d/.test(rawNum)) continue;
-    const num = formatViNumberText(rawNum);
+    if (!/%|K\b|°C|điểm|tấn|tỷ|triệu|g\/cm|kg|g\/mol/.test(rawNum) && !/\d[.,]\d/.test(rawNum)) continue;
     const before = text.slice(Math.max(0, m.index! - 80), m.index!).toLowerCase();
     const after = text.slice(m.index! + rawNum.length, m.index! + rawNum.length + 64);
+    // Hệ số/cơ số lũy thừa đã có nhãn trọn ở trên; không sinh thêm
+    // nhãn "6.022" trần sai thang/thiếu đơn vị.
+    if (/^\s*[×x]\s*10[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(after) || /[×x]\s*$/.test(before)) continue;
+    const num = formatViNumberText(rawNum);
     const entity = entities
       .filter((e) => before.includes(e))
+      // Đơn vị khối lượng không neo hằng số Avogadro ("Số avogadro
+      // 70 kg" sai đối tượng): entity phải hợp đơn vị của số.
+      .filter((e) => !(/kg|g\/mol/.test(rawNum) && /avogadro/.test(e)))
       .sort((a, b) =>
         (before.lastIndexOf(b) + b.length) - (before.lastIndexOf(a) + a.length) ||
         b.length - a.length)[0];
@@ -1667,7 +2163,18 @@ export function labeledNumbers(claimText: string): string[] {
       num,
       when ? `· ${when}` : null,
     ].filter(Boolean).join(" ");
-    if (label && !out.includes(label) && !isRawVariableLabel(label)) out.push(label);
+    // Nhãn stat phải có đối tượng hoặc đơn vị: số trần "6,022" không
+    // thành badge/nhãn (thiếu đơn vị, không biết của cái gì). Riêng "%"
+    // không phải đối tượng: "1%"/"99%" trần (claim Bayes: tỉ lệ mắc/độ
+    // nhạy không neo được entity tiếng Việt) là số thuần theo đúng
+    // isPureNumberText mà validator milestone dùng — builder phát ra
+    // thì plan tự chết DESIGN_PLAN_BLOCKED. Chỉ nhãn có chữ đối tượng
+    // ("Đô la 56,70%") mới qua.
+    const hasEntityOrUnit = Boolean(entityLabel) ||
+      /%|K\b|°C|điểm|tấn|tỷ|triệu|g\/cm|kg|g\/mol/.test(rawNum);
+    if (label && hasEntityOrUnit && !isPureNumberText(label) &&
+        !out.includes(label) &&
+        !isRawVariableLabel(label) && !isGenericMechanismLabel(label)) out.push(label);
     if (out.length >= 3) break;
   }
   return out;
@@ -1705,6 +2212,10 @@ const CAPTION_COMPOUNDS = [
   "tình huống", "dự đoán", "đối chiếu", "làm rõ", "bay đêm",
   "phần trăm", "điểm phần trăm", "quỹ đạo", "mặt đất", "hấp dẫn",
   "rơi tự do", "thang máy", "mặt trăng", "trái đất", "trạm iss",
+  // Họ Avogadro/số lớn: không tách "nguyên | tử", "cơ | thể".
+  "nguyên tử", "cơ thể", "cơ thể người", "phân tử nước", "số avogadro",
+  "hằng số avogadro", "khối lượng mol", "bậc độ lớn", "lũy thừa mười",
+  "trao đổi khí", "ăn uống", "hằng số", "số mol", "số hạt",
 ];
 const CAPTION_FRAGMENT_STARTERS = new Set([
   "ngot", "kich", "hoa", "troi", "dot", "giac",
@@ -1715,7 +2226,7 @@ export function isCaptionChunkFragment(chunk: string): boolean {
   const first = String(chunk || "").trim().split(/\s+/)[0] ?? "";
   return wordInSet(
     first.replace(/[?.!,;:]+$/, ""),
-    new Set(["ngột", "kích", "hóa", "trời", "đốt", "giác"]),
+    new Set(["ngột", "kích", "hóa", "trời", "đốt", "giác", "tử"]),
     CAPTION_FRAGMENT_STARTERS
   );
 }
@@ -1871,7 +2382,11 @@ function deriveMilestones(
     const text = claimDisplayText(claim);
     for (const labeled of labeledNumbers(text)) {
       const key = labeled.toLowerCase();
-      if (seen.has(key) || words(labeled).length > 6) continue;
+      // Cùng cổng với validator milestone/overlay (MILESTONE_WITHOUT_UNIT):
+      // badge số trần "1%" hay nhãn generic không thành milestone, kẻo
+      // builder tự sinh plan bị validator chặn (regression Bayes vòng 4).
+      if (seen.has(key) || words(labeled).length > 6 ||
+          isPureNumberText(labeled) || isGenericMechanismLabel(labeled)) continue;
       seen.add(key);
       found.push({ text: labeled, claimId: claim.claimId });
       if (found.length >= 2) break;
@@ -1880,7 +2395,10 @@ function deriveMilestones(
     for (const m of text.matchAll(pattern)) {
       const milestone = displayLabelText(m[0]).replace(/\s+/g, " ").trim();
       const key = milestone.toLowerCase();
-      if (!milestone || seen.has(key) || words(milestone).length > 4) continue;
+      // Badge/milestone phải có đơn vị hoặc nhãn đối tượng trọn: số
+      // trần thập phân ("6.022" hệ số Avogadro) không thành badge.
+      if (!milestone || seen.has(key) || words(milestone).length > 4 ||
+          !/[A-Za-zÀ-ỹ%]/.test(milestone) || isPureNumberText(milestone)) continue;
       seen.add(key);
       found.push({ text: milestone, claimId: claim.claimId });
       if (found.length >= 2) break;
@@ -2111,12 +2629,23 @@ const NOUN_STOPWORDS = new Set([
   // enzyme: "tiêu hao" là động từ, không phải element vật thể/khái niệm).
   "dot", "dat", "nhin", "khien", "truc", "giac", "ngot", "kich",
   "tieu", "hao",
+  // Job Avogadro: "uống liên tục", "lớn phụ thuộc", "ước lượng bậc"
+  // là mảnh động/trạng từ, không phải element.
+  "uong", "tho", "hit", "nuot", "phu", "thuoc", "uoc", "luong",
+  "lien", "tuc", "hook", "gia", "tri", "phan", "lon",
   "the", "is", "are", "of", "and", "or", "to", "in", "on", "for", "with",
   "a", "an", "that", "this", "from", "through", "without", "into",
 ]);
 
 /** Cụm danh từ trọn đã biết: quét trước, thắng mọi cách cắt run generic. */
 const KNOWN_NOUN_PHRASES = [
+  // Họ Avogadro/số lớn: element thật, không mảnh "ước lượng bậc",
+  // "uống liên tục", "lớn phụ thuộc", "hook số".
+  "nguyên tử trong cơ thể", "hằng số Avogadro", "số Avogadro",
+  "thang lũy thừa mười", "khối lượng cơ thể", "cơ thể người",
+  "phân tử nước", "khối lượng mol", "bậc độ lớn", "số hạt nguyên tử",
+  "nguyên tử hydro", "nguyên tử oxy", "nguyên tử carbon",
+  "nguyên tử nitơ", "số mol", "trao đổi khí",
   "nhiệt độ kênh plasma sét", "kênh plasma sét", "quang cầu Mặt Trời",
   "không khí bị ion hóa", "dòng điện cực mạnh", "nhiệt độ kênh sét",
   "nhiệt độ quang cầu", "sóng xung kích", "chênh lệch nhiệt độ",
@@ -2242,20 +2771,149 @@ export function extractClaimNounConcepts(claimText: string, objective = ""): str
 /** Mệnh đề nội dung thật rút từ claim cho process fallback (không meta). */
 function claimContentClause(claimText: string, objective: string): string {
   const candidates = [
+    claimPropositionText(claimText),
     firstSentence(displaySegment(claimText)),
-    firstSentence(objective.replace(/^[^:]{2,40}:\s*/, "")),
+    firstSentence(stripRoleLabelPrefix(objective)),
   ];
   for (const cand of candidates) {
-    const clause = shortenCompleteClause(cand.replace(/[?.!]$/, ""), 12);
+    let clause = shortenCompleteClause(cand.replace(/[?.!]$/, ""), 12);
+    // Cắt đúng trước đơn vị của số ("... nhanh hơn trong không khí
+    // khoảng 4" + "lần"): mệnh đề cụt, và khi số payoff bị mask thành
+    // "?" trước mốc payoff thì thành "... khoảng ?" bị validator chặn
+    // trống/cụt. Nới giới hạn để lấy trọn cụm số + đơn vị, chỉ nhận
+    // khi phần thêm đúng là đơn vị (1-2 từ) chứ không kéo mệnh đề sau.
+    if (/\d$/.test(clause)) {
+      const extended = shortenCompleteClause(cand.replace(/[?.!]$/, ""), 15);
+      const added = words(extended).slice(words(clause).length);
+      if (
+        extended.startsWith(clause) &&
+        added.length >= 1 && added.length <= 2 &&
+        /^(lần|phần trăm|%|giây|phút|giờ|ngày|năm|kg|km|m|độ|bước)$/i.test(
+          added.join(" ").replace(/[?.!,;:]$/, "")
+        )
+      ) {
+        clause = extended;
+      }
+    }
     if (
       clause && words(clause).length >= 3 && !isMetaText(clause) &&
-      !isPureNumberText(clause) && !isTruncatedText(clause) && !/\?/.test(clause)
+      !isPureNumberText(clause) && !isTruncatedText(clause) && !/\?/.test(clause) &&
+      payoffPropositionIssues(clause).length === 0
     ) {
       const display = formatViNumberText(clause);
       return display.charAt(0).toLowerCase() + display.slice(1);
     }
   }
-  return "khái niệm chính biến đổi theo điều kiện của nó";
+  const objectiveClause = shortenCompleteClause(
+    stripRoleLabelPrefix(objective).replace(/[?.!]$/, ""),
+    10
+  );
+  return objectiveClause
+    ? objectiveClause.charAt(0).toLowerCase() + objectiveClause.slice(1)
+    : "nội dung của chủ đề được làm rõ dần";
+}
+
+/**
+ * Họ cơ chế số mũ/Avogadro (vòng 4): claim số hạt khổng lồ (nguyên tử
+ * trong cơ thể, hằng số Avogadro, bậc độ lớn a×10^n với n>=12) không
+ * rơi xuống ratio_board/structure generic với element "giá trị". Bốn
+ * biến thể hình thật luân phiên theo scene + trọng tâm objective:
+ * 0 cơ thể + trường nguyên tử + thang lũy thừa, 1 cầu nối mol
+ * (khối lượng -> số mol -> hằng số Avogadro -> thang), 2 phân tử
+ * nước/nguyên tử thành phần, 3 trao đổi nguyên tử ra/vào cơ thể.
+ */
+export function exponentMechanismFamily(params: {
+  claimText: string;
+  objective: string;
+  sceneIndex: number;
+  variantOffset?: number;
+}): { variant: number; elements: string[]; process: string } | null {
+  const fullText = `${params.claimText} ${params.objective}`;
+  const folded = fold(fullText);
+  const stats = exponentStatsIn(params.claimText);
+  // Dạng trần "10²⁷–10²⁸" (không hệ số ×) cũng là bậc độ lớn khổng lồ.
+  const bareExponent = [...params.claimText.matchAll(/10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)]
+    .some((m) => Number([...m[1]!].map((c) => SUPERSCRIPT_DIGITS[c] ?? "").join("")) >= 12);
+  const bigExponent = stats.some((s) => s.exponent >= 12) || bareExponent;
+  const atomContext = /avogadro|nguyen tu|\batom\b|so mol|hang so avogadro/.test(folded);
+  if (!atomContext && !bigExponent) return null;
+  // Claim nguyên tử trao đổi trong cơ thể (không số mũ trong chính
+  // claim) vẫn thuộc họ này; claim cấu trúc nguyên tử Bohr thì không.
+  if (!bigExponent && !/avogadro|so mol/.test(folded) &&
+      !(/nguyen tu|\batom\b/.test(folded) && /co the|trao doi/.test(folded))) {
+    return null;
+  }
+  const bodyContext = /co the|nguoi|trao doi|an uong|hop chat huu co/.test(folded) ||
+    (/nguyen tu/.test(folded) && /khoi luong/.test(folded));
+  const waterContext = /nuoc|h₂o|h2o|hydro|oxy/.test(folded);
+  const objectiveFolded = fold(params.objective);
+  const claimFolded = fold(params.claimText);
+  // Trọng tâm scene quyết định biến thể trực tiếp (objective mol ->
+  // cầu nối mol, trao đổi -> dòng nguyên tử, bậc độ lớn/cơ thể ->
+  // trường hạt + thang); không trọng tâm rõ thì luân phiên scene.
+  // variantOffset (chống lặp graph) dịch biến thể khỏi trọng tâm.
+  const focusVariant = /mol|avogadro/.test(objectiveFolded)
+    ? 1
+    : /trao doi|an uong/.test(objectiveFolded) ||
+        (/trao doi|an uong/.test(claimFolded) && !/mol|avogadro/.test(objectiveFolded))
+      ? 3
+      : /nuoc|hydro|oxy|phan tu/.test(objectiveFolded)
+        ? 2
+        : /bac do lon|thang luy thua|co the/.test(objectiveFolded)
+          ? 0
+          : null;
+  const offset = Math.abs(params.variantOffset ?? 0);
+  const baseVariant = focusVariant ?? Math.abs(params.sceneIndex) % 4;
+  const variant = (baseVariant + offset) % 4;
+  const sub = (Math.floor(Math.abs(params.sceneIndex) / 4) + offset) % 3;
+  const body = bodyContext ? "cơ thể người" : "một mol chất";
+  const variants: Array<{ elements: string[]; processes: string[] }> = [
+    {
+      elements: [body, "nguyên tử trong cơ thể", "thang lũy thừa mười"],
+      processes: [
+        "nguyên tử trong cơ thể dày đặc khắp mọi mô, thang lũy thừa mười đếm bậc độ lớn của chúng",
+        "mỗi bậc thang lũy thừa mười nhân số nguyên tử lên mười lần, cơ thể người nằm ở bậc rất cao",
+        "trường hạt nguyên tử lấp đầy cơ thể người, số hạt vượt xa mọi thang đếm thông thường",
+      ],
+    },
+    {
+      elements: [
+        bodyContext ? "khối lượng cơ thể" : "khối lượng mol",
+        "số mol",
+        "hằng số Avogadro",
+        "thang lũy thừa mười",
+      ],
+      processes: [
+        "khối lượng chia cho khối lượng mol cho số mol, hằng số Avogadro biến số mol thành số hạt",
+        "số mol nhân hằng số Avogadro ra số nguyên tử, thang lũy thừa mười cho thấy bậc độ lớn",
+        "từ gam cân được tới số hạt khổng lồ: số mol là cầu nối, hằng số Avogadro là hệ số nhân",
+      ],
+    },
+    {
+      elements: waterContext
+        ? ["phân tử nước", "nguyên tử hydro", "nguyên tử oxy", body]
+        : ["nguyên tử trong cơ thể", "phân tử nước", body, "thang lũy thừa mười"],
+      processes: [
+        "phân tử nước gồm nguyên tử hydro và nguyên tử oxy, nhân lên khắp cơ thể người thành số hạt khổng lồ",
+        "mỗi phân tử nước đóng góp ba nguyên tử, cộng dồn qua toàn bộ cơ thể người",
+        "nguyên tử hydro và nguyên tử oxy chiếm phần lớn số hạt trong cơ thể người",
+      ],
+    },
+    {
+      elements: [body, "trao đổi khí", "nguyên tử trong cơ thể", "thang lũy thừa mười"],
+      processes: [
+        "trao đổi khí và ăn uống đưa nguyên tử mới vào cơ thể, nguyên tử cũ rời đi liên tục",
+        "số nguyên tử trong cơ thể gần như giữ nguyên bậc độ lớn dù từng hạt luôn thay đổi",
+        "cơ thể người là dòng chảy nguyên tử: hạt vào qua hơi thở, hạt ra qua trao đổi chất",
+      ],
+    },
+  ];
+  const picked = variants[variant]!;
+  return {
+    variant,
+    elements: picked.elements.filter((e) => !isNonPhysicalMechanismElement(e)),
+    process: picked.processes[sub % picked.processes.length]!,
+  };
 }
 
 export function deriveSceneMechanism(params: {
@@ -2265,8 +2923,16 @@ export function deriveSceneMechanism(params: {
   claimId: string;
   boardLines: string[];
   sceneIndex?: number;
+  /**
+   * Dịch biến thể deterministic khi builder/repair chống lặp graph:
+   * cùng claim/objective nhưng biến thể hình/process khác, không lặp
+   * nguyên trạng graph qua >=3 scene.
+   */
+  variantOffset?: number;
 }): SceneMechanism {
-  const sceneIdx = typeof params.sceneIndex === "number" ? Math.abs(params.sceneIndex) : 0;
+  const sceneIdx =
+    (typeof params.sceneIndex === "number" ? Math.abs(params.sceneIndex) : 0) +
+    Math.abs(params.variantOffset ?? 0);
   // Đầu vào claim/objective/boardLines có thể mang tên biến thô/số sai
   // định dạng: chuẩn hoá trước khi trích element/process/graph.
   params = {
@@ -2276,7 +2942,10 @@ export function deriveSceneMechanism(params: {
     boardLines: params.boardLines.map((l) => displayLabelText(l)),
   };
   // Mọi nhánh return đều gắn SceneGraph DSL suy từ mechanism + claim.
-  const withGraph = (mech: Omit<SceneMechanism, "graph">): SceneMechanism => ({
+  const withGraph = (
+    mech: Omit<SceneMechanism, "graph">,
+    graphVariant?: number
+  ): SceneMechanism => ({
     ...mech,
     graph: deriveSceneGraph({
       claimText: params.claimText,
@@ -2287,9 +2956,30 @@ export function deriveSceneMechanism(params: {
       // Khái niệm danh từ từ claim để graph mỏng (1 element) có >=3
       // node nội dung thật mà không phải sửa mechanism.elements.
       concepts: extractClaimNounConcepts(params.claimText, params.objective),
+      ...(graphVariant !== undefined ? { variant: graphVariant } : {}),
     }),
   });
   const fullText = `${params.claimText} ${params.objective}`;
+  // Họ số mũ/Avogadro thắng mọi họ generic: element thật (cơ thể
+  // người, số mol, hằng số Avogadro, thang lũy thừa mười), primitive
+  // riêng, graph biến thể theo scene — không ratio_board "giá trị".
+  const exponentFamily = exponentMechanismFamily({
+    claimText: params.claimText,
+    objective: params.objective,
+    sceneIndex: typeof params.sceneIndex === "number" ? Math.abs(params.sceneIndex) : 0,
+    variantOffset: Math.abs(params.variantOffset ?? 0),
+  });
+  if (exponentFamily) {
+    return withGraph(
+      {
+        primitive: "exponent_scale",
+        claimId: params.claimId,
+        elements: exponentFamily.elements,
+        process: exponentFamily.process,
+      },
+      exponentFamily.variant
+    );
+  }
   // Họ vật lý thắng contrast/process generic: claim mật độ băng không
   // được rơi xuống board chữ/số hay "tinh thể lan dần" lặp mọi scene.
   const family = PHYSICS_FAMILIES.find((f) => f.pattern.test(fullText));
@@ -2327,7 +3017,7 @@ export function deriveSceneMechanism(params: {
     .filter((c) => c.length > 8 && words(c).length >= 4);
   const focus =
     clauses.length > 1 && typeof params.sceneIndex === "number"
-      ? clauses[params.sceneIndex % clauses.length]!
+      ? clauses[sceneIdx % clauses.length]!
       : params.claimText;
   const text = `${focus} ${params.objective}`;
   const processes = PROCESS_KEYWORDS.filter(([re]) => re.test(text));
@@ -2394,10 +3084,21 @@ export function deriveSceneMechanism(params: {
   const fallbackProcess = fallbackVariant % 8 === 0
     ? clause
     : `${clause} ${processVariants[fallbackVariant % processVariants.length]}`;
+  // Không trích được khái niệm: element từ headline objective thật của
+  // scene, không element generic "khái niệm đang xét" lặp mọi khung.
+  const objectiveElement = shortenCompleteClause(
+    stripRoleLabelPrefix(params.objective).replace(/[?.!]$/, ""),
+    4
+  ).toLowerCase();
+  const fallbackElements = concepts.length
+    ? concepts
+    : objectiveElement && !isNonPhysicalMechanismElement(objectiveElement)
+      ? [objectiveElement]
+      : ["nội dung của chủ đề"];
   return withGraph({
     primitive: byGrammar[params.grammar] ?? "text_board_fallback",
     claimId: params.claimId,
-    elements: concepts.length ? concepts : ["khái niệm đang xét"],
+    elements: fallbackElements,
     process: fallbackProcess,
   });
 }
@@ -2422,8 +3123,11 @@ export function buildSceneTextAnchors(params: {
       : `${element} đang biến đổi theo cơ chế của nó`;
   };
   for (const raw of params.texts) {
-    const rawText = displayLabelText(String(raw || "").replace(/\s+/g, " ").trim());
-    if (!rawText || isTruncatedText(rawText) || isMetaText(rawText)) continue;
+    const rawText = displayLabelText(
+      stripRoleLabelPrefix(String(raw || "").replace(/\s+/g, " ").trim())
+    );
+    if (!rawText || isTruncatedText(rawText) || isMetaText(rawText) ||
+        isGenericMechanismLabel(rawText) || hasMaskedStatPlaceholder(rawText)) continue;
     const folded = fold(rawText);
     const matched =
       elements.find((el) => folded.includes(fold(el))) ??
@@ -2493,7 +3197,8 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // Chữ thật sự hiển thị (cover/caption/thoại) không lấy learningObjective
   // tiếng Anh nội bộ của registry curated; objective chỉ dùng khi sạch audit.
   const objectiveClean =
-    auditOnScreenText(brief.learningObjective, brief.language).length === 0;
+    auditOnScreenText(brief.learningObjective, brief.language).length === 0 &&
+    !hasUnlocalizedEnglishWords(brief.learningObjective, brief.language);
   const displayObjective = displayLabelText(objectiveClean
     ? shorten(firstSentence(brief.learningObjective), 18)
     : payoffText.replace(/\.$/, ""));
@@ -2519,10 +3224,12 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // Số payoff/stat evidence: số trong payoff (fallback số claim lõi),
   // bỏ số generic 0/1/2. Mọi stat pill/milestone/anchorBadge/nhãn chứa
   // các số này chỉ hiện từ payoffStart; trước đó ẩn/dấu hỏi (job sét).
-  const payoffNumbers = new Set(
-    (numbersIn(payoffText).length ? numbersIn(payoffText) : numbersIn(coreClaim.text))
-      .filter((n) => Number(n) >= 3 || /\./.test(n))
-  );
+  const payoffNumbers = payoffGateNumberSet(payoffText);
+  if (payoffNumbers.size === 0) {
+    for (const n of numbersIn(coreClaim.text)) {
+      if (Number(n) >= 3 || /\./.test(n)) payoffNumbers.add(n);
+    }
+  }
   if (labelCue && labelCue.fromSec < payoffStart &&
       numbersIn(labelCue.text).some((n) => payoffNumbers.has(n))) {
     const labelDur = Math.min(3, labelCue.toSec - labelCue.fromSec);
@@ -2585,6 +3292,24 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   const transition = (sceneIndex: number): string =>
     creative?.sceneDirections[sceneIndex]?.transition ?? "cut";
 
+  // Câu thoại từ claim: claim công thức KEY thành mệnh đề stat trọn,
+  // không đọc biến "N bằng n nhân số Avogadro với n bằng m trên M".
+  const narrationClaimSentence = (claim: TopicBriefClaim): string => {
+    const claimText = claimDisplayText(claim);
+    const stats = exponentStatsIn(claimText);
+    const foldedClaim = fold(claimText);
+    for (const stat of stats) {
+      if (/co the|nguoi|atom|nguyen tu/.test(foldedClaim) && stat.exponent >= 25) {
+        return `Cơ thể người chứa khoảng ${stat.expr} nguyên tử`;
+      }
+      if (/avogadro|mol/.test(foldedClaim) && stat.exponent >= 20 && stat.exponent <= 24) {
+        return `Một mol chứa khoảng ${stat.expr} hạt theo hằng số Avogadro`;
+      }
+    }
+    return shorten(firstSentence(claimPropositionText(claimText)), 22)
+      .replace(/[.;:]$/, "");
+  };
+
   // Nội dung sâu theo thời lượng (90s mặc định): hook -> hiểu lầm -> cơ chế
   // từng bước từ MỌI claim verified -> ví dụ/giới hạn -> payoff -> A/B.
   // Chỉ dùng claim/hiểu lầm đã có trong TopicBrief, không bịa thêm dữ kiện.
@@ -2597,7 +3322,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
             : []),
           `${shorten(displayObjective, 18)}.`,
           ...verifiedClaims(brief).map(
-            (c, i) => `Bước ${i + 1}: ${shorten(firstSentence(claimDisplayText(c)), 22)}.`
+            (c, i) => `Bước ${i + 1}: ${narrationClaimSentence(c)}.`
           ),
           ...(brief.excludedConcepts.length
             ? [`Giới hạn cần nhớ: video này chưa xét ${brief.excludedConcepts.slice(0, 2).join(", ")}.`]
@@ -2640,8 +3365,27 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     return cycle[b % Math.max(1, cycle.length)] ?? coreClaim;
   };
   const headlineForClaim = (claim: TopicBriefClaim, fallback: string): string => {
-    const text = shortenCompleteClause(firstSentence(claimDisplayText(claim)), 9).replace(/[.;:]$/, "");
-    return text && auditOnScreenText(text, brief.language).length === 0 ? text : fallback;
+    const claimText = claimDisplayText(claim);
+    // Claim công thức lũy thừa: headline là cụm chủ thể thật, không vế
+    // biến "N ≈ (m / M) · số Avogadro" hay stat bị che "? atom".
+    if (exponentStatsIn(claimText).length > 0) {
+      const foldedClaim = fold(claimText);
+      if (/co the|nguoi|atom|nguyen tu/.test(foldedClaim) &&
+          exponentStatsIn(claimText).some((s) => s.exponent >= 25)) {
+        return "Nguyên tử trong cơ thể người";
+      }
+      if (/avogadro|mol/.test(foldedClaim)) {
+        return "Hằng số Avogadro và số mol";
+      }
+    }
+    const text = shortenCompleteClause(
+      firstSentence(claimPropositionText(claimText)),
+      9
+    ).replace(/[.;:]$/, "");
+    return text && auditOnScreenText(text, brief.language).length === 0 &&
+        payoffPropositionIssues(text).length === 0
+      ? text
+      : fallback;
   };
   const viewerBeats = [
     "Hiểu lầm thường gặp",
@@ -2784,14 +3528,15 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     // Ít claim hơn số cảnh: mỗi lần quay lại claim phải đào một mệnh đề
     // khác của chính claim đó (sub-beat thật), không phát lại nguyên câu
     // claim với khung dẫn khác như vòng lặp 3 beat ca dơi.
-    const claimClauses = claimDisplayText(claim)
+    const claimClauses = claimPropositionText(claimDisplayText(claim))
       .split(/(?<=[.!?;:])\s+|,\s+(?=(?:và|nhưng|nên|vì|khi|để|mà)\s)/)
       .map((c) => c.trim().replace(/[.;:]$/, ""))
-      .filter((c) => words(c).length >= 4);
+      .filter((c) => words(c).length >= 4 &&
+        payoffPropositionIssues(c).length === 0);
     const claimRound = Math.floor(b / Math.max(1, claimsCycle.length));
     const claimText = claimClauses.length > 1
       ? shorten(claimClauses[claimRound % claimClauses.length]!, 20)
-      : shorten(firstSentence(claimDisplayText(claim)), 20);
+      : narrationClaimSentence(claim);
     const frames = [
       `Hiểu lầm nằm ở chỗ nhìn sai đối tượng cần đếm. ${claimText}.`,
       `Cơ chế bắt đầu từ nguyên nhân trực tiếp này. ${claimText}.`,
@@ -2816,6 +3561,7 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // trong cả video, không lặp "mặt nước: tinh thể băng lan dần" mọi scene.
   const usedEventLabels = new Set<string>();
   const usedMechanismKeys = new Map<string, number>();
+  const usedGraphSignatures = new Map<string, number>();
   const scenes: DesignPlanScene[] = sceneBounds.map(([startSec, endSec], i) => {
     const overlayTexts = [
       ...sceneRoles[i]!.filter((r) => r !== "label").flatMap((role) => overlayFor(role)),
@@ -2890,39 +3636,65 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
     );
     // Nhãn số phải kèm đối tượng/đơn vị: số trần "0.917" không lên hình.
     const sceneLabels = labeledNumbers(claimDisplayText(sceneClaim))
-      .filter((l) => /[A-Za-zÀ-ỹ]/.test(l) && !isPureNumberText(l) && !isMetaText(l))
-      .map((l) => gateText(l));
+      .filter((l) => /[A-Za-zÀ-ỹ]/.test(l) && !isPureNumberText(l) && !isMetaText(l) &&
+        !isGenericMechanismLabel(l))
+      .map((l) => gateText(l))
+      .filter((l) => !hasMaskedStatPlaceholder(l));
     const span = Math.max(0.5, endSec - startSec);
-    const mechanism = deriveSceneMechanism({
-      claimText: claimDisplayText(sceneClaim),
-      objective: gateText(sceneObjectives[i]!),
-      grammar: sceneGrammar,
-      claimId: sceneClaim.claimId,
-      boardLines: [...sceneLabels, gateText(sceneObjectives[i]!)],
-      sceneIndex: i,
-    });
-    if (beforePayoff) {
-      mechanism.process = maskPayoffNumbers(mechanism.process, payoffNumbers);
+    // Chống lặp mechanism + scene graph toàn plan: cùng signature
+    // graph (kind+label+edge) hoặc cùng mechanism không xuất hiện lần
+    // thứ ba — thử biến thể deterministic kế tiếp (variantOffset) cho
+    // tới khi hình thật sự khác (job Avogadro graph lặp scene 0,3,9 và
+    // repair vòng 1 không hết vì chỉ xoay grammar).
+    const mechanismKeyOf = (m: SceneMechanism): string =>
+      `${m.primitive}|${m.elements.join(",")}|${m.process}`;
+    let mechanism: SceneMechanism | null = null;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const candidate = deriveSceneMechanism({
+        claimText: claimDisplayText(sceneClaim),
+        objective: gateText(sceneObjectives[i]!),
+        grammar: sceneGrammar,
+        claimId: sceneClaim.claimId,
+        boardLines: [...sceneLabels, gateText(sceneObjectives[i]!)],
+        sceneIndex: i,
+        variantOffset: attempt,
+      });
+      if (beforePayoff) {
+        candidate.process = maskPayoffNumbers(candidate.process, payoffNumbers);
+      }
+      mechanism = candidate;
+      const graphSig = candidate.graph ? sceneGraphSignature(candidate.graph) : "";
+      // Scene payoff giữ biến thể trọng tâm (cơ thể + trường hạt +
+      // thang) kể cả mechanism trùng process — process được gắn
+      // mệnh đề objective ở dưới để không giống hệt lần thứ ba.
+      if (((usedMechanismKeys.get(mechanismKeyOf(candidate)) ?? 0) < 2 ||
+           i === payoffSceneIndex) &&
+          (usedGraphSignatures.get(graphSig) ?? 0) < 2) {
+        break;
+      }
     }
-    // Đa dạng mechanism toàn plan: cùng primitive+elements+process không
-    // giống hệt >=3 scene — lần thứ ba gắn mệnh đề objective của chính
-    // scene để process tiến triển theo nội dung scene.
+    mechanism = mechanism!;
     {
-      const mechKey = `${mechanism.primitive}|${mechanism.elements.join(",")}|${mechanism.process}`;
+      const mechKey = mechanismKeyOf(mechanism);
       const seenCount = usedMechanismKeys.get(mechKey) ?? 0;
       if (seenCount >= 2) {
         const objectiveClause = gateText(
-          sceneObjectives[i]!.replace(/^[^:]{2,40}:\s*/, "").replace(/[?.!]$/, ""));
+          stripRoleLabelPrefix(sceneObjectives[i]!).replace(/[?.!]$/, ""));
         if (words(objectiveClause).length >= 3 && !isMetaText(objectiveClause) &&
-            !isStepLabelFragment(objectiveClause)) {
+            !isStepLabelFragment(objectiveClause) &&
+            !hasMaskedStatPlaceholder(objectiveClause)) {
           mechanism.process =
             `${mechanism.process}; ${objectiveClause.charAt(0).toLowerCase()}${objectiveClause.slice(1)}`;
         } else {
           mechanism.process = `${mechanism.process} ở bước kiểm chứng thứ ${seenCount + 1}`;
         }
       }
-      const finalKey = `${mechanism.primitive}|${mechanism.elements.join(",")}|${mechanism.process}`;
+      const finalKey = mechanismKeyOf(mechanism);
       usedMechanismKeys.set(finalKey, (usedMechanismKeys.get(finalKey) ?? 0) + 1);
+      if (mechanism.graph) {
+        const sig = sceneGraphSignature(mechanism.graph);
+        usedGraphSignatures.set(sig, (usedGraphSignatures.get(sig) ?? 0) + 1);
+      }
     }
     const textAnchors = buildSceneTextAnchors({
       texts: [
@@ -2939,35 +3711,43 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
       .split(/;|,\s+/)
       .map((c) => c.trim())
       .filter((c) => words(c).length >= 3);
-    const objectiveContent = gateText(
-      sceneObjectives[i]!.replace(/^[^:]{2,40}:\s*/, ""));
-    // Nhãn bước là mệnh đề trọn: chỉ ghép element với mệnh đề cơ chế trọn
-    // vừa khung; mệnh đề dài thì dùng mẫu động từ trọn theo element,
-    // không cắt ngang thành "quang cầu trong quá trình" (job sét).
-    const elementTemplates = [
-      (el: string) => `${el} đang biến đổi rõ dần`,
-      (el: string) => `${el} thay đổi trạng thái`,
-      (el: string) => `${el} là nơi cơ chế diễn ra`,
-      (el: string) => `${el} được đối chiếu rõ dần`,
-    ];
-    const elementProcessLabel = (el: string, ei: number): string => {
-      const clause = processClauses[ei % Math.max(1, processClauses.length)] ?? mechanism.process;
+    const objectiveContent = gateText(stripRoleLabelPrefix(sceneObjectives[i]!));
+    // Nhãn bước là mệnh đề cơ chế thật của scene, không template ghép
+    // máy móc từ element ("giá trị là nơi cơ chế diễn ra" x4, "cơ thể
+    // người thay đổi trạng thái" vô nghĩa). Chỉ ghép element với mệnh
+    // đề khi mệnh đề thật sự nhắc element đó hoặc element là đối tượng
+    // thật và mệnh đề trọn vừa khung; còn lại dùng chính mệnh đề cơ
+    // chế/anchor/narration của scene.
+    const elementProcessLabels = mechanism.elements.flatMap((el) => {
+      if (isGenericObjectPhrase(el) || isNonPhysicalMechanismElement(el)) return [];
+      const clause = processClauses.find(
+        (c) => fold(c).includes(fold(el))
+      ) ?? processClauses[0] ?? mechanism.process;
       const gatedClause = gateText(clause);
+      if (words(gatedClause).length >= 3 && words(gatedClause).length <= 10 &&
+          !isTruncatedText(gatedClause) && !isStepLabelFragment(gatedClause) &&
+          fold(gatedClause).includes(fold(el))) {
+        return [gatedClause];
+      }
       if (words(gatedClause).length >= 3 &&
           words(el).length + words(gatedClause).length <= 10 &&
           !isTruncatedText(gatedClause) && !isStepLabelFragment(gatedClause)) {
-        return `${el}: ${gatedClause}`;
+        return [`${el}: ${gatedClause}`];
       }
-      return elementTemplates[(ei + i) % elementTemplates.length]!(el);
-    };
+      return [];
+    });
     const completeLabel = (t: string): boolean =>
       words(t).length >= 3 && !isTruncatedText(t) && !isStepLabelFragment(t) &&
       !isRawVariableLabel(t) && !hasNonViNumberFormat(t) &&
-      !/[≈<>]/.test(t) && !/\.\.\.|…/.test(t);
+      !/[≈<>]/.test(t) && !/\.\.\.|…/.test(t) &&
+      !isGenericRoleLabel(t) && !isGenericMechanismLabel(t) &&
+      !hasMaskedStatPlaceholder(t) && !t.includes("?") &&
+      payoffPropositionIssues(t).length === 0;
     const eventLabels = [
-      ...mechanism.elements.map((el, ei) => elementProcessLabel(el, ei)),
+      ...elementProcessLabels,
+      ...processClauses.map((c) => gateText(c)),
       ...textAnchors
-        .map((a) => a.text.replace(/^[^:]{2,40}:\s*/, "").replace(/[?.!]$/, ""))
+        .map((a) => stripRoleLabelPrefix(a.text).replace(/[?.!]$/, ""))
         .filter((t) => completeLabel(t) && words(t).length <= 9),
       ...(completeLabel(objectiveContent) && words(objectiveContent).length <= 8
         ? [objectiveContent]
@@ -2977,13 +3757,11 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
             .map((sent) => gateText(sent.replace(/[.!?]$/, "")))
             .filter((sent) => completeLabel(sent) && words(sent).length <= 9)
         : []),
-      ...sceneLabels,
-      ...mechanism.elements.map((el, ei) =>
-        elementTemplates[(ei + i + 1) % elementTemplates.length]!(el)),
+      ...sceneLabels.filter((l) => completeLabel(l)),
     ].filter(
       (l, idx, arr) =>
         l && completeLabel(l) && !isMetaText(l) && !isPureNumberText(l) &&
-        !isGenericRoleLabel(l) && arr.indexOf(l) === idx
+        arr.indexOf(l) === idx
     );
     return {
       sceneIndex: i,
@@ -3010,7 +3788,9 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
           spanSec: span,
           grammar: sceneGrammar,
           layoutMode: layoutModeForScene(i),
-          labels: eventLabels.length ? eventLabels : [objectiveContent],
+          labels: eventLabels.length
+            ? eventLabels
+            : [gateText(mechanism.process), objectiveContent],
           usedLabels: usedEventLabels,
         }),
       },
@@ -3054,8 +3834,28 @@ export function buildDesignPlan(input: BuildDesignPlanInput): DesignPlan | null 
   // Cover subtitle theo ngôn ngữ job (vòng 2): video tiếng Việt không
   // mang normalizedTopic tiếng Anh ("Ice Floats Why Quiz") lên cover —
   // dùng payoff/coreIdea rút gọn tiếng Việt; không ứng viên sạch thì null.
-  const coverTitle = displayLabelText(
-    shortenCompleteClause(hookText.replace(/[?.!]$/, ""), 5));
+  const coverTitle = ((): string => {
+    const fromHook = displayLabelText(
+      shortenCompleteClause(hookText.replace(/[?.!]$/, ""), 5));
+    // Hook dài hơn 5 từ bị cắt thành mảnh cụt ("Cơ thể bạn chứa bao"):
+    // cover lấy cụm chủ thể thật của claim lõi thay vì mảnh câu hỏi.
+    const hookTruncated = words(hookText.replace(/[?.!]$/, "")).length > 5;
+    if (!hookTruncated && fromHook && words(fromHook).length >= 2 &&
+        !isTruncatedText(fromHook)) {
+      return fromHook;
+    }
+    const concepts = extractClaimNounConcepts(
+      claimDisplayText(coreClaim),
+      brief.learningObjective
+    ).filter((c) => words(c).length >= 2 && words(c).length <= 5 &&
+      !isGenericObjectPhrase(c));
+    const concept =
+      concepts.find((c) => /nguyên tử|cơ thể/i.test(c)) ?? concepts[0];
+    if (concept) {
+      return displayLabelText(concept.charAt(0).toUpperCase() + concept.slice(1));
+    }
+    return fromHook;
+  })();
   const coverSubtitle = ((): string | null => {
     const candidates =
       brief.language === "vi"
@@ -3222,9 +4022,7 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   // vi-VN, stat payoff lộ trước mốc payoff đều bị chặn bằng mã rõ.
   // Chỉ số thật trong payoff text mới là stat payoff bị gate; payoff
   // không số thì không suy diễn số claim lõi thành đáp án bị lộ.
-  const payoffGateNumbers = new Set(
-    numbersIn(plan.payoff.text).filter((n) => Number(n) >= 3 || /\./.test(n))
-  );
+  const payoffGateNumbers = payoffGateNumberSet(plan.payoff.text);
   const containsPayoffNumber = (text: string): boolean =>
     numbersIn(text).some((n) => payoffGateNumbers.has(n));
   const checkDisplayText = (label: string, text: string) => {
@@ -3283,6 +4081,20 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
   if (isTruncatedText(plan.payoff.text)) {
     errors.push(`payoff cắt cụt: "${plan.payoff.text}"`);
   }
+  // Payoff là mệnh đề trọn có số liệu thật khi claim có stat: chặn
+  // placeholder/biến/mảnh công thức ("N ≈ · giá trị a") bằng mã rõ.
+  {
+    const payoffClaim = claimMap.get(plan.payoff.claimId);
+    const payoffIssues = payoffPropositionIssues(
+      plan.payoff.text,
+      payoffClaim ? claimDisplayText(payoffClaim) : null
+    );
+    if (payoffIssues.length > 0) {
+      errors.push(
+        `PAYOFF_NOT_PROPOSITION: payoff "${plan.payoff.text}" không phải mệnh đề trọn: ${payoffIssues.join("; ")}`
+      );
+    }
+  }
   if (isTruncatedText(plan.hook.text)) {
     errors.push(`hook cắt cụt: "${plan.hook.text}"`);
   }
@@ -3308,8 +4120,10 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (cue.toSec - cue.fromSec > 2.5) {
         errors.push("overlay milestone hiện quá 2.5s — mốc số chỉ nhấn ngắn hạn, không che chủ thể");
       }
-      if (words(cue.text).length > 6 || !/\d/.test(cue.text)) {
-        errors.push(`overlay milestone phải là số kèm đối tượng/đơn vị/mốc ngắn: "${cue.text}"`);
+      if (words(cue.text).length > 6 || !/\d/.test(cue.text) ||
+          !/[A-Za-zÀ-ỹ%]/.test(cue.text) || isPureNumberText(cue.text) ||
+          isGenericMechanismLabel(cue.text)) {
+        errors.push(`overlay milestone phải là số kèm đối tượng/đơn vị/mốc ngắn, không badge số trần thiếu đơn vị: "${cue.text}"`);
       }
     }
   }
@@ -3336,6 +4150,12 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     }
     if (milestone.durationSec > 2.5) {
       errors.push(`milestone "${milestone.text}": durationSec vượt 2.5s`);
+    }
+    if (!/[A-Za-zÀ-ỹ%]/.test(milestone.text) || isPureNumberText(milestone.text) ||
+        isGenericMechanismLabel(milestone.text)) {
+      errors.push(
+        `MILESTONE_WITHOUT_UNIT: milestone "${milestone.text}" là badge số trần thiếu đơn vị/nhãn đối tượng trọn`
+      );
     }
   }
   if (plan.format !== "C_explainer_voice" && plan.audio.mode !== "music_only") {
@@ -3658,9 +4478,10 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (isMetaText(ev.label)) {
         errors.push(`META_TEXT_ON_SCREEN: scene ${scene.sceneIndex}: nhãn bước chứa chữ meta: "${ev.label}"`);
       }
-      if (isPureNumberText(ev.label) || isGenericRoleLabel(ev.label)) {
+      if (isPureNumberText(ev.label) || isGenericRoleLabel(ev.label) ||
+          isGenericMechanismLabel(ev.label) || hasMaskedStatPlaceholder(ev.label)) {
         errors.push(
-          `STEP_LABEL_NOT_CONTENT: scene ${scene.sceneIndex}: nhãn bước "${ev.label}" là số thuần/nhãn vai, không neo nội dung cơ chế`
+          `STEP_LABEL_NOT_CONTENT: scene ${scene.sceneIndex}: nhãn bước "${ev.label}" là số thuần/nhãn vai/nhãn generic ghép máy móc, không neo nội dung cơ chế`
         );
       }
       if (isStepLabelFragment(ev.label)) {
@@ -3728,6 +4549,11 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
     }
     for (const text of [...scene.visual.onScreenText, ...scene.visual.labels]) {
       checkDisplayText(`scene ${scene.sceneIndex} label`, text);
+      if (isGenericMechanismLabel(text)) {
+        errors.push(
+          `GENERIC_MECHANISM_LABEL: scene ${scene.sceneIndex}: nhãn "${text}" ghép máy móc từ đối tượng generic, không phải đối tượng thật của claim`
+        );
+      }
       if (scene.startSec < plan.payoff.atSec - 0.01 && containsPayoffNumber(text)) {
         errors.push(
           `PAYOFF_STAT_LEAK: scene ${scene.sceneIndex}: nhãn/stat "${text}" hiện số payoff trước mốc payoff ${plan.payoff.atSec}s — trước mốc chỉ ẩn/dấu hỏi`
@@ -3775,6 +4601,25 @@ export function validateDesignPlan(plan: DesignPlan, brief: TopicBrief): DesignP
       if (count >= 3) {
         errors.push(
           `MECHANISM_REPEATED: mechanism giống hệt ${count} scene (${key}) — mechanism/process phải đa dạng theo mệnh đề scene, không giống hệt >=3 scene`
+        );
+      }
+    }
+    // Scene graph lặp nguyên trạng (cùng kind+label+edge) >=3 scene
+    // claim/objective khác là hình không đổi theo nội dung, kể cả khi
+    // process viết khác (job Avogadro graph lặp scene 0,3,9).
+    const graphGroups = new Map<string, typeof plan.scenes>();
+    for (const scene of plan.scenes) {
+      const graph = scene.visual.mechanism?.graph;
+      if (!graph) continue;
+      const sig = sceneGraphSignature(graph);
+      graphGroups.set(sig, [...(graphGroups.get(sig) ?? []), scene]);
+    }
+    for (const group of graphGroups.values()) {
+      if (group.length >= 3 &&
+          (new Set(group.map((s) => s.objective)).size >= 2 ||
+           new Set(group.flatMap((s) => s.claimIds)).size >= 2)) {
+        errors.push(
+          `VISUAL_REPEATED_ACROSS_CLAIMS: scene graph lặp nguyên trạng qua ${group.length} scene (scene ${group.map((s) => s.sceneIndex).join(",")}) trong khi claim/objective khác — builder/repair phải đổi biến thể hình thật`
         );
       }
     }

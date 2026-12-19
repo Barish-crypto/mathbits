@@ -72,6 +72,42 @@ function slug(s: string): string {
     .replace(/^_+|_+$/g, "");
 }
 
+/**
+ * Bản async của prune: xoá tối đa `maxDirs` thư mục mỗi lượt, không chặn
+ * event loop. Đường SAVING dùng bản này chạy nền; bản sync cũ rmSync đệ
+ * quy trên m89_exports phình to có thể treo SAVING tới stage timeout.
+ */
+export async function pruneStaleTempExportsAsync(
+  storeDir: string,
+  maxAgeMs = 2 * 60 * 60 * 1000,
+  maxDirs = 20
+): Promise<number> {
+  const m89ExportsDir = path.resolve(storeDir, "..", "m89_exports");
+  let removed = 0;
+  const now = Date.now();
+  let entries: fs.Dirent[] = [];
+  try {
+    entries = await fs.promises.readdir(m89ExportsDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (removed >= maxDirs) break;
+    if (!entry.isDirectory() || !entry.name.startsWith("m89_export_")) continue;
+    const fullPath = path.join(m89ExportsDir, entry.name);
+    try {
+      const st = await fs.promises.stat(fullPath);
+      if (now - st.mtimeMs >= maxAgeMs) {
+        await fs.promises.rm(fullPath, { recursive: true, force: true });
+        removed++;
+      }
+    } catch {
+      /* ignore in-use dir */
+    }
+  }
+  return removed;
+}
+
 export function pruneStaleTempExports(storeDir: string, maxAgeMs = 2 * 60 * 60 * 1000): number {
   const m89ExportsDir = path.resolve(storeDir, "..", "m89_exports");
   if (!fs.existsSync(m89ExportsDir)) return 0;
@@ -135,6 +171,8 @@ export function recordJobToKnowledgeAndLearning(params: {
   sceneCount: number;
   totalDurationMs: number;
   visualFrameQa: M811VisualFrameQaResult | null;
+  /** SAVING truyền false: prune chạy nền async, không chặn đường tới hạn. */
+  pruneStaleExports?: boolean;
 }): {
   knowledgeNodesCount: number;
   knowledgeEdgesCount: number;
@@ -186,6 +224,19 @@ export function recordJobToKnowledgeAndLearning(params: {
   if (kg.edges.length > 500) {
     kg.edges = kg.edges.slice(kg.edges.length - 500);
   }
+  // Nodes từng phình không giới hạn: mỗi job parse/stringify đồng bộ
+  // cả file trong SAVING. Cap 4000, bỏ concept cũ nhất (insertion order).
+  const nodeIds = Object.keys(kg.nodes);
+  if (nodeIds.length > 4000) {
+    let excess = nodeIds.length - 4000;
+    for (const id of nodeIds) {
+      if (excess <= 0) break;
+      if (kg.nodes[id]?.kind === "concept") {
+        delete kg.nodes[id];
+        excess--;
+      }
+    }
+  }
   kg.updatedAt = now;
   safeWriteJson(kgPath, kg);
 
@@ -233,7 +284,8 @@ export function recordJobToKnowledgeAndLearning(params: {
   lm.updatedAt = now;
   safeWriteJson(lmPath, lm);
 
-  const staleTempExportsPruned = pruneStaleTempExports(params.storeDir);
+  const staleTempExportsPruned =
+    params.pruneStaleExports === false ? 0 : pruneStaleTempExports(params.storeDir);
 
   return {
     knowledgeNodesCount: Object.keys(kg.nodes).length,

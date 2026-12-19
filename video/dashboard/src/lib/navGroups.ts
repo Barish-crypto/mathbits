@@ -1,19 +1,19 @@
-/** Grouped nav IA — MathBits M8.11 Valid 9:16 CREATE only (/ and /create). */
+/** Grouped nav IA — MathBits M8.11 only (/ and /create). */
 
 export type NavLink = { href: string; label: string };
 
 /** Primary navigation — only active M8.11 routes. */
 export const PRIMARY: NavLink[] = [
-  { href: "/", label: "Valid 9:16 CREATE home" },
-  { href: "/create", label: "Valid 9:16 CREATE" },
+  { href: "/", label: "Home" },
+  { href: "/create", label: "CREATE" },
 ];
 
 /** @deprecated alias kept for backwards compatibility. */
 export const DISCOVER: NavLink[] = PRIMARY;
 
 export const STUDIO_MODULE_NAV: NavLink[] = [
-  { href: "/", label: "Valid 9:16 CREATE home" },
-  { href: "/create", label: "Valid 9:16 CREATE" },
+  { href: "/", label: "Home" },
+  { href: "/create", label: "CREATE" },
 ];
 
 export const MORE_MODULES_NAV: NavLink[] = [];
@@ -21,7 +21,7 @@ export const MORE_MODULES_NAV: NavLink[] = [];
 export type QuickAccessHubItem = {
   href: string;
   label: string;
-  category: "CREATE Studio" | "CREATE Pipeline" | "CREATE Intelligence" | "CREATE Operations";
+  category: "Studio" | "Pipeline" | "Intelligence" | "Operations";
   description: string;
 };
 
@@ -32,15 +32,15 @@ export type QuickAccessHubItem = {
 export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   {
     href: "/",
-    label: "Valid 9:16 CREATE",
-    category: "CREATE Studio",
-    description: "One-button Valid 9:16 CREATE (myth · quiz · number) with Voice + Music",
+    label: "CREATE",
+    category: "Studio",
+    description: "One-button CREATE (myth · quiz · number) with Voice + Music",
   },
   {
     href: "/create",
-    label: "Valid 9:16 CREATE (/create)",
-    category: "CREATE Pipeline",
-    description: "Same one-button Valid 9:16 CREATE flow on /create (CREATE Voice + Music default)",
+    label: "CREATE (/create)",
+    category: "Pipeline",
+    description: "Same one-button flow on /create (Voice + Music default)",
   },
 ];
 

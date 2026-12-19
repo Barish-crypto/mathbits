@@ -65,7 +65,10 @@ async function tesseractAvailable(): Promise<boolean> {
 export async function runOcrEvidence(input: {
   framesDir: string;
   expectedTexts: string[];
+  /** Ngân sách tổng cho cả lượt OCR (mặc định 60s); hết giờ thì dừng, trả bằng chứng đã có. */
+  budgetMs?: number;
 }): Promise<OcrEvidenceResult> {
+  const deadline = Date.now() + Math.max(1_000, input.budgetMs ?? 60_000);
   const checkedAt = new Date().toISOString();
   const expected = [...new Set(input.expectedTexts.map((t) => t.trim()).filter(Boolean))];
   if (expected.length === 0) {
@@ -114,11 +117,13 @@ export async function runOcrEvidence(input: {
   }
   const texts: string[] = [];
   for (const frame of frames) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) break;
     try {
       const { stdout } = await execFileAsync(
         "tesseract",
         [frame, "stdout", "--psm", "11"],
-        { timeout: 20_000 }
+        { timeout: Math.min(20_000, remainingMs) }
       );
       texts.push(stdout);
     } catch {
