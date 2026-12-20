@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import { visualAssetRows, type SceneVisualAssetLike } from "@/lib/visualAssets";
+import { nextPollDelayMs, qaDimensionPoints } from "@/lib/dashboardInsights";
 import { FormatMetricsPanel } from "./FormatMetricsPanel";
 import {
   formatCreateArtifactKindLabel,
@@ -572,6 +573,8 @@ export function M811AutonomousCreator() {
   const [clarificationAnswer, setClarificationAnswer] = useState("");
   const [submittingClarification, setSubmittingClarification] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
+  const pollStageRef = useRef<string | null>(null);
+  const pollUnchangedRef = useRef(0);
   const pollInFlightRef = useRef(false);
   const pollBackoffUntilRef = useRef(0);
   const submittingRef = useRef(false);
@@ -765,17 +768,20 @@ export function M811AutonomousCreator() {
 
   useEffect(() => {
     if (pollTimerRef.current !== null) {
-      window.clearInterval(pollTimerRef.current);
+      window.clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
     }
     if (currentJob && ACTIVE_STATES.has(currentJob.state)) {
-      pollTimerRef.current = window.setInterval(() => {
+      const stageChanged = pollStageRef.current !== currentJob.state;
+      pollStageRef.current = currentJob.state;
+      pollUnchangedRef.current = stageChanged ? 0 : pollUnchangedRef.current + 1;
+      pollTimerRef.current = window.setTimeout(() => {
         void pollJob(currentJob.jobId);
-      }, 2000);
+      }, nextPollDelayMs({ unchangedPolls: pollUnchangedRef.current, stageChanged }));
     }
     return () => {
       if (pollTimerRef.current !== null) {
-        window.clearInterval(pollTimerRef.current);
+        window.clearTimeout(pollTimerRef.current);
         pollTimerRef.current = null;
       }
     };
@@ -1917,9 +1923,35 @@ export function M811AutonomousCreator() {
                   QAReport {qa.overallScore}/100 · {qa.decision} · vòng {qa.round} ·
                   evidence {Math.round(qa.evidenceCoverage * 100)}%
                 </p>
-                <p className="text-slate-400">
-                  {qa.dimensions.map((d) => `${d.label} ${d.score}/${d.maxScore}`).join(" · ")}
-                </p>
+                <div className="space-y-1" aria-label="Điểm QA từng chiều">
+                  {qaDimensionPoints(qa.dimensions).map((p) => (
+                    <div key={p.label} className="flex items-center gap-2">
+                      <span className="w-28 shrink-0 text-slate-400">{p.label}</span>
+                      <span
+                        className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800"
+                        role="progressbar"
+                        aria-valuenow={p.score}
+                        aria-valuemin={0}
+                        aria-valuemax={p.max}
+                        aria-label={`${p.label} ${p.score}/${p.max}`}
+                      >
+                        <span
+                          className={`block h-full rounded-full ${
+                            p.tone === "ok"
+                              ? "bg-emerald-400"
+                              : p.tone === "warn"
+                                ? "bg-amber-400"
+                                : "bg-rose-400"
+                          }`}
+                          style={{ width: `${Math.round(p.fraction * 100)}%` }}
+                        />
+                      </span>
+                      <span className="w-12 shrink-0 text-right text-slate-400">
+                        {p.score}/{p.max}
+                      </span>
+                    </div>
+                  ))}
+                </div>
                 <p className="text-slate-400">{qa.decisionReason}</p>
                 {qa.issues.slice(0, 4).map((i, idx) => (
                   <p key={idx} className="text-slate-400">

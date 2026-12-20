@@ -6,6 +6,9 @@
 *.key
 credentials.json
 **/oauth_tokens*
+server/data/.*_token
+server/data/.*_tokens*
+**/*_access_token*
 
 # Dependencies
 node_modules/

@@ -296,7 +296,12 @@ export function pickLocalTrendMusic(
   dir = resolveLocalMusicDir(),
   opts?: { excludeTracks?: string[]; seed?: string }
 ): string | null {
-  const files = listLocalMusicFiles(dir);
+  // License gate: only tracks with verified commercial-use attribution may be
+  // picked for a publishable video. Unknown local drops (commercialUse=false)
+  // stay on disk for manual review but never enter rotation.
+  const files = listLocalMusicFiles(dir).filter(
+    (f) => attributionForLocalMusic(f).commercialUse
+  );
   if (!files.length) return null;
   const sorted = files
     .slice()

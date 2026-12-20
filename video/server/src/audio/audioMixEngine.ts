@@ -116,7 +116,7 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
 
   if (duck) {
     parts.push(
-      `[bed0][sc]sidechaincompress=threshold=0.022:ratio=14:attack=5:release=420:makeup=1:knee=2.5[ducked]`
+      `[bed0][sc]sidechaincompress=threshold=0.018:ratio=16:attack=3:release=250:makeup=1:knee=2[ducked]`
     );
     parts.push(
       `[voz][ducked]amix=inputs=2:duration=${amixDur}:dropout_transition=2:normalize=0[mixed]`

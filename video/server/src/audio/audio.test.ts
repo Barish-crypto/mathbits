@@ -31,6 +31,10 @@ import {
   isEdgeTtsCircuitOpen,
   tripEdgeTtsCircuit,
   resetEdgeTtsCircuit,
+  resolvePythonCommand,
+  piperVoicePath,
+  piperLengthScale,
+  piperProsody,
 } from "../providers/adapters/edgeTtsAdapter.js";
 import { TTS_TEXT_MAX_CHARS } from "./pronunciation.js";
 import { ensureSpokenWordBudget } from "../pipeline/durationIntegrity.js";
@@ -687,5 +691,56 @@ describe("music_only audio engine", () => {
 describe("audioScore constants", () => {
   it("exposes pass threshold", () => {
     assert.ok(AUDIO_SCORE_PASS >= 50);
+  });
+});
+
+describe("python command + piper fallback (Muse VM lane 6)", () => {
+  it("honors EDGE_TTS_PYTHON override, else platform default", () => {
+    const prev = process.env.EDGE_TTS_PYTHON;
+    try {
+      process.env.EDGE_TTS_PYTHON = "/opt/venv/bin/python";
+      assert.equal(resolvePythonCommand(), "/opt/venv/bin/python");
+      delete process.env.EDGE_TTS_PYTHON;
+      delete process.env.PYTHON_BIN;
+      assert.equal(
+        resolvePythonCommand(),
+        process.platform === "win32" ? "python" : "python3"
+      );
+    } finally {
+      if (prev === undefined) delete process.env.EDGE_TTS_PYTHON;
+      else process.env.EDGE_TTS_PYTHON = prev;
+    }
+  });
+
+  it("piperLengthScale maps rate percent inversely and clamps", () => {
+    assert.equal(piperLengthScale("+0%"), 1);
+    assert.equal(piperLengthScale("+25%"), 0.8);
+    assert.equal(piperLengthScale("-20%"), 1.25);
+    assert.equal(piperLengthScale("+500%"), piperLengthScale("+50%"));
+    assert.equal(piperLengthScale("junk"), 1);
+  });
+
+  it("piperProsody: hook punchy, payoff slower+loud, silence tight", () => {
+    const hook = piperProsody(0, 4, "+0%");
+    const body = piperProsody(1, 4, "+0%");
+    const payoff = piperProsody(3, 4, "+0%");
+    assert.ok(hook.lengthScale < body.lengthScale);
+    assert.ok(payoff.lengthScale > 1);
+    assert.ok(payoff.volume > hook.volume && hook.volume > body.volume);
+    assert.equal(payoff.sentenceSilence, 0.12);
+    assert.equal(piperProsody(0, 1, "+0%").volume, 1);
+  });
+
+  it("piperVoicePath only when model file exists", () => {
+    const prev = process.env.PIPER_VOICE_PATH;
+    try {
+      process.env.PIPER_VOICE_PATH = "/nonexistent/voice.onnx";
+      assert.equal(piperVoicePath(), null);
+      delete process.env.PIPER_VOICE_PATH;
+      assert.equal(piperVoicePath(), null);
+    } finally {
+      if (prev === undefined) delete process.env.PIPER_VOICE_PATH;
+      else process.env.PIPER_VOICE_PATH = prev;
+    }
   });
 });

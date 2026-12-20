@@ -9,7 +9,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/index.js",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test:tiers": "node scripts/run-test-tiers.mjs",
+    "test:light": "node scripts/run-test-tiers.mjs --light",
+    "test:heavy": "node scripts/run-test-tiers.mjs --heavy"
   },
   "dependencies": {},
   "devDependencies": {

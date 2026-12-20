@@ -123,6 +123,7 @@ duyệt trước đăng. Chi tiết: [tools/asset_fetch/README.md](tools/asset_f
 
 ## Docs
 
+- [Vận hành tại Muse và máy Windows](docs/OPERATIONS_MUSE.md)
 - [Installation](docs/INSTALLATION.md)
 - [API](docs/API.md)
 - [Deployment](DEPLOYMENT_GUIDE.md)

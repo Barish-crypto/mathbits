@@ -177,6 +177,84 @@ export interface ExtractedFrameSeries {
   /** File JPG đã giữ lại (frame lỗi + frame đại diện), giới hạn số lượng. */
   savedFramePaths: string[];
   extractMs: number;
+  /** True khi chuỗi frame lấy từ cache dùng chung, không decode lại MP4. */
+  cacheHit?: boolean;
+}
+
+type FrameSeriesParams = {
+  mp4Path: string;
+  durationSec: number;
+  outDir?: string;
+  maxProblemFrames?: number;
+  maxReviewFrames?: number;
+  timeoutMs?: number;
+};
+
+/**
+ * Cache chuỗi frame theo danh tính file (path+size+mtime+duration).
+ * deepInspect và visualFrameQa cùng cần chuỗi 1fps của một MP4; trước đây
+ * mỗi nơi decode toàn bộ video một lượt riêng (đo thật: 19,6s + 41,7s cho
+ * video 90s khi máy rảnh). Cache tối đa 2 entry vì mỗi entry 90 frame
+ * 270x480 RGB24 ≈ 35MB. Promise được cache để hai caller song song
+ * cũng chỉ decode một lần.
+ */
+const FRAME_SERIES_CACHE_MAX = 2;
+const frameSeriesCache = new Map<string, Promise<ExtractedFrameSeries | null>>();
+
+function frameSeriesCacheKey(params: FrameSeriesParams): string | null {
+  try {
+    const st = fs.statSync(params.mp4Path);
+    return [
+      path.resolve(params.mp4Path),
+      st.size,
+      Math.round(st.mtimeMs),
+      Math.round(params.durationSec * 10),
+    ].join("|");
+  } catch {
+    return null;
+  }
+}
+
+export function clearFrameSeriesCacheForTests(): void {
+  frameSeriesCache.clear();
+}
+
+export async function extractFrameSeries1Fps(
+  params: FrameSeriesParams
+): Promise<ExtractedFrameSeries | null> {
+  const key = frameSeriesCacheKey(params);
+  if (!key) return extractFrameSeries1FpsUncached(params);
+  const hit = frameSeriesCache.get(key);
+  if (hit) {
+    const cached = await hit;
+    if (!cached) return null;
+    // Caller cần JPG mà entry cache chưa có (trích lần đầu không outDir):
+    // trích lại có outDir để giữ đúng hợp đồng savedFramePaths.
+    if (params.outDir && cached.savedFramePaths.length === 0) {
+      return extractFrameSeries1FpsUncached(params);
+    }
+    let savedFramePaths = cached.savedFramePaths;
+    if (params.outDir && savedFramePaths.length > 0) {
+      fs.mkdirSync(params.outDir, { recursive: true });
+      savedFramePaths = savedFramePaths.map((src) => {
+        const dest = path.join(params.outDir!, path.basename(src));
+        if (path.resolve(src) !== path.resolve(dest) && fs.existsSync(src)) {
+          fs.copyFileSync(src, dest);
+        }
+        return dest;
+      });
+    }
+    return { ...cached, savedFramePaths, extractMs: 0, cacheHit: true };
+  }
+  const pending = extractFrameSeries1FpsUncached(params);
+  frameSeriesCache.set(key, pending);
+  while (frameSeriesCache.size > FRAME_SERIES_CACHE_MAX) {
+    const oldest = frameSeriesCache.keys().next().value as string;
+    frameSeriesCache.delete(oldest);
+  }
+  const result = await pending;
+  if (!result) frameSeriesCache.delete(key);
+  return result;
 }
 
 /**
@@ -185,14 +263,9 @@ export interface ExtractedFrameSeries {
  * maxProblemFrames + frame đại diện rải đều tối đa maxReviewFrames,
  * còn lại xoá để artifact job không phình theo thời lượng.
  */
-export async function extractFrameSeries1Fps(params: {
-  mp4Path: string;
-  durationSec: number;
-  outDir?: string;
-  maxProblemFrames?: number;
-  maxReviewFrames?: number;
-  timeoutMs?: number;
-}): Promise<ExtractedFrameSeries | null> {
+async function extractFrameSeries1FpsUncached(
+  params: FrameSeriesParams
+): Promise<ExtractedFrameSeries | null> {
   const started = Date.now();
   const frameBytes = QA_FRAME_W * QA_FRAME_H * 3;
   const expected = sampleTimestamps1Fps(params.durationSec).length;

@@ -19,6 +19,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
 import {
   getSharedM810Creator,
   M810UniversalExperienceCreator,
@@ -50,6 +51,7 @@ import { deepInspectMp4, type DeepMp4Report } from "../analysis/mp4DeepInspect.j
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import {
   generateTikTokCoverImage,
+  resolveCoverAccentColor,
   resolveViralCoverTitle,
   runVisualFrameQa,
   type M811VisualFrameQaResult,
@@ -90,16 +92,21 @@ import {
 } from "./generalResearch.js";
 import { buildDesignPlan, downgradeDesignPlanToMusicOnly, validateDesignPlan } from "./designPlan.js";
 import {
+  buildCoverRenderPayload,
+  buildPostPackage,
+  toCoverHeroPictograms,
+  validateCoverRenderPayload,
+  type PostPackage,
+  type PostPackageInput,
+} from "./postPackage.js";
+import {
   buildQaReport,
   runQaRepairLoop,
   type QAReport,
   type RepairAction,
 } from "./qaReport.js";
 import { analyzeSubtitleTiming } from "./subtitleTiming.js";
-import {
-  summarizeVisualAssets,
-  visualAssetCreditLines,
-} from "./visualAssetProvenance.js";
+import { summarizeVisualAssets } from "./visualAssetProvenance.js";
 import {
   applyVoicePreflightGate,
   buildDesignPlanRenderBinding,
@@ -111,7 +118,6 @@ import { runOcrEvidence, type OcrEvidenceResult } from "./ocrEvidence.js";
 import { buildVideoScorecard, type VideoScorecard } from "./videoQualityScorecard.js";
 import type { P1VerificationSummary } from "../m89/p1FrameVerification.js";
 import {
-  applyFunnelToPostReady,
   getSharedRevenueMode,
   type FunnelCaptionPack,
 } from "./revenueMode.js";
@@ -130,6 +136,7 @@ import {
   type M811AutonomousJob,
   type M811JobState,
   type M811MusicAttribution,
+  type M811TopicSelectionRecord,
   type M811TriggerOptions,
   type M811TriggerResult,
 } from "./types.js";
@@ -141,6 +148,168 @@ export function formatTikTokHashtagsLine(hashtags?: string[] | null): string {
     .filter(Boolean)
     .map((h) => (h.startsWith("#") ? h : `#${h}`));
   return cleaned.length > 0 ? cleaned.join(" ") : "#MathBits";
+}
+
+/**
+ * Tiền-làm-sạch tối thiểu trước buildPostPackage (làn 10): buildPostPackage
+ * đã xử cover/caption/hashtag 3..5/số vi-VN/placeholder/credit, nhưng
+ * caption legacy còn hai mảnh nó chưa biết: CTA funnel "Muốn học sâu
+ * hơn? Link trong bio" và tiêu đề đầy đủ lặp sau hook (ca Vacuum
+ * m811_job_1797642402883_5c2c94). Chỉ bỏ hai mảnh đó ở đây, phần đóng
+ * gói còn lại giao hết cho buildPostPackage — không viết lại trùng.
+ */
+function stripFunnelCtaAndTitleRepeat(
+  caption: string,
+  titles: Array<string | null | undefined>
+): string {
+  // Cắt CTA funnel dạng cụm trước: payoff có thể dính cùng mệnh đề
+  // với CTA ("...triệt tiêu!) Muốn học sâu hơn? Link trong bio"),
+  // lọc theo câu sẽ drop cả payoff.
+  let text = String(caption || "")
+    .replace(/\s+/g, " ")
+    .replace(/\((?:chưa gắn link|product url missing)[^)]*\)/gi, " ")
+    .replace(/muốn học sâu hơn\?/gi, " ")
+    .replace(/want the full pack\?/gi, " ")
+    .replace(/link trong bio\s*👇?/gi, " ")
+    .replace(/link in bio\s*👇?/gi, " ")
+    .trim();
+  for (const title of titles) {
+    const base = (title || "").replace(/\s+/g, " ").trim();
+    if (base.length < 8) continue;
+    const variants = [
+      base,
+      base.replace(/\s*[—–-]\s*MathBits\s*$/i, "").trim(),
+    ].filter((v, i, arr) => v.length >= 8 && arr.indexOf(v) === i);
+    for (const variant of variants) {
+      const escaped = variant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      let keptOpening = false;
+      text = text.replace(new RegExp(escaped, "gi"), (match, offset: number) => {
+        // Hook mở đầu trùng tiêu đề một lần thì giữ; lặp sau hook thì bỏ.
+        if (!keptOpening && text.slice(0, offset).trim().length === 0) {
+          keptOpening = true;
+          return match;
+        }
+        return " ";
+      });
+    }
+  }
+  return text
+    .split(/(?<=[.!?…])\s+/)
+    .filter(
+      (clause) =>
+        clause.trim() &&
+        !/link trong bio|link in bio|muốn học sâu hơn|want the full pack/i.test(clause)
+    )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .replace(/([?.!])\s*[—–-]\s+/g, "$1 ")
+    .trim();
+}
+
+export interface AutonomousPostReadyParams extends Omit<PostPackageInput, "caption"> {
+  caption?: string | null;
+  /** Tiêu đề legacy đầy đủ có thể bị lặp trong caption (bỏ trước khi đóng gói). */
+  legacyTitles?: Array<string | null | undefined>;
+}
+
+/**
+ * Một điểm nối post_ready qua buildPostPackage (làn 10): cover hero
+ * pictogram, caption sạch số vi-VN, hashtag 3..5, không placeholder/
+ * lặp tiêu đề trong khối copy; funnel/SaaS/files qua internalLines.
+ */
+export function buildAutonomousPostReadyPackage(
+  params: AutonomousPostReadyParams
+): PostPackage {
+  const { legacyTitles, caption, ...rest } = params;
+  return buildPostPackage({
+    ...rest,
+    caption: stripFunnelCtaAndTitleRepeat(caption ?? "", legacyTitles ?? []),
+  });
+}
+
+/**
+ * Options vẽ cover hero thật cho generateTikTokCoverImage: payload
+ * cover-render.v1 từ buildPostPackage (làn 10) + rendererDir src/m89
+ * để Python import pictogram. Payload lỗi validate thì chỉ còn
+ * rendererDir — bespoke Vacuum/goldfish vẫn vẽ, generic rơi text-only
+ * thay vì vẽ sai spec.
+ */
+export function buildCoverRenderOptions(
+  designPlan: unknown,
+  topic?: string | null,
+  domain?: string | null
+): { coverRender: unknown; rendererDir: string } {
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  // Chạy tsx từ src/m811 thì renderer ở ../m89; chạy node từ
+  // dist/m811 thì file Python vẫn ở ../../src/m89 (tsc không copy .py).
+  const rendererDir =
+    [
+      path.resolve(moduleDir, "../m89"),
+      path.resolve(moduleDir, "../../src/m89"),
+      path.resolve(process.cwd(), "src/m89"),
+      path.resolve(process.cwd(), "video/server/src/m89"),
+    ].find(
+      (dir) =>
+        fs.existsSync(path.join(dir, "scene_graph_renderer.py")) &&
+        fs.existsSync(path.join(dir, "pictogram_library.py"))
+    ) ?? path.resolve(moduleDir, "../m89");
+  try {
+    const plan = (designPlan ?? {}) as {
+      hook?: { text?: string };
+      payoff?: { text?: string };
+      loopOrCommentPrompt?: string;
+      cover?: { title?: string; subtitle?: string | null; hero?: { pictograms?: Array<{ element?: string }> } };
+      captionPost?: { text?: string; hashtags?: string[] };
+    };
+    const elements = [
+      ...(plan.cover?.hero?.pictograms ?? []).map((p) => p.element ?? ""),
+      ...summarizeVisualAssets(designPlan).flatMap((v) => v.mechanismElements),
+      // Hero Birthday gói đăng thêm bánh sinh nhật; khai element để
+      // validate coverRender không mismatch rồi rơi text-only.
+      ...(/sinh nhật/i.test(plan.hook?.text ?? "") ? ["bánh sinh nhật"] : []),
+    ].filter(Boolean);
+    // rawTopic Anh chứa đáp án ("Birthday Paradox 23 People Quiz")
+    // không được làm topic sinh cover khi hook tiếng Việt: postPackage
+    // từng thay placeholder "Vì sao 1?" bằng rawTopic lộ 23. Dùng hook
+    // Việt làm topic; existingCoverTitle sạch của plan vẫn thắng.
+    const hookText = plan.hook?.text ?? "";
+    const topicIsForeignAnswer =
+      Boolean(topic) && /\d/.test(topic ?? "") &&
+      !/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i
+        .test(topic ?? "") &&
+      /[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i
+        .test(hookText);
+    const pkg = buildAutonomousPostReadyPackage({
+      hook: plan.hook?.text,
+      topic: topicIsForeignAnswer ? hookText : topic ?? undefined,
+      domain: domain ?? undefined,
+      payoff: plan.payoff?.text,
+      commentPrompt: plan.loopOrCommentPrompt,
+      elements,
+      caption: plan.captionPost?.text,
+      // Plan cũ Birthday title placeholder: cấp title/subtitle Việt
+      // cố định không lộ đáp án thay vì để gói sinh từ hook cụt.
+      existingCoverTitle:
+        topicIsForeignAnswer && /sinh nhật/i.test(hookText)
+          ? "Người Trùng Sinh Nhật"
+          : plan.cover?.title,
+      existingCoverSubtitle:
+        topicIsForeignAnswer && /sinh nhật/i.test(hookText)
+          ? "Đoán trước khi xem đáp án"
+          : plan.cover?.subtitle,
+      existingHashtags: plan.captionPost?.hashtags,
+    });
+    const coverRender = buildCoverRenderPayload(pkg.cover, {
+      accentColor: resolveCoverAccentColor(domain ?? undefined),
+    });
+    const errors = validateCoverRenderPayload(coverRender, {
+      elements,
+      hook: plan.hook?.text,
+    }).filter((i) => i.severity === "error");
+    return { coverRender: errors.length === 0 ? coverRender : null, rendererDir };
+  } catch {
+    return { coverRender: null, rendererDir };
+  }
 }
 
 /** Title + caption for post_ready.txt — prefers curated viral hooks/tags/descriptions. */
@@ -180,7 +349,7 @@ export function buildViralPostReadyCopy(params: {
     params.tiktokHashtags && params.tiktokHashtags.length > 0
       ? params.tiktokHashtags
       : [...viralTags, "#MathBits", vi ? "#hocnhanh" : "#learnontiktok"];
-  let hashtagLine = formatTikTokHashtagsLine(tags);
+  const hashtagLine = formatTikTokHashtagsLine(tags);
   const viralDescription = buildViralFallbackDescription(
     params.topic,
     growthFormat,
@@ -190,18 +359,22 @@ export function buildViralPostReadyCopy(params: {
   const llmDescription = (params.tiktokDescription || "").trim();
   const hook = (findCuratedStemSpec(params.topic)?.hookNarration || "").trim();
   // Prefer hook-led caption when Growth/LLM description drifts off the curated hook.
-  const description =
-    viralDescription && hook && llmDescription && !llmDescription.toLowerCase().includes(hook.toLowerCase().slice(0, 16))
-      ? viralDescription
-      : viralDescription || llmDescription || title;
-  let captionBody = `${description}\n${hashtagLine}`;
+  // Description LLM đã mở bằng hook thì giữ nó (chứa payoff/công thức,
+  // vd Vacuum F=m·g...9.81) — bản viral hook+punch sẽ làm mất payoff;
+  // buildPostPackage ở SAVING bỏ tiêu đề lặp/funnel và chuẩn số vi-VN.
+  const llmLedByHook =
+    hook.length > 0 &&
+    llmDescription.toLowerCase().includes(hook.toLowerCase().slice(0, 16));
+  const description = llmLedByHook
+    ? llmDescription
+    : viralDescription || llmDescription || title;
+  const captionBody = `${description}\n${hashtagLine}`;
 
+  // Funnel pack chỉ để ghi mục nội bộ post_ready — placeholder/env
+  // var/"Link trong bio" không còn được merge vào caption copy đăng.
   let funnel: FunnelCaptionPack | undefined;
   if (params.includeFunnelCta !== false) {
     funnel = getSharedRevenueMode().buildFunnelCaptionPack(params.language || "vi");
-    const merged = applyFunnelToPostReady({ captionBody, hashtagLine, pack: funnel });
-    captionBody = merged.captionBody;
-    hashtagLine = merged.hashtagLine;
   }
   return { title, description, hashtagLine, captionBody, funnel };
 }
@@ -247,9 +420,40 @@ export function buildMusicAttribution(input: {
 }
 
 function sha256File(filePath: string): string {
+  // Đọc theo chunk: MP4 vài chục MB đọc nguyên file vào RAM mỗi lần
+  // recover/persist là lãng phí và chặn event loop lâu hơn cần thiết.
   const hash = crypto.createHash("sha256");
-  hash.update(fs.readFileSync(filePath));
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const buf = Buffer.alloc(1024 * 1024);
+    let read = 0;
+    while ((read = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+      hash.update(buf.subarray(0, read));
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
   return hash.digest("hex");
+}
+
+/**
+ * Kiểm tra hộp ftyp ở đầu file: MP4 thật luôn có "ftyp" tại offset 4.
+ * File .mp4 cụt/rác (render chết giữa chừng) không được gắn nhãn VALID
+ * cho dashboard stream/tải.
+ */
+export function hasMp4FtypHeader(filePath: string): boolean {
+  try {
+    const fd = fs.openSync(filePath, "r");
+    try {
+      const head = Buffer.alloc(12);
+      const read = fs.readSync(fd, head, 0, 12, 0);
+      return read >= 8 && head.toString("ascii", 4, 8) === "ftyp";
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
 }
 
 function atomicWriteJson(filePath: string, data: unknown): void {
@@ -400,10 +604,91 @@ export async function runSavingAuxStep<T>(
   }
 }
 
+/**
+ * Khóa so khớp pinnedTopic: bỏ dấu tiếng Việt, hạ hoa, dấu câu thành
+ * khoảng trắng, gộp khoảng trắng thừa. "goldfish  memory 3-seconds myth?"
+ * và "Goldfish Memory 3 Seconds Myth" cho cùng một khóa.
+ */
+export function normalizePinnedTopicKey(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export interface ResolvedPinnedTopic {
+  /** Tên canonical trong catalog — topicSelection.selectedTopic sẽ đúng chuỗi này. */
+  canonicalTopic: string;
+  domain: string;
+  /** Chuỗi gốc caller gửi (đã trim). */
+  requestedTopic: string;
+}
+
+/**
+ * Khớp pinnedTopic về đúng một topic canonical trong pool CREATE
+ * (VIRAL_CURATED_TOPICS + AUTONOMOUS_CURATED_CATALOG), theo tên hoặc
+ * normalizedTopic. Không khớp / khớp mơ hồ thì THROW trước khi tạo job:
+ * vòng sửa ghim topic mà âm thầm xoay sang topic khác là đúng lỗi cần
+ * tránh, nên tuyệt đối không fallback rotation ở đây. Muốn topic tự do
+ * ngoài catalog thì dùng `topic` như cũ.
+ */
+export function resolvePinnedTopic(pinnedTopic: string): ResolvedPinnedTopic {
+  const requestedTopic = pinnedTopic.trim();
+  const key = normalizePinnedTopicKey(requestedTopic);
+  const matches = new Map<string, { canonicalTopic: string; domain: string }>();
+  if (key) {
+    for (const entry of [...VIRAL_CURATED_TOPICS, ...AUTONOMOUS_CURATED_CATALOG]) {
+      const entryKeys = [
+        normalizePinnedTopicKey(entry.topic),
+        normalizePinnedTopicKey(buildM810SemanticTruth(entry.topic).normalizedTopic),
+      ];
+      if (entryKeys.includes(key)) {
+        matches.set(entry.topic, { canonicalTopic: entry.topic, domain: entry.domain });
+      }
+    }
+  }
+  if (matches.size === 0) {
+    throw new Error(
+      `M811_PINNED_TOPIC_NOT_FOUND: pinnedTopic "${requestedTopic}" không khớp topic nào trong catalog CREATE ` +
+        `(ví dụ "Vacuum Fall Feather vs Hammer Quiz", "Goldfish Memory 3 Seconds Myth"). ` +
+        `Không fallback xoay topic; sửa tên ghim hoặc bỏ pinnedTopic để dùng rotation, ` +
+        `hoặc dùng "topic" cho chủ đề tự do ngoài catalog.`
+    );
+  }
+  if (matches.size > 1) {
+    throw new Error(
+      `M811_PINNED_TOPIC_AMBIGUOUS: pinnedTopic "${requestedTopic}" khớp nhiều topic canonical ` +
+        `(${[...matches.keys()].map((t) => `"${t}"`).join(", ")}); gửi tên đầy đủ để ghim đúng một topic.`
+    );
+  }
+  const [only] = [...matches.values()];
+  return { ...only!, requestedTopic };
+}
+
+/** Ghi dấu pinned lên selection: rationale rõ ràng, rotationUsed=false. */
+export function applyPinnedTopicSelection(
+  selection: M811TopicSelectionRecord,
+  pinned: ResolvedPinnedTopic
+): M811TopicSelectionRecord {
+  selection.pinned = true;
+  selection.pinnedTopicRequest = pinned.requestedTopic;
+  selection.rotationUsed = false;
+  selection.rationale =
+    `PINNED: CREATE ghim topic "${pinned.requestedTopic}" -> canonical "${pinned.canonicalTopic}" ` +
+    `(${selection.domain}); bỏ qua rotation/dedupe để vòng sửa không xoay chủ đề.`;
+  return selection;
+}
+
 /** Fingerprint topic+options cho idempotency: cùng key khác request là xung đột. */
 export function idempotencyFingerprint(opts: M811TriggerOptions): string {
   const stable = {
     topic: (opts.topic ?? "").trim().toLowerCase(),
+    pinnedTopic: opts.pinnedTopic ? normalizePinnedTopicKey(opts.pinnedTopic) : null,
     audioMode: opts.audioMode ?? null,
     durationTargetSec: opts.durationTargetSec ?? null,
     sceneCount: opts.sceneCount ?? null,
@@ -440,6 +725,9 @@ export class M811AutonomousCreatorService {
   private readonly abortControllers = new Map<string, AbortController>();
   private readonly abortReasons = new Map<string, "cancel" | "job_timeout" | "stage_timeout">();
   private readonly runningPromises = new Map<string, Promise<M811AutonomousJob>>();
+  /** Cache âm recover: dashboard poll listJobs/getJob liên tục, job không
+   * có MP4 trên đĩa không cần readdir lại mỗi poll. TTL 30s. */
+  private readonly recoverMissCache = new Map<string, number>();
   private readonly generalResearchOptions?: GeneralResearchOptions;
   private readonly savingAuxOptions?: {
     budgetsMs?: Partial<Record<M811SavingAuxStep, number>>;
@@ -575,6 +863,8 @@ export class M811AutonomousCreatorService {
     if (job.artifacts.some((a) => a.kind === "video_mp4" && fs.existsSync(a.filePath))) {
       return false;
     }
+    const missAt = this.recoverMissCache.get(job.jobId);
+    if (missAt && Date.now() - missAt < 30_000) return false;
     const dir = path.join(this.artifactsRoot, job.jobId);
     let entries: string[] = [];
     try {
@@ -586,10 +876,14 @@ export class M811AutonomousCreatorService {
       .filter((f) => f.toLowerCase().endsWith(".mp4") && !f.startsWith("."))
       .map((f) => path.join(dir, f))
       .filter((f) => {
-        try { return fs.statSync(f).size > 0; } catch { return false; }
+        try { return fs.statSync(f).size > 0 && hasMp4FtypHeader(f); } catch { return false; }
       })
       .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
-    if (mp4s.length === 0) return false;
+    if (mp4s.length === 0) {
+      this.recoverMissCache.set(job.jobId, Date.now());
+      return false;
+    }
+    this.recoverMissCache.delete(job.jobId);
     const mp4Path = mp4s[0]!;
     const added: M811ArtifactRecord[] = [
       {
@@ -929,6 +1223,30 @@ export class M811AutonomousCreatorService {
     const tenantId = optsIn.tenantId;
     const ownerId = optsIn.ownerId;
     const idempKey = optsIn.idempotencyKey?.trim() || null;
+    // pinnedTopic validate TRƯỚC mọi thứ (job/lock/credit/idempotency
+    // replay): ghim sai tên là lỗi rõ ràng, không tạo job, không xoay
+    // sang topic khác. Ghim đúng thì topic canonical thắng rotation/dedupe.
+    let pinned: ResolvedPinnedTopic | null = null;
+    if (optsIn.pinnedTopic !== undefined) {
+      if (typeof optsIn.pinnedTopic !== "string") {
+        throw new Error(
+          `M811_INVALID_PINNED_TOPIC: pinnedTopic phải là chuỗi tên topic, got ${typeof optsIn.pinnedTopic}`
+        );
+      }
+      if (optsIn.pinnedTopic.trim()) {
+        pinned = resolvePinnedTopic(optsIn.pinnedTopic);
+        const explicitTopic = optsIn.topic?.trim();
+        if (
+          explicitTopic &&
+          normalizePinnedTopicKey(explicitTopic) !== normalizePinnedTopicKey(pinned.canonicalTopic)
+        ) {
+          throw new Error(
+            `M811_PINNED_TOPIC_CONFLICT: topic "${explicitTopic}" khác pinnedTopic "${pinned.canonicalTopic}"; ` +
+              `chỉ gửi một trong hai, hoặc gửi topic trùng topic ghim.`
+          );
+        }
+      }
+    }
     // Gói GHI validate TRƯỚC khi tạo job/trừ credit/idempotency replay:
     // gói sai dừng ngay với GHI_PACKAGE_INVALID. Topic trống lấy từ gói;
     // topic tường minh khác topic của gói là bait-switch bằng chứng, chặn.
@@ -941,7 +1259,21 @@ export class M811AutonomousCreatorService {
           `GHI_PACKAGE_INVALID: topic tường minh "${explicitTopic}" khác topic trong gói GHI "${ghiPkg.topic}"; bỏ topic để dùng topic của gói`
         );
       }
+      if (
+        pinned &&
+        normalizePinnedTopicKey(ghiPkg.topic) !== normalizePinnedTopicKey(pinned.canonicalTopic)
+      ) {
+        throw new Error(
+          `M811_PINNED_TOPIC_CONFLICT: topic trong gói GHI "${ghiPkg.topic}" khác pinnedTopic "${pinned.canonicalTopic}"; ` +
+            `bỏ pinnedTopic hoặc dùng gói đúng topic ghim.`
+        );
+      }
       opts = { ...optsIn, topic: explicitTopic || ghiPkg.topic };
+    }
+    if (pinned) {
+      // requestOptions giữ cả pinnedTopic gốc lẫn topic canonical để
+      // retry/restart vẫn ghim đúng topic này.
+      opts = { ...opts, topic: pinned.canonicalTopic, pinnedTopic: pinned.requestedTopic };
     }
 
     // 1. Idempotency replay (tenant-scoped): cùng key + cùng fingerprint
@@ -1017,9 +1349,14 @@ export class M811AutonomousCreatorService {
       state: "IDLE",
       outcome: null,
       stateHistory: [],
-      warnings: ghiPkg
-        ? [`GHI_PACKAGE: ${ghiPkg.packageId} schema=${ghiPkg.schemaVersion} vintage=${ghiPkg.dataVintage} claims=${ghiPkg.claims.length} sources=${ghiPkg.sources.length} falsifiers=${ghiPkg.falsifiers.length}`]
-        : [],
+      warnings: [
+        ...(ghiPkg
+          ? [`GHI_PACKAGE: ${ghiPkg.packageId} schema=${ghiPkg.schemaVersion} vintage=${ghiPkg.dataVintage} claims=${ghiPkg.claims.length} sources=${ghiPkg.sources.length} falsifiers=${ghiPkg.falsifiers.length}`]
+          : []),
+        ...(pinned
+          ? [`PINNED_TOPIC: ghim "${pinned.requestedTopic}" -> "${pinned.canonicalTopic}"; bỏ qua rotation/dedupe`]
+          : []),
+      ],
       ghiPackageSummary: ghiPkg
         ? {
             packageId: ghiPkg.packageId,
@@ -1352,15 +1689,26 @@ export class M811AutonomousCreatorService {
         normalizedCreateOptions.allowTopicRepeat ??
         (process.env.MATHBITS_ALLOW_TOPIC_REPEAT === "1" ||
           process.env.MATHBITS_ALLOW_TOPIC_REPEAT?.toLowerCase() === "true");
+      // Ghim topic: resolve lại từ requestOptions (retry/restart vẫn ghim
+      // đúng). Clarification đã trả lời thì topic làm rõ thắng, không ép
+      // ngược về topic ghim. Không ghim -> rotation/dedupe cũ nguyên vẹn.
+      const pinned =
+        opts.pinnedTopic?.trim() && !opts.clarificationAnswer
+          ? resolvePinnedTopic(opts.pinnedTopic)
+          : null;
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
         producedTopics: mergedProduced,
-        topic: opts.topic,
+        topic: pinned ? pinned.canonicalTopic : opts.topic,
         forceTopic: opts._testForceTopic,
         preferViralFormats,
-        allowTopicRepeat,
+        // Ghim là chủ đích sản xuất lại đúng topic: dedupe không được chặn.
+        allowTopicRepeat: pinned ? true : allowTopicRepeat,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
+      if (pinned) {
+        applyPinnedTopicSelection(selection, pinned);
+      }
       job.topicSelection = selection;
       const topicAudioMode = resolveM811AudioMode({
               explicit: normalizedCreateOptions.audioMode,
@@ -2899,7 +3247,9 @@ export class M811AutonomousCreatorService {
               renderedMp4Path!,
               coverPathEarly,
               designBinding.coverTitle,
-              selection.domain
+              selection.domain,
+              toCoverHeroPictograms(designPlan),
+              buildCoverRenderOptions(designPlan, selection.selectedTopic, selection.domain)
             )
           )) ?? false;
         if (coverGenerated) coverSourceSha = refreshMp4Sha();
@@ -3171,6 +3521,7 @@ export class M811AutonomousCreatorService {
       // bundle này lần cuối để bổ sung knowledge/tiktok/auto-publish.
       // Mỗi file ghi lỗi chỉ thành warning, không đánh FAILED job.
       let packagingSourceLogged = false;
+      let packageIssuesLogged = false;
       let funnelImpressionRecorded = false;
       const writeSavingBundle = (
         knowledgeAndLearning: ReturnType<typeof recordJobToKnowledgeAndLearning> | null,
@@ -3281,33 +3632,67 @@ export class M811AutonomousCreatorService {
             funnelImpressionRecorded = true;
           }
           const revenueStatus = getSharedRevenueMode().getStatus(job.tenantId);
-          const captionLines = [
-            `=== MATHBITS TIKTOK POST READY ===`,
-            `Chủ đề: ${postCopy.title} (${selection.domain})`,
-            ``,
-            `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
-            postCopy.captionBody,
-            ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
-            ...visualAssetCreditLines(
-              summarizeVisualAssets(job.designPlan ?? designPlan ?? null)
-            ).flatMap((line) => [``, line]),
-            ``,
-            `--- REVENUE FUNNEL (1) ---`,
-            postCopy.funnel?.enabled
-              ? postCopy.funnel.productConfigured
-                ? `Product: ${postCopy.funnel.productName}\nBio hint: ${postCopy.funnel.bioHint}\nTracking URL: ${postCopy.funnel.trackingUrl}`
-                : `Product URL chưa gắn — set M811_FUNNEL_PRODUCT_URL\nBio hint: ${postCopy.funnel.bioHint}`
-              : `Funnel disabled`,
-            ``,
-            `--- SAAS CREDITS (3) ---`,
-            `Plan: ${revenueStatus.saas.planName} · Credits left: ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · Stripe live: ${revenueStatus.saas.liveChargesEnabled}`,
-            ``,
-            `--- FILES ---`,
-            `Video: ${renderedMp4Path || "(none)"}`,
-            `Cover: ${path.join(jobArtifactDir, "cover.png")}`,
-            ``,
-          ];
-          fs.writeFileSync(postReadyPath, captionLines.join("\n"), "utf8");
+          // Một điểm nối đóng gói đăng qua buildPostPackage (làn 10):
+          // cover/caption/hashtag/credit/post_ready sạch placeholder;
+          // placeholder funnel/env var, SaaS, đường dẫn file chỉ ở
+          // internalLines (mục NỘI BỘ — KHÔNG COPY ĐĂNG).
+          const postLanguage = agentLanguage === "en" ? "en" : "vi";
+          const planForPackage = job.designPlan ?? designPlan;
+          const visualSummaries = summarizeVisualAssets(planForPackage ?? null);
+          const postPackage = buildAutonomousPostReadyPackage({
+            hook: planForPackage?.hook?.text,
+            topic: localizedPostTitle,
+            domain: selection.domain,
+            payoff: planForPackage?.payoff?.text,
+            commentPrompt: planForPackage?.loopOrCommentPrompt,
+            elements: visualSummaries.flatMap((v) => v.mechanismElements),
+            caption: postCopy.description,
+            legacyTitles: [postCopy.title, legacyPostCopy.title, localizedPostTitle],
+            existingCoverTitle: planForPackage?.cover?.title,
+            existingCoverSubtitle: planForPackage?.cover?.subtitle,
+            existingHashtags: postCopy.hashtagLine.split(/\s+/),
+            locale: postLanguage,
+            music: musicAttribution
+              ? {
+                  title: musicAttribution.title,
+                  author: musicAttribution.author,
+                  license: musicAttribution.license,
+                  provider: musicAttribution.provider,
+                  sourceUrl: musicAttribution.sourceUrl,
+                }
+              : null,
+            stock: visualSummaries
+              .filter((v) => v.source === "licensed_stock")
+              .map((v) => ({
+                title: v.title ?? v.attribution,
+                author: v.creator,
+                license: v.license,
+                sourceUrl: v.sourceUrl ?? v.url,
+              })),
+            internalLines: [
+              `--- REVENUE FUNNEL (1) ---`,
+              postCopy.funnel?.enabled
+                ? postCopy.funnel.productConfigured
+                  ? `Product: ${postCopy.funnel.productName}\nBio hint: ${postCopy.funnel.bioHint}\nTracking URL: ${postCopy.funnel.trackingUrl}`
+                  : `Product URL chưa gắn — set M811_FUNNEL_PRODUCT_URL\nBio hint: ${postCopy.funnel.bioHint}`
+                : `Funnel disabled`,
+              ``,
+              `--- SAAS CREDITS (3) ---`,
+              `Plan: ${revenueStatus.saas.planName} · Credits left: ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · Stripe live: ${revenueStatus.saas.liveChargesEnabled}`,
+              ``,
+              `--- FILES ---`,
+              `Video: ${renderedMp4Path || "(none)"}`,
+              `Cover: ${path.join(jobArtifactDir, "cover.png")}`,
+            ],
+          });
+          const packageErrors = postPackage.issues.filter((i) => i.severity === "error");
+          if (packageErrors.length > 0 && !packageIssuesLogged) {
+            packageIssuesLogged = true;
+            job.warnings.push(
+              `POST_PACKAGE_ISSUES: ${packageErrors.map((i) => i.code).join(", ")}`
+            );
+          }
+          fs.writeFileSync(postReadyPath, postPackage.postReadyText, "utf8");
         } catch (err) {
           job.warnings.push(
             `SAVING_WRITE_FAILED: ghi post_ready.txt lỗi (${err instanceof Error ? err.message : String(err)}) — video+QA vẫn giữ`
@@ -3542,7 +3927,14 @@ export class M811AutonomousCreatorService {
               localizedCoverTitle
             );
           const coverOk = await runAux("cover", () =>
-            generateTikTokCoverImage(renderedMp4Path!, coverPath, coverTitle, selection.domain)
+            generateTikTokCoverImage(
+              renderedMp4Path!,
+              coverPath,
+              coverTitle,
+              selection.domain,
+              toCoverHeroPictograms(designPlan),
+              buildCoverRenderOptions(designPlan, selection.selectedTopic, selection.domain)
+            )
           );
           if (coverOk) {
             coverGenerated = true;

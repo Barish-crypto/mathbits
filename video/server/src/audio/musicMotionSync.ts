@@ -17,7 +17,7 @@ export interface MusicMotionSyncPlan {
   accentSec: number[];
   peakSec: number[];
   score: number;
-  method: "rms_align" | "accent_grid";
+  method: "beat_cache" | "rms_align" | "accent_grid";
 }
 
 /** Shot / step boundaries → accent times inside [0, duration). */
@@ -181,23 +181,91 @@ export function pickMusicStartOffset(
 }
 
 function volumeAutomationFilter(accentSec: number[], durationSec: number): string {
+  return buildAccentVolumeFilter(accentSec, durationSec);
+}
+
+/**
+ * Scene-rhythm volume automation for the music bed (lane 18 feedback:
+ * generic bed must push the payoff, not just loop). Soft punch on every
+ * scene accent, a short pre-payoff dip for contrast, then a strong hit
+ * exactly at payoff. Pure string builder, unit-testable.
+ */
+export function buildAccentVolumeFilter(
+  accentSec: number[],
+  durationSec: number,
+  payoffSec?: number | null
+): string {
   const d = clampMusicDurationSec(durationSec);
   const bits: string[] = ["1"];
   for (const a of accentSec) {
     if (a < 0.05 || a > d - 0.15) continue;
+    if (payoffSec != null && Math.abs(a - payoffSec) < 0.3) continue;
     const t0 = Math.max(0, a - 0.04).toFixed(3);
     const t1 = Math.min(d, a + 0.14).toFixed(3);
-    // Soft punch (~+1.5 dB) around each motion accent — keeps bed readable on phone.
     bits.push(`0.18*between(t\\,${t0}\\,${t1})`);
   }
-  const expr = bits.join("+");
-  return `volume='${expr}':eval=frame`;
+  if (payoffSec != null && payoffSec > 0.8 && payoffSec < d - 0.2) {
+    const dip0 = (payoffSec - 0.65).toFixed(3);
+    const dip1 = (payoffSec - 0.05).toFixed(3);
+    const hit1 = Math.min(d, payoffSec + 0.45).toFixed(3);
+    // Dip to ~55% before payoff, then +45% hit on the reveal.
+    bits.push(`-0.45*between(t\\,${dip0}\\,${dip1})`);
+    bits.push(`0.45*between(t\\,${payoffSec.toFixed(3)}\\,${hit1})`);
+  }
+  return `volume='${bits.join("+")}':eval=frame`;
+}
+
+/**
+ * Precomputed beat grid from the offline librosa sidecar
+ * (tools/music_beats/beat_cache.py → data/music/beats.json). Reading a
+ * cache keeps the render path dependency-free; returns [] when the track
+ * has no cache entry so callers fall back to RMS peaks.
+ */
+export function loadCachedBeatTimes(musicPath: string): number[] {
+  try {
+    const base = path.basename(musicPath).toLowerCase();
+    const idMatch = base.match(/_(\d+)\.[a-z0-9]+$/);
+    const dirs = [
+      path.dirname(path.resolve(musicPath)),
+      path.resolve(path.dirname(musicPath), ".."),
+      path.resolve(process.cwd(), "data", "music"),
+    ];
+    for (const dir of dirs) {
+      const cachePath = path.join(dir, "beats.json");
+      if (!fs.existsSync(cachePath)) continue;
+      const parsed = JSON.parse(fs.readFileSync(cachePath, "utf8")) as {
+        tracks?: Array<{ file?: string; beatTimesSec?: number[] }>;
+      };
+      const track = (parsed.tracks ?? []).find((t) => {
+        const f = String(t.file ?? "").toLowerCase();
+        return f === base || (idMatch !== null && f.endsWith(`_${idMatch[1]}.mp3`));
+      });
+      const beats = (track?.beatTimesSec ?? []).filter(
+        (t) => typeof t === "number" && Number.isFinite(t) && t >= 0
+      );
+      if (beats.length >= 3) return beats;
+    }
+  } catch {
+    /* cache is an optimization, never a render blocker */
+  }
+  return [];
 }
 
 export async function buildMusicMotionSyncPlan(
   musicPath: string,
   accentSec: number[]
 ): Promise<MusicMotionSyncPlan> {
+  const beats = loadCachedBeatTimes(musicPath);
+  if (beats.length >= 3 && accentSec.length >= 2) {
+    const picked = pickMusicStartOffset(beats, accentSec);
+    return {
+      offsetSec: picked.offsetSec,
+      accentSec,
+      peakSec: beats,
+      score: picked.score,
+      method: "beat_cache",
+    };
+  }
   const peaks = await detectMusicEnergyPeaks(musicPath);
   if (peaks.length >= 3 && accentSec.length >= 2) {
     const picked = pickMusicStartOffset(peaks, accentSec);

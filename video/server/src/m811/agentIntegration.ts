@@ -1052,5 +1052,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 232; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 244; // singularity recursive baseline
 

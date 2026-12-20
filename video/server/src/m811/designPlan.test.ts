@@ -430,20 +430,21 @@ describe("CONTRACT vòng 2: mechanism vật lý + cổng ngữ nghĩa (job băng
     }));
   }
 
-  it("deriveSceneMechanism: nổi/mật độ, mạng H-bond, lớp hồ, Mpemba hai cốc", () => {
+  it("deriveSceneMechanism: băng nổi một họ ice_floats, Mpemba hai cốc", () => {
     const buoyancy = deriveSceneMechanism({
       claimText: iceFacts[0]!, objective: "Vì sao băng nổi", grammar: "flow",
       claimId: "claim_1", boardLines: ["0.917", "1.000", "Vì sao băng nổi"], sceneIndex: 0,
     });
-    assert.equal(buoyancy.primitive, "buoyancy_density");
-    assert.deepEqual(buoyancy.elements, ["cục băng", "mặt nước", "nước lỏng"]);
-    assert.match(buoyancy.process, /phần chìm/);
+    assert.equal(buoyancy.primitive, "ice_floats");
+    assert.ok(buoyancy.elements.includes("cục băng"));
+    assert.ok(buoyancy.elements.includes("lớp băng trên mặt hồ"));
+    assert.match(buoyancy.process, /băng|cá|mặt hồ/);
 
     const lattice = deriveSceneMechanism({
       claimText: iceFacts[2]!, objective: "Cơ chế nhân quả: Khi đông", grammar: "structure",
       claimId: "claim_3", boardLines: [], sceneIndex: 3,
     });
-    assert.equal(lattice.primitive, "molecular_lattice");
+    assert.equal(lattice.primitive, "ice_floats");
     assert.ok(lattice.elements.includes("mạng liên kết hydro"));
     assert.ok(lattice.elements.includes("phân tử nước"));
 
@@ -451,9 +452,9 @@ describe("CONTRACT vòng 2: mechanism vật lý + cổng ngữ nghĩa (job băng
       claimText: iceFacts[3]!, objective: "Ví dụ cụ thể: Lớp băng nổi cách nhiệt", grammar: "flow",
       claimId: "claim_4", boardLines: [], sceneIndex: 4,
     });
-    assert.equal(stratified.primitive, "stratified_layers");
+    assert.equal(stratified.primitive, "ice_floats");
     assert.ok(stratified.elements.includes("lớp băng trên mặt hồ"));
-    assert.ok(stratified.elements.includes("đáy hồ"));
+    assert.ok(stratified.elements.some((e) => /cá|đáy hồ|nước dưới/.test(e)));
 
     const mpemba = deriveSceneMechanism({
       claimText: "Nước nóng bay hơi, đối lưu đưa nước nóng lên mặt thoáng nên cốc nóng đóng băng trước cốc lạnh.",
@@ -511,9 +512,7 @@ describe("CONTRACT vòng 2: mechanism vật lý + cổng ngữ nghĩa (job băng
     const v = validateDesignPlan(plan, brief);
     assert.equal(v.gate, "proceed", v.errors.join("; "));
     const primitives = new Set(plan.scenes.map((sc) => sc.visual.mechanism!.primitive));
-    assert.ok(primitives.has("buoyancy_density"), [...primitives].join(","));
-    assert.ok(primitives.has("molecular_lattice"), [...primitives].join(","));
-    assert.ok(primitives.has("stratified_layers"), [...primitives].join(","));
+    assert.deepEqual([...primitives], ["ice_floats"]);
     assert.notEqual(plan.cover.subtitle, "Ice Floats Why Quiz");
     assert.ok(!plan.cover.subtitle || /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(plan.cover.subtitle),
       plan.cover.subtitle ?? "null");

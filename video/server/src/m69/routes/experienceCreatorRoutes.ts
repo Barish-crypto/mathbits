@@ -728,12 +728,27 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
     const topic =
       typeof b.topic === "string" && b.topic.trim() ? b.topic.trim().slice(0, 200) : undefined;
+    // pinnedTopic: ghim đúng topic catalog cho vòng sửa (bỏ qua
+    // rotation/dedupe). Chuỗi trống = không ghim; không phải chuỗi thì
+    // lỗi validation ở dưới, không âm thầm bỏ qua. Tên lạ/khớp mơ hồ/
+    // xung đột với topic do service ném M811_PINNED_TOPIC_* (fail-loud,
+    // không fallback xoay topic).
+    const pinnedTopicRaw = b.pinnedTopic;
+    const pinnedTopic =
+      typeof pinnedTopicRaw === "string" && pinnedTopicRaw.trim()
+        ? pinnedTopicRaw.trim().slice(0, 200)
+        : undefined;
     // Gói GHI (ghi-topic-package.v1): topic fallback từ gói khi body không
     // có topic; validate fail-loud ở createOptions/trigger.
     const ghiPackage = b.ghiPackage !== undefined ? b.ghiPackage : undefined;
     const rawAudioMode = b.audioMode;
         const preferViralFormats = typeof b.preferViralFormats === "boolean" ? b.preferViralFormats : undefined;
         try {
+          if (pinnedTopicRaw !== undefined && typeof pinnedTopicRaw !== "string") {
+            throw new Error(
+              `M811_INVALID_PINNED_TOPIC: pinnedTopic phải là chuỗi tên topic, got ${typeof pinnedTopicRaw}`
+            );
+          }
           const { normalizeM811CreateOptions } = await import("../../m811/createOptions.js");
           const options = normalizeM811CreateOptions({
             ...(b.durationTargetSec !== undefined
@@ -757,6 +772,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
             ownerId: user.id,
             idempotencyKey: idempKey,
             topic: topic ?? options.ghiPackage?.topic,
+            ...(pinnedTopic !== undefined ? { pinnedTopic } : {}),
             ...(ghiPackage !== undefined ? { ghiPackage } : {}),
             async: b.sync === true ? false : true,
             produceVideo: b.produceVideo === false ? false : true,
@@ -785,7 +801,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
           const msg = err instanceof Error ? err.message : "CREATE job failed";
           const code = /TOPIC_POOL_EXHAUSTED/i.test(msg)
         ? "TOPIC_POOL_EXHAUSTED"
-        : /M811_(?:INVALID|SCENE_DURATION)|GHI_PACKAGE_INVALID/.test(msg)
+        : /M811_(?:INVALID|PINNED_TOPIC|SCENE_DURATION)|GHI_PACKAGE_INVALID/.test(msg)
           ? "VALIDATION_ERROR"
           : "INTERNAL_ERROR";
           let createDefaults: unknown;
