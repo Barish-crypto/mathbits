@@ -43,14 +43,26 @@ import unicodedata
 import zlib
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
+
+try:  # Thư viện pictogram mở rộng (lông vũ/búa/bi sắt/...): nối vào đây
+    import pictogram_library as _pictogram_extra
+except Exception:  # importlib spec / thiếu module: giữ catalog gốc
+    try:
+        import os as _os, sys as _sys
+        _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+        import pictogram_library as _pictogram_extra  # type: ignore
+    except Exception:
+        _pictogram_extra = None  # type: ignore
 
 Box = Tuple[int, int, int, int]
 Color = Tuple[int, int, int]
 
 GRAPH_VERSION = "scene-graph.v1"
-MAX_NODES = 12
-MAX_EDGES = 24
+# Ít chữ mỗi scene: tối đa 6 node/8 cạnh, ưu tiên cơ chế chính.
+MAX_NODES = 6
+MAX_EDGES = 8
+MAX_EDGE_LABELS = 2
 
 NODE_KINDS = frozenset({
     "container", "liquid", "solid_block", "particle_field", "node_link",
@@ -306,6 +318,7 @@ def _level_frac(node: Dict[str, Any], default: float = 0.7) -> float:
 
 def _normalize_graph(
     graph: Any,
+    cap: bool = True,
 ) -> Optional[Tuple[List[Dict[str, Any]], List[Dict[str, Any]], int, List[str]]]:
     """Trả (nodes, edges, seed, warnings) hoặc None nếu graph hỏng/rỗng."""
     if not isinstance(graph, dict):
@@ -345,12 +358,23 @@ def _normalize_graph(
             "state": raw.get("state") if isinstance(raw.get("state"), dict) else {},
             "values": values,
         })
-        if len(nodes) >= MAX_NODES:
-            if len(raw_nodes) > MAX_NODES:
-                warnings.append(f"scene-graph quá {MAX_NODES} node: cắt bớt để đọc được")
-            break
     if not nodes:
         return None
+    if cap and len(nodes) > MAX_NODES:
+        warnings.append(
+            f"scene-graph quá {MAX_NODES} node: giữ node cơ chế chính, bỏ node phụ")
+        def _prio(item):
+            idx, node = item
+            role = str(node.get("role") or "").lower()
+            if role in ("primary", "main", "core", "hero", "focal", "chính"):
+                return (0, idx)
+            if node["kind"] == "container":
+                return (1, idx)
+            if icon_for_element(node.get("label")):
+                return (2, idx)
+            return (3, idx)
+        keep = {n["id"] for _, n in sorted(enumerate(nodes), key=_prio)[:MAX_NODES]}
+        nodes = [n for n in nodes if n["id"] in keep]
     ids = {n["id"] for n in nodes}
     edges: List[Dict[str, Any]] = []
     raw_edges = graph.get("edges")
@@ -444,7 +468,11 @@ _PICTOGRAM_PATTERNS: List[Tuple[str, str]] = [
     ("cloud", r"dam may|may troi|may mua|may trang|may xam|\bmay\b"),
     ("ice", r"cuc bang|khoi bang|vien bang|tang bang|lop bang|dong bang|bang tuyet|tuyet|(?<!can )\bbang\b(?!\s+(nhau|cach|chuyen))"),
     ("cup", r"coc nuoc|ly nuoc|ly thuy tinh|\bcoc\b"),
-    ("fish", r"con ca|ca chep|ca vang|ca bien|ca song|ca hoi"),
+    # Goldfish-memory: bể/cá vàng/lịch đặc hiệu thắng cá chung.
+    ("fishbowl", r"be ca|binh ca|ho ca kinh|be kinh nuoi ca|fishbowl|fish bowl|aquarium"),
+    ("goldfish", r"ca vang|goldfish"),
+    ("calendar", r"to lich|lich thang|lich treo|lich de ban|lich nam|cuon lich|lich trinh|\blich\b"),
+    ("fish", r"con ca|ca chep|ca bien|ca song|ca hoi|ca ro|ca tram|ca loc"),
     ("lake", r"mat ho|ho nuoc|day ho|ven ho|ho ca|ho sau"),
     ("tree", r"cay xanh|cay co|than cay|la cay|cay an qua|goc cay|\bcay\b"),
     ("drop", r"giot nuoc|giot mua|giot suong|giot mau|phan tu nuoc"),
@@ -455,7 +483,7 @@ _PICTOGRAM_PATTERNS: List[Tuple[str, str]] = [
     # không bắt "mọi người/người xem" là đối tượng hình.
     ("person", r"co the nguoi|co the ban|con nguoi|nhan vat|nguoi dan ong|nguoi phu nu|than the nguoi"),
     ("eye", r"con mat|mat nguoi|dong tu|vong mac|giac mac|thuy tinh the"),
-    ("brain", r"bo nao|nao bo|vo nao"),
+    ("brain", r"bo nao|nao bo|vo nao|vung nao|nao ca|hoi hai ma"),
     ("heart", r"trai tim|qua tim|nhip tim|tim mach|co tim"),
     ("bone", r"bo xuong|xuong nguoi|khop xuong|xuong suon|xuong song"),
     ("bacteria", r"vi khuan|vi sinh vat|te bao vi khuan"),
@@ -465,7 +493,7 @@ _PICTOGRAM_PATTERNS: List[Tuple[str, str]] = [
 _PICTOGRAM_RES = [(name, re.compile(pat)) for name, pat in _PICTOGRAM_PATTERNS]
 _PICTOGRAM_NOISE = re.compile(
     r"may tinh|may moc|may bay|may anh|may quay|may do|may phat|"
-    r"tat ca|ca nhan|ca hai|ho so|ho khau|gi set|bang chuyen"
+    r"tat ca|ca nhan|ca hai|ho so|ho khau|gi set|bang chuyen|lich su|ca mau|ca biet"
 )
 # Element một từ có dấu rõ nghĩa mà fold làm mất (mắt/mặt, não/nào...).
 _PICTOGRAM_EXACT = {
@@ -486,6 +514,8 @@ def icon_for_element(label: Any) -> Optional[str]:
     for name, pattern in _PICTOGRAM_RES:
         if pattern.search(folded):
             return name
+    if _pictogram_extra is not None:
+        return _pictogram_extra.icon_for_element_extra(raw)
     return None
 
 
@@ -897,7 +927,8 @@ def _icon_atom(draw, box, t, label=""):
 
 def _icon_planet(draw, box, t, label=""):
     cx, cy, s = _icon_frame(box)
-    earth = "trai dat" in _fold_vi(label)
+    folded = _fold_vi(label)
+    earth = "trai dat" in folded or "earth" in folded
     r = 0.58 * s
 
     def ring_half(start, end):
@@ -907,21 +938,27 @@ def _icon_planet(draw, box, t, label=""):
             pts.append((cx + 0.95 * s * math.cos(ang), cy + 0.30 * s * math.sin(ang)))
         draw.line(pts, fill=(253, 220, 130), width=max(4, int(s * 0.09)))
 
-    ring_half(180, 360)  # nửa vành sau hành tinh
+    if not earth:
+        ring_half(180, 360)  # nửa vành sau hành tinh (Trái Đất không vành)
     draw.ellipse([cx - r, cy - r, cx + r, cy + r],
-                 fill=(45, 130, 220) if earth else (150, 110, 220),
-                 outline=WHITE, width=3)
+                 fill=(37, 99, 235) if earth else (150, 110, 220),
+                 outline=(15, 42, 74) if earth else WHITE, width=4 if earth else 3)
     if earth:
         for dx, dy, rr in ((-0.28, -0.22, 0.26), (0.25, 0.05, 0.30), (-0.05, 0.38, 0.20)):
             px, py = cx + dx * s, cy + dy * s
             draw.ellipse([px - rr * s, py - rr * 0.7 * s, px + rr * s, py + rr * 0.7 * s],
-                         fill=(60, 190, 110))
+                         fill=(34, 197, 94), outline=(21, 101, 52), width=2)
+        for dx, dy, ww in ((-0.30, 0.18, 0.42), (0.22, -0.34, 0.38), (0.05, 0.30, 0.30)):
+            px, py = cx + dx * s, cy + dy * s
+            draw.ellipse([px - ww * s / 2, py - 0.07 * s, px + ww * s / 2, py + 0.07 * s],
+                         fill=(255, 255, 255))
     else:
         for fy, col in ((-0.32, (190, 150, 245)), (0.0, (120, 85, 200)), (0.32, (190, 150, 245))):
             yy = cy + fy * s
             half = math.sqrt(max(0.0, r * r - (fy * s) ** 2))
             draw.line([(cx - half, yy), (cx + half, yy)], fill=col, width=max(4, int(s * 0.13)))
-    ring_half(0, 180)  # nửa vành trước hành tinh
+    if not earth:
+        ring_half(0, 180)  # nửa vành trước hành tinh
 
 
 def _icon_rocket(draw, box, t, label=""):
@@ -962,14 +999,17 @@ def _person_silhouette(draw, cx, cy, s, t, fill, outline):
     ], fill=fill, outline=outline, width=3)
     swing = 0.06 * s * math.sin(t * 2.2)
     for side in (-1, 1):
-        draw.line([(cx + side * half_w, shoulder_y + 0.06 * s),
-                   (cx + side * 0.48 * s, cy + 0.02 * s + side * swing),
-                   (cx + side * 0.44 * s, cy + 0.34 * s + side * swing)],
-                  fill=outline, width=max(5, int(s * 0.11)), joint="curve")
-        draw.line([(cx + side * 0.13 * s, hip_y),
-                   (cx + side * 0.20 * s, cy + 0.62 * s),
-                   (cx + side * 0.22 * s, cy + 0.92 * s)],
-                  fill=outline, width=max(6, int(s * 0.13)), joint="curve")
+        arm = [(cx + side * half_w, shoulder_y + 0.06 * s),
+               (cx + side * 0.48 * s, cy + 0.02 * s + side * swing),
+               (cx + side * 0.44 * s, cy + 0.34 * s + side * swing)]
+        leg = [(cx + side * 0.13 * s, hip_y),
+               (cx + side * 0.20 * s, cy + 0.62 * s),
+               (cx + side * 0.22 * s, cy + 0.92 * s)]
+        # Halo trắng dưới nét đậm: tay/chân rõ cả nền sáng lẫn tối.
+        draw.line(arm, fill=WHITE, width=max(11, int(s * 0.21)), joint="curve")
+        draw.line(leg, fill=WHITE, width=max(12, int(s * 0.23)), joint="curve")
+        draw.line(arm, fill=outline, width=max(7, int(s * 0.15)), joint="curve")
+        draw.line(leg, fill=outline, width=max(8, int(s * 0.17)), joint="curve")
 
 
 def _icon_person(draw, box, t, label=""):
@@ -981,7 +1021,8 @@ def _icon_person(draw, box, t, label=""):
         py = cy + 0.88 * s * math.sin(ang) * 0.92
         r = 0.045 * s + 0.02 * s * math.sin(t * 3 + i * 1.7)
         draw.ellipse([px - r, py - r, px + r, py + r], fill=GOLD)
-    _person_silhouette(draw, cx, cy, s, t, (56, 120, 200), (190, 225, 255))
+    # Tay/chân/viền navy đậm: đọc rõ cả nền sáng lẫn tối (vòng 119).
+    _person_silhouette(draw, cx, cy, s, t, (37, 99, 235), (15, 42, 74))
     # Hạt nguyên tử nhấp nháy trong thân.
     for i in range(14):
         fx = ((i * 37) % 10) / 10 - 0.5
@@ -1022,13 +1063,17 @@ PICTOGRAM_DRAWERS: Dict[str, Callable] = {
 }
 
 # Danh mục element phải có hình: mọi icon trong thư viện.
-PICTOGRAM_CATALOG = frozenset(PICTOGRAM_DRAWERS)
+PICTOGRAM_CATALOG = frozenset(PICTOGRAM_DRAWERS) | (
+    _pictogram_extra.EXTRA_PICTOGRAM_CATALOG if _pictogram_extra else frozenset())
 
 
 def draw_pictogram(draw, icon: str, box: Box, t: float = 0.0, label: str = "") -> bool:
     """Vẽ pictogram vào box; False nếu icon không thuộc thư viện."""
     fn = PICTOGRAM_DRAWERS.get(str(icon or ""))
     if fn is None:
+        if _pictogram_extra is not None:
+            return _pictogram_extra.draw_extra_pictogram(
+                draw, str(icon or ""), box, float(t), label)
         return False
     fn(draw, box, float(t), label)
     return True
@@ -1069,7 +1114,7 @@ def layout_graph(
     - Không quan hệ: lưới co giãn theo số node.
     Trả {id: (x0,y0,x1,y1)}; hộp node cấp cao nhất không chồng nhau.
     """
-    norm = _normalize_graph({"version": GRAPH_VERSION, "nodes": nodes, "edges": edges})
+    norm = _normalize_graph({"version": GRAPH_VERSION, "nodes": nodes, "edges": edges}, cap=False)
     if norm is None:
         return {}
     nnodes, nedges, _seed, _warn = norm
@@ -1469,7 +1514,19 @@ class _Ctx:
             return
         fnt = self.font(font_key)
         shown = clean
-        if max_w > 20:
+        if max_w > 20 and self.draw.textbbox((0, 0), shown, font=fnt)[2] > max_w:
+            # Co font giữ trọn chữ; ellipsis chỉ là phương án cuối.
+            path = getattr(fnt, "path", None)
+            size = int(getattr(fnt, "size", 30))
+            while path and size > 20:
+                size -= 2
+                try:
+                    cand = ImageFont.truetype(path, size)
+                except Exception:
+                    break
+                fnt = cand
+                if self.draw.textbbox((0, 0), shown, font=fnt)[2] <= max_w:
+                    break
             while shown and self.draw.textbbox((0, 0), shown, font=fnt)[2] > max_w:
                 shown = shown[:-1].rstrip()
             if shown != clean:
@@ -1491,19 +1548,24 @@ def _default_draw_label(draw, cx, y, txt, fonts, col, max_w, bounds=None,
     clean = _default_clean(txt)
     if not clean:
         return 0
-    fnt = fonts.get("bold_xs") or next(iter(fonts.values()))
-    words, lines, cur = clean.split(), [], ""
-    for word in words:
-        cand = f"{cur} {word}".strip()
-        if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
-            cur = cand
-        else:
+    lines, fnt = [], fonts.get("bold_xs") or next(iter(fonts.values()))
+    for key in ("bold_sm", "bold_xs", "reg_xs"):
+        fnt = fonts.get(key) or fnt
+        words, lines, cur = clean.split(), [], ""
+        for word in words:
+            cand = f"{cur} {word}".strip()
+            if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
+                cur = cand
+            else:
+                lines.append(cur)
+                cur = word
+        if cur:
             lines.append(cur)
-            cur = word
-            if len(lines) >= 2:
-                break
-    if cur and len(lines) < 2:
-        lines.append(cur)
+        if len(lines) <= 2 and all(
+            draw.textbbox((0, 0), ln, font=fnt)[2] <= max_w for ln in lines
+        ):
+            break
+    lines = lines[:3]
     widths = [draw.textbbox((0, 0), ln, font=fnt)[2] for ln in lines]
     tw, lh = max(widths), int(fnt.size * 1.25)
     bh = lh * len(lines) + 14
@@ -1630,10 +1692,13 @@ def draw_scene_graph(
     for node in nodes:
         _draw_node_label(ctx, node, boxes, stage, label_fn, seen_labels)
 
-    # Nhãn cạnh là lớp phụ: va chạm nhãn node thì bỏ.
+    # Nhãn cạnh là lớp phụ: dedupe, tối đa 2, va chạm nhãn node thì bỏ.
+    _edge_shown = 0
     for lab, mx, my, max_w in edge_labels:
-        if lab.lower() in seen_labels:
+        if _edge_shown >= MAX_EDGE_LABELS or lab.lower() in seen_labels:
             continue
+        seen_labels.add(lab.lower())
+        _edge_shown += 1
         _call_label(label_fn, draw, mx, my - 24, lab, fonts, SLATE,
                     max_w, stage, True)
         if record_text:

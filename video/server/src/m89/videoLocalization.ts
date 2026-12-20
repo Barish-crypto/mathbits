@@ -233,6 +233,14 @@ export function localizeTopicTitle(
   locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
 ): string {
   if (locale !== "vi") return rawTitle || rawTopic;
+  // Họ goldfish-memory: title curated "Lầm tưởng: Cá Vàng Chỉ Nhớ 3
+  // Giây?" dài 8 từ bị biến thể caption cắt 7 từ thành mảnh "Cá Vàng
+  // Chỉ Nhớ 3" (mất đơn vị giây). Title hiển thị là mệnh đề trọn 6 từ.
+  const goldfishProbe = foldKey(`${rawTopic} ${rawTitle}`);
+  if (/goldfish/.test(goldfishProbe) ||
+      (/ca vang/.test(goldfishProbe) && /(3 giay|tri nho|nho)/.test(goldfishProbe))) {
+    return "Cá vàng chỉ nhớ 3 giây?";
+  }
   // Check exact Wave 48-49 curated STEM registry FIRST (matched strictly on rawTopic before rawTitle)
   // so legacy broad patterns (e.g. "dna", "chemistry") can never hijack Epigenetics or Solid-State Battery.
   const curatedViTitle = resolveCuratedVietnameseTitle(findCuratedStemSpec(rawTopic || rawTitle));
@@ -1054,6 +1062,13 @@ const DANGLING_VI_ENDINGS = new Set([
   "tác",
   "khả",
   "đặc",
+  // Đầu cụm ghép vacuum-fall không kết thúc chunk.
+  "lông", "bi", "chân", "lực", "chạm", "cùng", "triệt", "mặt", "hay",
+  // Đầu cụm ghép goldfish-memory không kết thúc chunk: "cá | vàng",
+  // "bể | cá", "thức | ăn", "lịch | thí nghiệm", "trí | nhớ",
+  // "hồi | hải mã", "căng | thẳng mạn | tính".
+  "cá", "bể", "thức", "lịch", "trí", "hồi", "vùng", "môi", "căng",
+  "thẳng", "mạn", "nhiều", "bình",
 ]);
 
 /**
@@ -1110,6 +1125,28 @@ const VI_COMPOUND_PAIRS = new Set([
   "điều kiện", "ứng dụng", "giới hạn", "quy mô", "khoảnh khắc", "trực tiếp",
   "quyết định", "hiểu lầm", "con số", "thể tích", "vận tốc", "gia tốc",
   "tần số", "bước sóng", "âm thanh",
+  // Họ quỹ đạo/ISS: không cắt "vận tốc | ngang", "lực | hấp dẫn",
+  // "tốc | độ quỹ đạo", "phi | hành gia", "trạm | ISS".
+  "vận tốc", "tốc ngang", "lực hấp", "tốc độ", "độ quỹ", "phi hành",
+  "hành gia", "trạm iss", "vòng quỹ", "độ cao", "rơi tự", "tự do",
+  // Họ vacuum-fall/free-fall: không cắt "lông | vũ", "bi | sắt",
+  // "chân | không", "lực | cản", "chạm | đất", "cùng | lúc",
+  // "triệt | tiêu", "a | = | g" qua biên chunk downstream.
+  "lông vũ", "lông chim", "chim ưng", "bi sắt", "chân không",
+  "lực cản", "cản không", "chạm đất", "cùng lúc", "tự triệt",
+  "triệt tiêu", "mặt đất", "mặt trăng", "định luật", "trọng trường",
+  "a =", "= g",
+  // Họ goldfish-memory: khai mọi cặp kề của cụm 3-4 từ để downstream
+  // re-chunk không phá cụm plan đã bảo vệ ("cá | vàng", "thức | ăn",
+  // "lịch | thí | nghiệm", "trí | nhớ | dài | hạn", "hồi | hải | mã",
+  // "môi | trường | phong | phú", "căng | thẳng | mạn | tính",
+  // "sinh | học | hành | vi").
+  "cá vàng", "bể cá", "thức ăn", "lịch thí", "thí nghiệm", "lịch ăn",
+  "cần gạt", "gạt thức", "trí nhớ", "nhớ dài", "dài hạn", "hồi hải",
+  "hải mã", "vùng não", "não ghi", "ghi nhớ", "môi trường",
+  "trường phong", "phong phú", "căng thẳng", "thẳng mạn", "mạn tính",
+  "học hành", "hành vi", "học liên", "màu sắc", "không gian",
+  "nhiều tháng", "hình khối", "khuôn mặt", "bình cá", "vật cản",
 ]);
 
 /**
@@ -1120,6 +1157,8 @@ const VI_COMPOUND_PAIRS = new Set([
  */
 const CAPTION_FRAGMENT_STARTERS = new Set([
   "ngột", "kích", "hóa", "trời", "đốt", "giác",
+  // Mảnh cuối cụm vacuum-fall đứng đầu chunk là vỡ cụm.
+  "vũ", "sắt",
 ]);
 
 export function isCaptionFragmentStarter(word: string, nextWord = ""): boolean {
@@ -1189,7 +1228,7 @@ function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
   const pair = `${a} ${b}`;
   if (VI_COMPOUND_PAIRS.has(pair)) return true;
   // Số + đơn vị không tách: "70 | độ C", "20 | độ", "5 | giây".
-  if (/^\d[\d.,-]*$/.test(a) && /^(độ|°[cf]?|%|phần|giây|phút|giờ|lần|bước|mét|km|kg|gam|năm)$/.test(b)) return true;
+  if (/^\d[\d.,-]*$/.test(a) && /^(độ|°[cf]?|%|phần|giây|phút|giờ|lần|bước|mét|km|kg|gam|năm|m\/s²|m\/s2|m\/s|km\/s|km\/h)$/.test(b)) return true;
   if (a === "độ" && /^[cf]$/.test(b)) return true;
   // Tên riêng sau danh từ chung: "Hiệu ứng | Mpemba" (tên riêng ASCII
   // viết hoa). Chunk caption luôn viết hoa đầu chunk nên từ Việt có dấu
@@ -1255,6 +1294,65 @@ export function auditVietnameseSubtitleCues(
   return { passed: splitPairs.length === 0, splitPairs };
 }
 
+/**
+ * Nhãn vai/beat storyboard (đồng bộ GENERIC_ROLE_LABELS của
+ * designPlan — không import chéo m811 để tránh vòng phụ thuộc):
+ * tiền tố vai trò đứng đầu caption đáy ("Cơ chế nhân quả: Không
+ * khí", "Biến đổi tiếp theo:", "Điều kiện quyết định:") là caption
+ * cụt vai trò, không phải mệnh đề trọn nghĩa (job Vacuum).
+ */
+const CAPTION_ROLE_LABELS = new Set([
+  "co che nhan qua", "gioi han can nho", "hieu lam thuong gap",
+  "bien doi tiep theo", "vi du cu the", "con so co nguon",
+  "kiem chung lai", "truong hop nguoc", "ung dung thuc te",
+  "dieu kien quyet dinh", "chuoi nhan qua", "moc so sanh",
+  "dieu kien bien", "chuoi he qua", "bang chung bo sung",
+  "ket luan tung phan", "co che", "gioi han", "ket luan", "vi du",
+  "ung dung", "kiem chung", "hook", "payoff", "comment", "comment prompt",
+  "than bai", "mo dau", "tong ket", "giai thich", "noi dung chinh",
+  "khai niem chinh", "y chinh", "diem chinh",
+  "ket qua", "dap an", "tom lai", "luu y", "diem can nho",
+  "dieu can nho", "can nho", "buoc tiep theo", "phan tiep theo",
+  "trong tam", "nguyen nhan", "he qua", "bai hoc", "dinh nghia",
+  "cau hoi", "tra loi", "phan tich", "so sanh", "doi chieu",
+  "minh hoa", "tong hop", "nhan xet", "danh gia",
+]);
+
+function isCaptionRoleLabel(text: string): boolean {
+  return CAPTION_ROLE_LABELS.has(foldKey(String(text || "")));
+}
+
+/** Cue/chunk caption mang tiền tố vai trò storyboard cụt. */
+export function hasCaptionRolePrefix(text: string): boolean {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  if (isCaptionRoleLabel(t)) return true;
+  const m = t.match(/^(.{2,40}?)\s*(?::|：|\s+[—–-])\s*(.*)$/);
+  return Boolean(m && isCaptionRoleLabel(m[1]!));
+}
+
+/**
+ * Gỡ tiền tố vai trò khỏi chữ caption trước khi chunk downstream
+ * (đồng bộ stripCaptionRolePrefixes của designPlan): đầu chuỗi và
+ * sau biên câu/mệnh đề; đoạn chỉ gồm nhãn vai bị bỏ hẳn, còn lại
+ * mệnh đề nội dung trọn nghĩa.
+ */
+export function stripCaptionRolePrefixes(text: string): string {
+  let t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return t;
+  if (isCaptionRoleLabel(t)) return "";
+  t = t.replace(/([.!?])\s+([^.!?:：]{2,40}?)\s*[:：]?\s*$/, (whole, punct, label) =>
+    isCaptionRoleLabel(label) ? punct : whole);
+  t = t.replace(
+    /(^|[.!?;,]\s+)([^.!?;,:：]{2,40}?)\s*(?::|：|\s+[—–-])\s+/g,
+    (whole, boundary, label) =>
+      isCaptionRoleLabel(label) ? boundary : whole
+  );
+  t = t.trim();
+  if (isCaptionRoleLabel(t)) return "";
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}
+
 /** Caption cue bắt đầu bằng mảnh câu viết thường / token cụt. */
 export function auditCaptionCueFragments(
   cues: ReadonlyArray<{ text: string }>
@@ -1268,11 +1366,31 @@ export function auditCaptionCueFragments(
     }
     if (/\|/.test(t)) out.push(`cue[${i}] chứa ký tự phân đoạn "|": "${t}"`);
     if (/^[—\-–]/.test(t)) out.push(`cue[${i}] bắt đầu bằng dấu gạch mảnh cụt: "${t}"`);
+    if (/^\d{1,2}[.)]\s/.test(t) || /^bước\s+\d{1,2}\s*[:.)]/i.test(t)) {
+      out.push(`cue[${i}] còn tiền tố số thứ tự thừa: "${t}"`);
+    }
+    if (hasCaptionRolePrefix(t)) {
+      out.push(`cue[${i}] caption đáy mang tiền tố vai trò cụt: "${t}"`);
+    }
     const cueWords = t.split(/\s+/);
     if (isCaptionFragmentStarter(cueWords[0]!, cueWords[1] ?? "")) {
       out.push(`cue[${i}] bắt đầu bằng mảnh từ ghép: "${t}"`);
     }
     if (t.split(/\s+/).length === 1 && !/^\d/.test(t)) out.push(`cue[${i}] một từ cụt: "${t}"`);
+    if (/^[A-Za-z]\s*=\s*[A-Za-z0-9][?.!,;:]?$/.test(t)) {
+      out.push(`cue[${i}] công thức trần không mệnh đề: "${t}"`);
+    }
+    if (/^\d[\d.,]*\s+(thả|rơi|chạm|bay|đi|đến)/i.test(t)) {
+      out.push(`cue[${i}] số trần mở đầu tách khỏi tên riêng: "${t}"`);
+    }
+    const foldedCue = t.toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d");
+    if (/\sva\s/.test(foldedCue) && cueWords.length <= 6 &&
+        !/[?.!]$/.test(t) &&
+        !/\b(roi|cham|la|co|khong|duoc|bi|nho|tang|giam|doi|giu|can|hut|tha|bay|noi|chim|bang|hon|tiep|deu|len|gap|tru|xuong|vao|ra|di|den|ve)\b/.test(foldedCue)) {
+      out.push(`cue[${i}] cụm danh từ trần không vị ngữ: "${t}"`);
+    }
   });
   return out;
 }
@@ -1285,8 +1403,20 @@ export function auditCaptionCueFragments(
  * sau đó mới tới biên từ an toàn gần mục tiêu nhất. Timing chia theo tỉ lệ
  * số từ trong cue gốc — không bịa timing từng từ khi nguồn không có.
  */
+/** Bỏ tiền tố số thứ tự thừa của script ("1. ...", "Bước 2: ...") khỏi caption. */
+export function stripCaptionEnumerationPrefix(text: string): string {
+  return String(text || "")
+    .replace(/^\s*\d{1,2}[.)]\s+/, "")
+    .replace(/([.!?]\s+)\d{1,2}[.)]\s+/g, "$1")
+    .replace(/^\s*bước\s+\d{1,2}\s*[:.)]\s*/i, "")
+    .replace(/([.!?]\s+)bước\s+\d{1,2}\s*[:.)]\s*/gi, "$1");
+}
+
 export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] {
-  const clean = text.replace(/\s+[—–-]\s+/g, ", ").replace(/^[—–-]\s*/, "").replace(/\s+/g, " ").trim();
+  // Gỡ tiền tố vai trò trước khi cắt: downstream re-chunk không được
+  // sinh chunk vai trần ("Biến đổi tiếp theo:") từ objective/script.
+  const clean = stripCaptionRolePrefixes(stripCaptionEnumerationPrefix(text))
+    .replace(/\s+[—–-]\s+/g, ", ").replace(/^[—–-]\s*/, "").replace(/\s+/g, " ").trim();
   if (!clean) return [];
   const ws = clean.split(" ");
   const cap = Math.max(4, maxWords);
@@ -1336,6 +1466,19 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
       // Chunk sau không mở đầu bằng mảnh từ ghép (ngột/kích/hóa/trời...).
       if (right && isCaptionFragmentStarter(right, ws[i + take + 1] ?? "")) score -= 100;
       if (DANGLING_VI_ENDINGS.has(left.toLowerCase().replace(/[,:;.!?]+$/, ""))) score -= 50;
+      // Không tách tên riêng+số hiệu ("Apollo | 15 thả..."), loại từ+
+      // danh từ ("một cây | búa"), "chữ m | tự triệt tiêu", công thức
+      // khỏi vị ngữ ("F = m·g | tỷ lệ với..."), động từ treo cuối
+      // chunk ("quán tính chống | gia tốc", "...thả | cùng lúc").
+      const leftBare = left.replace(/[,:;.!?]+$/, "");
+      const rightBare = (right ?? "").replace(/[,:;.!?]+$/, "");
+      if (right && /^\d/.test(rightBare)) score -= 100;
+      if (/^(cây|cái|chiếc|con|quả|tấm|chữ|cùng|chống|thả|hai)$/i.test(leftBare)) score -= 100;
+      if (/^[A-Z][a-z]+$/.test(leftBare)) score -= 80;
+      if (/^[A-Za-z]$/.test(leftBare)) score -= 80;
+      if (/^[=·×+]$/.test(leftBare) || /^[A-Za-z][·×][A-Za-z]$/.test(rightBare)) score -= 100;
+      if (/^(tỷ|tỉ)$/i.test(rightBare)) score -= 60;
+      if (/^(vũ|sắt|đất|lúc|tiêu|quyển)$/i.test(rightBare)) score -= 100;
       if (right && /^(và|nhưng|mà|thì|nên|vì|rồi|là|để|khi|với)$/i.test(right.replace(/[,:;.!?]+$/, ""))) score -= 20;
       // Không để phần còn lại thành mảnh 1-3 từ.
       const rest = remaining - take;
@@ -1366,7 +1509,7 @@ export function splitKaraokeCaptionChunks(text: string, maxWords = 7): string[] 
   return repaired.map((c) => {
     const t = c.trim();
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-  }).filter(Boolean);
+  }).filter((c) => Boolean(c) && !hasCaptionRolePrefix(c));
 }
 
 /**
@@ -1380,7 +1523,15 @@ export function expandCaptionCuesToKaraoke<T extends { startSec: number; endSec:
   cues: T[]
 ): T[] {
   const out: T[] = [];
-  for (const cue of cues) {
+  for (const rawCue of cues) {
+    // Cue đáy mang tiền tố vai trò ("Điều kiện quyết định: Khối
+    // lượng...") gỡ vai trò, giữ mệnh đề; cue chỉ gồm nhãn vai bị
+    // bỏ hẳn thay vì hiện caption cụt cho người xem.
+    const strippedText = stripCaptionRolePrefixes(rawCue.text);
+    if (!strippedText) continue;
+    const cue = strippedText === rawCue.text.trim()
+      ? rawCue
+      : { ...rawCue, text: strippedText };
     const cueWords = cue.text.trim().split(/\s+/).filter(Boolean);
     if (cueWords.length <= 8 && cue.text.trim().length <= 52 &&
         !isCaptionFragmentStarter(cueWords[0] ?? "", cueWords[1] ?? "")) {
@@ -1412,7 +1563,8 @@ export function splitViralVietnameseCues(
   totalDurSec: number,
   maxCharsPerCue = 68
 ): Array<{ text: string; startSec: number; endSec: number }> {
-  const clean = script.replace(/\s+/g, " ").trim();
+  const clean = stripCaptionRolePrefixes(stripCaptionEnumerationPrefix(script))
+    .replace(/\s+/g, " ").trim();
   if (!clean) return [];
 
   // 1. Split first on strong sentence / dramatic pause boundaries (. ! ? —)
@@ -1495,7 +1647,9 @@ export function splitViralVietnameseCues(
   }
 
   // Strip dangling clause-break punctuation (, ; :) from end and stray leading connectors (& /) from visual caption cards
-  const polished = rejoined.map((c) => c.replace(/^[\s&/]+|[,;:]+$/g, "").trim()).filter(Boolean);
+  const polished = rejoined
+    .map((c) => stripCaptionRolePrefixes(c.replace(/^[\s&/]+|[,;:]+$/g, "").trim()))
+    .filter((c) => Boolean(c) && !hasCaptionRolePrefix(c));
 
   const weights = polished.map((c) => Math.max(8, c.length));
   const totalW = weights.reduce((a, b) => a + b, 0);
@@ -1678,6 +1832,20 @@ export function localizeSceneContent(
                               : !isChemistryOrbitalTopic(topicProbe) && /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
                                 ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][curatedBeatForScene(sceneIndex, totalScenes, 3).beat] ?? null)
                                 : null;
+  // Vacuum-fall: cue của plan đã neo đúng scene (kết quả chạm đất
+  // trước, giải thích a = g sau); script curated 3 beat rải theo đoạn
+  // cảnh làm công thức/Apollo lộ trước kết quả và caption vỡ mảnh
+  // ("15 thả cùng lúc một cây") — giữ nguyên cue plan khi đã có.
+  const isVacuumTopic = /vacuum\s*fall|feather\s*(?:and|vs)\s*(?:hammer|iron)|bi\s*s[aắ]t.*l[oô]ng\s*v[uũ]|ch[aâ]n\s*kh[oô]ng.*l[oô]ng\s*v[uũ]/i
+    .test(`${experience.topic} ${experience.title}`);
+  if (isVacuumTopic && scene.subtitleCues.length > 0 &&
+      scene.subtitleCues.some((c) => /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(c.text))) {
+    return {
+      title: scene.title || title,
+      purpose: scene.purpose || purpose,
+      subtitleCues: scene.subtitleCues,
+    };
+  }
   const curatedByKey = findCuratedStemSceneByKey(key ?? undefined);
   const exactTplKey = key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null;
   const curatedByTopic = !exactTplKey && !curatedByKey ? findCuratedStemSpec(experience.topic) : null;

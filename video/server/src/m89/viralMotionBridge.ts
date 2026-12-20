@@ -1262,6 +1262,9 @@ export async function renderViralMotionVideoOnly(params: {
         }
       : null,
     payoffGateSec: payoffGate?.gateSec ?? null,
+    // Mốc kết quả chạm đất (payoff.atSec) tách khỏi cổng stat a = g
+    // (anchorBadge.startSec): renderer hiện kết quả trước, công thức sau.
+    payoffResultSec: params.payoffAtSec ?? null,
     scenes: scenesPayload,
     mechanismWarnings,
   };
@@ -1269,11 +1272,24 @@ export async function renderViralMotionVideoOnly(params: {
   const payloadPath = path.join(tempDir, "viral_payload.json");
   fs.writeFileSync(payloadPath, JSON.stringify(payload), "utf8");
 
-  await execFileAsync(resolvePythonInterpreter(), [RENDERER_SCRIPT, payloadPath, destVideoPath], {
-    signal: params.signal,
-    timeout: Math.max(timeoutMs, 180_000),
-    maxBuffer: 16 * 1024 * 1024,
-  });
+  try {
+    await execFileAsync(resolvePythonInterpreter(), [RENDERER_SCRIPT, payloadPath, destVideoPath], {
+      signal: params.signal,
+      // Family chi tiết 60fps (Birthday/Ice/Vacuum) vẽ ~0,11s/frame:
+      // 42s = 2520 frame dễ vượt 420s khi máy bận song song, timeout
+      // giết render tốt thành VIDEO_RENDER_FAILED. Đồng bộ sàn 900s
+      // với ffmpeg trong videoExporter, trần 30 phút khớp stage.
+      timeout: Math.min(1_800_000, Math.max(timeoutMs, 900_000)),
+      maxBuffer: 16 * 1024 * 1024,
+    });
+  } catch (err) {
+    const e = err as { stderr?: string; stdout?: string; killed?: boolean; signal?: string };
+    const tail = String(e.stderr || e.stdout || "").trim().split("\n").slice(-12).join("\n");
+    throw new Error(
+      `viral renderer failed${e.killed ? ` (timeout/signal ${e.signal ?? "killed"})` : ""}` +
+        (tail ? `: ${tail}` : `: ${err instanceof Error ? err.message : String(err)}`)
+    );
+  }
 
   return fs.existsSync(destVideoPath) && fs.statSync(destVideoPath).size > 20_000;
 }

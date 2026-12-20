@@ -32,6 +32,7 @@ export {
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { normalizeAudioLoudness } from "../audio/loudnessNormalize.js";
+import { buildAccentVolumeFilter, motionAccentTimes } from "../audio/musicMotionSync.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildP1CreativeFiltersDetailed } from "./p1CreativeFilters.js";
@@ -57,6 +58,26 @@ const FFPROBE = getFFprobeCommand();
 
 /** Keep the last 12 tracks so all 13 real epic tracks (3 Pixabay + 10 Incompetech) rotate without repeats. */
 export const RECENT_MUSIC_HISTORY_LIMIT = 12;
+
+/**
+ * Timeout mỗi lệnh render/ffmpeg trong một export. Sàn 900s
+ * (DEFAULT_EXPORT_TIMEOUT_MS), scale 10s ngân sách cho mỗi giây video
+ * khi video dài hơn 90s, trần 30 phút khớp stage RENDERING. Công thức
+ * cũ duration x 10s cho Birthday 42s đúng 420s — máy bận song song là
+ * ffmpeg bị giết giữa render tốt (job m811_job_1797745195927_48f7a0).
+ * Explicit timeoutMs hợp lệ vẫn thắng (test render ngắn/failure
+ * injection); production không truyền nên luôn nhận sàn 900s+.
+ */
+export function resolveExportTimeoutMs(
+  totalDurationSec: number,
+  explicitTimeoutMs?: number
+): number {
+  if (Number.isFinite(explicitTimeoutMs) && Number(explicitTimeoutMs) > 0) {
+    return Number(explicitTimeoutMs);
+  }
+  const scaled = Math.ceil(Math.max(0, Number(totalDurationSec) || 0) * 10_000);
+  return Math.min(1_800_000, Math.max(DEFAULT_EXPORT_TIMEOUT_MS, scaled));
+}
 
 
 /** x264 preset for full-frame re-encode passes; env override for slow CI runners. */
@@ -228,6 +249,8 @@ export function buildSceneVoiceoverText(
 export interface TransitionSfxOptions {
   /** Viral STEM formats get punchier beat frequencies (impact → whoosh → ding). */
   contentFormat?: CuratedContentFormat;
+  /** Payoff reveal second: adds a sub+ding hit exactly there (lane 9). */
+  payoffSec?: number | null;
 }
 
 /** Format-specific transition chime profile for viral STEM shorts. */
@@ -267,6 +290,45 @@ export function resolveViralBgmDuckVolume(contentFormat?: CuratedContentFormat):
 }
 
 /**
+ * Voice + music mix with real sidechain ducking (lane 9 audit 2026-12-19):
+ * the bed sits at a livelier base level and sidechaincompress pulls it down
+ * only while the voice speaks, instead of a static quiet volume for the
+ * whole video. Input 0 = music, input 1 = voice. Pure string builder so
+ * the filtergraph is unit-testable without rendering.
+ */
+export function buildVoiceMusicMixFilter(params: {
+  contentFormat?: CuratedContentFormat;
+  totalDurationSec: number;
+  fadeOutStartSec: number;
+  fadeOutDurSec: number;
+  sfxFilter?: string | null;
+  /** Scene-rhythm accent/payoff volume automation for the bed. */
+  accentFilter?: string | null;
+}): string {
+  const duck = resolveViralBgmDuckVolume(params.contentFormat);
+  // Base bed ~2.2x the old static duck level; sidechain does the rest.
+  const bedBase = Math.min(0.45, duck * 2.2);
+  const total = params.totalDurationSec.toFixed(3);
+  const accent = params.accentFilter ? `${params.accentFilter},` : "";
+  const parts: string[] = [
+    `[0:a]volume=${bedBase.toFixed(2)},${accent}afade=t=in:st=0:d=0.35,afade=t=out:st=${params.fadeOutStartSec}:d=${params.fadeOutDurSec.toFixed(2)},apad=whole_dur=${total}[bgm0]`,
+    `[1:a]volume=1.0,apad=whole_dur=${total},asplit=2[vo][sc]`,
+    `[bgm0][sc]sidechaincompress=threshold=0.022:ratio=12:attack=5:release=420:makeup=1:knee=2.5[bgm]`,
+  ];
+  let mixInputs = "[bgm][vo]";
+  let mixCount = 2;
+  if (params.sfxFilter) {
+    parts.push(params.sfxFilter);
+    mixInputs += "[sfx]";
+    mixCount = 3;
+  }
+  parts.push(
+    `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0[aout]`
+  );
+  return parts.join(";");
+}
+
+/**
  * Build a local $0 FFmpeg lavfi filter producing subtle crisp transition chimes at each scene boundary.
  * Returns null when there is only 1 scene.
  */
@@ -297,6 +359,15 @@ export function buildTransitionSfxFilter(
     );
     labels.push(lbl);
   });
+  if (opts?.payoffSec != null && opts.payoffSec > 0.5) {
+    const ms = Math.round(opts.payoffSec * 1000);
+    // Payoff hit: low sub thump + bright ding, louder than scene chimes.
+    branches.push(
+      `sine=frequency=58:sample_rate=48000:duration=0.35,afade=t=in:st=0:d=0.01,afade=t=out:st=0.12:d=0.23,aformat=channel_layouts=stereo,volume=1.6,adelay=${ms}|${ms}[sfxpay0]`,
+      `sine=frequency=1320:sample_rate=48000:duration=0.22,afade=t=in:st=0:d=0.008,afade=t=out:st=0.08:d=0.14,aformat=channel_layouts=stereo,volume=1.1,adelay=${ms}|${ms}[sfxpay1]`
+    );
+    labels.push("[sfxpay0]", "[sfxpay1]");
+  }
   const vol = viralProfile?.volume ?? 0.22;
   return `${branches.join(";")};${labels.join("")}amix=inputs=${labels.length}:normalize=0,volume=${vol}[sfx]`;
 }
@@ -493,15 +564,9 @@ export async function renderExperienceToMp4(params: {
   // Scene durations follow authored proportions; optional targetDurationSec scales the full experience.
   const sceneDurs = resolveExportSceneDurations(experience, options);
   const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
-  // Timeout mỗi lệnh ffmpeg phải scale theo thời lượng video: cap cố
-  // định 120s giết render 60s 1080x1920/60fps trên máy chậm/CI không
-  // numpy (fallback lavfi) và cả vòng repair re-render, biến video tốt
-  // thành FAILED/BLOCKED. Explicit timeoutMs vẫn thắng; trần 15 phút
-  // giữ tính chất chống treo.
-  const timeoutMs = Number(
-    options.timeoutMs ??
-      Math.min(900_000, Math.max(DEFAULT_EXPORT_TIMEOUT_MS, Math.ceil(totalDurationSec * 10_000)))
-  );
+  // Timeout mỗi lệnh ffmpeg: sàn 900s, scale theo duration, trần 30
+  // phút — xem resolveExportTimeoutMs (420s cũ giết Birthday 42s).
+  const timeoutMs = resolveExportTimeoutMs(totalDurationSec, options.timeoutMs);
 
   const tempDir = path.join(outputDir, `_tmp_video_${crypto.randomBytes(3).toString("hex")}`);
   fs.mkdirSync(tempDir, { recursive: true });
@@ -1021,7 +1086,10 @@ export async function renderExperienceToMp4(params: {
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
       const viralFormat = viralFormatForAudio;
-      const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
+      const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, {
+        contentFormat: viralFormat,
+        payoffSec: options.payoffAtSec ?? null,
+      });
 
       // Mix first (fades/duck/apad on the render timeline), then two-pass
       // measured loudnorm on the mixed bed, then mux. Single-pass loudnorm
@@ -1039,32 +1107,38 @@ export async function renderExperienceToMp4(params: {
           { timeout: timeoutMs, signal }
         );
       } else if (voicePath) {
-        const bgmDuck = resolveViralBgmDuckVolume(viralFormat);
-        const filterParts: string[] = [
-          `[0:a]volume=${bgmDuck.toFixed(2)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
-          `[1:a]volume=1.0,apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[vo]`,
-        ];
-        let mixInputs = "[bgm][vo]";
-        let mixCount = 2;
-        if (sfxFilter) {
-          filterParts.push(sfxFilter);
-          mixInputs += "[sfx]";
-          mixCount = 3;
-        }
-        filterParts.push(
-          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0[aout]`
-        );
+        const mixFilter = buildVoiceMusicMixFilter({
+          contentFormat: viralFormat,
+          totalDurationSec: effectiveTotalDurationSec,
+          fadeOutStartSec: fadeOutSt,
+          fadeOutDurSec: fadeOutDur,
+          sfxFilter,
+          accentFilter: buildAccentVolumeFilter(
+            motionAccentTimes(effectiveSceneDurs, effectiveTotalDurationSec),
+            effectiveTotalDurationSec,
+            options.payoffAtSec ?? null
+          ),
+        });
         await trackedExecFile(
           FFMPEG,
-          ["-y", "-i", musicRes.localPath, "-i", voicePath, "-filter_complex", filterParts.join(";"),
+          ["-y", "-i", musicRes.localPath, "-i", voicePath, "-filter_complex", mixFilter,
            "-map", "[aout]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", mixedAudioPath],
           { timeout: timeoutMs, signal }
         );
       } else {
-        const audioFilter = `afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+        const accentFilter = buildAccentVolumeFilter(
+          motionAccentTimes(effectiveSceneDurs, effectiveTotalDurationSec),
+          effectiveTotalDurationSec,
+          options.payoffAtSec ?? null
+        );
+        const audioFilter = `${accentFilter},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+        // Music-only previously dropped transition/payoff SFX entirely.
+        const musicOnlyFilter = sfxFilter
+          ? `[0:a]${audioFilter}[bed];${sfxFilter};[bed][sfx]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]`
+          : `[0:a]${audioFilter}[aout]`;
         await trackedExecFile(
           FFMPEG,
-          ["-y", "-i", musicRes.localPath, "-map", "0:a:0", "-af", audioFilter,
+          ["-y", "-i", musicRes.localPath, "-filter_complex", musicOnlyFilter, "-map", "[aout]",
            "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", mixedAudioPath],
           { timeout: timeoutMs, signal }
         );

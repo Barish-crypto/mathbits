@@ -4,7 +4,11 @@
 import path from "node:path";
 
 export const DEFAULT_MAX_ARTIFACT_BYTES = 250 * 1024 * 1024; // 250 MB safety cap
-export const DEFAULT_EXPORT_TIMEOUT_MS = 120_000; // 120 s cap
+// Sàn timeout mỗi lệnh render/ffmpeg: family chi tiết 60fps (Birthday
+// 42s = 2520 frame) vẽ ~0,11s/frame nên 420s (42 x 10s) giết render tốt
+// khi máy bận song song (job 48f7a0). Sàn 900s, scale theo duration ở
+// resolveExportTimeoutMs, trần chống treo 30 phút khớp stage RENDERING.
+export const DEFAULT_EXPORT_TIMEOUT_MS = 900_000;
 
 const SECRET_KEY_PATTERN =
   /^(api[_-]?key|secret|token|password|passwd|private[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?header|db[_-]?password|jwt[_-]?secret|openai[_-]?api[_-]?key|anthropic[_-]?api[_-]?key|credentials?)$/i;
