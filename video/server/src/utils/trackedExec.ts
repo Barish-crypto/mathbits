@@ -88,8 +88,16 @@ export function trackedExecFile(
         } catch {
           /* ignore */
         }
-        const e = new Error(`Command timed out after ${timeout}ms: ${file}`);
+        // Giữ đuôi stderr/stdout trong lỗi timeout: ffmpeg/python bị
+        // giết vì timeout mà mất stderr thì job chỉ còn "timed out"
+        // trống, không chẩn đoán được render chậm ở đâu.
+        const tail = String(stderr || stdout).trim().split("\n").slice(-12).join("\n");
+        const e = new Error(
+          `Command timed out after ${timeout}ms: ${file}` + (tail ? `\n${tail}` : "")
+        );
         (e as NodeJS.ErrnoException).code = "ETIMEDOUT";
+        (e as { stderr?: string; stdout?: string }).stderr = stderr;
+        (e as { stderr?: string; stdout?: string }).stdout = stdout;
         finish(e);
       }, timeout);
     }

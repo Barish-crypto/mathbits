@@ -25,6 +25,20 @@ export interface EdgeTtsResult {
 /** Per-invocation text budget — longer scripts are chunked + concatenated. */
 export const EDGE_TTS_CHUNK_CHARS = 1200;
 
+/**
+ * Python interpreter for edge_tts/piper. Windows installs `python`,
+ * Linux/macOS usually only `python3` — spawning bare "python" made
+ * voice preflight fail on the Muse VM even with edge-tts installed.
+ * EDGE_TTS_PYTHON (or PYTHON_BIN) points at a venv interpreter.
+ */
+export function resolvePythonCommand(): string {
+  return (
+    process.env.EDGE_TTS_PYTHON ||
+    process.env.PYTHON_BIN ||
+    (process.platform === "win32" ? "python" : "python3")
+  );
+}
+
 /** Prefer Vietnamese neural voice for vi scripts. */
 export function pickEdgeVoice(language: string, voiceOverride?: string): string {
   if (voiceOverride) return voiceOverride;
@@ -78,7 +92,7 @@ export function splitTextForEdgeTts(text: string, maxChars = EDGE_TTS_CHUNK_CHAR
 
 export async function edgeTtsHealth(): Promise<{ ok: boolean; error?: string }> {
   return new Promise((resolve) => {
-    const child = spawn("python", ["-c", "import edge_tts; print('ok')"], {
+    const child = spawn(resolvePythonCommand(), ["-c", "import edge_tts; print('ok')"], {
       windowsHide: true,
     });
     let err = "";
@@ -96,7 +110,7 @@ export async function edgeTtsHealth(): Promise<{ ok: boolean; error?: string }> 
 export async function listVietnameseEdgeVoices(): Promise<string[]> {
   return new Promise((resolve) => {
     const child = spawn(
-      "python",
+      resolvePythonCommand(),
       [
         "-c",
         "import asyncio,edge_tts; print(','.join(v['ShortName'] for v in asyncio.run(edge_tts.list_voices()) if v['Locale'].startswith('vi')))",
@@ -143,7 +157,9 @@ async function synthesizeOneChunk(
         outPath,
       ];
       if (withSubs && vttPath) args.push("--write-subtitles", vttPath);
-      const child = spawn("python", args, {
+      const proxy = process.env.EDGE_TTS_PROXY || process.env.https_proxy || process.env.HTTPS_PROXY;
+      if (proxy) args.push("--proxy", proxy);
+      const child = spawn(resolvePythonCommand(), args, {
         windowsHide: true,
         env: { ...process.env, PYTHONIOENCODING: "utf-8" },
       });
@@ -346,16 +362,174 @@ async function synthesizeOneChunkWithRetries(
   throw lastErr instanceof Error ? lastErr : new Error("edge-tts chunk failed");
 }
 
+/**
+ * Local Piper fallback. On the Muse VM the egress proxy breaks the
+ * edge-tts websocket handshake (101 Invalid connection header) even
+ * though HTTPS voice listing works, so real voice there needs a local
+ * engine. Set PIPER_VOICE_PATH to a .onnx voice model; set
+ * MATHBITS_TTS_PROVIDER=piper to skip edge entirely.
+ */
+export function piperVoicePath(): string | null {
+  const p = process.env.PIPER_VOICE_PATH;
+  return p && fs.existsSync(p) ? p : null;
+}
+
+/** Piper length-scale from an edge-style rate percent: +10% faster = 0.909. */
+export function piperLengthScale(rate: string): number {
+  const m = /^([+-]?\d+)%$/.exec(rate.trim());
+  const pct = m ? Number(m[1]) : 0;
+  const clamped = Math.max(-50, Math.min(50, Number.isFinite(pct) ? pct : 0));
+  return Math.round((100 / (100 + clamped)) * 1000) / 1000;
+}
+
+/**
+ * Prosody per sentence position (làn 18 v3: Piper còn máy, payoff yếu,
+ * khoảng lặng dài). Hook nhanh-gọn, thân punchy, câu cuối (payoff)
+ * chậm lại + to hơn để nhấn; silence giữa câu rút 0.25 -> 0.12.
+ */
+export function piperProsody(
+  index: number,
+  total: number,
+  rate: string
+): { lengthScale: number; volume: number; sentenceSilence: number } {
+  const base = piperLengthScale(rate);
+  const isHook = index === 0 && total > 1;
+  const isPayoff = index === total - 1 && total > 1;
+  const factor = isPayoff ? 1.1 : isHook ? 0.92 : 0.94;
+  return {
+    lengthScale: Math.round(base * factor * 1000) / 1000,
+    volume: isPayoff ? 1.2 : isHook ? 1.1 : 1.0,
+    sentenceSilence: 0.12,
+  };
+}
+
+async function piperSynthesize(
+  text: string,
+  outPath: string,
+  voice: string,
+  rate: string
+): Promise<EdgeTtsResult> {
+  const model = piperVoicePath();
+  if (!model) throw new Error("piper voice model not configured (PIPER_VOICE_PATH)");
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const vttPath = outPath.replace(/\.[^.]+$/, "") + ".vtt";
+  // Sentence chunks: bounded memory/time per piper call and real
+  // per-sentence durations for subtitle phrases, instead of one
+  // unbounded stdin blob with no timestamps at all.
+  const sentences = text
+    .split(/(?<=[.!?…])\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const chunks = sentences.flatMap((sent) =>
+    sent.length <= 400 ? [sent] : splitTextForEdgeTts(sent, 400)
+  );
+  if (!chunks.length) throw new Error("piper: empty text");
+  const tmpDir = path.join(path.dirname(outPath), `.piper_${Date.now()}`);
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const chunkPaths: string[] = [];
+  const phrases: PhraseTimestamp[] = [];
+  let timeOffset = 0;
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      const wavPath = path.join(tmpDir, `chunk_${i}.wav`);
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn(
+          resolvePythonCommand(),
+          ["-m", "piper", "-m", model, "-f", wavPath,
+           "--length-scale", String(piperProsody(i, chunks.length, rate).lengthScale),
+           "--volume", String(piperProsody(i, chunks.length, rate).volume),
+           "--noise-scale", "0.6",
+           "--noise-w-scale", "0.8",
+           "--sentence-silence", String(piperProsody(i, chunks.length, rate).sentenceSilence)],
+          { windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } }
+        );
+        let stderr = "";
+        child.stderr.on("data", (d) => { stderr += String(d); });
+        const timer = setTimeout(() => {
+          try { child.kill("SIGKILL"); } catch { /* gone */ }
+          reject(new Error("piper timeout after 120000ms"));
+        }, 120_000);
+        child.on("error", (e) => { clearTimeout(timer); reject(e); });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          if (code === 0 && fs.existsSync(wavPath) && fs.statSync(wavPath).size > 512) resolve();
+          else reject(new Error(`piper failed (code=${code}): ${stderr.slice(0, 300)}`));
+        });
+        child.stdin.write(chunks[i]);
+        child.stdin.end();
+      });
+      chunkPaths.push(wavPath);
+      let dur = 0;
+      try {
+        const { getFFprobeCommand } = await import("../../utils/platform.js");
+        const { stdout } = await execFileAsync(
+          getFFprobeCommand(),
+          ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wavPath],
+          { timeout: 30_000 }
+        );
+        dur = parsePositiveDurationSec(String(stdout).trim());
+      } catch { dur = 0; }
+      if (!(dur > 0)) dur = Math.max(1, chunks[i].length / 14);
+      phrases.push({ text: chunks[i], startSec: timeOffset, endSec: timeOffset + dur });
+      timeOffset += dur;
+    }
+    const mergedWav = path.join(tmpDir, "merged.wav");
+    if (chunkPaths.length === 1) fs.copyFileSync(chunkPaths[0], mergedWav);
+    else {
+      const listPath = path.join(tmpDir, "concat.txt");
+      fs.writeFileSync(listPath, chunkPaths.map((c) => `file '${c.replace(/\\/g, "/")}'`).join("\n"), "utf8");
+      await execFileAsync(getFFmpegCommand(),
+        ["-y", "-f", "concat", "-safe", "0", "-i", listPath, "-c", "copy", mergedWav],
+        { timeout: 120_000 });
+    }
+    await execFileAsync(getFFmpegCommand(),
+      ["-y", "-i", mergedWav, "-codec:a", "libmp3lame", "-b:a", "128k", outPath],
+      { timeout: 120_000 });
+  } finally {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
+  const lines = ["WEBVTT", ""];
+  phrases.forEach((ph, idx) => {
+    const fmt = (sec: number) => formatSrtTimestamp(sec).replace(",", ".");
+    lines.push(String(idx + 1));
+    lines.push(`${fmt(ph.startSec)} --> ${fmt(ph.endSec)}`);
+    lines.push(ph.text);
+    lines.push("");
+  });
+  fs.writeFileSync(vttPath, lines.join("\n"), "utf8");
+  logger.info("piper tts ok", { outPath, model, chunks: chunks.length, bytes: fs.statSync(outPath).size });
+  return {
+    localPath: outPath,
+    provider: "edge_tts",
+    mode: "real",
+    voice: `piper:${path.basename(model)}`,
+    rate,
+    vttPath,
+    phrases,
+  };
+}
+
 export async function edgeTtsSynthesize(
   text: string,
   outPath: string,
   language = "vi",
   opts?: { voice?: string; ratePercent?: number; writeSubtitles?: boolean }
 ): Promise<EdgeTtsResult> {
+  if ((process.env.MATHBITS_TTS_PROVIDER || "").toLowerCase() === "piper") {
+    return piperSynthesize(
+      text,
+      outPath,
+      pickEdgeVoice(language, opts?.voice),
+      formatEdgeRate(opts?.ratePercent ?? 0)
+    );
+  }
   if (isEdgeTtsCircuitOpen()) {
     const untilLabel = Number.isFinite(edgeCircuitOpenUntil)
       ? new Date(edgeCircuitOpenUntil).toISOString()
       : "unknown";
+    if (piperVoicePath()) {
+      return piperSynthesize(text, outPath, pickEdgeVoice(language, opts?.voice), formatEdgeRate(opts?.ratePercent ?? 0));
+    }
     throw new Error(`edge-tts circuit open (IP/rate soft-ban until ${untilLabel})`);
   }
 
@@ -385,9 +559,13 @@ export async function edgeTtsSynthesize(
           error: e instanceof Error ? e.message.slice(0, 160) : String(e),
         });
         // Alternate neural voices share the blocked IP — do not burn more attempts.
+        if (piperVoicePath()) return piperSynthesize(text, outPath, primaryVoice, rate);
         throw e instanceof Error ? e : new Error(String(e));
       }
-      if (!isTransientEdgeError(e)) throw e;
+      if (!isTransientEdgeError(e)) {
+        if (piperVoicePath()) return piperSynthesize(text, outPath, primaryVoice, rate);
+        throw e;
+      }
       sawTransient = true;
       logger.warn("edge-tts transient failure; trying alternate voice", {
         voice,
@@ -405,6 +583,7 @@ export async function edgeTtsSynthesize(
       ms: EDGE_TRANSIENT_CIRCUIT_MS,
     });
   }
+  if (piperVoicePath()) return piperSynthesize(text, outPath, primaryVoice, rate);
   throw lastErr instanceof Error ? lastErr : new Error("edge-tts failed");
 }
 

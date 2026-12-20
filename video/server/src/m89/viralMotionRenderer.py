@@ -29,6 +29,14 @@ except ImportError:
         from viralVisualAtoms import render_visual_atoms_into
 
 try:
+    import pictogram_library as _pictogram_extra
+except Exception:
+    try:
+        from . import pictogram_library as _pictogram_extra  # type: ignore
+    except Exception:
+        _pictogram_extra = None  # type: ignore
+
+try:
     import scene_graph_renderer as _scene_graph
 except ImportError:
     try:  # package-relative when imported as m89.viralMotionRenderer
@@ -217,6 +225,59 @@ def wrap_lines_exact(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeT
         if best is not None:
             return best
     return out
+
+
+def wrap_all_lines(draw, text, font, max_w):
+    """Greedy wrap giữ trọn mọi từ (không bỏ đuôi, không ellipsis)."""
+    words = " ".join(str(text or "").split()).split()
+    lines, cur = [], ""
+    for w in words:
+        cand = f"{cur} {w}".strip()
+        if draw.textbbox((0, 0), cand, font=font)[2] <= max_w or not cur:
+            cur = cand
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def fit_text_block(draw, text, max_w, base_size, min_size=34, max_lines=3,
+                   candidates=None):
+    """Headline/caption/label: co font + xuống dòng cho trọn chữ.
+
+    Ưu tiên font lớn nhất mà wrap trọn trong max_lines; chữ quá dài thì
+    co tiếp dưới min_size thay vì cắt cụt/ellipsis. Trả (lines, font).
+    """
+    txt = " ".join(str(text or "").split()).strip()
+    if not txt:
+        return [], load_font(candidates or BOLD_FONTS, base_size)
+    size = int(base_size)
+    while size >= 20:
+        fnt = load_font(candidates or BOLD_FONTS, size)
+        lines = wrap_all_lines(draw, txt, fnt, max_w)
+        if len(lines) <= max_lines and all(
+            draw.textbbox((0, 0), ln, font=fnt)[2] <= max_w for ln in lines
+        ):
+            return lines, fnt
+        size -= 2
+    fnt = load_font(candidates or BOLD_FONTS, 20)
+    return wrap_all_lines(draw, txt, fnt, max_w), fnt
+
+
+def fit_headline(draw, text, max_w, base_size):
+    """Headline trọn chữ: ưu tiên 2 dòng co font; chỉ xuống 3 dòng khi
+    bản 2 dòng phải co dưới ngưỡng đọc rõ (44px ở 1080)."""
+    lines2, font2 = fit_text_block(draw, text, max_w, base_size,
+                                   min_size=42, max_lines=2)
+    if font2.size >= 44:
+        return lines2, font2
+    lines3, font3 = fit_text_block(draw, text, max_w, base_size,
+                                   min_size=42, max_lines=3)
+    if font3.size > font2.size + 6:
+        return lines3, font3
+    return lines2, font2
 
 
 def draw_text_shadow(
@@ -1336,7 +1397,8 @@ KNOWN_MECHANISM_PRIMITIVES = frozenset({
     "ratio_board", "structure_diagram", "timeline_board", "algorithm_board",
     "text_board_fallback",
     "buoyancy_density", "molecular_lattice", "stratified_layers",
-    "exponent_scale",
+    "exponent_scale", "vacuum_fall", "goldfish_memory", "ice_floats",
+    "birthday_pairs", "birthday_paradox",
 })
 
 _RENDERER_WARNINGS: List[str] = []
@@ -1506,10 +1568,9 @@ def draw_anchor_badge(draw, spec, scene, t_sec, stage_rect, fonts, accent):
             break
     shown = text
     if draw.textbbox((0, 0), shown, font=fnt)[2] > max_w - 36:
-        while len(shown) > 2 and draw.textbbox((0, 0), shown + "…", font=fnt)[2] > max_w - 36:
-            shown = shown[:-1].rstrip()
-        shown = shown + "…"
-        _record_truncated_text(text)
+        _lines, fnt = fit_text_block(draw, text, max_w - 36, fnt.size,
+                                     min_size=24, max_lines=1)
+        shown = _lines[0] if _lines else text
     bb = draw.textbbox((0, 0), shown, font=fnt)
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
     pill_w = tw + 36
@@ -1546,6 +1607,61 @@ def dedupe_labels(labels: List[Any]) -> List[str]:
             seen.add(key)
             out.append(s)
     return out
+
+
+def select_stat_pills(raw_pills, scene_text="", prev_key=None):
+    """Stat pill: tối đa 1/scene, ưu tiên pill liên quan cảnh.
+
+    Contract cờ liên quan (relevant/sceneRelevant/show/highlight trên dict
+    pill): có cờ thì chỉ pill được đánh dấu mới hiện. Không cờ: chọn pill
+    mà nhãn/giá trị xuất hiện trong chữ của cảnh, không có thì pill đầu;
+    pill trùng nguyên trạng với scene liền trước bị bỏ. Trả (pills, key).
+    """
+    parsed = []
+    for raw in raw_pills or []:
+        flag = None
+        if isinstance(raw, dict):
+            k = clean_renderer_text(raw.get("label") or raw.get("key") or raw.get("name"), "")
+            v = clean_renderer_text(raw.get("value") or raw.get("text") or "", "")
+            for fk in ("relevant", "sceneRelevant", "show", "highlight"):
+                if fk in raw:
+                    flag = bool(raw.get(fk))
+                    break
+        elif isinstance(raw, (list, tuple)) and len(raw) >= 2:
+            k = clean_renderer_text(raw[0], "")
+            v = clean_renderer_text(raw[1], "")
+        else:
+            continue
+        if k and v:
+            parsed.append((k, v, flag))
+    if not parsed:
+        return [], None
+    if any(f is not None for _, _, f in parsed):
+        chosen = next(((k, v) for k, v, f in parsed if f), None)
+        if chosen is None:
+            return [], None
+    else:
+        probe = " ".join(str(scene_text or "").lower().split())
+        def _rel(kv):
+            k, v = kv
+            return (k.lower() in probe and len(k) >= 3) or (v.lower() in probe and len(v) >= 3)
+        chosen = next(((k, v) for k, v, _ in parsed if _rel((k, v))), (parsed[0][0], parsed[0][1]))
+    key = f"{_norm_label_key(chosen[0])}={_norm_label_key(chosen[1])}"
+    if prev_key is not None and key == prev_key:
+        return [], key
+    return [chosen], key
+
+
+def is_orbit_scene(diagram_type="", texts=()):
+    """Họ orbit/ISS: primitive quỹ đạo lớn thay node-graph rối."""
+    if str(diagram_type or "") == "orbit_gravity":
+        return True
+    probe = " ".join(str(t or "") for t in texts).lower()
+    if any(k in probe for k in ("iss", "trạm vũ trụ", "tram vu tru", "space station")):
+        return True
+    return "quỹ đạo" in probe and any(
+        k in probe for k in ("trái đất", "hấp dẫn", "vệ tinh", "rơi tự do")
+    )
 
 
 def dedupe_visual_events(events: Any, scene_idx: int, already_shown: Any = ()) -> List[Dict[str, Any]]:
@@ -2369,7 +2485,7 @@ def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
     shown = max(2, int(round(prev_total + (total - prev_total) * prog)))
     # lưới người: vòng tròn quanh tâm, người mới nhất sáng vàng
     cx, cy = dx0 + dw // 2, dy0 + int(dh * 0.42)
-    R = int(min(dw, dh) * 0.34)
+    R = int(min(dw, dh) * 0.40)
     pts = []
     for i in range(shown):
         a = i * 2.399963  # góc vàng: phân bố đều, không chồng
@@ -2427,6 +2543,477 @@ def _draw_birthday_stage(draw, box, t, t_norm, scene_idx, fonts):
     phase = labels[min(scene, len(labels) - 1)]
     draw.rounded_rectangle([dx0 + 24, dy0 + 132, dx0 + 24 + 430, dy0 + 182], radius=12, fill=(8, 12, 28), outline=cyan, width=2)
     draw.text((dx0 + 42, dy0 + 144), phase, font=fonts["bold_sm"], fill=white)
+
+# ---------------------------------------------------------------------------
+# Họ Birthday-paradox Beauty3+: sân sáng tràn khung, hero người/bánh/lịch
+# LỚN thắng graph chấm tối chữ dày. 8 stage, cap 42s, payoff confetti.
+# ---------------------------------------------------------------------------
+
+BIRTHDAY_STAGES = ("hook", "people_in", "calendar_days", "pairs_grow",
+                   "pairs_253", "prob_bar", "seventy", "payoff")
+BIRTHDAY_STAGE_HEADLINES = {
+    "hook": ("23 NGƯỜI,", "ĐỦ TRÙNG?"),
+    "people_in": ("TỪNG NGƯỜI", "BƯỚC VÀO"),
+    "calendar_days": ("365 NGÀY", "TRONG NĂM"),
+    "pairs_grow": ("CẶP GHÉP", "NHÂN LÊN!"),
+    "pairs_253": ("253 CẶP", "GHÉP!"),
+    "prob_bar": ("HƠN MỘT", "NỬA!"),
+    "seventy": ("70 NGƯỜI:", "99,9%"),
+    "payoff": ("23 NGƯỜI", "ĐÃ ĐỦ!"),
+}
+BIRTHDAY_STAGE_PILLS = {
+    "hook": ("ĐOÁN ĐI", "183 hay 23?"),
+    "people_in": ("ĐẾM NGƯỜI", "từng người một"),
+    "calendar_days": ("365 NGÀY", "mỗi người 1 ngày"),
+    "pairs_grow": ("CẶP GHÉP", "tăng rất nhanh"),
+    "pairs_253": ("23 NGƯỜI", "253 cặp"),
+    "prob_bar": ("XÁC SUẤT", "50,7%"),
+    "seventy": ("70 NGƯỜI", "99,9%"),
+    "payoff": ("KẾT QUẢ", "23 người đã đủ!"),
+}
+BIRTHDAY_CAP_SEC = 42.0
+BIRTHDAY_MAX_SCENES = 8
+
+
+def is_birthday_scene(diagram_type="", texts=(), primitive=""):
+    if str(primitive or "") in ("birthday_pairs", "birthday_paradox") \
+            or str(diagram_type or "") in ("birthday_pairs", "birthday_paradox"):
+        return True
+    probe = " ".join(str(t or "") for t in texts).lower()
+    return ("sinh nhật" in probe or "sinh nhat" in probe
+            or "birthday" in probe) and any(k in probe for k in (
+                "trùng", "trung", "23 người", "23 nguoi", "253",
+                "nghịch lý", "nghich ly", "xác suất", "xac suat"))
+
+
+def birthday_pairs(n):
+    n = max(0, int(n))
+    return n * (n - 1) // 2
+
+
+def birthday_probability(n):
+    p_no = 1.0
+    for k in range(max(0, min(365, int(n)))):
+        p_no *= (365 - k) / 365.0
+    return (1.0 - p_no) * 100.0
+
+
+def birthday_stage_for_scene(scene_idx, total_scenes=8, payoff_scene_idx=None):
+    """Nén mọi plan (>8 cảnh dài lặp) về 8 stage; payoff ở cảnh cuối."""
+    total = max(1, int(total_scenes or 8))
+    idx = max(0, min(int(scene_idx), total - 1))
+    if payoff_scene_idx is not None and idx >= int(payoff_scene_idx):
+        return "payoff"
+    if idx == total - 1 and total > 1:
+        return "payoff"
+    pos = int(idx * len(BIRTHDAY_STAGES) / total)
+    return BIRTHDAY_STAGES[max(0, min(len(BIRTHDAY_STAGES) - 2, pos))]
+
+
+def birthday_cap_scenes(scenes, total_dur):
+    """Cap 42s + tối đa 8 scene: gộp bucket, nén duration tỉ lệ.
+
+    Trả (scenes_mới, total_mới). Builder vẫn nên cap từ plan; đây là
+    lưới an toàn renderer để video Birthday không dài lặp 90s.
+    """
+    scenes = [dict(s) for s in scenes]
+    if len(scenes) > BIRTHDAY_MAX_SCENES:
+        buckets = []
+        for b in range(BIRTHDAY_MAX_SCENES):
+            lo = int(b * len(scenes) / BIRTHDAY_MAX_SCENES)
+            hi = max(lo + 1, int((b + 1) * len(scenes) / BIRTHDAY_MAX_SCENES))
+            grp = scenes[lo:hi]
+            merged = dict(grp[-1] if b == BIRTHDAY_MAX_SCENES - 1 else grp[0])
+            merged["durationSec"] = sum(float(g.get("durationSec") or 0)
+                                         for g in grp)
+            buckets.append(merged)
+        scenes = buckets
+    total = sum(float(s.get("durationSec") or 0) for s in scenes) or float(total_dur)
+    if total > BIRTHDAY_CAP_SEC:
+        k = BIRTHDAY_CAP_SEC / total
+        for s in scenes:
+            s["durationSec"] = float(s.get("durationSec") or 0) * k
+        total = BIRTHDAY_CAP_SEC
+    return scenes, total
+
+
+
+def _bday_overshoot(t):
+    """Ease-out-back nhẹ cho payoff/pop, không nảy trẻ con."""
+    t = max(0.0, min(1.0, float(t)))
+    c = 1.35
+    return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
+
+
+def _bday_shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c)
+
+
+def _bday_label(draw, cx, y, label, fonts):
+    """Nhãn tinh tế: chữ nhỏ caps + gạch vàng, không pill dày đặc."""
+    lines, fnt = fit_text_block(draw, label, 560, 54, min_size=42, max_lines=1)
+    txt = lines[0] if lines else label
+    bb = draw.textbbox((0, 0), txt, font=fnt)
+    tw = bb[2] - bb[0]
+    draw.line([(cx - tw // 2, y), (cx + tw // 2, y)], fill=(196, 150, 84), width=4)
+    draw.text((cx - tw // 2 - bb[0], y + 12 - bb[1]), txt, font=fnt, fill=(23, 54, 84))
+    _record_drawn_text(label.title())
+    _LABEL_BOXES.append((int(cx - tw // 2), int(y), int(cx + tw // 2), int(y + 84)))
+
+
+def _bday_confetti(draw, box, t, n=46, burst=0.0):
+    """Confetti vật lý: mảnh xoay lật mặt, rơi có gia tốc, palette trầm."""
+    dx0, dy0, dx1, dy1 = box
+    cols = [(176, 58, 48), (23, 94, 99), (196, 150, 84),
+            (122, 139, 106), (110, 62, 92), (217, 164, 65)]
+    cx, cy = (dx0 + dx1) / 2, dy0 + (dy1 - dy0) * 0.40
+    for i in range(n):
+        seed = (i * 137) % 101 / 101.0
+        seed2 = (i * 89) % 97 / 97.0
+        if burst > 0:
+            e = ease_out_cubic(burst)
+            ang = i * 2.399963
+            rr = e * (150 + seed * 460)
+            px = cx + math.cos(ang) * rr
+            py = cy + math.sin(ang) * rr * 0.78 + burst * burst * 260
+        else:
+            fall = (seed2 + t * (0.045 + 0.02 * (i % 4))) % 1.0
+            px = dx0 + ((seed + math.sin(t * 1.3 + i) * 0.012) % 1.0) * (dx1 - dx0)
+            py = dy0 + fall * fall * 0.35 * (dy1 - dy0) + fall * 0.65 * (dy1 - dy0)
+        sz = 10 + (i % 3) * 5
+        rot = t * (2.4 + i % 3) + i * 1.7
+        flutter = abs(math.cos(rot * 1.6))  # lật mặt mảnh giấy
+        dx_ = math.cos(rot) * sz
+        dy_ = math.sin(rot) * sz * 0.55
+        wdt = max(2, int(7 * flutter))
+        col = cols[i % len(cols)]
+        if i % 5 == 4:
+            r = max(3, int(sz * 0.45 * flutter) + 2)
+            draw.ellipse([px - r, py - r, px + r, py + r], fill=col)
+        else:
+            draw.line([(px - dx_, py - dy_), (px + dx_, py + dy_)],
+                      fill=col, width=wdt)
+
+
+
+def _bday_person(draw, cx, cy, s, color, t, wave=False, party_hat=False):
+    """Người minh họa trưởng thành: tỉ lệ đầu nhỏ, tóc/áo/quần/giày/bóng.
+
+    Variant (da/tóc) suy deterministic từ vị trí để đám đông đa dạng mà
+    không cần thêm tham số; dáng đứng tự nhiên, tay có khớp khuỷu.
+    """
+    variant = int(abs(cx) // 37) % 4
+    skins = [(242, 199, 168), (222, 172, 138), (196, 140, 108), (160, 108, 80)]
+    skin = skins[variant]
+    skin_dark = _bday_shade(skin, 0.82)
+    hairs = [(52, 36, 28), (28, 24, 24), (96, 62, 40), (70, 48, 34)]
+    hair = hairs[variant]
+    bob = math.sin(t * 2.6 + cx * 0.01) * s * 0.022
+    cy += bob
+    # Bóng đổ mặt đất.
+    draw.ellipse([cx - s*0.52, cy + s*0.94, cx + s*0.52, cy + s*1.06],
+                 fill=(196, 205, 200))
+    head_r = s * 0.27
+    head_cy = cy - s * 0.68
+    # Quần hai ống thuôn + giày.
+    pants = (44, 58, 74) if variant % 2 == 0 else (74, 66, 60)
+    for side in (-1, 1):
+        hip_x = cx + side * s * 0.17
+        ankle_x = cx + side * s * 0.25
+        draw.polygon([(hip_x - s*0.13, cy + s*0.34), (hip_x + s*0.13, cy + s*0.34),
+                      (ankle_x + s*0.10, cy + s*0.92), (ankle_x - s*0.10, cy + s*0.92)],
+                     fill=_bday_shade(pants, 1.0 if side < 0 else 0.88))
+        draw.ellipse([ankle_x - s*0.13, cy + s*0.90, ankle_x + s*0.19, cy + s*1.0],
+                     fill=(52, 42, 38))
+        draw.line([(ankle_x - s*0.13, cy + s*0.985), (ankle_x + s*0.19, cy + s*0.985)],
+                  fill=(238, 234, 228), width=max(2, int(s*0.03)))
+    # Thân áo thuôn gradient ngang + cổ áo + cúc.
+    torso = [(cx - s*0.40, cy - s*0.30), (cx + s*0.40, cy - s*0.30),
+             (cx + s*0.34, cy + s*0.42), (cx - s*0.34, cy + s*0.42)]
+    draw.polygon(torso, fill=color)
+    draw.polygon([(cx + s*0.08, cy - s*0.30), (cx + s*0.40, cy - s*0.30),
+                  (cx + s*0.34, cy + s*0.42), (cx + s*0.06, cy + s*0.42)],
+                 fill=_bday_shade(color, 0.86))
+    draw.polygon([(cx - s*0.40, cy - s*0.30), (cx - s*0.16, cy - s*0.30),
+                  (cx - s*0.15, cy + s*0.42), (cx - s*0.34, cy + s*0.42)],
+                 fill=_bday_shade(color, 1.10))
+    draw.polygon([(cx - s*0.13, cy - s*0.32), (cx + s*0.13, cy - s*0.32),
+                  (cx, cy - s*0.12)], fill=skin)
+    draw.line([(cx - s*0.13, cy - s*0.32), (cx, cy - s*0.12), (cx + s*0.13, cy - s*0.32)],
+              fill=_bday_shade(color, 0.7), width=max(2, int(s*0.035)))
+    for k in range(3):
+        by = cy + s*(0.02 + k*0.14)
+        draw.ellipse([cx - s*0.028, by - s*0.028, cx + s*0.028, by + s*0.028],
+                     fill=_bday_shade(color, 0.62))
+    # Tay có khớp: tay vẫy cong, tay kia xuôi tự nhiên; ống tay + bàn tay.
+    wv = math.sin(t * 5.2 + cx * 0.01) * s * 0.10 if wave else 0
+    shoulder_r = (cx + s*0.38, cy - s*0.22)
+    elbow_r = (cx + s*0.58, cy - s*0.44) if wave else (cx + s*0.52, cy + s*0.06)
+    hand_r = (cx + s*0.66, cy - s*0.78 + wv) if wave else (cx + s*0.56, cy + s*0.34)
+    shoulder_l = (cx - s*0.38, cy - s*0.22)
+    elbow_l = (cx - s*0.54, cy + s*0.04)
+    hand_l = (cx - s*0.50, cy + s*0.34)
+    for sh, el, ha in ((shoulder_l, elbow_l, hand_l), (shoulder_r, elbow_r, hand_r)):
+        draw.line([sh, el], fill=color, width=max(7, int(s*0.17)))
+        draw.line([el, ha], fill=skin, width=max(6, int(s*0.12)))
+        draw.ellipse([ha[0]-s*0.085, ha[1]-s*0.085, ha[0]+s*0.085, ha[1]+s*0.085],
+                     fill=skin, outline=skin_dark, width=2)
+    # Cổ + tai + đầu.
+    draw.rectangle([cx - s*0.09, head_cy + head_r*0.55, cx + s*0.09, cy - s*0.28], fill=skin_dark)
+    for side in (-1, 1):
+        ex = cx + side * head_r * 0.98
+        draw.ellipse([ex - s*0.055, head_cy - s*0.02, ex + s*0.055, head_cy + s*0.10],
+                     fill=skin, outline=skin_dark, width=2)
+    draw.ellipse([cx-head_r, head_cy-head_r, cx+head_r, head_cy+head_r],
+                 fill=skin, outline=skin_dark, width=max(2, int(s*0.03)))
+    # Tóc theo variant: ngắn / búi / dài / xoăn.
+    if variant == 1:  # búi
+        draw.ellipse([cx-s*0.10, head_cy-head_r-s*0.13, cx+s*0.10, head_cy-head_r+s*0.07], fill=hair)
+        draw.pieslice([cx-head_r, head_cy-head_r-2, cx+head_r, head_cy+head_r*0.30], 180, 360, fill=hair)
+    elif variant == 2:  # dài hai bên
+        for side in (-1, 1):
+            hx = cx+side*head_r*0.92
+            draw.rounded_rectangle([hx-s*0.09, head_cy-head_r*0.7,
+                                    hx+s*0.09, head_cy+s*0.42],
+                                   radius=max(1,int(s*0.05)), fill=hair)
+        draw.pieslice([cx-head_r, head_cy-head_r-2, cx+head_r, head_cy+head_r*0.42], 180, 360, fill=hair)
+    elif variant == 3:  # xoăn
+        for fx, fy in ((-0.8,-0.55),(-0.4,-0.85),(0.05,-0.92),(0.5,-0.82),(0.85,-0.5)):
+            px, py = cx+fx*head_r, head_cy+fy*head_r
+            draw.ellipse([px-s*0.11, py-s*0.11, px+s*0.11, py+s*0.11], fill=hair)
+    else:  # ngắn, mái lệch
+        draw.pieslice([cx-head_r, head_cy-head_r-2, cx+head_r, head_cy+head_r*0.38], 180, 360, fill=hair)
+        draw.polygon([(cx-head_r, head_cy-head_r*0.25), (cx+head_r*0.7, head_cy-head_r*0.55),
+                      (cx+head_r, head_cy-head_r*0.15), (cx-head_r*0.4, head_cy-head_r*0.05)], fill=hair)
+    # Mặt tinh tế: mày, mắt, mũi, miệng, má.
+    for side in (-1, 1):
+        ex = cx + side * head_r * 0.38
+        draw.arc([ex-s*0.055, head_cy-s*0.10, ex+s*0.055, head_cy-s*0.02],
+                 200, 340, fill=hair, width=max(2, int(s*0.028)))
+        draw.ellipse([ex-s*0.032, head_cy-s*0.035, ex+s*0.032, head_cy+s*0.045], fill=(30, 30, 36))
+        draw.ellipse([cx+side*head_r*0.62-s*0.05, head_cy+s*0.07,
+                      cx+side*head_r*0.62+s*0.05, head_cy+s*0.13], fill=_bday_shade(skin, 0.94))
+    draw.line([(cx, head_cy+s*0.02), (cx-s*0.02, head_cy+s*0.09)], fill=skin_dark, width=max(2, int(s*0.025)))
+    draw.arc([cx-head_r*0.34, head_cy+head_r*0.08, cx+head_r*0.34, head_cy+head_r*0.58],
+             20, 160, fill=(150, 64, 64), width=max(2, int(s*0.035)))
+    if party_hat:
+        # Mũ tiệc tinh tế: nón vàng trầm sọc mảnh, không pom đỏ trẻ con.
+        draw.polygon([(cx-head_r*0.72, head_cy-head_r*0.78),
+                      (cx+head_r*0.72, head_cy-head_r*0.78),
+                      (cx+s*0.06, head_cy-s*0.72)], fill=(217, 164, 65),
+                     outline=(160, 116, 44), width=2)
+        for k in range(3):
+            yy = head_cy - head_r*0.78 - k*s*0.13
+            draw.line([(cx-head_r*(0.72-k*0.22), yy), (cx+head_r*(0.72-k*0.22), yy-s*0.05)],
+                      fill=(176, 58, 48), width=max(2, int(s*0.03)))
+        draw.ellipse([cx+s*0.06-s*0.055, head_cy-s*0.78, cx+s*0.06+s*0.055, head_cy-s*0.67],
+                     fill=(250, 246, 238), outline=(196, 178, 150), width=2)
+
+
+def _bday_pictogram(draw, icon, cx, cy, size, t, label):
+    box = (int(cx - size / 2), int(cy - size / 2),
+           int(cx + size / 2), int(cy + size / 2))
+    if _pictogram_extra is not None and \
+            _pictogram_extra.draw_extra_pictogram(draw, icon, box, float(t), label):
+        return True
+    if _scene_graph is not None:
+        return bool(_scene_graph.draw_pictogram(draw, icon, box, float(t), label))
+    return False
+
+
+
+def _bday_big(draw, cx, cy, text, size, color, max_w):
+    """Số lớn typography: bóng mềm lệch, tracking thoáng."""
+    lines, fnt = fit_text_block(draw, text, max_w, size, min_size=30, max_lines=1)
+    txt = lines[0] if lines else text
+    bb = draw.textbbox((0, 0), txt, font=fnt)
+    tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    x, y = cx-tw//2-bb[0], cy-th//2-bb[1]
+    draw.text((x+5, y+6), txt, font=fnt, fill=(214, 222, 218))
+    draw.text((x, y), txt, font=fnt, fill=color)
+    _record_drawn_text(text)
+    return fnt.size
+
+
+def draw_birthday_family_stage(draw, box, t, t_norm, scene_idx, fonts,
+                               texts=None, stage=None, payoff_revealed=None):
+    """8 stage sáng hero lớn; số payoff chỉ ở stage payoff/prob."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(160, dx1 - dx0), max(160, dy1 - dy0)
+    stage = stage or birthday_stage_for_scene(scene_idx)
+    if payoff_revealed is None:
+        payoff_revealed = stage in ("prob_bar", "seventy", "payoff")
+    prog = max(0.0, min(1.0, float(t_norm)))
+    # Palette trưởng thành: navy/teal/terracotta/sage/plum/mustard trầm.
+    navy = (23, 54, 84); red = (176, 58, 48); pink = (168, 74, 84)
+    blue = (31, 95, 110); green = (74, 116, 84); orange = (196, 106, 62)
+    cols = [(31, 95, 110), (168, 74, 84), (122, 139, 106),
+            (196, 106, 62), (110, 62, 92), (217, 164, 65)]
+    # Camera push-in mượt suốt scene + easing vào cảnh.
+    zoom = 1.0 + 0.045 * ease_in_out_cubic(prog)
+    enter = ease_out_cubic(min(1.0, prog * 1.6))
+    # Nền editorial sâu lớp: gradient ngà -> sage nhạt, vòm sáng sau hero,
+    # vòng trang trí mảnh, sàn có bóng; không phẳng một màu trẻ con.
+    for i in range(48):
+        y0 = dy0 + int(dh * i / 48)
+        draw.rectangle([dx0, y0, dx1, dy0 + int(dh * (i + 1) / 48) + 1],
+                       fill=lerp_rgb((250, 246, 238), (224, 236, 230), i / 47))
+    arch_cx, arch_cy = dx0 + dw * 0.5, dy0 + dh * 0.52
+    arch_r = min(dw, dh) * 0.46 * zoom
+    draw.ellipse([arch_cx-arch_r, arch_cy-arch_r, arch_cx+arch_r, arch_cy+arch_r],
+                 fill=(244, 238, 222))
+    draw.ellipse([arch_cx-arch_r*0.82, arch_cy-arch_r*0.82,
+                  arch_cx+arch_r*0.82, arch_cy+arch_r*0.82],
+                 outline=(216, 200, 168), width=3)
+    for i in range(26):  # hạt trang trí tinh tế trôi chậm
+        px = dx0 + (((i*173) % 97)/97 + t*0.008) % 1.0 * dw
+        py = dy0 + (((i*211) % 89)/89) * dh * 0.8
+        r = 3 + (i % 3) * 2
+        draw.ellipse([px-r, py-r, px+r, py+r], outline=(198, 210, 202), width=2)
+    ground_y = dy1 - int(dh * 0.10)
+    for i in range(12):
+        y0 = ground_y + int((dy1-ground_y) * i / 12)
+        draw.rectangle([dx0, y0, dx1, dy1],
+                       fill=lerp_rgb((206, 220, 208), (188, 206, 192), i/11))
+    draw.line([(dx0, ground_y), (dx1, ground_y)], fill=(150, 172, 156), width=4)
+    _bday_pictogram(draw, "balloon", dx0 + dw * 0.10, dy0 + dh * 0.20,
+                    int(dw * 0.20), t, "Bóng bay")
+    _bday_pictogram(draw, "balloon", dx1 - dw * 0.10, dy0 + dh * 0.16,
+                    int(dw * 0.17), t + 1.3, "Bóng bay")
+    _bday_confetti(draw, box, t, n=30 if stage != "payoff" else 10)
+    # Full-bleed cinematic: headline + chữ phụ LỚN overlay trong sân khấu,
+    # không khung phụ/template; hero chiếm 70-85% khung bên dưới.
+    _hl = BIRTHDAY_STAGE_HEADLINES[stage]
+    _hs = int(dw * 0.105)
+    for _li, _line in enumerate(_hl):
+        _lines, _hf = fit_text_block(draw, _line, int(dw * 0.92), _hs,
+                                     min_size=64, max_lines=1)
+        _txt = _lines[0] if _lines else _line
+        draw.text((dx0 + int(dw * 0.045), dy0 + int(dh * 0.015) + _li * int(_hs * 1.08)),
+                  _txt, font=_hf, fill=navy if _li == 0 else red)
+        _record_drawn_text(_line)
+    _sub = BIRTHDAY_STAGE_PILLS[stage][1]
+    _sl, _sf = fit_text_block(draw, _sub, int(dw * 0.8), int(dw * 0.052),
+                              min_size=40, max_lines=1, candidates=REG_FONTS)
+    if _sl:
+        draw.text((dx0 + int(dw * 0.045), dy0 + int(dh * 0.015) + int(_hs * 2.42)),
+                  _sl[0], font=_sf, fill=(74, 96, 110))
+        _record_drawn_text(_sub)
+
+    if stage == "hook":
+        _bday_person(draw, dx0 + dw * 0.20, dy0 + dh * 0.62,
+                     int(dh * 0.30), blue, t, wave=True, party_hat=True)
+        _bday_pictogram(draw, "birthday_cake", dx0 + dw * 0.58,
+                        dy0 + dh * 0.60, int(dw * 0.62), t, "Bánh sinh nhật")
+        _bday_pictogram(draw, "calendar", dx1 - dw * 0.16,
+                        dy0 + dh * 0.72, int(dw * 0.30), t, "Lịch")
+    elif stage == "people_in":
+        n = 2 + int(round(prog * 4))  # 2 -> 6 người lớn bước vào, không chồng
+        for i in range(n):
+            fx = 0.12 + i * (0.76 / max(1, n - 1)) if n > 1 else 0.5
+            enter = ease_out_cubic(min(1.0, max(0.0, prog * 1.5 - i * 0.07)))
+            cx = dx0 + dw * fx
+            cy = dy0 + dh * (0.72 - 0.08 * max(0.0, enter))
+            _bday_person(draw, cx, cy, int(dh * 0.23), cols[i % len(cols)],
+                         t + i, wave=(i == n - 1), party_hat=(i % 3 == 0))
+        _bday_big(draw, dx0 + dw // 2, dy0 + dh * 0.34,
+                  f"{2 + int(round(ease_out_cubic(prog) * 21))} NGƯỜI", 104, navy, int(dw * 0.8))
+    elif stage == "calendar_days":
+        _bday_pictogram(draw, "calendar", dx0 + dw * 0.36, dy0 + dh * 0.60,
+                        int(dw * 0.70), t, "Lịch")
+        # Trang lật 3D: mép trang hẹp có bóng + dòng kẻ, không che lịch.
+        flip = (ease_in_out_cubic(prog) * 3) % 1.0
+        fx0 = dx0 + dw * 0.38
+        fw = dw * 0.13 * abs(math.cos(flip * math.pi))
+        shade = 232 - int(28 * abs(math.sin(flip * math.pi)))
+        draw.polygon([(fx0, dy0 + dh*0.24), (fx0 + fw, dy0 + dh*0.30),
+                      (fx0 + fw, dy0 + dh*0.70), (fx0, dy0 + dh*0.74)],
+                     fill=(shade, shade+4, shade+2), outline=(150, 162, 170), width=2)
+        for k in range(5):
+            yy = dy0 + dh*(0.36 + k*0.07)
+            draw.line([(fx0+8, yy), (fx0+max(10, fw-8), yy+dh*0.012)],
+                      fill=(178, 190, 196), width=3)
+        draw.line([(fx0, dy0+dh*0.24), (fx0, dy0+dh*0.74)], fill=(120, 130, 140), width=4)
+        day = 1 + int(ease_in_out_cubic(prog) * 364)
+        _bday_big(draw, dx1 - dw * 0.24, dy0 + dh * 0.36,
+                  f"{day}", 170, red, int(dw * 0.42))
+        _bday_label(draw, dx1 - dw * 0.24, dy0 + dh * 0.47, "NGÀY", fonts)
+        _bday_person(draw, dx1 - dw * 0.24, dy0 + dh * 0.74,
+                     int(dh * 0.13), pink, t, wave=True, party_hat=True)
+    elif stage in ("pairs_grow", "pairs_253"):
+        n = 8 if stage == "pairs_grow" else 10
+        cx, cy = dx0 + dw // 2, dy0 + int(dh * 0.58)
+        R = int(min(dw, dh) * 0.34)
+        pts = []
+        for i in range(n):
+            a = -math.pi / 2 + i * 2 * math.pi / n + math.sin(t * 0.7) * 0.03
+            pts.append((cx + int(R * math.cos(a) * 1.12),
+                        cy + int(R * math.sin(a) * 0.86)))
+        # Cặp nối dày màu, quét dần theo prog (không graph chấm mỏng).
+        total_lines = n * (n - 1) // 2
+        shown_lines = max(3, int(total_lines * (0.25 + 0.75 * prog)))
+        k = 0
+        for i in range(n):
+            for j in range(i + 1, n):
+                if k >= shown_lines:
+                    break
+                match = stage == "pairs_253" and (i, j) == (1, 6)
+                draw.line([pts[i], pts[j]],
+                          fill=(245, 158, 11) if match else cols[k % len(cols)],
+                          width=9 if match else 4)
+                k += 1
+        for i, (px, py) in enumerate(pts):
+            _bday_person(draw, px, py, int(dh * 0.125), cols[i % len(cols)],
+                         t + i, wave=(stage == "pairs_253" and i in (1, 6)),
+                         party_hat=(i % 4 == 0))
+        if stage == "pairs_253":
+            pulse = 1 + 0.06 * math.sin(t * 6)
+            _bday_big(draw, cx, cy, "253", int(190 * pulse), red, int(dw * 0.6))
+        else:
+            shown_n = 5 + int(round(prog * 18))
+            _bday_big(draw, cx, cy, f"{birthday_pairs(shown_n)} CẶP",
+                      120, navy, int(dw * 0.8))
+    elif stage in ("prob_bar", "seventy"):
+        n = 23 if stage == "prob_bar" else 70
+        prob = birthday_probability(n)
+        shown_prob = prob * ease_out_cubic(min(1.0, prog * 1.25))
+        for i in range(6):
+            _bday_person(draw, dx0 + dw * (0.14 + i * 0.145),
+                         dy0 + dh * 0.44, int(dh * 0.19),
+                         cols[i % len(cols)], t + i, wave=(i % 2 == 0),
+                         party_hat=(i % 3 == 0))
+        _bday_big(draw, dx0 + dw // 2, dy0 + dh * 0.68,
+                  f"{shown_prob:.1f}%".replace(".", ","), 210,
+                  red if stage == "seventy" else navy, int(dw * 0.85))
+        bar_x0, bar_x1 = dx0 + int(dw * 0.08), dx1 - int(dw * 0.08)
+        bar_y = dy0 + int(dh * 0.84)
+        draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 64],
+                               radius=30, fill=(232, 236, 234),
+                               outline=(150, 162, 170), width=3)
+        fill_w = int((bar_x1 - bar_x0) * min(1.0, shown_prob / 100.0))
+        if fill_w > 40:
+            draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + fill_w, bar_y + 64],
+                                   radius=30, fill=(217, 164, 65))
+        half_x = bar_x0 + (bar_x1 - bar_x0) // 2
+        draw.line([(half_x, bar_y - 26), (half_x, bar_y + 90)], fill=red, width=7)
+        _bday_label(draw, half_x, bar_y - 92, "50%", fonts)
+    else:  # payoff
+        burst = min(1.0, prog * 1.5)
+        _bday_confetti(draw, box, t, n=70, burst=burst)
+        _bday_person(draw, dx0 + dw * 0.18, dy0 + dh * 0.66,
+                     int(dh * 0.29), blue, t, wave=True, party_hat=True)
+        _bday_person(draw, dx1 - dw * 0.18, dy0 + dh * 0.66,
+                     int(dh * 0.29), pink, t + 1, wave=True, party_hat=True)
+        pop = (0.84 + 0.16 * _bday_overshoot(min(1.0, prog * 1.4))) * (1 + 0.02 * math.sin(t * 6))
+        _bday_pictogram(draw, "birthday_cake", dx0 + dw // 2,
+                        dy0 + dh * 0.66, int(dw * 0.64 * pop), t,
+                        "Bánh sinh nhật")
+        _bday_big(draw, dx0 + dw // 2, dy0 + dh * 0.34,
+                  "50,7%", int(215 * (0.8 + 0.2 * _bday_overshoot(min(1.0, prog * 1.5)))),
+                  red, int(dw * 0.86))
+        _bday_label(draw, dx0 + dw // 2, dy0 + int(dh * 0.43),
+                        "TRÙNG SINH NHẬT!", fonts)
+
 
 def _draw_echolocation_stage(draw, box, t, t_norm, scene_idx, fonts, cards, center_label):
     """Cơ chế dơi kể bằng hình (Abigail 2026-12-15): dơi có mắt thật +
@@ -2553,7 +3140,7 @@ def _fit_label_lines(draw, txt, fonts, max_w, max_lines=2):
     s = str(txt or "").strip()
     if not s:
         return [], fonts["bold_xs"]
-    for key in ("bold_xs", "mono_xs", "reg_xs"):
+    for key in ("bold_sm", "bold_xs", "reg_xs"):
         fnt = fonts.get(key) or fonts["bold_xs"]
         words = s.split()
         lines, cur = [], ""
@@ -2570,22 +3157,14 @@ def _fit_label_lines(draw, txt, fonts, max_w, max_lines=2):
             draw.textbbox((0, 0), ln, font=fnt)[2] <= max_w for ln in lines
         ):
             return lines, fnt
-    _record_truncated_text(s)
+    # Vẫn không vừa: thêm dòng (tối đa 3) ở font nhỏ nhất thay vì cắt chữ.
     fnt = fonts.get("reg_xs") or fonts["bold_xs"]
-    words = s.split()
-    lines, cur = [], ""
-    for w in words:
-        cand = f"{cur} {w}".strip()
-        if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not cur:
-            cur = cand
-        else:
-            lines.append(cur)
-            cur = w
-            if len(lines) >= max_lines:
-                break
-    if cur and len(lines) < max_lines:
-        lines.append(cur)
-    return lines[:max_lines], fnt
+    lines = wrap_all_lines(draw, s, fnt, max_w)
+    if len(lines) > 3 or any(
+        draw.textbbox((0, 0), ln, font=fnt)[2] > max_w for ln in lines
+    ):
+        _record_truncated_text(s)
+    return lines[:3], fnt
 
 
 def _draw_anchored_label(draw, cx, y, txt, fonts, col, max_w, bounds=None, optional=False):
@@ -3102,6 +3681,1640 @@ def _draw_text_board_stage(draw, box, t, t_norm, scene_idx, fonts, mechanism, ca
         _LABEL_BOXES.append((dx0 + 36, ry0, dx1 - 36, ry1))
 
 
+def _draw_arrow(draw, x0, y0, x1, y1, col, width=10, head=34):
+    draw.line([(x0, y0), (x1, y1)], fill=col, width=width)
+    ang = math.atan2(y1 - y0, x1 - x0)
+    for da in (2.65, -2.65):
+        draw.line([(x1, y1),
+                   (x1 + head * math.cos(ang + da), y1 + head * math.sin(ang + da))],
+                  fill=col, width=width)
+
+
+def draw_orbit_stage(draw, box, t, t_norm, scene_idx, fonts, cards=None, center_label=""):
+    """Primitive quỹ đạo LỚN trung tâm cho họ orbit/ISS.
+
+    Trái Đất lớn ở tâm, ISS/vệ tinh pictogram chạy trên quỹ đạo elip,
+    mũi tên vận tốc ngang (tiếp tuyến) + mũi tên lực hấp dẫn hướng tâm.
+    Tối đa 4 nhãn lớn ít chữ; không node-graph, không card chữ.
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    gold = (250, 204, 21); cyan = (56, 189, 248); green = (52, 211, 153)
+    pink = (244, 114, 182); white = (241, 245, 249)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16,
+                           fill=(7, 13, 30), outline=(40, 60, 90), width=2)
+    for i in range(70):
+        px = dx0 + 16 + int(((i * 173) % 97) / 97 * max(40, dw - 32))
+        py = dy0 + 16 + int(((i * 211) % 89) / 89 * max(40, dh - 32))
+        r = 3 if i % 5 else 5
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=(71, 100, 140))
+    cx, cy = dx0 + dw // 2, dy0 + int(dh * 0.52)
+    rx, ry = int(dw * 0.37), int(dh * 0.36)
+    er = int(min(dw, dh) * 0.24)
+    # Quỹ đạo + vệt chuyển động phía sau ISS
+    draw.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], outline=cyan, width=5)
+    probe = " ".join([str(center_label or "")] + [str(c) for c in (cards or [])]).lower()
+    is_moon = any(k in probe for k in ("mặt trăng", "mat trang", "moon")) and "iss" not in probe
+    a = -1.05 + float(t) * 0.42 + int(scene_idx) * 0.9
+    ox, oy = cx + rx * math.cos(a), cy + ry * math.sin(a)
+    for i in range(1, 7):
+        aa = a - i * 0.09
+        px, py = cx + rx * math.cos(aa), cy + ry * math.sin(aa)
+        r = max(4, 13 - i * 2)
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=gold)
+    # Trái Đất lớn: biển + lục địa + mây + khí quyển
+    draw.ellipse([cx - er - 14, cy - er - 14, cx + er + 14, cy + er + 14],
+                 outline=(56, 189, 248), width=6)
+    draw.ellipse([cx - er, cy - er, cx + er, cy + er],
+                 fill=(29, 94, 216), outline=white, width=4)
+    for (fx, fy, fr) in ((-0.38, -0.30, 0.34), (0.30, -0.12, 0.30),
+                         (-0.10, 0.38, 0.32), (0.48, 0.42, 0.20)):
+        gx, gy, gr = cx + int(er * fx), cy + int(er * fy), int(er * fr)
+        draw.ellipse([gx - gr, gy - int(gr * 0.72), gx + gr, gy + int(gr * 0.72)],
+                     fill=(34, 197, 94))
+    for (fx, fy, fw) in ((-0.45, -0.55, 0.55), (0.15, 0.05, 0.62), (-0.30, 0.62, 0.5)):
+        gx, gy = cx + int(er * fx), cy + int(er * fy)
+        gw = int(er * fw)
+        draw.rounded_rectangle([gx - gw // 2, gy - 13, gx + gw // 2, gy + 13],
+                               radius=13, fill=(226, 242, 255))
+    earth_lbl = "Trái Đất"
+    bb = draw.textbbox((0, 0), earth_lbl, font=fonts["bold_md"])
+    tw = bb[2] - bb[0]
+    draw.rounded_rectangle([cx - tw // 2 - 18, cy - 30, cx + tw // 2 + 18, cy + 30],
+                           radius=16, fill=(8, 20, 44), outline=white, width=3)
+    draw.text((cx - tw // 2, cy - 24), earth_lbl, font=fonts["bold_md"], fill=white)
+    _record_drawn_text(earth_lbl)
+    _LABEL_BOXES.append((cx - tw // 2 - 18, cy - 30, cx + tw // 2 + 18, cy + 30))
+    # Mũi tên: vận tốc tiếp tuyến (vàng) + hấp dẫn hướng tâm (hồng)
+    tvx, tvy = -rx * math.sin(a), ry * math.cos(a)
+    tn = max(1.0, math.hypot(tvx, tvy)); tvx, tvy = tvx / tn, tvy / tn
+    gvx, gvy = cx - ox, cy - oy
+    gn = max(1.0, math.hypot(gvx, gvy)); gvx, gvy = gvx / gn, gvy / gn
+    vel_len, grav_len = int(min(dw, dh) * 0.24), int(min(dw, dh) * 0.21)
+    vx1, vy1 = ox + tvx * vel_len, oy + tvy * vel_len
+    gx1, gy1 = ox + gvx * grav_len, oy + gvy * grav_len
+    _draw_arrow(draw, ox, oy, vx1, vy1, gold, width=11, head=38)
+    _draw_arrow(draw, ox, oy, gx1, gy1, pink, width=11, head=38)
+    # ISS pictogram lớn: giàn + 2 cánh pin mặt trời + module trung tâm
+    if is_moon:
+        mr = int(min(dw, dh) * 0.085)
+        draw.ellipse([ox - mr, oy - mr, ox + mr, oy + mr],
+                     fill=(203, 213, 225), outline=white, width=4)
+        for (fx, fy, fr) in ((-0.3, -0.2, 0.22), (0.25, 0.3, 0.18), (0.35, -0.35, 0.14)):
+            gx, gy, gr = ox + int(mr * fx), oy + int(mr * fy), max(6, int(mr * fr))
+            draw.ellipse([gx - gr, gy - gr, gx + gr, gy + gr], fill=(148, 163, 184))
+        sat_lbl = "Mặt Trăng"
+    else:
+        sw = int(min(dw, dh) * 0.30)  # bề ngang trạm ~270px ở stage chuẩn
+        panel_w, panel_h = sw // 3, int(sw * 0.30)
+        draw.line([(ox - sw // 2, oy), (ox + sw // 2, oy)], fill=white, width=9)
+        for side in (-1, 1):
+            px0 = ox + side * (sw // 6) + (0 if side > 0 else -panel_w)
+            draw.rounded_rectangle([px0, oy - panel_h // 2, px0 + panel_w, oy + panel_h // 2],
+                                   radius=8, fill=(37, 99, 235), outline=cyan, width=4)
+            for i in range(1, 4):
+                lx = px0 + panel_w * i // 4
+                draw.line([(lx, oy - panel_h // 2 + 4), (lx, oy + panel_h // 2 - 4)],
+                          fill=cyan, width=3)
+        mw, mh = int(sw * 0.34), int(sw * 0.20)
+        draw.rounded_rectangle([ox - mw // 2, oy - mh // 2, ox + mw // 2, oy + mh // 2],
+                               radius=14, fill=(241, 245, 249), outline=gold, width=5)
+        draw.ellipse([ox - 17, oy - 17, ox + 17, oy + 17], fill=gold, outline=white, width=3)
+        sat_lbl = "ISS" if "iss" in probe or not probe.strip() else "Vệ tinh"
+    # Nhãn lớn ít chữ, neo cạnh đúng mũi tên/phần tử
+    _draw_anchored_label(draw, int(ox - gvx * 120), int(oy - gvy * 120) - 26, sat_lbl,
+                         fonts, gold, int(dw * 0.4), bounds=box)
+    _draw_anchored_label(draw, int(vx1 + tvx * 30), int(vy1 + tvy * 30) - 26,
+                         "Vận tốc ngang", fonts, gold, int(dw * 0.52), bounds=box)
+    _draw_anchored_label(draw, int((ox + gx1) / 2 + gvy * 125),
+                         int((oy + gy1) / 2 - gvx * 125) - 26,
+                         "Lực hấp dẫn", fonts, pink, int(dw * 0.52), bounds=box)
+
+
+
+
+# ---------------------------------------------------------------------------
+# Họ vacuum-fall (lông vũ vs búa/bi sắt): primitive hình chính LỚN thắng
+# node-graph chấm nhỏ. Hai trạng thái cạnh nhau: có không khí (lông bị cản,
+# rơi chậm/lệch) vs chân không/Mặt Trăng (rơi song song, chạm đất cùng lúc).
+# ---------------------------------------------------------------------------
+
+def is_vacuum_fall_scene(diagram_type="", texts=(), primitive=""):
+    """Nhận diện họ vacuum-fall từ primitive/diagram/chữ của cảnh."""
+    if str(primitive or "") == "vacuum_fall" or str(diagram_type or "") == "vacuum_fall":
+        return True
+    probe = " ".join(str(t or "") for t in texts).lower()
+    has_feather = any(k in probe for k in (
+        "lông vũ", "long vu", "lông chim", "feather", "lông rơi", "long roi"))
+    has_heavy = any(k in probe for k in (
+        "búa", "bua", "hammer", "bi sắt", "bi sat", "iron ball"))
+    has_vacuum = any(k in probe for k in (
+        "chân không", "chan khong", "vacuum", "mặt trăng", "mat trang",
+        "apollo", "david scott", "rơi trước", "roi truoc", "rơi tự do"))
+    return has_feather and (has_heavy or has_vacuum)
+
+
+def vacuum_heavy_mode(texts=()):
+    """Vật nặng theo plan xuyên suốt job: hammer | iron_ball | mixed.
+
+    Chỉ búa trong chữ plan -> búa mọi cảnh; chỉ bi sắt -> bi sắt mọi
+    cảnh (Apollo/Mặt Trăng không tự đổi vật); cả hai nêu rõ (hook bi
+    sắt + payoff búa Apollo) -> mixed: phía không khí bi sắt, phía
+    chân không búa. Không nêu vật nào -> búa (thí nghiệm Apollo chuẩn).
+    """
+    probe = " ".join(str(t or "") for t in texts).lower()
+    hammer = len(re.findall(r"\bbúa\b|\bbua\b|\bhammer\b", probe))
+    ball = len(re.findall(
+        r"bi sắt|bi sat|iron ball|quả bi|qua bi", probe))
+    if hammer and ball:
+        return "mixed"
+    if ball:
+        return "iron_ball"
+    return "hammer"
+
+
+def vacuum_heavy_pair(mode):
+    """(icon phía không khí, icon phía chân không) theo heavy mode."""
+    if mode == "iron_ball":
+        return ("iron_ball", "iron_ball")
+    if mode == "mixed":
+        return ("iron_ball", "hammer")
+    return ("hammer", "hammer")
+
+
+VACUUM_HEAVY_LABELS = {"hammer": "BÚA", "iron_ball": "BI SẮT"}
+
+
+def vacuum_fall_positions(t_norm):
+    """Vị trí rơi chuẩn hoá 0=điểm thả, 1=mặt đất cho 2 trạng thái.
+
+    Chân không: lông và vật nặng cùng quỹ đạo a=g (y ~ p^2), chạm đất
+    cùng lúc. Có không khí: vật nặng chạm đất sớm, lông bị cản nên chỉ
+    xuống một phần và đung đưa. Thuần hàm để test/fixture kiểm chứng.
+    """
+    p = max(0.0, min(1.0, (float(t_norm) - 0.08) / 0.64))
+    vacuum = p * p
+    air_heavy = min(1.0, (p / 0.42) ** 2) if p > 0 else 0.0
+    air_feather = 0.34 * p
+    return {
+        "progress": p,
+        "air_feather": air_feather,
+        "air_heavy": air_heavy,
+        "vacuum_feather": vacuum,
+        "vacuum_heavy": vacuum,
+        "vacuum_landed": vacuum >= 0.999,
+        "air_heavy_landed": air_heavy >= 0.999,
+    }
+
+
+def _vacuum_pictogram(draw, icon, cx, cy, size, t, label):
+    """Vẽ pictogram lớn căn tâm (cx, cy); fallback hình đơn giản nếu thiếu lib."""
+    box = (int(cx - size / 2), int(cy - size / 2),
+           int(cx + size / 2), int(cy + size / 2))
+    # Hero vacuum dùng drawer làn 7 (lông trắng mềm, búa lớn) thay bản
+    # scene-graph cũ lông nâu giống lá.
+    if icon in ("feather", "hammer", "iron_ball", "vacuum_chamber") \
+            and _pictogram_extra is not None and \
+            _pictogram_extra.draw_extra_pictogram(draw, icon, box, float(t), label):
+        return
+    if _scene_graph is not None and _scene_graph.draw_pictogram(
+            draw, icon, box, float(t), label):
+        return
+    # Fallback tối thiểu nhưng vẫn là hình vật, không chấm/hộp chữ.
+    r = size // 2
+    if icon == "iron_ball":
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r],
+                     fill=(51, 65, 85), outline=(241, 245, 249), width=5)
+        draw.ellipse([cx - r // 2, cy - r // 2, cx, cy - r // 5],
+                     fill=(241, 245, 249))
+    elif icon == "hammer":
+        draw.rectangle([cx - 14, cy - r // 3, cx + 14, cy + r],
+                       fill=(180, 110, 50), outline=(254, 243, 199), width=3)
+        draw.rectangle([cx - r, cy - r, cx + r, cy - r // 3],
+                       fill=(100, 116, 139), outline=(241, 245, 249), width=4)
+    else:  # feather
+        draw.polygon([(cx - r // 2, cy + r), (cx + r, cy - r),
+                      (cx + r // 3, cy + r // 2)],
+                     fill=(224, 242, 254), outline=(241, 245, 249), width=4)
+        draw.line([(cx - r // 2, cy + r), (cx + r, cy - r)],
+                  fill=(120, 72, 20), width=7)
+
+
+
+# --- Layout variety theo giai đoạn cảnh (lane vacuum beauty) ---------------
+# Trước đây mọi cảnh vacuum đều vẽ cùng 2 panel 42s và banner payoff lộ từ
+# giây 0. Nay mỗi cảnh một bố cục: wide drop -> close-up lông bị cản ->
+# buồng chân không -> close-up vật nặng -> bề mặt Mặt Trăng -> công thức
+# a=g lớn -> 2 panel đối chiếu (payoff, chạm đất cùng lúc) -> kết luận.
+# Banner/chữ "chạm đất cùng lúc" chỉ hiện ở cảnh payoff khi đã chạm đất.
+
+# Thứ tự khớp builder: hook -> không khí cản -> hút chân không ->
+# khối lượng hai vế -> đang rơi chờ kết quả -> KẾT QUẢ chạm đất cùng
+# lúc -> giải thích a = g -> comment A/B. Công thức/Apollo không còn
+# đứng trước kết quả (job Vacuum scene 5 formula, scene 6 Apollo).
+VACUUM_STAGE_BY_INDEX = (
+    "wide_drop", "air_closeup", "vacuum_chamber", "heavy_closeup",
+    "falling_suspense", "comparison_payoff", "formula", "comment_choice",
+)
+VACUUM_SETUP_STAGE_CYCLE = (
+    "wide_drop", "air_closeup", "vacuum_chamber", "heavy_closeup",
+    "falling_suspense",
+)
+
+VACUUM_STAGE_HEADLINES = {
+    "wide_drop": ("BI SẮT HAY LÔNG?", "RƠI TRƯỚC?"),
+    "air_closeup": ("KHÔNG KHÍ", "CẢN LÔNG VŨ"),
+    "vacuum_chamber": ("HÚT HẾT", "KHÔNG KHÍ"),
+    "heavy_closeup": ("NẶNG HƠN,", "KHÓ ĐẨY HƠN"),
+    "moon_surface": ("THÍ NGHIỆM", "TRÊN MẶT TRĂNG"),
+    "falling_suspense": ("VẬT NÀO", "CHẠM TRƯỚC?"),
+    "formula": ("m TỰ", "TRIỆT TIÊU"),
+    "comparison_payoff": ("KẾT QUẢ", "LÀ…"),
+    "conclusion": ("NẶNG HAY NHẸ", "ĐỀU a = g"),
+    "comment_choice": ("BẠN ĐOÁN SAO?", "CHỌN A HAY B"),
+}
+
+VACUUM_STAGE_PILLS = {
+    "wide_drop": ("CÂU HỎI", "Ai rơi trước?"),
+    "air_closeup": ("KHÔNG KHÍ", "Cản lông vũ"),
+    "vacuum_chamber": ("CHÂN KHÔNG", "Không còn cản"),
+    "heavy_closeup": ("TRỌNG LỰC", "g cho mọi vật"),
+    "moon_surface": ("MẶT TRĂNG", "Apollo 15"),
+    "falling_suspense": ("CHÂN KHÔNG", "Đang rơi…"),
+    "formula": ("CÔNG THỨC", "a = g"),
+    "comparison_payoff": ("KẾT QUẢ", "Sắp lộ…"),
+    "conclusion": ("GHI NHỚ", "a = g = 9,81 m/s²"),
+    "comment_choice": ("THỬ THÁCH", "Comment đáp án"),
+}
+
+_PAYOFF_LEAK_PHRASES = (
+    "chạm đất cùng lúc", "cham dat cung luc", "cùng một khoảnh khắc",
+    "cung mot khoanh khac", "rơi song song", "roi song song",
+    "chạm đất cùng", "đáp án: chạm", "dap an: cham",
+)
+
+
+def vacuum_stage_for_scene(scene_idx, texts=(), total_scenes=None,
+                           payoff_scene_idx=None):
+    """Giai đoạn bố cục vacuum theo vị trí so với scene kết quả.
+
+    Biết payoff_scene_idx (từ payoffResultSec): scene đó là đối chiếu
+    chạm đất, scene kế là công thức a = g, scene cuối là comment.
+    Không biết thì dùng bảng 8 scene chuẩn của builder.
+    """
+    idx = max(0, int(scene_idx or 0))
+    if payoff_scene_idx is not None:
+        payoff_idx = max(0, int(payoff_scene_idx))
+        total = int(total_scenes or 0)
+        if idx == payoff_idx:
+            return "comparison_payoff"
+        if idx == payoff_idx + 1:
+            return "formula"
+        if total and idx == total - 1 and idx > payoff_idx + 1:
+            return "comment_choice"
+        if idx > payoff_idx + 1:
+            return "formula"
+        if idx < len(VACUUM_SETUP_STAGE_CYCLE):
+            return VACUUM_SETUP_STAGE_CYCLE[idx]
+        cycle = VACUUM_SETUP_STAGE_CYCLE[1:]
+        return cycle[(idx - 1) % len(cycle)]
+    return VACUUM_STAGE_BY_INDEX[min(idx, len(VACUUM_STAGE_BY_INDEX) - 1)]
+
+
+def vacuum_headline_for_stage(stage, payoff_revealed=False, landed=False,
+                              heavy_mode="mixed"):
+    """Headline top: ít chữ, cỡ lớn; payoff chỉ lộ khi đã chạm đất.
+
+    Headline mở đầu theo vật nặng của plan: plan búa -> "BÚA HAY
+    LÔNG?", không còn "BI SẮT" cứng ở frame đầu/cuối.
+    """
+    if stage == "comparison_payoff" and payoff_revealed and landed:
+        return ("CHẠM ĐẤT", "CÙNG LÚC!")
+    if stage in ("wide_drop", "comment_choice") and heavy_mode == "hammer":
+        return ("BÚA HAY LÔNG?", "RƠI TRƯỚC?")
+    return VACUUM_STAGE_HEADLINES.get(stage, VACUUM_STAGE_HEADLINES["wide_drop"])
+
+
+def is_payoff_leak_text(txt):
+    probe = " ".join(str(txt or "").lower().split())
+    return any(p in probe for p in _PAYOFF_LEAK_PHRASES)
+
+
+def _vac_banner(draw, box, banner, fonts, red=False):
+    dx0, dy0, dx1, dy1 = box
+    banner_h = 96
+    by0 = dy1 - banner_h
+    lines, fnt = fit_text_block(draw, banner, (dx1 - dx0) - 56,
+                                56, min_size=36, max_lines=1)
+    txt = lines[0] if lines else banner
+    bb = draw.textbbox((0, 0), txt, font=fnt)
+    _bw = min(dx1 - dx0, (bb[2] - bb[0]) + 84)
+    _bx0 = (dx0 + dx1 - _bw) // 2
+    draw.rounded_rectangle([_bx0, by0, _bx0 + _bw, dy1], radius=48,
+                           fill=(220, 38, 38) if red else (15, 42, 74),
+                           outline=(241, 245, 249) if red else (56, 189, 248),
+                           width=4)
+    draw.text(((dx0 + dx1 - (bb[2] - bb[0])) // 2 - bb[0],
+               by0 + (banner_h - (bb[3] - bb[1])) // 2 - bb[1]),
+              txt, font=fnt, fill=(241, 245, 249))
+    _record_drawn_text(banner)
+    _LABEL_BOXES.append((dx0, by0, dx1, dy1))
+    return by0 - 14  # panel_y1
+
+
+def _vac_label_pill(draw, cx, y, label, fonts):
+    _lines, _fnt = fit_text_block(draw, label, 420, 58, min_size=40, max_lines=1)
+    label_txt = _lines[0] if _lines else label
+    lb = draw.textbbox((0, 0), label_txt, font=_fnt)
+    lw = lb[2] - lb[0]
+    pill_w = lw + 64
+    x0 = int(cx - pill_w // 2)
+    draw.rounded_rectangle([x0, y, x0 + pill_w, y + 88], radius=24,
+                           fill=(15, 42, 74), outline=(255, 255, 255), width=3)
+    draw.text((x0 + (pill_w - lw) // 2 - lb[0], y + 16 - lb[1]),
+              label_txt, font=_fnt, fill=(241, 245, 249))
+    _record_drawn_text(label.title() if label != "LÔNG VŨ" else "Lông vũ")
+    _LABEL_BOXES.append((x0, y, x0 + pill_w, y + 88))
+
+
+def _vac_big_text(draw, cx, cy, text, size, color, max_w):
+    lines, fnt = fit_text_block(draw, text, max_w, size,
+                                min_size=30, max_lines=1)
+    txt = lines[0] if lines else text
+    bb = draw.textbbox((0, 0), txt, font=fnt)
+    draw.text((cx - (bb[2] - bb[0]) // 2 - bb[0],
+               cy - (bb[3] - bb[1]) // 2 - bb[1]), txt, font=fnt, fill=color)
+    _record_drawn_text(text)
+    return fnt.size
+
+
+def _vac_sky(draw, box, top, bottom, clouds=True, stars=False, t=0.0):
+    x0, y0, x1, y1 = box
+    steps = 48
+    for i in range(steps):
+        tt = i / max(1, steps - 1)
+        col = tuple(int(top[c] + (bottom[c] - top[c]) * tt) for c in range(3))
+        yy0 = y0 + int((y1 - y0) * i / steps)
+        yy1 = y0 + int((y1 - y0) * (i + 1) / steps) + 1
+        draw.rectangle([x0, yy0, x1, yy1], fill=col)
+    if stars:
+        for i in range(70):
+            sx = x0 + 16 + int(((i * 173) % 97) / 97 * max(40, x1 - x0 - 32))
+            sy = y0 + 20 + int(((i * 211) % 89) / 89 * max(40, (y1 - y0) * 0.62))
+            r = 2 if i % 5 else 4
+            draw.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(203, 213, 225))
+    # Hạt không khí/bụi sáng trôi liên tục: scene không bao giờ tĩnh.
+    for i in range(34):
+        px = x0 + 24 + int((((i * 173) % 97) / 97 + float(t) * 0.018 * (1 + i % 3)) % 1.0 * max(40, x1 - x0 - 48))
+        py = y0 + 30 + int((((i * 211) % 89) / 89 + float(t) * 0.030) % 1.0 * max(40, y1 - y0 - 60))
+        r = 3 + (i % 3) * 2
+        draw.ellipse([px - r, py - r, px + r, py + r], outline=(125, 180, 220), width=2)
+    if clouds:
+        w, h = x1 - x0, y1 - y0
+        for (fx, fy, fr) in ((0.18, 0.14, 54), (0.82, 0.10, 46), (0.58, 0.30, 36)):
+            drift = int(46 * math.sin(float(t) * 0.45 + fx * 9))
+            ccx, ccy = x0 + int(w * fx) + drift, y0 + int(h * fy) + int(8 * math.sin(float(t) * 0.8 + fy * 12))
+            for ox, oy, rr in ((-fr, 10, fr * 2 // 3), (0, -16, fr),
+                               (fr, 12, fr * 2 // 3)):
+                draw.ellipse([ccx + ox - rr, ccy + oy - rr * 2 // 3,
+                              ccx + ox + rr, ccy + oy + rr * 2 // 3],
+                             fill=(248, 250, 252))
+
+
+def _vac_ground(draw, box, ground_y, panel_y1, kind="grass", t=0.0):
+    x0, _y0, x1, _y1 = box
+    if kind == "moon":
+        draw.rounded_rectangle([x0 + 4, ground_y, x1 - 4, panel_y1],
+                               radius=18, fill=(148, 163, 184),
+                               outline=(71, 85, 105), width=3)
+        for (fx, fy, fr) in ((0.12, 0.30, 34), (0.38, 0.62, 24),
+                             (0.62, 0.26, 28), (0.88, 0.58, 38)):
+            ccx = x0 + int((x1 - x0) * fx)
+            ccy = ground_y + int((panel_y1 - ground_y) * fy)
+            draw.ellipse([ccx - fr, ccy - fr // 2, ccx + fr, ccy + fr // 2],
+                         fill=(100, 116, 139), outline=(203, 213, 225), width=3)
+    else:
+        draw.rounded_rectangle([x0 + 4, ground_y, x1 - 4, panel_y1],
+                               radius=18, fill=(74, 160, 90),
+                               outline=(22, 101, 52), width=3)
+        draw.rectangle([x0 + 4, ground_y, x1 - 4, ground_y + 20],
+                       fill=(22, 130, 62))
+        for i in range(22):
+            gx = x0 + 28 + i * max(20, (x1 - x0 - 56) // 21)
+            sway = int(10 * math.sin(float(t) * 2.6 + i * 0.9))
+            draw.line([(gx, ground_y + 8), (gx + 8 + sway, ground_y - 34)],
+                      fill=(52, 211, 153), width=6)
+
+
+def _vac_falling_object(draw, icon, cx, top_cy, ground_y, frac, obj, t,
+                        label, trail=True, sway=0):
+    if icon == "feather":
+        obj = int(obj * 1.28)  # phiến hẹp: phóng để hero ngang tầm vật nặng
+    cy = int(top_cy + (ground_y - obj // 2 + 10 - top_cy) * frac)
+    if icon == "feather" and not sway:
+        sway = int(26 * math.sin(float(t) * 2.8))
+    cx = int(cx + sway)
+    if trail:
+        for yy in range(top_cy, ground_y - 8, 36):
+            draw.line([(cx, yy), (cx, min(yy + 19, ground_y - 8))],
+                      fill=(100, 150, 190), width=4)
+        # Vệt tốc độ phía trên vật, dài dần theo tốc độ rơi.
+        streak = int(obj * (0.25 + 0.85 * frac))
+        for ox in (-obj // 3, 0, obj // 3):
+            draw.line([(cx + ox, max(top_cy - obj // 2, cy - obj // 2 - streak)),
+                       (cx + ox, cy - obj // 2 - 18)],
+                      fill=(125, 190, 235), width=7)
+    sh_w = int(obj * (0.34 + 0.30 * frac))
+    draw.ellipse([cx - sh_w, ground_y - 92, cx + sh_w, ground_y + 40],
+                 fill=(90, 130, 110))
+    _vacuum_pictogram(draw, icon, cx, cy, obj, t, label)
+    if frac >= 0.999:
+        _landing_burst(draw, cx, ground_y, obj, t)
+    return cx, cy
+
+
+def _landing_burst(draw, cx, ground_y, obj, t, col=(250, 204, 21)):
+    """Payoff chạm đất: vòng sóng lan + tia sáng + bụi, lặp theo t."""
+    phase = (float(t) * 0.9) % 1.0
+    for k in range(3):
+        f = (phase + k / 3.0) % 1.0
+        rw = int(obj * (0.45 + 0.85 * f))
+        rh = max(12, int(rw * 0.20))
+        draw.ellipse([cx - rw, ground_y + 8 - rh, cx + rw, ground_y + 8 + rh],
+                     outline=col, width=max(3, int(9 * (1 - f))))
+    for i in range(12):
+        ang = math.pi * (0.08 + 0.84 * i / 11.0)
+        ln = obj * (0.34 + 0.16 * math.sin(float(t) * 5 + i * 1.7))
+        x1 = cx + int(math.cos(ang) * ln * 1.25)
+        y1 = ground_y - int(math.sin(ang) * ln)
+        draw.line([(cx, ground_y - 6), (x1, y1)], fill=col, width=7)
+        draw.ellipse([x1 - 9, y1 - 9, x1 + 9, y1 + 9], fill=(255, 255, 255))
+
+
+def _draw_vacuum_wide_drop(draw, box, t, t_norm, fonts, banner=None,
+                           heavy_icon="iron_ball"):
+    dx0, dy0, dx1, dy1 = box
+    dw = dx1 - dx0
+    panel_y1 = _vac_banner(draw, box, banner or "Thả cùng lúc — ai chạm đất trước?", fonts)
+    stage = (dx0, dy0, dx1, panel_y1)
+    # Trời xanh nhạt (bão hòa <=67): xanh bão hòa mạnh phủ kín board
+    # bị QA VISUAL_PLACEHOLDER_MOSAIC chặn (0,492 ở job Vacuum).
+    _vac_sky(draw, stage, (186, 230, 253), (224, 242, 254), t=t)
+    ground_y = panel_y1 - 104
+    top_cy = dy0 + 210
+    frac = min(0.42, vacuum_fall_positions(t_norm)["vacuum_feather"])
+    # Vạch thả đỏ + dấu hỏi lớn ở giữa: câu hỏi, chưa lộ đáp án.
+    draw.line([(dx0 + 36, top_cy - 150), (dx1 - 36, top_cy - 150)],
+              fill=(220, 38, 38), width=7)
+    _vac_falling_object(draw, "feather", dx0 + int(dw * 0.26), top_cy,
+                        ground_y, frac, 370, t, "LÔNG VŨ")
+    _heavy_label = VACUUM_HEAVY_LABELS[heavy_icon]
+    _vac_falling_object(draw, heavy_icon, dx0 + int(dw * 0.74), top_cy,
+                        ground_y, frac, 350, t, _heavy_label)
+    qx, qy, qr = (dx0 + dx1) // 2, dy0 + int((panel_y1 - dy0) * 0.46), 84
+    draw.ellipse([qx - qr, qy - qr, qx + qr, qy + qr],
+                 fill=(250, 204, 21), outline=(15, 42, 74), width=6)
+    _vac_big_text(draw, qx, qy, "?", 120, (15, 42, 74), qr * 2 - 20)
+    _vac_ground(draw, stage, ground_y, panel_y1, "grass", t=t)
+    _vac_label_pill(draw, dx0 + int(dw * 0.26), ground_y + 26, "LÔNG VŨ", fonts)
+    _vac_label_pill(draw, dx0 + int(dw * 0.74), ground_y + 26,
+                    _heavy_label, fonts)
+
+
+def _draw_vacuum_air_closeup(draw, box, t, t_norm, scene_idx, fonts,
+                             heavy_icon="iron_ball"):
+    dx0, dy0, dx1, dy1 = box
+    dw = dx1 - dx0
+    panel_y1 = _vac_banner(draw, box, "Không khí đẩy lông vũ lên", fonts)
+    stage = (dx0, dy0, dx1, panel_y1)
+    _vac_sky(draw, stage, (186, 230, 253), (240, 249, 255), t=t)
+    ground_y = panel_y1 - 104
+    # Lông vũ close-up khổng lồ, đung đưa; mũi tên cản đỏ hướng lên.
+    sway = int(34 * math.sin(float(t) * 2.4 + int(scene_idx)))
+    fcx, fcy = dx0 + int(dw * 0.40) + sway, dy0 + int((panel_y1 - dy0) * 0.42)
+    for ax in (fcx - 250, fcx + 250):
+        _draw_arrow(draw, ax, fcy + 300, ax, fcy - 40, (220, 38, 38),
+                    width=13, head=44)
+    _vacuum_pictogram(draw, "feather", fcx, fcy, 640, t, "LÔNG VŨ")
+    # Vật nặng đã chạm đất ở góc phải dưới (nhỏ hơn vì xa/đã xong).
+    bcx = dx0 + int(dw * 0.82)
+    draw.ellipse([bcx - 110, ground_y + 12, bcx + 110, ground_y + 36],
+                 fill=(5, 10, 22))
+    _heavy_label = VACUUM_HEAVY_LABELS[heavy_icon]
+    _vacuum_pictogram(draw, heavy_icon, bcx, ground_y - 96, 220, t,
+                      _heavy_label)
+    _vac_ground(draw, stage, ground_y, panel_y1, "grass", t=t)
+    _vac_label_pill(draw, fcx, ground_y + 26, "LÔNG VŨ", fonts)
+    _vac_label_pill(draw, bcx, ground_y + 26, _heavy_label, fonts)
+
+
+def _draw_vacuum_chamber(draw, box, t, t_norm, fonts, banner=None,
+                         frac_cap=0.48, show_pump=True,
+                         heavy_icon="hammer"):
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = dx1 - dx0, dy1 - dy0
+    panel_y1 = _vac_banner(draw, box, banner or "Hút sạch không khí ra ngoài…", fonts)
+    stage = (dx0, dy0, dx1, panel_y1)
+    _vac_sky(draw, stage, (203, 225, 245), (241, 245, 249), clouds=False, t=t)
+    # Buồng kính lớn giữa sân khấu.
+    cx0, cx1 = dx0 + int(dw * 0.10), dx0 + int(dw * 0.82)
+    cy0, cy1 = dy0 + 36, panel_y1 - 30
+    draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=44,
+                           fill=(224, 242, 254), outline=(2, 132, 199), width=9)
+    draw.line([(cx0 + 52, cy0 + 60), (cx0 + 52, cy1 - 120)],
+              fill=(255, 255, 255), width=16)
+    _vac_big_text(draw, (cx0 + cx1) // 2, cy0 + 64, "CHÂN KHÔNG", 56,
+                  (15, 42, 74), cx1 - cx0 - 80)
+    ground_y = cy1 - 96
+    top_cy = cy0 + 250
+    frac = min(frac_cap, vacuum_fall_positions(t_norm)["vacuum_feather"])
+    _vac_falling_object(draw, "feather", cx0 + int((cx1 - cx0) * 0.30),
+                        top_cy, ground_y, frac, 350, t, "LÔNG VŨ")
+    _heavy_label = VACUUM_HEAVY_LABELS[heavy_icon]
+    _vac_falling_object(draw, heavy_icon, cx0 + int((cx1 - cx0) * 0.72),
+                        top_cy, ground_y, frac, 350, t, _heavy_label)
+    _vac_ground(draw, (cx0, cy0, cx1, cy1), ground_y, cy1 - 8, "moon", t=t)
+    _vac_label_pill(draw, cx0 + int((cx1 - cx0) * 0.30), ground_y + 26,
+                    "LÔNG VŨ", fonts)
+    _vac_label_pill(draw, cx0 + int((cx1 - cx0) * 0.72), ground_y + 26,
+                    _heavy_label, fonts)
+    # Hạt không khí bị hút về ống bơm bên phải, thưa dần theo t_norm.
+    remaining = max(0, int(30 * (1.0 - min(1.0, float(t_norm))))) if show_pump else 12
+    for i in range(remaining):
+        _ph = (((i * 173) % 89) / 89 + float(t) * 0.10) % 1.0
+        px = cx0 + 60 + int(_ph * max(40, cx1 - cx0 - 160))
+        py = cy0 + 150 + int((((i * 211) % 83) / 83 + float(t) * 0.05) % 1.0 * max(40, ground_y - cy0 - 220))
+        r = 7 if i % 4 else 11
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     outline=(2, 132, 199), width=4)
+    if not show_pump:
+        return
+    hose_y = cy0 + int((cy1 - cy0) * 0.62)
+    draw.line([(cx1, hose_y), (dx1 - 70, hose_y), (dx1 - 70, panel_y1 - 130)],
+              fill=(71, 85, 105), width=22)
+    draw.rounded_rectangle([dx1 - 150, panel_y1 - 150, dx1 - 16, panel_y1 - 30],
+                           radius=20, fill=(15, 42, 74), outline=(250, 204, 21),
+                           width=4)
+    _vac_big_text(draw, dx1 - 83, panel_y1 - 90, "BƠM", 44,
+                  (241, 245, 249), 120)
+
+
+def _draw_vacuum_heavy_closeup(draw, box, t, t_norm, fonts,
+                               heavy_icon="hammer"):
+    dx0, dy0, dx1, dy1 = box
+    dw = dx1 - dx0
+    panel_y1 = _vac_banner(draw, box, "Hút mạnh hơn — khó đẩy hơn", fonts)
+    stage = (dx0, dy0, dx1, panel_y1)
+    _vac_sky(draw, stage, (254, 243, 199), (255, 251, 235), clouds=False, t=t)
+    # Hai vòng zoom close-up: lông vũ và búa, mũi tên g dài bằng nhau.
+    cy = dy0 + int((panel_y1 - dy0) * 0.44)
+    r = int(min(dw * 0.235, (panel_y1 - dy0) * 0.30))
+    for fx, icon, label in ((0.27, "feather", "LÔNG VŨ"),
+                            (0.73, heavy_icon,
+                             VACUUM_HEAVY_LABELS[heavy_icon])):
+        cx = dx0 + int(dw * fx)
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255),
+                     outline=(217, 119, 6), width=9)
+        _vacuum_pictogram(draw, icon, cx, cy, int(r * 1.55), t, label)
+        ax = cx + r + 34 if fx < 0.5 else cx - r - 34
+        _draw_arrow(draw, ax, cy - r + 30, ax, cy + r - 30, (220, 38, 38),
+                    width=13, head=44)
+        _vac_big_text(draw, ax, cy - r - 44, "g", 64, (220, 38, 38), 90)
+        _vac_label_pill(draw, cx, cy + r + 40, label, fonts)
+
+
+def _draw_vacuum_moon(draw, box, t, t_norm, fonts, conclusion=False,
+                      heavy_icon="hammer"):
+    dx0, dy0, dx1, dy1 = box
+    dw = dx1 - dx0
+    banner = ("Nặng hay nhẹ — đều rơi như nhau" if conclusion
+              else "Apollo 15 · không có không khí")
+    panel_y1 = _vac_banner(draw, box, banner, fonts, red=conclusion)
+    stage = (dx0, dy0, dx1, panel_y1)
+    _vac_sky(draw, stage, (15, 23, 42), (51, 65, 85), clouds=False, stars=True, t=t)
+    # Mặt Trăng pictogram + Trái Đất nhỏ trên trời.
+    _vacuum_pictogram(draw, "moon", dx1 - 130, dy0 + 130, 190, t, "Mặt Trăng")
+    ex, ey, er = dx0 + 110, dy0 + 110, 52
+    draw.ellipse([ex - er, ey - er, ex + er, ey + er], fill=(56, 150, 248),
+                 outline=(186, 230, 253), width=4)
+    for ox, oy, rr in ((-18, -10, 20), (16, 14, 16), (20, -22, 12)):
+        draw.ellipse([ex + ox - rr, ey + oy - rr * 2 // 3,
+                      ex + ox + rr, ey + oy + rr * 2 // 3], fill=(52, 211, 153))
+    ground_y = panel_y1 - int((panel_y1 - dy0) * 0.26)
+    top_cy = dy0 + 300
+    if conclusion:
+        frac = 1.0
+        _vac_big_text(draw, (dx0 + dx1) // 2, dy0 + 150, "a = g", 150,
+                      (250, 204, 21), dw - 160)
+    else:
+        frac = min(0.70, vacuum_fall_positions(t_norm)["vacuum_feather"])
+    _vac_falling_object(draw, "feather", dx0 + int(dw * 0.30), top_cy,
+                        ground_y, frac, 340, t, "LÔNG VŨ", trail=not conclusion)
+    _heavy_label = VACUUM_HEAVY_LABELS[heavy_icon]
+    _vac_falling_object(draw, heavy_icon, dx0 + int(dw * 0.70), top_cy,
+                        ground_y, frac, 340, t, _heavy_label,
+                        trail=not conclusion)
+    # Cờ cắm trên bề mặt.
+    fx = dx0 + int(dw * 0.50)
+    draw.line([(fx, ground_y + 6), (fx, ground_y - 150)],
+              fill=(226, 232, 240), width=8)
+    draw.polygon([(fx, ground_y - 150), (fx + 96, ground_y - 122),
+                  (fx, ground_y - 94)], fill=(220, 38, 38))
+    _vac_ground(draw, stage, ground_y, panel_y1, "moon", t=t)
+    _vac_label_pill(draw, dx0 + int(dw * 0.30), ground_y + 30, "LÔNG VŨ", fonts)
+    _vac_label_pill(draw, dx0 + int(dw * 0.70), ground_y + 30,
+                    _heavy_label, fonts)
+
+
+def _draw_vacuum_formula(draw, box, t, t_norm, fonts,
+                         heavy_icon="hammer"):
+    dx0, dy0, dx1, dy1 = box
+    dw = dx1 - dx0
+    panel_y1 = _vac_banner(draw, box, "Khối lượng tự triệt tiêu", fonts)
+    stage = (dx0, dy0, dx1, panel_y1)
+    _vac_sky(draw, stage, (240, 249, 255), (224, 242, 254), clouds=False, t=t)
+    cx = (dx0 + dx1) // 2
+    # m·a = m·g, gạch đỏ hai chữ m, rồi a = g khổng lồ.
+    eq_y = dy0 + int((panel_y1 - dy0) * 0.24)
+    _vac_big_text(draw, cx, eq_y, "m·a = m·g", 104, (15, 42, 74), dw - 120)
+    bb_font = fit_text_block(draw, "m·a = m·g", dw - 120, 104,
+                             min_size=30, max_lines=1)[1]
+    eq_w = draw.textbbox((0, 0), "m·a = m·g", font=bb_font)[2]
+    # Vị trí hai chữ m ước lượng theo tỉ lệ chuỗi (0 và ~0.55 bề ngang).
+    for fx in (0.03, 0.58):
+        mx = cx - eq_w // 2 + int(eq_w * fx)
+        _sp = ease_out_cubic(min(1.0, float(t_norm) * 2.5))
+        draw.line([(mx - 8, eq_y + 52),
+                   (mx - 8 + int(70 * _sp), eq_y + 52 - int(104 * _sp))],
+                  fill=(220, 38, 38), width=14)
+    _pop = 0.82 + 0.18 * ease_out_cubic(min(1.0, float(t_norm) * 2.2)) \
+        + 0.03 * math.sin(float(t) * 3.2)
+    _ag_y = dy0 + int((panel_y1 - dy0) * 0.52)
+    for i in range(16):
+        _ang = i * math.pi / 8 + float(t) * 0.35
+        _r0, _r1 = int(dw * 0.30), int(dw * (0.38 + 0.03 * math.sin(float(t) * 4 + i)))
+        draw.line([(cx + int(math.cos(_ang) * _r0), _ag_y + int(math.sin(_ang) * _r0 * 0.55)),
+                   (cx + int(math.cos(_ang) * _r1), _ag_y + int(math.sin(_ang) * _r1 * 0.55))],
+                  fill=(250, 204, 21), width=8)
+    _vac_big_text(draw, cx, _ag_y, "a = g", int(270 * _pop),
+                  (2, 132, 199), dw - 80)
+    _vac_big_text(draw, cx, dy0 + int((panel_y1 - dy0) * 0.72),
+                  "9,81 m/s²", int(88 * _pop), (220, 38, 38), dw - 160)
+    ground_y = panel_y1 - 104
+    _vacuum_pictogram(draw, "feather", dx0 + int(dw * 0.20), ground_y - 118,
+                      220, t, "LÔNG VŨ")
+    _heavy_label = VACUUM_HEAVY_LABELS[heavy_icon]
+    _vacuum_pictogram(draw, heavy_icon, dx0 + int(dw * 0.80),
+                      ground_y - 118, 220, t, _heavy_label)
+    _vac_ground(draw, stage, ground_y, panel_y1, "grass", t=t)
+    _vac_label_pill(draw, dx0 + int(dw * 0.20), ground_y + 26, "LÔNG VŨ", fonts)
+    _vac_label_pill(draw, dx0 + int(dw * 0.80), ground_y + 26,
+                    _heavy_label, fonts)
+
+
+def draw_vacuum_fall_stage(draw, box, t, t_norm, scene_idx, fonts,
+                           cards=None, center_label="", stage=None,
+                           payoff_revealed=None, heavy_mode=None):
+    """Stage vacuum theo giai đoạn cảnh; payoff chỉ lộ ở cảnh đối chiếu.
+
+    payoff_revealed=None (fixture gọi trực tiếp): suy từ stage — chỉ
+    comparison_payoff/conclusion mới được hiện banner chạm đất cùng lúc.
+    """
+    stage = stage or vacuum_stage_for_scene(scene_idx)
+    if payoff_revealed is None:
+        payoff_revealed = stage in ("comparison_payoff", "conclusion")
+    # Vật nặng theo plan xuyên suốt: caller truyền heavy_mode tính từ
+    # toàn bộ plan; thiếu thì suy từ chữ cảnh này.
+    if heavy_mode not in ("hammer", "iron_ball", "mixed"):
+        heavy_mode = vacuum_heavy_mode(
+            [str(c) for c in (cards or [])] + [str(center_label or "")])
+    air_icon, vac_icon = vacuum_heavy_pair(heavy_mode)
+    if stage == "wide_drop":
+        _draw_vacuum_wide_drop(draw, box, t, t_norm, fonts,
+                               heavy_icon=air_icon)
+    elif stage == "comment_choice":
+        _draw_vacuum_wide_drop(draw, box, t, t_norm, fonts,
+                               banner="Bạn đoán A hay B? Comment nhé",
+                               heavy_icon=air_icon)
+    elif stage == "falling_suspense":
+        _draw_vacuum_chamber(draw, box, t, t_norm, fonts,
+                             banner="Chưa vật nào chạm đất…",
+                             frac_cap=0.85, show_pump=False,
+                             heavy_icon=vac_icon)
+    elif stage == "air_closeup":
+        _draw_vacuum_air_closeup(draw, box, t, t_norm, scene_idx, fonts,
+                                 heavy_icon=air_icon)
+    elif stage == "vacuum_chamber":
+        _draw_vacuum_chamber(draw, box, t, t_norm, fonts,
+                             heavy_icon=vac_icon)
+    elif stage == "heavy_closeup":
+        _draw_vacuum_heavy_closeup(draw, box, t, t_norm, fonts,
+                                   heavy_icon=vac_icon)
+    elif stage == "moon_surface":
+        _draw_vacuum_moon(draw, box, t, t_norm, fonts, conclusion=False,
+                          heavy_icon=vac_icon)
+    elif stage == "formula":
+        _draw_vacuum_formula(draw, box, t, t_norm, fonts,
+                             heavy_icon=vac_icon)
+    elif stage == "conclusion":
+        _draw_vacuum_moon(draw, box, t, t_norm, fonts, conclusion=True,
+                          heavy_icon=vac_icon)
+    else:  # comparison_payoff: 2 panel đối chiếu, banner khi chạm đất
+        _draw_vacuum_comparison_stage(
+            draw, box, t, t_norm, scene_idx, fonts, cards, center_label,
+            payoff_revealed=bool(payoff_revealed), heavy_mode=heavy_mode)
+
+
+def _draw_vacuum_comparison_stage(draw, box, t, t_norm, scene_idx, fonts,
+                                  cards=None, center_label="",
+                                  payoff_revealed=True, heavy_mode=None):
+    """Stage vacuum-fall: 2 panel lớn, pictogram lông/búa/bi, đất rõ.
+
+    Trái = có không khí: bi/búa chạm đất trước, lông lơ lửng đung đưa,
+    mũi tên cản khí hướng lên. Phải = chân không/Mặt Trăng: lông + búa
+    rơi song song cùng cao độ, chạm đất cùng lúc (banner payoff).
+    Nhãn ít + lớn: 2 tiêu đề panel, 4 nhãn vật, 1 banner.
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(160, dx1 - dx0), max(160, dy1 - dy0)
+    gold = (250, 204, 21); cyan = (56, 189, 248); green = (52, 211, 153)
+    white = (241, 245, 249); pink = (244, 114, 182)
+    if heavy_mode not in ("hammer", "iron_ball", "mixed"):
+        heavy_mode = vacuum_heavy_mode(
+            [str(c) for c in (cards or [])] + [str(center_label or "")])
+    # Plan một vật -> vật đó cả hai panel; mixed (hook bi sắt + payoff
+    # búa Apollo nêu rõ) -> trái bi sắt, phải búa như cũ.
+    _air_icon, _vac_icon = vacuum_heavy_pair(heavy_mode)
+    air_heavy_icon = _air_icon
+    air_heavy_label = VACUUM_HEAVY_LABELS[_air_icon].title()
+    vac_heavy_icon = _vac_icon
+    vac_heavy_label = VACUUM_HEAVY_LABELS[_vac_icon].title()
+    pos = vacuum_fall_positions(t_norm)
+    if not payoff_revealed:
+        # Chưa tới cảnh payoff: vật phía chân không chưa chạm đất, banner
+        # không lộ kết quả (lane18: banner lộ từ giây 0-8).
+        pos = dict(pos,
+                   vacuum_feather=min(pos["vacuum_feather"], 0.80),
+                   vacuum_heavy=min(pos["vacuum_heavy"], 0.80),
+                   vacuum_landed=False)
+    gap = 18
+    panel_w = (dw - gap) // 2
+    banner_h = 92
+    panel_y1 = dy1 - banner_h - 14
+    panels = [
+        # (x0, tiêu đề, màu, icon nặng, nhãn nặng, frac lông, frac nặng, vacuum?)
+        (dx0, "CÓ KHÔNG KHÍ", cyan, air_heavy_icon, air_heavy_label,
+         pos["air_feather"], pos["air_heavy"], False),
+        (dx0 + panel_w + gap, "CHÂN KHÔNG · MẶT TRĂNG", gold,
+         vac_heavy_icon, vac_heavy_label,
+         pos["vacuum_feather"], pos["vacuum_heavy"], True),
+    ]
+    for (px0, title, col, heavy_icon, heavy_label,
+         feather_frac, heavy_frac, is_vacuum) in panels:
+        px1 = px0 + panel_w
+        # Nền panel: trái trời xanh có mây, phải vũ trụ tối sao + đất Mặt Trăng.
+        draw.rounded_rectangle(
+            [px0, dy0, px1, panel_y1], radius=22,
+            fill=(226, 232, 240) if is_vacuum else (186, 230, 253),
+            outline=col, width=2)
+        if is_vacuum:
+            for i in range(26):
+                sx = px0 + 18 + int(((i * 173) % 89) / 89 * max(40, panel_w - 36))
+                sy = dy0 + 84 + int(((i * 211) % 83) / 83 * max(40, panel_y1 - dy0 - 240))
+                r = 2 if i % 5 else 4
+                draw.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(148, 163, 184))
+        else:
+            for (fx, fy, fr) in ((0.24, 0.20, 46), (0.76, 0.16, 42), (0.56, 0.34, 34)):
+                ccx, ccy = px0 + int(panel_w * fx), dy0 + int((panel_y1 - dy0) * fy)
+                for ox, oy, rr in ((-fr, 8, fr * 2 // 3), (0, -14, fr), (fr, 10, fr * 2 // 3)):
+                    draw.ellipse([ccx + ox - rr, ccy + oy - rr * 2 // 3,
+                                  ccx + ox + rr, ccy + oy + rr * 2 // 3],
+                                 fill=(248, 250, 252))
+        # Tiêu đề panel lớn, trọn chữ trong panel.
+        t_lines, t_font = fit_text_block(draw, title, panel_w - 36,
+                                         fonts["bold_sm"].size,
+                                         min_size=26, max_lines=1)
+        t_txt = t_lines[0] if t_lines else title
+        tb = draw.textbbox((0, 0), t_txt, font=t_font)
+        draw.text(((px0 + px1 - (tb[2] - tb[0])) // 2 - tb[0], dy0 + 20 - tb[1]),
+                  t_txt, font=t_font, fill=(15, 42, 74))
+        draw.line([(px0 + 24, dy0 + 82), (px1 - 24, dy0 + 82)],
+                  fill=(220, 38, 38), width=6)
+        _record_drawn_text(title)
+        # Hình học rơi: điểm thả dưới nhãn vật, mặt đất rõ phía trên banner.
+        ground_y = panel_y1 - 86
+        top_cy = dy0 + 178
+        obj = int(min(panel_w * 0.58, (ground_y - top_cy) * 0.46))
+        obj = max(150, min(278, obj))
+        land_cy = ground_y - obj // 2 + 10
+        cols = [(px0 + int(panel_w * 0.28), "feather", "LÔNG VŨ", feather_frac),
+                (px0 + int(panel_w * 0.72), heavy_icon, heavy_label.upper(), heavy_frac)]
+        for (col_x, icon, label, frac) in cols:
+            # Đường dẫn rơi đứt nét + vạch điểm thả cùng cao độ.
+            for yy in range(top_cy, ground_y - 8, 34):
+                draw.line([(col_x, yy), (col_x, min(yy + 18, ground_y - 8))],
+                          fill=(100, 150, 190) if not is_vacuum else (148, 163, 184), width=4)
+            cy = int(top_cy + (land_cy - top_cy) * frac)
+            cx = col_x
+            if icon == "feather" and not is_vacuum:
+                # Lông trong không khí: đung đưa ngang + mũi tên cản hướng lên.
+                cx += int(16 * math.sin(float(t) * 2.4 + int(scene_idx)))
+                for ax in (max(px0 + 24, cx - int(obj * 0.42)), cx + int(obj * 0.42)):
+                    _draw_arrow(draw, ax, cy + obj // 2 + 34, ax, cy + 16,
+                                (220, 38, 38), width=8, head=26)
+            _vacuum_pictogram(draw, icon, cx, cy, obj, t, label)
+            # Bóng đổ trên mặt đất, đậm dần khi vật gần đất.
+            sh_w = int(obj * (0.34 + 0.30 * frac))
+            draw.ellipse([max(px0 + 8, cx - sh_w), ground_y + 12,
+                          min(px1 - 8, cx + sh_w), ground_y + 34],
+                         fill=(90, 130, 110))
+            if frac >= 0.999:
+                # Bụi chạm đất hai bên vật.
+                for side in (-1, 1):
+                    for i in range(3):
+                        bx = max(px0 + 18, min(px1 - 18,
+                                 cx + side * (obj // 2 + 8 + i * 18)))
+                        by = ground_y - 6 - i * 12
+                        r = 13 - i * 3
+                        draw.ellipse([bx - r, by - r, bx + r, by + r],
+                                     fill=(203, 213, 225))
+        # Mặt đất rõ: trái cỏ/đất, phải bề mặt Mặt Trăng xám hố va chạm.
+        if is_vacuum:
+            draw.rounded_rectangle([px0 + 6, ground_y, px1 - 6, panel_y1 - 6],
+                                   radius=16, fill=(148, 163, 184),
+                                   outline=(71, 85, 105), width=3)
+            for (fx, fy, fr) in ((0.14, 0.16, 24), (0.50, 0.14, 18), (0.86, 0.16, 22)):
+                ccx = px0 + int(panel_w * fx)
+                ccy = ground_y + int((panel_y1 - ground_y) * fy)
+                draw.ellipse([ccx - fr, ccy - fr // 2, ccx + fr, ccy + fr // 2],
+                             fill=(71, 85, 105), outline=(203, 213, 225), width=3)
+        else:
+            draw.rounded_rectangle([px0 + 6, ground_y, px1 - 6, panel_y1 - 6],
+                                   radius=16, fill=(74, 160, 90),
+                                   outline=(22, 101, 52), width=3)
+            draw.rectangle([px0 + 6, ground_y, px1 - 6, ground_y + 18],
+                           fill=(22, 130, 62))
+            for i in range(11):
+                gx = px0 + 34 + i * max(24, (panel_w - 68) // 10)
+                draw.line([(gx, ground_y + 4), (gx + 8, ground_y - 22)],
+                          fill=green, width=5)
+        # Nhãn vật: pill navy chữ trắng lớn trên mặt đất (chuẩn fixture làn 7).
+        for (col_x, _icon, label, _frac) in cols:
+            lb = draw.textbbox((0, 0), label, font=fonts["bold_sm"])
+            lw = lb[2] - lb[0]
+            pill_w = lw + 36
+            pill_x0 = max(px0 + 10, min(px1 - 10 - pill_w, col_x - pill_w // 2))
+            pill_y0 = ground_y + 22
+            draw.rounded_rectangle([pill_x0, pill_y0, pill_x0 + pill_w, pill_y0 + 56],
+                                   radius=16, fill=(15, 42, 74))
+            draw.text((pill_x0 + (pill_w - lw) // 2 - lb[0], pill_y0 + 10 - lb[1]),
+                      label, font=fonts["bold_sm"], fill=white)
+            _record_drawn_text(label.title() if label != "LÔNG VŨ" else "Lông vũ")
+            _LABEL_BOXES.append((pill_x0, pill_y0, pill_x0 + pill_w, pill_y0 + 56))
+    if pos["vacuum_landed"] and payoff_revealed:
+        # Bùng nổ payoff toàn sân: tia + vòng sóng ở cả hai vật chân không.
+        _gy = panel_y1 - 86
+        for _fx in (0.28, 0.72):
+            _landing_burst(draw, dx0 + panel_w + gap + int(panel_w * _fx),
+                           _gy - 16, int(obj * 0.62), t)
+    # Banner payoff/nhịp rơi: một dòng lớn trọn chữ dưới hai panel.
+    if pos["vacuum_landed"] and payoff_revealed:
+        banner, bcol = "CHẠM ĐẤT CÙNG LÚC!", white
+    elif pos["progress"] <= 0.02:
+        banner, bcol = "Thả cùng lúc — ai chạm đất trước?", white
+    elif not payoff_revealed:
+        banner, bcol = "Đang rơi — kết quả sắp lộ…", cyan
+    elif pos["air_heavy_landed"]:
+        banner, bcol = "Không khí cản lông vũ", cyan
+    else:
+        banner, bcol = "Đang rơi xuống mặt đất…", cyan
+    by0 = dy1 - banner_h
+    b_lines, b_font = fit_text_block(draw, banner, dw - 56,
+                                     56, min_size=36, max_lines=1)
+    b_txt = b_lines[0] if b_lines else banner
+    bb = draw.textbbox((0, 0), b_txt, font=b_font)
+    _bw = min(dw, (bb[2] - bb[0]) + 84); _bx0 = (dx0 + dx1 - _bw) // 2
+    draw.rounded_rectangle([_bx0, by0, _bx0 + _bw, dy1], radius=46,
+                           fill=(220, 38, 38) if (pos["vacuum_landed"] and payoff_revealed) else (15, 42, 74),
+                           outline=bcol, width=4)
+    draw.text(((dx0 + dx1 - (bb[2] - bb[0])) // 2 - bb[0],
+               by0 + (banner_h - (bb[3] - bb[1])) // 2 - bb[1]),
+              b_txt, font=b_font, fill=bcol)
+    _record_drawn_text(banner)
+    _LABEL_BOXES.append((dx0, by0, dx1, dy1))
+
+
+# ---------------------------------------------------------------------------
+# Họ goldfish-memory (cá vàng nhớ 3 giây?): primitive hình chính LỚN thắng
+# node-graph chấm nhỏ. Bể cá + cá vàng cam chiếm sân khấu sáng, bong bóng
+# não, lịch nhiều tháng và thí nghiệm cần gạt lấy thức ăn; mốc đối chiếu
+# "3 GIÂY? SAI" vs "NHIỀU THÁNG" chữ lớn, nhãn ít.
+# ---------------------------------------------------------------------------
+
+def is_goldfish_memory_scene(diagram_type="", texts=(), primitive=""):
+    """Nhận diện họ goldfish-memory; cá chung dưới băng không bị hijack."""
+    if str(primitive or "") == "goldfish_memory" or str(diagram_type or "") == "goldfish_memory":
+        return True
+    probe = " ".join(str(t or "") for t in texts).lower()
+    has_goldfish = any(k in probe for k in ("cá vàng", "ca vang", "goldfish"))
+    has_memory = any(k in probe for k in (
+        "trí nhớ", "tri nho", "ghi nhớ", "ghi nho", "nhớ 3", "nho 3",
+        "3 giây", "3 giay", "memory", "nhiều tháng", "nhieu thang"))
+    return has_goldfish and has_memory
+
+
+def _goldfish_pictogram(draw, icon, cx, cy, size, t, label):
+    box = (int(cx - size / 2), int(cy - size / 2),
+           int(cx + size / 2), int(cy + size / 2))
+    if _scene_graph is not None and _scene_graph.draw_pictogram(
+            draw, icon, box, float(t), label):
+        return True
+    return False
+
+
+def _stage_pill(draw, cx, cy, txt, fonts, fill, fg=(255, 255, 255), base=60):
+    lines, fnt = fit_text_block(draw, txt, 420, base, min_size=28, max_lines=1)
+    txt = lines[0] if lines else txt
+    bb = draw.textbbox((0, 0), txt, font=fnt)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    pw, ph = tw + 52, th + 34
+    draw.rounded_rectangle([cx - pw // 2, cy - ph // 2, cx + pw // 2, cy + ph // 2],
+                           radius=ph // 2, fill=fill)
+    draw.text((cx - tw // 2 - bb[0], cy - th // 2 - bb[1]), txt, font=fnt, fill=fg)
+    _record_drawn_text(txt)
+    _LABEL_BOXES.append((cx - pw // 2, cy - ph // 2, cx + pw // 2, cy + ph // 2))
+    return pw, ph
+
+
+def draw_goldfish_memory_stage(draw, box, t, t_norm, scene_idx, fonts,
+                               cards=None, center_label=""):
+    """Stage goldfish-memory: bể + cá vàng lớn, não, lịch, cần gạt."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(160, dx1 - dx0), max(160, dy1 - dy0)
+    navy = (15, 42, 74); white = (255, 255, 255); red = (220, 38, 38)
+    green = (22, 163, 74); cyan = (2, 132, 199)
+    banner_h = 96
+    main_y1 = dy1 - banner_h - 14
+    main_h = main_y1 - dy0
+    # Sân khấu sáng: gradient xanh nhạt + bong bóng nền.
+    for i in range(28):
+        yy0 = dy0 + int(main_h * i / 28)
+        yy1 = dy0 + int(main_h * (i + 1) / 28) + 1
+        draw.rectangle([dx0, yy0, dx1, yy1],
+                       fill=lerp_rgb((239, 248, 255), (186, 230, 253), i / 27))
+    draw.rounded_rectangle([dx0, dy0, dx1, main_y1], radius=22,
+                           outline=cyan, width=4)
+    for i in range(22):
+        px = dx0 + 30 + int(((i * 173) % 89) / 89 * max(40, dw - 60))
+        py = dy0 + 110 + int((((i * 211) % 83) / 83 + float(t) * 0.03) % 1.0
+                             * max(40, main_h - 220))
+        r = 4 + (i % 3) * 3
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     outline=(147, 197, 253), width=2)
+    # Mốc đối chiếu chữ lớn hai góc trên.
+    _stage_pill(draw, dx0 + int(dw * 0.17), dy0 + 52, "3 GIÂY? SAI",
+                fonts, red)
+    _stage_pill(draw, dx0 + int(dw * 0.83), dy0 + 52, "NHIỀU THÁNG",
+                fonts, green)
+    # --- Bể cá lớn bên trái-trung tâm ---
+    bcx = dx0 + int(dw * 0.35)
+    bcy = dy0 + int(main_h * 0.57)
+    brx = int(dw * 0.315)
+    bry = int(main_h * 0.355)
+    # Mặt bàn + bóng bể.
+    draw.ellipse([bcx - brx, bcy + bry - 18, bcx + brx, bcy + bry + 42],
+                 fill=(147, 197, 253))
+    draw.rectangle([dx0 + 18, bcy + bry + 26, dx0 + int(dw * 0.68), main_y1 - 14],
+                   fill=(180, 120, 60))
+    draw.rectangle([dx0 + 18, bcy + bry + 26, dx0 + int(dw * 0.68), bcy + bry + 44],
+                   fill=(146, 90, 40))
+    # Nước + kính bể.
+    draw.ellipse([bcx - brx, bcy - bry, bcx + brx, bcy + bry],
+                 fill=(165, 220, 252))
+    draw.pieslice([bcx - brx, bcy - bry, bcx + brx, bcy + bry],
+                  12, 168, fill=(96, 190, 245))
+    # Rong + sỏi màu + đĩa màu (ghi nhớ màu sắc).
+    for fx, hgt in ((-0.78, 0.95), (-0.60, 0.70), (0.66, 0.88), (0.82, 0.62)):
+        pts = [(bcx + fx * brx + 10 * math.sin(float(t) * 1.8 + k + fx * 5),
+                bcy + bry * 0.82 - k * hgt * bry / 4) for k in range(5)]
+        draw.line(pts, fill=(22, 163, 74), width=11)
+    for i in range(11):
+        px = bcx - brx * 0.52 + i * brx * 0.104
+        py = bcy + bry * 0.78 - (14 if i % 2 else 0)
+        draw.ellipse([px - 24, py - 15, px + 24, py + 15],
+                     fill=((251, 191, 36), (244, 114, 182), (148, 163, 184))[i % 3],
+                     outline=(71, 85, 105), width=2)
+    for i, col in enumerate(((220, 38, 38), (250, 204, 21), (37, 99, 235))):
+        px = bcx - brx * 0.68 + i * 58
+        py = bcy + bry * 0.42 + int(8 * math.sin(float(t) * 2 + i))
+        draw.ellipse([px - 24, py - 24, px + 24, py + 24],
+                     fill=col, outline=white, width=4)
+    # Cá vàng HERO trong bể.
+    fish_size = int(min(brx * 1.62, bry * 1.42))
+    swim = int(16 * math.sin(float(t) * 0.9))
+    if not _goldfish_pictogram(draw, "goldfish", bcx + swim, bcy + 8,
+                               fish_size, t, "cá vàng"):
+        _draw_fish(draw, bcx, bcy, fish_size // 3, (249, 115, 22), flip=-1)
+    # Bong bóng từ miệng cá.
+    for i in range(5):
+        f = ((float(t) * 0.28 + i * 0.21) % 1.0)
+        px = bcx - brx * 0.62 + 12 * math.sin(float(t) * 2.2 + i)
+        py = bcy - 30 - f * bry * 0.85
+        r = 7 + (i % 3) * 4
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     outline=(224, 242, 254), width=3)
+    # Viền kính + miệng bể + vệt sáng (vẽ sau cá để cá ở trong kính).
+    draw.ellipse([bcx - brx, bcy - bry, bcx + brx, bcy + bry],
+                 outline=cyan, width=7)
+    draw.ellipse([bcx - brx * 0.36, bcy - bry - 16, bcx + brx * 0.36, bcy - bry + 20],
+                 fill=(186, 230, 253), outline=cyan, width=6)
+    draw.arc([bcx - brx * 0.88, bcy - bry * 0.80, bcx + brx * 0.25, bcy + bry * 0.75],
+             105, 172, fill=white, width=9)
+    # Bong bóng suy nghĩ chứa não phía trên đầu cá.
+    nbx, nby, nbr = bcx + int(brx * 0.22), dy0 + 158, 76
+    for ox, oy, rr in ((-62, 18, 52), (0, -26, 68), (62, 16, 54), (0, 34, 62)):
+        draw.ellipse([nbx + ox - rr, nby + oy - rr, nbx + ox + rr, nby + oy + rr],
+                     fill=white, outline=(147, 197, 253), width=3)
+    _goldfish_pictogram(draw, "brain", nbx, nby, 126, t, "não cá")
+    for i, (ox, oy, rr) in enumerate(((-96, 104, 17), (-150, 150, 12))):
+        draw.ellipse([nbx + ox - rr, nby + oy - rr, nbx + ox + rr, nby + oy + rr],
+                     fill=white, outline=(147, 197, 253), width=3)
+    # --- Cột phải: lịch nhiều tháng + thí nghiệm cần gạt ---
+    rcx = dx0 + int(dw * 0.835)
+    cal_size = int(min(dw * 0.27, main_h * 0.34))
+    cal_cy = dy0 + 118 + cal_size // 2
+    _goldfish_pictogram(draw, "calendar", rcx, cal_cy, cal_size, t, "lịch")
+    # Panel cần gạt.
+    px0, px1 = dx0 + int(dw * 0.695), dx1 - 22
+    py0 = cal_cy + cal_size // 2 + 26
+    py1 = main_y1 - 22
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=20,
+                           fill=white, outline=cyan, width=4)
+    # Đồng hồ đúng giờ phía trên cần gạt (cá học giờ cố định).
+    clock_size = int(min(px1 - px0 - 70, (py1 - py0) * 0.34))
+    if clock_size >= 90:
+        _goldfish_pictogram(draw, "clock", (px0 + px1) // 2,
+                            py0 + clock_size // 2 + 18, clock_size, t, "đồng hồ")
+    # Cần gạt: đế, trụ, tay cần nhún theo chu kỳ, nút đỏ cá ấn.
+    press = 0.5 + 0.5 * math.sin(float(t) * 2.4)
+    base_y = py1 - 118
+    draw.rounded_rectangle([px0 + 26, base_y, px1 - 26, base_y + 34],
+                           radius=10, fill=(71, 85, 105))
+    pivot = (px0 + int((px1 - px0) * 0.62), base_y - 66)
+    draw.polygon([(pivot[0] - 20, base_y), (pivot[0] + 20, base_y), pivot],
+                 fill=(100, 116, 139))
+    tip = (px0 + 44, pivot[1] - 26 + int(30 * press))
+    draw.line([tip, (px1 - 40, pivot[1] + 34 - int(18 * press))],
+              fill=navy, width=13)
+    draw.ellipse([tip[0] - 27, tip[1] - 27, tip[0] + 27, tip[1] + 27],
+                 fill=red, outline=navy, width=4)
+    draw.ellipse([pivot[0] - 13, pivot[1] - 13, pivot[0] + 13, pivot[1] + 13],
+                 fill=(250, 204, 21), outline=navy, width=3)
+    # Viên thức ăn rơi xuống chén khi cần được ấn.
+    drop_f = (float(t) * 0.45) % 1.0
+    fx = px1 - 62
+    fy = py0 + 58 + int(drop_f * max(30, base_y - py0 - 120))
+    draw.ellipse([fx - 15, fy - 15, fx + 15, fy + 15],
+                 fill=(180, 110, 50), outline=(120, 72, 20), width=3)
+    draw.pieslice([fx - 42, base_y - 30, fx + 42, base_y + 34],
+                  0, 180, fill=(37, 99, 235), outline=navy, width=3)
+    # Nhãn thí nghiệm lớn trong panel.
+    lab_lines, lab_font = fit_text_block(
+        draw, "Ấn cần: có thức ăn", px1 - px0 - 36,
+        fonts["bold_sm"].size, min_size=26, max_lines=2)
+    ly = py1 - 76
+    for ln in lab_lines:
+        bb = draw.textbbox((0, 0), ln, font=lab_font)
+        draw.text(((px0 + px1 - (bb[2] - bb[0])) // 2 - bb[0], ly - bb[1]),
+                  ln, font=lab_font, fill=navy)
+        ly += int(lab_font.size * 1.22)
+    _record_drawn_text("Ấn cần: có thức ăn")
+    _LABEL_BOXES.append((px0, py1 - 82, px1, py1 - 6))
+    # Vòng nhấn theo nhịp: 3 giây -> cần gạt -> lịch.
+    tn = max(0.0, min(1.0, float(t_norm)))
+    if tn < 0.34:
+        hx, hy, hr = dx0 + int(dw * 0.17), dy0 + 52, int(dw * 0.155)
+        draw.rounded_rectangle([hx - hr, hy - 48, hx + hr, hy + 48],
+                               radius=48, outline=red, width=6)
+    elif tn < 0.67:
+        draw.rounded_rectangle([px0 - 6, py0 - 6, px1 + 6, py1 + 6],
+                               radius=24, outline=(250, 204, 21), width=7)
+    else:
+        draw.rounded_rectangle(
+            [rcx - cal_size // 2 - 8, cal_cy - cal_size // 2 - 8,
+             rcx + cal_size // 2 + 8, cal_cy + cal_size // 2 + 8],
+            radius=24, outline=green, width=7)
+    # Banner payoff một dòng lớn trọn chữ.
+    banner = "Không phải 3 giây — nhớ nhiều tháng!"
+    by0 = dy1 - banner_h
+    b_lines, b_font = fit_text_block(draw, banner, dw - 56,
+                                     52, min_size=34, max_lines=1)
+    b_txt = b_lines[0] if b_lines else banner
+    bb = draw.textbbox((0, 0), b_txt, font=b_font)
+    _bw = min(dw, (bb[2] - bb[0]) + 84); _bx0 = (dx0 + dx1 - _bw) // 2
+    draw.rounded_rectangle([_bx0, by0, _bx0 + _bw, dy1], radius=48,
+                           fill=navy, outline=(250, 204, 21), width=4)
+    draw.text(((dx0 + dx1 - (bb[2] - bb[0])) // 2 - bb[0],
+               by0 + (banner_h - (bb[3] - bb[1])) // 2 - bb[1]),
+              b_txt, font=b_font, fill=white)
+    _record_drawn_text(banner)
+    _LABEL_BOXES.append((dx0, by0, dx1, dy1))
+
+
+# ---------------------------------------------------------------------------
+# Họ băng nổi (Vì sao băng nổi?): sân hồ sáng pictogram băng/cá/hồ LỚN
+# thắng graph chấm molecular_lattice nền tối chữ dày của artifact bệnh.
+# Mặt cắt hồ: trời sáng, cục băng lớn trên mặt nước, lớp băng, cá lớn
+# bơi trong nước lỏng phía dưới; mạng hydro chỉ inset phân tử thưa lớn.
+# ---------------------------------------------------------------------------
+
+def is_ice_floats_scene(diagram_type="", texts=(), primitive=""):
+    """Nhận diện họ băng nổi; cá vàng/trí nhớ và sao băng không bị hijack."""
+    if str(primitive or "") == "ice_floats" or str(diagram_type or "") == "ice_floats":
+        return True
+    probe = " ".join(str(t or "") for t in texts).lower()
+    if "cá vàng" in probe and any(k in probe for k in ("trí nhớ", "3 giây", "nhiều tháng")):
+        return False
+    has_ice = any(k in probe for k in (
+        "băng nổi", "cục băng", "lớp băng", "mật độ băng", "ice floats"))
+    has_context = any(k in probe for k in (
+        "nước", "mặt hồ", "hồ", "mật độ", "liên kết hydro", "đông đặc",
+        "cá dưới"))
+    hydro = "liên kết hydro" in probe and any(
+        k in probe for k in ("băng", "đông", "mật độ", "thể tích"))
+    return (has_ice and has_context) or hydro
+
+
+# Bố cục băng nổi theo giai đoạn cảnh (làn B, artifact a204c4: cùng
+# một sân hồ lặp 42s, số mật độ lộ từ ~14s qua headline/footer/caption
+# curated, board xanh bão hòa bị QA bắt VISUAL_PLACEHOLDER_MOSAIC).
+# Thứ tự: toàn cảnh hồ -> cận cục băng -> mặt cắt phần chìm -> mạng
+# hydro -> cá dưới băng -> so mật độ (che số) -> payoff số -> kết luận.
+# Số 0,917/1,000 chỉ hiện từ mốc payoff (payoffGateSec), không suy từ
+# cards curated mang số sẵn.
+ICE_STAGE_SETUP = (
+    "lake_wide", "ice_closeup", "submerged_section", "hydrogen_network",
+    "fish_under_ice", "density_teaser",
+)
+ICE_STAGE_HEADLINES = {
+    "lake_wide": ("VÌ SAO", "BĂNG NỔI?"),
+    "ice_closeup": ("ĐÁ VIÊN", "KHÔNG CHÌM?"),
+    "submerged_section": ("SOI PHẦN", "DƯỚI MẶT NƯỚC"),
+    "hydrogen_network": ("MẠNG HYDRO", "GIỮ PHÂN TỬ XA"),
+    "fish_under_ice": ("CÁ VẪN BƠI", "DƯỚI LỚP BĂNG"),
+    "density_teaser": ("BĂNG HAY NƯỚC", "NHẸ HƠN?"),
+    "density_payoff": ("BĂNG NHẸ HƠN", "NƯỚC LỎNG!"),
+    "conclusion": ("HỒ ĐÓNG BĂNG", "TỪ MẶT TRƯỚC"),
+}
+ICE_STAGE_PILLS = {
+    "lake_wide": ("CÂU HỎI", "Vì sao băng nổi?"),
+    "ice_closeup": ("QUAN SÁT", "Đá viên trên mặt nước"),
+    "submerged_section": ("MẶT CẮT", "Phần chìm dưới nước"),
+    "hydrogen_network": ("CƠ CHẾ", "Khoảng trống lớn"),
+    "fish_under_ice": ("DƯỚI BĂNG", "Nước vẫn còn lỏng"),
+    "density_teaser": ("SO MẬT ĐỘ", "Đoán trước đáp án"),
+    "density_payoff": ("MẬT ĐỘ", "0,917 < 1,000 g/cm³"),
+    "conclusion": ("GHI NHỚ", "Cá sống dưới lớp băng"),
+}
+ICE_STAGE_BANNERS = {
+    "lake_wide": "Vì sao băng không chìm?",
+    "ice_closeup": "Rắn thường chìm, băng thì nổi",
+    "submerged_section": "Phần lớn cục băng nằm dưới nước",
+    "hydrogen_network": "Phân tử xếp thưa",
+    "fish_under_ice": "Cá sống dưới lớp băng",
+    "density_teaser": "Mật độ nào nhỏ hơn?",
+    "density_payoff": "Băng 0,917 < nước 1,000 g/cm³",
+    "conclusion": "Lớp băng giữ nước lỏng bên dưới",
+}
+_ICE_DENSITY_LEAK = ("0,917", "0.917", "1,000", "1.000", "0,92", "ρ_băng",
+                     "ρ băng", "mật độ giảm", "nhẹ hơn nước lỏng!")
+
+
+def ice_stage_for_scene(scene_idx, total_scenes=None, payoff_scene_idx=None):
+    """Giai đoạn bố cục băng nổi theo vị trí so với scene payoff."""
+    idx = max(0, int(scene_idx or 0))
+    if payoff_scene_idx is not None:
+        payoff_idx = max(0, int(payoff_scene_idx))
+        if idx == payoff_idx:
+            return "density_payoff"
+        if idx > payoff_idx:
+            return "conclusion"
+        if idx < len(ICE_STAGE_SETUP):
+            return ICE_STAGE_SETUP[idx]
+        # Thân bài dài hơn bảng setup: vòng đào sâu không quay lại
+        # toàn cảnh mở đầu, giữ các cảnh cơ chế/so sánh.
+        cycle = ICE_STAGE_SETUP[2:]
+        return cycle[(idx - 2) % len(cycle)]
+    order = ICE_STAGE_SETUP + ("density_payoff", "conclusion")
+    return order[min(idx, len(order) - 1)]
+
+
+def is_ice_density_leak_text(txt):
+    probe = " ".join(str(txt or "").lower().split())
+    return any(p in probe for p in _ICE_DENSITY_LEAK)
+
+
+def draw_ice_floats_stage(draw, box, t, t_norm, scene_idx, fonts,
+                          cards=None, center_label="", stage=None,
+                          payoff_revealed=None):
+    """Stage băng nổi theo giai đoạn: mỗi scene một bố cục, ít chữ to.
+
+    Palette nhạt (chênh kênh màu vùng lớn < ~60) để board sáng không
+    bị QA bão hòa bắt mosaic; điểm nhấn bão hòa chỉ ở pictogram/pill
+    diện tích nhỏ.
+    """
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(160, dx1 - dx0), max(160, dy1 - dy0)
+    navy = (15, 42, 74); white = (255, 255, 255)
+    cyan = (38, 110, 160); green = (46, 125, 85); orange = (190, 110, 60)
+    probe = " ".join(str(c or "") for c in (cards or [])).lower()
+    probe += " " + str(center_label or "").lower()
+    if stage not in ICE_STAGE_HEADLINES:
+        # Gọi trực tiếp (fixture cũ): suy stage từ probe, payoff chỉ
+        # khi caller không truyền stage/gate; đường render thật luôn
+        # truyền cả hai nên cards curated mang số không lộ sớm.
+        if payoff_revealed or "0,917" in probe or "0.917" in probe:
+            stage = "density_payoff"
+        elif any(k in probe for k in ("liên kết hydro", "mạng", "phân tử",
+                                      "khoảng trống")):
+            stage = "hydrogen_network"
+        elif any(k in probe for k in ("cách nhiệt", "cá sống", "cá dưới",
+                                      "đáy hồ")):
+            stage = "fish_under_ice"
+        elif any(k in probe for k in ("chất rắn", "ngoại lệ", "chìm")):
+            stage = "ice_closeup"
+        else:
+            stage = "lake_wide"
+    revealed = bool(payoff_revealed) if payoff_revealed is not None \
+        else stage in ("density_payoff", "conclusion")
+    show_numbers = revealed and stage in ("density_payoff", "conclusion")
+    banner_h = 96
+    main_y1 = dy1 - banner_h - 14
+    main_h = main_y1 - dy0
+    # Trời sáng nhạt gradient + mây/mặt trời pictogram (không ở cảnh
+    # mạng hydro/so mật độ, nơi panel/cột số là chủ thể).
+    for i in range(28):
+        yy0 = dy0 + int(main_h * i / 28)
+        yy1 = dy0 + int(main_h * (i + 1) / 28) + 1
+        draw.rectangle([dx0, yy0, dx1, yy1],
+                       fill=lerp_rgb((244, 249, 252), (216, 234, 245), i / 27))
+    hydro_focus = stage == "hydrogen_network"
+    density_focus = stage in ("density_teaser", "density_payoff")
+    if stage in ("lake_wide", "conclusion"):
+        _drift = int(52 * math.sin(float(t) * 0.5))
+        _goldfish_pictogram(draw, "cloud", dx0 + int(dw * 0.20) + _drift,
+                            dy0 + 215 + int(10 * math.sin(float(t) * 0.9)), 230, t, "mây")
+        _goldfish_pictogram(draw, "cloud", dx0 + int(dw * 0.58) - _drift,
+                            dy0 + 165, 170, t, "mây")
+        _goldfish_pictogram(draw, "sun", dx1 - 128, dy0 + 150,
+                            210 + int(14 * math.sin(float(t) * 2.4)), t,
+                            "mặt trời")
+    # Pill chữ lớn ít chữ theo giai đoạn (không lặp BĂNG NỔI/CÁ DƯỚI
+    # BĂNG mọi scene như artifact bệnh).
+    left_pill, right_pill = {
+        "lake_wide": ("BĂNG NỔI", "CÁ DƯỚI BĂNG"),
+        "ice_closeup": ("CẬN CẢNH", "ĐÁ VIÊN NỔI"),
+        "submerged_section": ("TRÊN MẶT NƯỚC", "PHẦN CHÌM"),
+        "hydrogen_network": ("MẠNG HYDRO", "KHOẢNG TRỐNG"),
+        "fish_under_ice": ("LỚP BĂNG", "CÁ DƯỚI BĂNG"),
+        "density_teaser": ("BĂNG ?", "NƯỚC ?"),
+        "density_payoff": ("BĂNG NHẸ HƠN", "NƯỚC LỎNG"),
+        "conclusion": ("MẶT HỒ ĐÓNG BĂNG", "NƯỚC LỎNG DƯỚI"),
+    }[stage]
+    _stage_pill(draw, dx0 + int(dw * 0.24), dy0 + 52, left_pill, fonts, cyan)
+    _stage_pill(draw, dx0 + int(dw * 0.76), dy0 + 52, right_pill, fonts,
+                orange if stage == "ice_closeup" else green)
+    # Mặt nước đổi cao độ theo bố cục: cận cảnh/mạng/so số hạ mặt nước
+    # cho chủ thể lớn; cá/kết luận nâng mặt nước cho vùng dưới băng.
+    water_frac = {
+        "lake_wide": 0.42, "ice_closeup": 0.56, "submerged_section": 0.36,
+        "hydrogen_network": 0.72, "fish_under_ice": 0.30,
+        "density_teaser": 0.66, "density_payoff": 0.66, "conclusion": 0.34,
+    }[stage]
+    water_y = dy0 + int(main_h * water_frac)
+    for i in range(20):
+        yy0 = water_y + int((main_y1 - water_y) * i / 20)
+        yy1 = water_y + int((main_y1 - water_y) * (i + 1) / 20) + 1
+        draw.rectangle([dx0, yy0, dx1, yy1],
+                       fill=lerp_rgb((202, 228, 241), (176, 210, 233), i / 19))
+    # Sóng mặt nước nhạt (không vệt bão hòa phủ kín board).
+    for row, fy in enumerate((0.12, 0.42, 0.72)):
+        yy = water_y + int((main_y1 - water_y) * fy)
+        pts = [(dx0 + 24 + k * 56,
+                yy + int(11 * math.sin(float(t) * 2.6 + k * 0.9 + row)))
+               for k in range(max(4, (dw - 48) // 56))]
+        draw.line(pts, fill=(232, 244, 250), width=5)
+    # Bong bóng + tia sáng xuyên nước chuyển động liên tục mọi cảnh.
+    for i in range(30):
+        _bx = dx0 + 36 + int((((i * 173) % 97) / 97) * max(40, dw - 72))
+        _bf = ((float(t) * (0.10 + 0.03 * (i % 3)) + i * 0.137) % 1.0)
+        _by = main_y1 - 24 - int(_bf * max(60, main_y1 - water_y - 60))
+        _br = 5 + (i % 4) * 3
+        draw.ellipse([_bx - _br, _by - _br, _bx + _br, _by + _br],
+                     outline=(255, 255, 255), width=3)
+    for i in range(5):
+        _lx = dx0 + int(dw * (0.12 + 0.20 * i)) + int(36 * math.sin(float(t) * 0.7 + i))
+        draw.line([(_lx, water_y + 8), (_lx - 90, main_y1 - 20)],
+                  fill=(226, 242, 250), width=6)
+    bob = int(30 * math.sin(float(t) * 2.6))
+    swim = int(84 * math.sin(float(t) * 1.25))
+
+    def ice_sheet(thick_frac=0.085):
+        sheet_h = int(main_h * thick_frac)
+        sheet_pts = [(dx0, water_y - sheet_h), (dx1, water_y - sheet_h),
+                     (dx1, water_y + 8)]
+        for k in range(10, -1, -1):
+            sheet_pts.append((dx0 + int(dw * k / 10),
+                              water_y + 8 + (16 if k % 2 else 2)))
+        draw.polygon(sheet_pts, fill=(226, 239, 247), outline=(150, 190, 214), width=4)
+        for fx in (0.18, 0.42, 0.66, 0.86):
+            x = dx0 + int(dw * fx)
+            draw.line([(x, water_y - sheet_h + 10), (x + 42, water_y - 8)],
+                      fill=(190, 216, 232), width=5)
+
+    def ice_cube(cx, cy, size, ripple=True):
+        """Khối băng đặc cabinet-projection: mặt trước vuông lệch trái,
+        mặt trên sáng, mặt bên hẹp phải. Không cạnh đứng giữa đối xứng
+        (hình cũ đọc thành quyển sách mở). Phần dưới mặt nước vẽ lại
+        màu xanh mờ bằng cắt đa giác tại water_y."""
+        if ripple:
+            draw.ellipse([cx - size // 2, water_y - 14,
+                          cx + size // 2, water_y + 30],
+                         fill=(214, 233, 244))
+        w = int(size * 0.72); h = int(size * 0.72)
+        dx = int(size * 0.24); dy = -int(size * 0.20)
+        x0 = cx - int(size * 0.46); y0 = cy - int(size * 0.34)
+        x1, y1 = x0 + w, y0 + h
+        front = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        top = [(x0, y0), (x0 + dx, y0 + dy), (x1 + dx, y0 + dy), (x1, y0)]
+        side = [(x1, y0), (x1 + dx, y0 + dy), (x1 + dx, y1 + dy), (x1, y1)]
+        faces = [(side, (148, 196, 226), (140, 190, 224)),
+                 (top, (240, 250, 255), (205, 232, 248)),
+                 (front, (178, 218, 244), (150, 200, 230))]
+
+        def clip_y(poly, keep_above):
+            out = []
+            for i in range(len(poly)):
+                cur, prv = poly[i], poly[i - 1]
+                cur_in = cur[1] <= water_y if keep_above else cur[1] >= water_y
+                prv_in = prv[1] <= water_y if keep_above else prv[1] >= water_y
+                if cur_in != prv_in:
+                    f = (water_y - prv[1]) / max(1.0, cur[1] - prv[1])
+                    out.append((prv[0] + (cur[0] - prv[0]) * f, water_y))
+                if cur_in:
+                    out.append(cur)
+            return out
+
+        edge = (38, 110, 160)
+        for poly, above_col, below_col in faces:
+            for keep_above, col in ((True, above_col), (False, below_col)):
+                part = clip_y(poly, keep_above)
+                if len(part) >= 3:
+                    draw.polygon(part, fill=col)
+        for poly, _, _ in faces:
+            draw.line(poly + [poly[0]], fill=edge, width=max(3, size // 90),
+                      joint="curve")
+        # Vết nứt + bọt khí trong băng, lệch bất đối xứng.
+        crack = [(x0 + w * 0.22, y0 + h * 0.18), (x0 + w * 0.38, y0 + h * 0.40),
+                 (x0 + w * 0.30, y0 + h * 0.62), (x0 + w * 0.48, y0 + h * 0.82)]
+        draw.line(crack, fill=(240, 250, 255), width=max(3, size // 110))
+        draw.line([(x0 + w * 0.38, y0 + h * 0.40), (x0 + w * 0.62, y0 + h * 0.34)],
+                  fill=(240, 250, 255), width=max(2, size // 140))
+        for fx, fy, r in ((0.68, 0.24, 0.035), (0.78, 0.52, 0.028),
+                          (0.58, 0.74, 0.032), (0.24, 0.86, 0.024)):
+            bx, by, br = x0 + w * fx, y0 + h * fy, max(3, int(size * r))
+            draw.ellipse([bx - br, by - br, bx + br, by + br],
+                         outline=(245, 252, 255), width=max(2, size // 160))
+        # Ánh sáng mặt trên.
+        draw.line([(x0 + w * 0.14, y0 - 4), (x0 + dx + w * 0.30, y0 + dy + 6)],
+                  fill=white, width=max(4, size // 70))
+
+    def big_fish(cx, cy, size):
+        cy = cy + int(14 * math.sin(float(t) * 2.1))
+        draw.ellipse([cx - size // 2, cy - int(size * 0.34),
+                      cx + size // 2, cy + int(size * 0.34)],
+                     fill=(230, 242, 248))
+        # Cá hero chi tiết (vảy/vây/đuôi vẫy) từ pictogram_library,
+        # không cá generic scene-graph.
+        _fbox = (int(cx - size / 2), int(cy - size / 2),
+                 int(cx + size / 2), int(cy + size / 2))
+        _ok = (_pictogram_extra is not None and
+               _pictogram_extra.draw_extra_pictogram(draw, "fish", _fbox, float(t), "cá"))
+        if not _ok and not _goldfish_pictogram(draw, "fish", cx, cy, size, t, "cá"):
+            _draw_fish(draw, cx, cy, size // 3, orange, flip=-1)
+        for i in range(5):
+            f = ((float(t) * 0.24 + i * 0.19) % 1.0)
+            px = cx - int(size * 0.42) + int(12 * math.sin(float(t) * 2 + i))
+            py = cy - 30 - f * max(60, cy - water_y - 40)
+            r = 8 + (i % 3) * 4
+            draw.ellipse([px - r, py - r, px + r, py + r],
+                         outline=white, width=3)
+
+    def lake_floor():
+        for fx, hgt in ((0.08, 0.34), (0.14, 0.24), (0.90, 0.30), (0.95, 0.20)):
+            bx = dx0 + int(dw * fx)
+            pts = [(bx + int(10 * math.sin(float(t) * 1.8 + k + fx * 9)),
+                    main_y1 - 12 - k * int((main_y1 - water_y) * hgt / 4))
+                   for k in range(5)]
+            draw.line(pts, fill=(96, 150, 112), width=11)
+        for i in range(9):
+            px = dx0 + 50 + i * int((dw - 100) / 8)
+            py = main_y1 - 26 - (14 if i % 2 else 0)
+            draw.ellipse([px - 30, py - 17, px + 30, py + 17],
+                         fill=((216, 192, 140), (168, 178, 190),
+                               (206, 168, 188))[i % 3],
+                         outline=(110, 122, 134), width=2)
+
+    if stage == "lake_wide":
+        # Toàn cảnh: lớp băng + cục băng trái, cá phải, đáy hồ.
+        ice_sheet()
+        size = int(min(dw * 0.50, main_h * 0.48))
+        ice_cube(dx0 + int(dw * 0.28), water_y - int(size * 0.30) + bob, size)
+        small = int(size * 0.40)
+        ice_cube(dx0 + int(dw * 0.84),
+                 water_y - int(small * 0.28) - bob, small)
+        fsize = int(min(dw * 0.58, main_h * 0.44))
+        big_fish(dx0 + int(dw * 0.62) + swim,
+                 water_y + int((main_y1 - water_y) * 0.52), fsize)
+        lake_floor()
+    elif stage == "ice_closeup":
+        # Cận cục băng: một khối thật lớn giữa khung + vòng soi, gợn sóng.
+        for rr in (0.30, 0.40, 0.50):
+            rw = int(dw * rr)
+            draw.arc([dx0 + dw // 2 - rw, water_y - 46,
+                      dx0 + dw // 2 + rw, water_y + 76],
+                     8, 172, fill=white, width=6)
+        size = int(min(dw * 0.72, main_h * 0.62))
+        ice_cube(dx0 + dw // 2, water_y - int(size * 0.34) + bob, size)
+        ring = int(size * 0.58)
+        rcx, rcy = dx0 + dw // 2, water_y - int(size * 0.34) + bob
+        draw.ellipse([rcx - ring, rcy - ring, rcx + ring, rcy + ring],
+                     outline=orange, width=9)
+        draw.line([(rcx + int(ring * 0.72), rcy + int(ring * 0.72)),
+                   (rcx + int(ring * 1.18), rcy + int(ring * 1.18))],
+                  fill=orange, width=16)
+    elif stage == "submerged_section":
+        # Mặt cắt: khối băng lớn cắt qua đường mặt nước đứt nét, phần
+        # chìm chiếm đa số chiều cao khối (định tính, chưa lộ tỉ số).
+        size = int(min(dw * 0.62, main_h * 0.78))
+        cx = dx0 + dw // 2
+        # Tâm khối dưới mặt nước: chỉ chỏm nhỏ nhô lên.
+        cy = water_y + int(size * 0.10) + bob // 2
+        ice_cube(cx, cy, size)
+        for x in range(dx0 + 24, dx1 - 24, 56):
+            draw.line([(x, water_y), (min(x + 34, dx1 - 24), water_y)],
+                      fill=cyan, width=7)
+        # Ngoặc đo hai phần ở mép phải khối băng.
+        bx = cx + int(size * 0.46)
+        top_y, bot_y = cy - int(size * 0.54), cy + int(size * 0.38)
+        draw.line([(bx, top_y), (bx, water_y)], fill=orange, width=8)
+        draw.line([(bx - 18, top_y), (bx + 18, top_y)], fill=orange, width=8)
+        draw.line([(bx, water_y), (bx, bot_y)], fill=cyan, width=8)
+        draw.line([(bx - 18, bot_y), (bx + 18, bot_y)], fill=cyan, width=8)
+        lake_floor()
+    elif stage == "hydrogen_network":
+        # Mạng hydro là chủ thể: panel lớn gần hết khung, phân tử thưa
+        # thật lớn + khoảng trống rõ; cục băng nhỏ neo ở đáy panel.
+        px0, py0 = dx0 + 36, dy0 + 104
+        px1, py1 = dx1 - 36, water_y - 24
+        draw.rounded_rectangle([px0, py0, px1, py1], radius=26,
+                               fill=white, outline=cyan, width=5)
+        nodes = [(0.20, 0.26), (0.50, 0.16), (0.80, 0.28),
+                 (0.32, 0.66), (0.64, 0.60), (0.86, 0.78), (0.14, 0.84)]
+        pts = [(px0 + int((px1 - px0) * fx) + int(13 * math.sin(float(t) * 2.3 + i * 1.9)),
+                py0 + int((py1 - py0) * fy) + int(13 * math.cos(float(t) * 2.0 + i * 2.4)))
+               for i, (fx, fy) in enumerate(nodes)]
+        for a, b in ((0, 1), (1, 2), (0, 3), (1, 4), (2, 5),
+                     (3, 4), (4, 5), (3, 6)):
+            draw.line([pts[a], pts[b]], fill=(168, 206, 228), width=10)
+        for _ni, (x, y) in enumerate(pts):
+            _nr = 52 + int(8 * math.sin(float(t) * 3.0 + _ni * 1.4))
+            draw.ellipse([x - _nr, y - _nr, x + _nr, y + _nr],
+                         fill=(120, 178, 214), outline=white, width=6)
+            draw.ellipse([x - 19, y - 19, x + 19, y + 19], fill=white)
+            # H vệ tinh quay quanh O: mạng sống, không sơ đồ tĩnh.
+            for _hi in range(2):
+                _ha = float(t) * 2.2 + _ni + _hi * math.pi
+                _hx, _hy = x + int(math.cos(_ha) * 74), y + int(math.sin(_ha) * 74)
+                draw.line([(x, y), (_hx, _hy)], fill=(168, 206, 228), width=6)
+                draw.ellipse([_hx - 17, _hy - 17, _hx + 17, _hy + 17],
+                             fill=white, outline=cyan, width=4)
+        # Cục băng nhỏ trong góc panel: chủ thể của mạng là băng.
+        ice_cube(px0 + 96, py1 - 88, 150, ripple=False)
+        fsize = int(min(dw * 0.34, main_h * 0.24))
+        big_fish(dx0 + int(dw * 0.68) + swim,
+                 water_y + int((main_y1 - water_y) * 0.55), fsize)
+    elif stage == "fish_under_ice":
+        # Dưới lớp băng: mặt nước cao, cá chiếm gần hết vùng nước lỏng.
+        ice_sheet(0.11)
+        size = int(min(dw * 0.34, main_h * 0.30))
+        ice_cube(dx0 + int(dw * 0.22), water_y - int(size * 0.30) + bob, size)
+        fsize = int(min(dw * 0.76, main_h * 0.58))
+        big_fish(dx0 + int(dw * 0.56) + swim,
+                 water_y + int((main_y1 - water_y) * 0.48), fsize)
+        _goldfish_pictogram(
+            draw, "fish", dx0 + int(dw * 0.18),
+            water_y + int((main_y1 - water_y) * 0.78),
+            int(fsize * 0.42), t, "cá")
+        lake_floor()
+    elif density_focus:
+        # So mật độ: hai cột băng/nước. Teaser che số bằng "?" và cột
+        # bằng nhau; payoff mới hiện số + cột băng thấp hơn rõ.
+        base_y = water_y - 12
+        col_w = int(dw * 0.30)
+        max_h = int(main_h * 0.42)
+        grow = 0.35 + 0.65 * min(1.0, max(0.0, float(t_norm)) * 1.6)
+        ice_h = int(max_h * (0.917 if show_numbers else 1.0) * grow)
+        water_h = int(max_h * grow)
+        _count = ease_out_cubic(min(1.0, float(t_norm) * 1.8)) if show_numbers else 0.0
+        for cx_frac, col_h, fill, label in (
+                (0.28, ice_h, (196, 224, 240),
+                 ("%.3f" % (0.917 * _count)).replace(".", ",") if show_numbers else "?"),
+                (0.72, water_h, (150, 196, 226),
+                 ("%.3f" % (1.000 * _count)).replace(".", ",") if show_numbers else "?")):
+            cx = dx0 + int(dw * cx_frac)
+            draw.rounded_rectangle(
+                [cx - col_w // 2, base_y - col_h, cx + col_w // 2, base_y],
+                radius=18, fill=fill, outline=cyan, width=5)
+            lines, fnt = fit_text_block(draw, label, col_w + 70,
+                                        92, min_size=48, max_lines=1)
+            txt = lines[0] if lines else label
+            bb = draw.textbbox((0, 0), txt, font=fnt)
+            # Teaser: "?" lớn trong cột; payoff: số trên cột, dưới pill.
+            label_y = (base_y - col_h + 26 if not show_numbers
+                       else base_y - col_h - 118)
+            draw.text((cx - (bb[2] - bb[0]) // 2 - bb[0],
+                       label_y - bb[1]),
+                      txt, font=fnt, fill=navy)
+            if not show_numbers:
+                _record_drawn_text(label)
+        # Pictogram trong cột: băng trái, sóng nước phải.
+        ice_cube(dx0 + int(dw * 0.28), base_y - int(max_h * 0.42),
+                 int(col_w * 0.72), ripple=False)
+        for wy in (0.30, 0.52, 0.74):
+            yy = base_y - int(max_h * wy)
+            pts = [(dx0 + int(dw * 0.72) - col_w // 2 + 36 + k * 44,
+                    yy + int(6 * math.sin(float(t) * 2 + k)))
+                   for k in range(max(3, (col_w - 72) // 44))]
+            draw.line(pts, fill=white, width=7)
+        if show_numbers:
+            _record_drawn_text("0,917")
+            _record_drawn_text("1,000")
+            # "<" khổng lồ nảy pop + tia payoff giữa hai cột.
+            mx, my = dx0 + dw // 2, base_y - int(max_h * 0.55)
+            _pop = 0.7 + 0.3 * ease_out_cubic(min(1.0, float(t_norm) * 2.0)) \
+                + 0.06 * math.sin(float(t) * 4.0)
+            _s = int(86 * _pop)
+            for i in range(12):
+                _ang = i * math.pi / 6 + float(t) * 0.6
+                draw.line([(mx + int(math.cos(_ang) * _s * 1.25),
+                            my + int(math.sin(_ang) * _s * 1.25)),
+                           (mx + int(math.cos(_ang) * _s * 1.65),
+                            my + int(math.sin(_ang) * _s * 1.65))],
+                          fill=(250, 204, 21), width=9)
+            draw.line([(mx + _s // 2, my - _s), (mx - _s // 2, my),
+                       (mx + _s // 2, my + _s)], fill=orange, width=26)
+        size = int(min(dw * 0.34, main_h * 0.28))
+        ice_cube(dx0 + int(dw * 0.28), water_y + int(size * 0.55), size)
+        fsize = int(min(dw * 0.40, main_h * 0.26))
+        big_fish(dx0 + int(dw * 0.72) + swim,
+                 water_y + int((main_y1 - water_y) * 0.58), fsize)
+    else:  # conclusion
+        # Kết luận: lớp băng dày phủ mặt hồ, tuyết rơi, cá dưới nước lỏng.
+        ice_sheet(0.13)
+        for i in range(36):
+            px = dx0 + 30 + int(((i * 173) % 89) / 89 * max(40, dw - 60))
+            py = dy0 + 110 + int((((i * 211) % 83) / 83
+                                   + float(t) * 0.05) % 1.0
+                                  * max(40, water_y - dy0 - 150))
+            draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=white)
+        size = int(min(dw * 0.38, main_h * 0.34))
+        ice_cube(dx0 + int(dw * 0.26), water_y - int(size * 0.30) + bob, size)
+        fsize = int(min(dw * 0.64, main_h * 0.48))
+        big_fish(dx0 + int(dw * 0.62) + swim,
+                 water_y + int((main_y1 - water_y) * 0.50), fsize)
+        lake_floor()
+    # Không viền khung: sân hồ tràn khung (chuẩn đẹp làn 18).
+    # Banner một dòng chữ lớn theo giai đoạn; số mật độ chỉ ở payoff.
+    banner = ICE_STAGE_BANNERS[stage]
+    if stage == "density_payoff" and not show_numbers:
+        banner = ICE_STAGE_BANNERS["density_teaser"]
+    by0 = dy1 - banner_h
+    draw.rounded_rectangle([dx0, by0, dx1, dy1], radius=20,
+                           fill=navy, outline=(250, 204, 21), width=4)
+    b_lines, b_font = fit_text_block(draw, banner, dw - 56,
+                                     fonts["bold_md"].size,
+                                     min_size=28, max_lines=1)
+    b_txt = b_lines[0] if b_lines else banner
+    bb = draw.textbbox((0, 0), b_txt, font=b_font)
+    draw.text(((dx0 + dx1 - (bb[2] - bb[0])) // 2 - bb[0],
+               by0 + (banner_h - (bb[3] - bb[1])) // 2 - bb[1]),
+              b_txt, font=b_font, fill=white)
+    _record_drawn_text(banner)
+    _LABEL_BOXES.append((dx0, by0, dx1, dy1))
+
+
+
 def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, center_label):
     """Cụm cảnh cơ chế cho 30 chủ đề curated từng là concept_map (2026-12-15):
     orbit_gravity / pressure_phase / wave_medium / body_sense / scale_pairs /
@@ -3109,6 +5322,9 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1-dx0), max(80, dy1-dy0)
     scene = int(scene_idx)
+    if kind == "orbit_gravity":
+        draw_orbit_stage(draw, box, t, t_norm, scene_idx, fonts, cards, center_label)
+        return
     prog = 0.5 - 0.5*math.cos(min(1.0, max(0.0, t_norm))*math.pi)
     draw.rounded_rectangle([dx0,dy0,dx1,dy1], radius=16, fill=(10,16,34), outline=(40,60,90), width=2)
     for i in range(60):
@@ -3120,16 +5336,19 @@ def _draw_cluster_stage(draw, box, t, t_norm, scene_idx, fonts, kind, cards, cen
     def label(x,y,txt,col=white):
         s=clean_renderer_text(txt,"")
         if not s: return
-        if len(s)>36: s=s[:36].rsplit(" ",1)[0]
-        bb=draw.textbbox((0,0),s,font=fonts["bold_xs"]); tw=bb[2]-bb[0]
+        lines,fnt=_fit_label_lines(draw,s,fonts,int(dw*0.66),max_lines=2)
+        tw=max(draw.textbbox((0,0),ln,font=fnt)[2] for ln in lines)
+        lh=int(fnt.size*1.25); bh=lh*len(lines)+16
         x=max(dx0+10,min(x,dx1-tw-26))
-        if _label_box_collides((x-8,y-6,x+tw+8,y+30)):
-            y2=y+44
-            if _label_box_collides((x-8,y2-6,x+tw+8,y2+30)) or y2+30>dy1-4: return
+        y=max(dy0+8,min(y,dy1-bh-8))
+        if _label_box_collides((x-8,y-6,x+tw+8,y+bh)):
+            y2=y+bh+14
+            if _label_box_collides((x-8,y2-6,x+tw+8,y2+bh)) or y2+bh>dy1-4: return
             y=y2
-        _LABEL_BOXES.append((x-8,y-6,x+tw+8,y+30))
-        draw.rounded_rectangle([x-8,y-6,x+tw+8,y+30],radius=10,fill=(8,12,28),outline=col,width=2)
-        draw.text((x,y),s,font=fonts["bold_xs"],fill=col)
+        _LABEL_BOXES.append((x-8,y-6,x+tw+8,y+bh))
+        draw.rounded_rectangle([x-8,y-6,x+tw+8,y+bh],radius=12,fill=(8,12,28),outline=col,width=2)
+        for i,ln in enumerate(lines):
+            draw.text((x,y+2+i*lh),ln,font=fnt,fill=col)
         _record_drawn_text(s)
     card = cards[scene % len(cards)] if cards else center_label
     _probe = " ".join([str(center_label or "")] + [str(c) for c in (cards or [])]).lower()
@@ -3252,18 +5471,20 @@ def _draw_generic_grammar_stage(draw, box, t, t_norm, scene_idx, fonts, grammar,
     def label(x, y, txt, col=white):
         s = clean_renderer_text(txt, "")
         if not s: return
-        if len(s) > 34: s = s[:34].rsplit(" ", 1)[0]
-        bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"])
-        tw = bb[2] - bb[0]
+        lines, fnt = _fit_label_lines(draw, s, fonts, int(dw * 0.66), max_lines=2)
+        tw = max(draw.textbbox((0, 0), ln, font=fnt)[2] for ln in lines)
+        lh = int(fnt.size * 1.25); bh = lh * len(lines) + 16
         x = max(dx0 + 10, min(x, dx1 - tw - 26))
-        if _label_box_collides((x - 8, y - 6, x + tw + 8, y + 30)):
-            y2 = y + 44
-            if _label_box_collides((x - 8, y2 - 6, x + tw + 8, y2 + 30)) or y2 + 30 > dy1 - 4:
+        y = max(dy0 + 8, min(y, dy1 - bh - 8))
+        if _label_box_collides((x - 8, y - 6, x + tw + 8, y + bh)):
+            y2 = y + bh + 14
+            if _label_box_collides((x - 8, y2 - 6, x + tw + 8, y2 + bh)) or y2 + bh > dy1 - 4:
                 return
             y = y2
-        _LABEL_BOXES.append((x - 8, y - 6, x + tw + 8, y + 30))
-        draw.rounded_rectangle([x - 8, y - 6, x + tw + 8, y + 30], radius=10, fill=(8, 12, 28), outline=col, width=2)
-        draw.text((x, y), s, font=fonts["bold_xs"], fill=col)
+        _LABEL_BOXES.append((x - 8, y - 6, x + tw + 8, y + bh))
+        draw.rounded_rectangle([x - 8, y - 6, x + tw + 8, y + bh], radius=12, fill=(8, 12, 28), outline=col, width=2)
+        for i, ln in enumerate(lines):
+            draw.text((x, y + 2 + i * lh), ln, font=fnt, fill=col)
         _record_drawn_text(s)
     def particles(ox, oy, count, vx, vy, spread=40):
         for i in range(count):
@@ -5664,24 +7885,26 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
         s = clean_renderer_text(txt, "")
         if not s:
             return 0
-        if len(s) > 30:
-            s = s[:30].rsplit(" ", 1)[0]
-        bb = draw.textbbox((0, 0), s, font=fonts["bold_xs"]); tw = bb[2] - bb[0]
-        if _label_box_collides((x, y, x + tw + 20, y + 38)):
+        lines, fnt = _fit_label_lines(draw, s, fonts, int(dw * 0.58), max_lines=2)
+        tw = max(draw.textbbox((0, 0), ln, font=fnt)[2] for ln in lines)
+        lh = int(fnt.size * 1.25); bh = lh * len(lines) + 16
+        y = min(y, dy1 - bh - 10)
+        if _label_box_collides((x, y, x + tw + 24, y + bh)):
             return 0
-        _LABEL_BOXES.append((x, y, x + tw + 20, y + 38))
-        draw.rounded_rectangle([x, y, x + tw + 20, y + 38], radius=10,
+        _LABEL_BOXES.append((x, y, x + tw + 24, y + bh))
+        draw.rounded_rectangle([x, y, x + tw + 24, y + bh], radius=12,
                                fill=col if filled else (8, 12, 28), outline=col, width=2)
-        draw.text((x + 10, y + 6), s, font=fonts["bold_xs"],
-                  fill=(8, 12, 28) if filled else white)
+        for i, ln in enumerate(lines):
+            draw.text((x + 12, y + 6 + i * lh), ln, font=fnt,
+                      fill=(8, 12, 28) if filled else white)
         _record_drawn_text(s)
-        return tw + 20
+        return tw + 24
     if layout == "comparison_split" and evs:
         split_x = dx0 + int(dw * 0.60)
         draw.line([(split_x, dy0 + 14), (split_x, dy1 - 14)], fill=cyan, width=4)
         draw.text((split_x + 16, dy0 + 16), "TỪNG BƯỚC", font=fonts["mono_sm"], fill=cyan)
         y = dy0 + 58
-        for i, e in enumerate(evs[:6]):
+        for i, e in enumerate(evs[:4]):
             if i > active:
                 draw.rounded_rectangle([split_x + 16, y, dx1 - 16, y + 44], radius=10,
                                        outline=(51, 65, 85), width=2)
@@ -5705,7 +7928,7 @@ def _layout_inner_box(draw, box, layout, events, t_norm, dur, fonts):
     if layout == "step_build" and evs:
         strip_h = 64
         strip_y = dy1 - strip_h
-        n = min(6, len(evs))
+        n = min(4, len(evs))
         slot = dw // max(1, n)
         for i in range(n):
             x = dx0 + i * slot + 6
@@ -5781,7 +8004,7 @@ def draw_concept_stage(
     ]) if isinstance((_mech_in or {}).get("graph"), dict) else []
     _shown_texts = cards + _mech_elements + _board_lines + _visual_labels + _graph_labels + [concept_center,
                     clean_renderer_text((_mech_in or {}).get("process"), "")]
-    _events = dedupe_visual_events(meta.get("visualEvents") or [], int(scene_idx), _shown_texts)
+    _events = dedupe_visual_events(meta.get("visualEvents") or [], int(scene_idx), _shown_texts)[:4]
     _layout = str(meta.get("layoutMode") or "mechanism_full")
     _dur = float(meta.get("durationSec") or 6)
 
@@ -5846,13 +8069,72 @@ def draw_concept_stage(
     )
 
     # Top animated STEM diagram (~36% of stage height, or full stage when reusing card text) + topic-specific corner label badges
-    diag_top = y0 + 24
-    if diagram_reuses_card_text:
-        diag_h = max(220, (y1 - 24) - diag_top)
+    _beauty_probe = (cards + _mech_elements + _graph_labels +
+                     [concept_center, clean_renderer_text(meta.get("title"), ""),
+                      clean_renderer_text((_mech_in or {}).get("process"), "")])
+    _beauty_stage = (
+        is_ice_floats_scene(diagram_type, _beauty_probe,
+                            str((_mech_in or {}).get("primitive") or "")) or
+        is_birthday_scene(diagram_type, _beauty_probe,
+                          str((_mech_in or {}).get("primitive") or "")) or
+        is_vacuum_fall_scene(diagram_type, _beauty_probe,
+                             str((_mech_in or {}).get("primitive") or "")))
+    if _beauty_stage:
+        # Sân khấu tràn khung: bỏ inset 24px + viền tối dày.
+        diag_top = y0 + 4
+        diag_h = max(220, (y1 - 4) - diag_top)
+        diag_bot = diag_top + diag_h
+        diag_box = (x0 + 4, diag_top, x1 - 4, diag_bot)
     else:
-        diag_h = max(110, int(h * 0.36))
-    diag_bot = diag_top + diag_h
-    diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
+        diag_top = y0 + 24
+        if diagram_reuses_card_text:
+            diag_h = max(220, (y1 - 24) - diag_top)
+        else:
+            diag_h = max(110, int(h * 0.36))
+        diag_bot = diag_top + diag_h
+        diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
+    # Họ vacuum-fall: primitive 2 trạng thái lớn thắng node-graph chấm nhỏ
+    # (lông vũ/búa/bi sắt pictogram, đất rõ, nhãn ít) — chuẩn fixture làn 7.
+    _vac_probe_texts = (cards + _mech_elements + _graph_labels +
+                        [concept_center, clean_renderer_text(meta.get("title"), ""),
+                         clean_renderer_text((_mech_in or {}).get("process"), "")])
+    # Họ băng nổi: hồ sáng băng/cá lớn thắng graph chấm lattice tối.
+    if is_ice_floats_scene(diagram_type, _vac_probe_texts,
+                           str((_mech_in or {}).get("primitive") or "")):
+        draw_ice_floats_stage(draw, diag_box, t, t_norm, scene_idx, fonts,
+                              _vac_probe_texts, concept_center,
+                              stage=meta.get("_iceStage"),
+                              payoff_revealed=meta.get("_icePayoffRevealed"))
+        return
+    # Họ goldfish-memory: bể/cá vàng/lịch/cần gạt lớn thắng node-graph rác.
+    if is_goldfish_memory_scene(diagram_type, _vac_probe_texts,
+                                str((_mech_in or {}).get("primitive") or "")):
+        draw_goldfish_memory_stage(draw, diag_box, t, t_norm, scene_idx, fonts,
+                                   _vac_probe_texts, concept_center)
+        return
+    if is_birthday_scene(diagram_type, _vac_probe_texts,
+                         str((_mech_in or {}).get("primitive") or "")):
+        draw_birthday_family_stage(
+            draw, diag_box, t, t_norm, scene_idx, fonts, _vac_probe_texts,
+            stage=meta.get("_birthdayStage"),
+            payoff_revealed=meta.get("_birthdayPayoffRevealed"))
+        return
+    if is_vacuum_fall_scene(diagram_type, _vac_probe_texts,
+                            str((_mech_in or {}).get("primitive") or "")):
+        draw_vacuum_fall_stage(draw, diag_box, t, t_norm, scene_idx, fonts,
+                               _vac_probe_texts, concept_center,
+                               stage=meta.get("_vacuumStage"),
+                               payoff_revealed=meta.get("_vacuumPayoffRevealed"),
+                               heavy_mode=meta.get("_vacuumHeavyMode"))
+        return
+    # Họ orbit/ISS: primitive quỹ đạo lớn trung tâm thắng node-graph/card
+    # chữ (cơ chế chính không bị thu nhỏ, nhãn tối đa 4).
+    if is_orbit_scene(diagram_type, cards + _mech_elements + _graph_labels
+                      + [concept_center, clean_renderer_text(meta.get("title"), ""),
+                         clean_renderer_text((_mech_in or {}).get("process"), "")]):
+        draw_orbit_stage(draw, diag_box, t, t_norm, scene_idx, fonts,
+                         cards + _mech_elements, concept_center)
+        return
     # Viral Visual Atoms (generate → slice → animate) — Scene 1 hook for concept_map topics.
     # Opt-out: meta.visualAtoms=false or env M811_VISUAL_ATOMS=0
     atoms_flag = meta.get("visualAtoms")
@@ -6082,14 +8364,12 @@ def draw_concept_stage(
 
         tx0 = bx + badge_r + 16
         text_max_w = max(80, (x1 - pad - 16) - tx0)
-        card_font = fonts["bold_xs"]
-        lines = wrap_2_lines(cards[idx_c], card_font, text_max_w)
+        lines, card_font = _fit_label_lines(draw, cards[idx_c], fonts, text_max_w, max_lines=2)
         txt_col = (248, 250, 252) if is_active else (203, 213, 225)
-        if len(lines) == 1:
-            draw.text((tx0, by - 13), lines[0], font=card_font, fill=txt_col)
-        else:
-            draw.text((tx0, by - 25), lines[0], font=card_font, fill=txt_col)
-            draw.text((tx0, by + 1), lines[1], font=card_font, fill=txt_col)
+        lh = int(card_font.size * 1.25)
+        ty = by - (lh * len(lines)) // 2
+        for li, ln in enumerate(lines):
+            draw.text((tx0, ty + li * lh), ln, font=card_font, fill=txt_col)
 
         if idx_c < len(cards) - 1:
             ay0 = cy1 + 1
@@ -6599,6 +8879,193 @@ def draw_astar_stage(
 # ---------------------------------------------------------------------------
 # NATURAL KEYWORD-EMPHASIZED TIKTOK CAPTIONS (NO jarring yellow box on filler words!)
 # ---------------------------------------------------------------------------
+_CAPTION_COMPOUND_HEADS = frozenset({
+    "lông", "bi", "chân", "mặt", "cùng", "quán", "trọng", "không", "phi",
+    "chim", "khối", "gia", "tỷ", "tỉ", "vật", "lực", "định", "nguyên",
+    "hành", "rơi", "chạm", "thả", "buồng", "áp", "nhiệt", "năng", "mạng",
+})
+
+
+def _balanced_caption_wrap(draw, text, font, max_w, max_lines):
+    """Wrap chunk trọn cụm: cân 2-3 dòng, phạt tách cụm ghép tiếng Việt
+    (lông|vũ, bi|sắt, chân|không...) và dòng mồ côi 1 từ. None nếu không vừa."""
+    words = " ".join(str(text or "").split()).split()
+    if not words:
+        return []
+    def width(s):
+        bb = draw.textbbox((0, 0), s, font=font)
+        return bb[2] - bb[0]
+    if width(" ".join(words)) <= max_w:
+        return [" ".join(words)]
+    if max_lines < 2 or len(words) < 2:
+        return None
+    def penalty(left_words):
+        last = left_words[-1].lower().strip(",.;:!?()—-")
+        return 720 if last in _CAPTION_COMPOUND_HEADS else 0
+    best, best_score = None, None
+    if max_lines >= 2:
+        for i in range(1, len(words)):
+            l1, l2 = " ".join(words[:i]), " ".join(words[i:])
+            w1, w2 = width(l1), width(l2)
+            if w1 > max_w or w2 > max_w:
+                continue
+            score = abs(w1 - w2) + penalty(words[:i])
+            if len(words[i:]) == 1 or i == 1:
+                score += 180  # tránh dòng mồ côi
+            if best_score is None or score < best_score:
+                best, best_score = [l1, l2], score
+    if best is not None:
+        return best
+    if max_lines >= 3 and len(words) >= 3:
+        for i in range(1, len(words) - 1):
+            l1 = " ".join(words[:i])
+            if width(l1) > max_w:
+                break
+            for j in range(i + 1, len(words)):
+                l2, l3 = " ".join(words[i:j]), " ".join(words[j:])
+                ws = [width(l1), width(l2), width(l3)]
+                if max(ws) > max_w:
+                    continue
+                score = (max(ws) - min(ws) + penalty(words[:i])
+                         + penalty(words[i:j]))
+                if best_score is None or score < best_score:
+                    best, best_score = [l1, l2, l3], score
+    return best
+
+
+# Spec caption đáy làn 10 vòng 106 (buildBottomCaptionSpec): bậc font
+# 56/52/48/44/40 trên canvas 1080, tối đa 2 dòng, hộp co sát chữ
+# padding {x:28, y:14} căn giữa neo đáy safeRect, sàn font 40px.
+CAPTION_FONT_STEPS = (56, 52, 48, 44, 40)
+CAPTION_PADDING_X = 28
+CAPTION_PADDING_Y = 14
+CAPTION_FONT_FLOOR = 40
+# Vòng 107: rect caption beauty khớp safeRect TikTok của spec —
+# rộng tối đa 856, cao 220 (2 dòng font trần 56 vừa), căn giữa.
+CAPTION_RECT_MAX_W = 856
+CAPTION_RECT_H = 220
+
+
+def caption_rect(canvas_w, cap_top, cap_h, scale=1.0):
+    """Rect caption căn giữa, bề rộng kẹp safeRect 856 (scale canvas)."""
+    rect_w = min(int(canvas_w), max(80, round(CAPTION_RECT_MAX_W * scale)))
+    x0 = (int(canvas_w) - rect_w) // 2
+    return (x0, int(cap_top), x0 + rect_w, int(cap_top) + int(cap_h))
+
+
+def caption_min_readable_sec(text):
+    """Giây tối thiểu đọc kịp caption (spec vòng 106): sàn 1s,
+    ~17 ký tự/giây và ~3,5 từ/giây, lấy max."""
+    clean = " ".join(str(text or "").split()).strip()
+    if not clean:
+        return 0.0
+    return max(1.0, len(clean) / 17.0, len(clean.split()) / 3.5)
+
+
+def select_caption_cue(cues, t_local, fallback="", payoff_reached=False):
+    """Chọn cue caption tại t_local (giây trong scene): (text, progress).
+
+    Cue hiện tối thiểu caption_min_readable_sec: cue kế đến sớm hơn
+    mốc đọc kịp của cue trước thì giữ cue trước, trừ khi đã tới payoff
+    gate (payoff_reached) và cue chứa t_local đã bắt đầu — lúc đó
+    chuyển ngay để không che payoff. Progress tính trên cửa sổ hiện
+    thật (kéo dài tới mốc đọc kịp khi bị giữ)."""
+    norm = []
+    for c in cues or []:
+        try:
+            cs, ce = float(c["startSec"]), float(c["endSec"])
+        except Exception:
+            continue
+        if ce > cs:
+            norm.append((cs, ce, c))
+    norm.sort(key=lambda item: item[0])
+    containing = None
+    for cs, ce, c in norm:
+        if cs <= t_local < ce:
+            containing = (cs, ce, c)
+    chosen = containing
+    for cs, ce, c in norm:
+        if cs > t_local:
+            break
+        hold_until = cs + caption_min_readable_sec(
+            clean_caption_text(c.get("text"), fallback))
+        if ce <= t_local < hold_until:
+            # Cue trước chưa đọc kịp mà cue kế đã tới: giữ, trừ payoff.
+            if payoff_reached and containing is not None:
+                break
+            chosen = (cs, max(ce, hold_until), c)
+    if chosen is None:
+        return fallback, None
+    cs, ce, c = chosen
+    prog = max(0.0, min(1.0, (t_local - cs) / max(0.1, ce - cs)))
+    return clean_caption_text(c.get("text"), fallback), prog
+
+
+def layout_caption_chunk(draw, text, rect, font):
+    """Layout caption đáy theo spec vòng 106: (lines, font, boxes).
+
+    Bậc font 56→40 (scale theo font caption gốc 46px ở canvas 1080),
+    wrap cân bằng tối đa 2 dòng, không co dưới sàn 40 — câu dài xuống
+    thêm dòng ở sàn thay vì chữ nhỏ/cắt cụt. Hộp chữ căn giữa ngang,
+    neo đáy rect: đáy dòng cuối cách đáy rect đúng padding y=14,
+    hai bên chừa padding x=28 để pill co sát chữ. Không chồng dòng.
+    """
+    x0, y0, x1, y1 = rect
+    cw, ch = x1 - x0, y1 - y0
+    clean = " ".join(str(text or "").split()).strip()
+    if not clean:
+        return [], font, []
+    scale = max(0.5, font.size / 46.0)
+    pad_x = max(1, round(CAPTION_PADDING_X * scale))
+    pad_y = max(1, round(CAPTION_PADDING_Y * scale))
+    max_w = max(80, cw - pad_x * 2)
+    steps = [max(1, round(s * scale)) for s in CAPTION_FONT_STEPS]
+    def _splits_compound(lines):
+        return any(
+            ln.split()[-1].lower().strip(",.;:!?()—-") in _CAPTION_COMPOUND_HEADS
+            for ln in lines[:-1] if ln.split())
+    chosen = None
+    _fallback = None
+    for size in steps:
+        fnt = load_font(BOLD_FONTS, size)
+        lines = _balanced_caption_wrap(draw, clean, fnt, max_w, 2)
+        if lines and len(lines) * round(size * 1.18) + pad_y * 2 <= ch:
+            if not _splits_compound(lines):
+                chosen = (lines, fnt)
+                break
+            if _fallback is None:
+                _fallback = (lines, fnt)
+            elif size <= _fallback[1].size - 8:
+                break
+    if chosen is None:
+        chosen = _fallback
+    if chosen is None:
+        # Tràn 2 dòng ở sàn 40: xuống thêm dòng ở sàn, trọn chữ,
+        # pill neo đáy mọc lên trên thay vì co font dưới sàn.
+        size = steps[-1]
+        fnt = load_font(BOLD_FONTS, size)
+        lines = _balanced_caption_wrap(draw, clean, fnt, max_w, 3)
+        if not lines:
+            lines = _balanced_caption_wrap(draw, clean, fnt, max_w, 4)
+        if not lines:  # từ đơn siêu dài: giữ trọn một dòng ở sàn
+            lines = [clean]
+        chosen = (lines, fnt)
+    lines, cap_font = chosen
+    line_h = round(cap_font.size * 1.18)
+    # Neo đáy: đáy hộp dòng cuối = y1 - pad_y. Bbox thật của dòng có
+    # thể thấp hơn line_h (chữ không dấu dưới), nên căn theo bbox.
+    boxes = []
+    bottom = y1 - pad_y
+    for li in range(len(lines) - 1, -1, -1):
+        line = lines[li]
+        bb = draw.textbbox((0, 0), line, font=cap_font)
+        lw, lh = bb[2] - bb[0], bb[3] - bb[1]
+        bx0 = x0 + (cw - lw) // 2
+        bx0 = max(x0 + pad_x, min(bx0, x1 - pad_x - lw))
+        by1 = bottom - (len(lines) - 1 - li) * line_h
+        boxes.append((bx0, by1 - lh, bx0 + lw, by1))
+    boxes.reverse()
+    return lines, cap_font, boxes
 def draw_natural_viral_caption(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
@@ -6606,64 +9073,57 @@ def draw_natural_viral_caption(
     cue_progress: float,
     accent: Tuple[int, int, int],
     font: ImageFont.FreeTypeFont,
+    light: bool = False,
 ) -> None:
     x0, y0, x1, y1 = rect
-    cw, ch = x1 - x0, y1 - y0
     text = clean_caption_text(text, "")
-    draw.rounded_rectangle([x0, y0, x1, y1], radius=26, fill=(7, 11, 24), outline=(51, 65, 85), width=2)
     if not text:
-        return
+        return  # spec vòng 106: caption trống -> box 0, không hộp trống
     _record_drawn_text(text)
-    draw.rounded_rectangle([x0 + 36, y0, x1 - 36, y0 + 4], radius=2, fill=accent)
-
-    cap_font = font
-    max_cap_w = cw - 56
-    # Karaoke chunk 2-4 words (pi sample direction): larger gold bold type,
-    # centered in the lower caption pill, never over the central subject.
-    if len(text.strip().split()) <= 4:
-        bigger = load_font(BOLD_FONTS, int(font.size * 1.45))
-        if draw.textbbox((0, 0), text.strip(), font=bigger)[2] <= max_cap_w:
-            cap_font = bigger
-    orig_norm = " ".join(text.strip().split())
-    lines = wrap_lines_exact(draw, text, cap_font, max_cap_w, max_lines=2)
-    # Gracefully step down font size if a long Vietnamese caption would drop words beyond 2 lines
-    if lines and " ".join(lines) != orig_norm and cap_font.size > 24:
-        for sz in range(cap_font.size - 3, 23, -3):
-            cand_font = load_font(BOLD_FONTS, sz)
-            cand_lines = wrap_lines_exact(draw, text, cand_font, max_cap_w, max_lines=2)
-            cap_font = cand_font
-            lines = cand_lines
-            if " ".join(lines) == orig_norm:
-                break
-    if not lines:
+    lines, cap_font, boxes = layout_caption_chunk(draw, text, rect, font)
+    if not boxes:
         return
-
-    line_h = cap_font.size + 14
-    total_h = len(lines) * line_h
-    start_y = y0 + (ch - total_h) // 2 - 4
-
-    for li, line in enumerate(lines):
+    # Pill co sát chữ theo spec vòng 106: padding {x:28, y:14} (scale
+    # theo font gốc), căn giữa ngang, neo đáy rect — độ đầy cao,
+    # không hộp trống như feedback v3, cả nền sáng lẫn tối.
+    _scale = max(0.5, font.size / 46.0)
+    _pad_x = max(1, round(CAPTION_PADDING_X * _scale))
+    _pad_y = max(1, round(CAPTION_PADDING_Y * _scale))
+    px0 = max(x0, min(b[0] for b in boxes) - _pad_x)
+    px1 = min(x1, max(b[2] for b in boxes) + _pad_x)
+    py1 = y1
+    py0 = min(b[1] for b in boxes) - _pad_y
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=30,
+                           fill=(255, 255, 255) if light else (7, 11, 24),
+                           outline=(125, 180, 220) if light else (51, 65, 85),
+                           width=3 if light else 2)
+    draw.rounded_rectangle([px0 + 30, py0, px1 - 30, py0 + 5], radius=2, fill=accent)
+    # Vẽ trọn từng dòng một lần, căn giữa theo bbox thật: vẽ từng từ cộng
+    # dồn bề rộng làm chữ chồng nhau (Tỷ lệ|Nhưng) và cắt trái khi lệch tâm.
+    for line, (bx0, by0, bx1, _by1) in zip(lines, boxes):
+        bb = draw.textbbox((0, 0), line, font=cap_font)
+        if light:
+            draw.text((bx0 - bb[0], by0 - bb[1]), line, font=cap_font,
+                      fill=(15, 42, 74))
+        else:
+            draw_text_shadow(draw, (bx0 - bb[0], by0 - bb[1]), line,
+                             cap_font, (250, 204, 21), offset=2)
+        # Gạch nhấn từ khóa theo vị trí tiền tố thật trong dòng.
         words = tokenize_caption_line(line)
-        lw = draw.textbbox((0, 0), line, font=cap_font)[2]
-        cur_x = x0 + (cw - lw) // 2
-        ly = start_y + li * line_h
-        space_w = draw.textbbox((0, 0), " ", font=cap_font)[2]
-
-        for w in words:
-            wb = draw.textbbox((0, 0), w, font=cap_font)
-            ww = wb[2] - wb[0]
-            # Whole karaoke chunk in bold gold with black stroke (pi sample
-            # direction); emphasis words keep the accent underline.
-            draw_text_shadow(draw, (cur_x, ly), w, cap_font, (250, 204, 21), offset=2)
-            if is_emphasis_word(w):
-                draw.line([(cur_x, ly + cap_font.size + 6), (cur_x + ww, ly + cap_font.size + 6)], fill=accent, width=3)
-            cur_x += ww + space_w
-
+        for wi, w in enumerate(words):
+            if not is_emphasis_word(w):
+                continue
+            prefix = " ".join(words[:wi])
+            px = bx0 + (draw.textbbox((0, 0), prefix + " ", font=cap_font)[2]
+                        if prefix else 0)
+            ww = draw.textbbox((0, 0), w, font=cap_font)[2]
+            draw.line([(px, _by1 + 5), (min(px + ww, bx1), _by1 + 5)],
+                      fill=accent, width=3)
     # Smooth reading progress bar tucked cleanly along bottom inner edge of caption pill
-    bar_x0, bar_x1, bar_y = x0 + 36, x1 - 36, y1 - 12
+    # Progress bar mảnh ở mép đáy pill, trong padding y=14 dưới chữ.
+    bar_x0, bar_x1, bar_y = px0 + _pad_x, px1 - _pad_x, py1 - 7
     draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 4], radius=2, fill=(30, 41, 59))
     draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + max(12, int((bar_x1 - bar_x0) * cue_progress)), bar_y + 4], radius=2, fill=accent)
-
 
 def draw_chemistry_stage(
     draw: ImageDraw.ImageDraw,
@@ -7592,7 +10052,7 @@ def draw_pendulum_stage(
 
     footers = [
         "Quả nặng gấp 10 lần vẫn dao động CÙNG CHU KỲ nếu chiều dài L không đổi!",
-        "Động năng KE đạt cực đại ở đáy, chuyển hóa trọn vẹn thành Thế năng PE ở 2 biên!",
+        "Động năng KE cực đại ở đáy, chuyển thành Thế năng PE ở 2 biên!",
         "Tổng cơ năng KE + PE luôn không đổi trong dao động điều hòa lý tưởng!",
     ]
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
@@ -8059,8 +10519,8 @@ def draw_blackhole_stage(
 
     footers = [
         "Rs = 2GM / c² — Nén Trái Đất thành Hố Đen: bán kính chỉ còn 8.87mm!",
-        "Càng gần Chân trời sự kiện Rs, đồng hồ chạy càng chậm: τ = t·√(1 - Rs/r)!",
-        "Không-thời gian uốn cong mạnh bẻ gập tia sáng thành Vòng Photon rực sáng!",
+        "Gần Chân trời Rs, đồng hồ chậm lại: τ = t·√(1 - Rs/r)!",
+        "Không-thời gian uốn cong bẻ tia sáng thành Vòng Photon!",
     ]
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
@@ -8298,8 +10758,8 @@ def draw_bayes_stage(
 
     footers = [
         "1% bệnh × 99% nhạy vs 99% khỏe × 5% dương giả -> P(A|+) chỉ 16.7%!",
-        "Định lý Bayes: P(A|B) = P(B|A)·P(A) / P(B) — Tỉ lệ nền quyết định kết quả!",
-        "Mỗi bằng chứng mới biến Hậu nghiệm cũ thành Tiền nghiệm mới -> AI & Y khoa!",
+        "Bayes: P(A|B) = P(B|A)·P(A) / P(B) — Tỉ lệ nền quyết định!",
+        "Hậu nghiệm cũ thành Tiền nghiệm mới -> AI & Y khoa!",
     ]
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
@@ -9523,7 +11983,7 @@ def draw_crispr_stage(
         # Bottom summary card
         safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=cyan, width=2)
         draw.text((x0 + pad + 20, card_y0 + 10), "sgRNA 20nt dẫn đường Cas9 quét chính xác tới trình tự PAM (5'-NGG-3')", font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=gold)
-        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "A-T (xanh/vàng)  |  C-G (ngọc/hồng)  —  Khớp bổ sung mới kích hoạt cắt DNA", font=fonts["mono_xs"], fill=(148, 163, 184))
+        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "A-T  |  C-G  —  Khớp bổ sung mới kích hoạt cắt DNA", font=fonts["mono_xs"], fill=(148, 163, 184))
 
     # ------------------------------------------------------------------
     # SCENE 1: R-loop Unwinding & Crisp Neon Double-Strand Cut Pulse (DSB)
@@ -9630,7 +12090,7 @@ def draw_crispr_stage(
 
         safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=rose, width=2)
         draw.text((x0 + pad + 20, card_y0 + 10), "Cắt đứt đồng thời cả 2 mạch (DSB) tại vị trí -3bp trước PAM (NGG)", font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=(254, 205, 211))
-        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "Miền HNH cắt mạch đích  |  Miền RuvC cắt mạch đối diện -> Kích hoạt sửa gen", font=fonts["mono_xs"], fill=(148, 163, 184))
+        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "HNH cắt mạch đích  |  RuvC cắt đối diện -> Sửa gen", font=fonts["mono_xs"], fill=(148, 163, 184))
 
     # ------------------------------------------------------------------
     # SCENE 2+: Glowing Emerald Repaired Gene Insertion (HDR) & Ligation Wave
@@ -10058,13 +12518,13 @@ def draw_quantum_stage(
     safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=cyan if scene_idx != 1 else gold, width=2)
     if scene_idx == 0:
         c_title = "Cặp hạt A-B chia sẻ 1 hàm sóng duy nhất |Ψ-> = (|↑↓> - |↓↑>)/√2"
-        c_sub = "Trước khi đo, cả hai đều chồng chất — đo A lập tức xác định spin ngược của B"
+        c_sub = "Trước khi đo cả hai chồng chất — đo A xác định spin ngược của B"
     elif scene_idx == 1:
         c_title = "Thí nghiệm Bell chứng minh CHSH S = 2√2 ≈ 2.83 > 2 (Nobel Vật lý 2022)"
-        c_sub = "Bác bỏ biến ẩn cục bộ của Einstein: tương quan lượng tử vượt giới hạn cổ điển"
+        c_sub = "Bác bỏ biến ẩn Einstein: tương quan lượng tử vượt cổ điển"
     else:
         c_title = "Ứng dụng QKD: Tạo khóa bí mật tuyệt đối, nghe lén phá vỡ vướng víu ngay"
-        c_sub = "Kết quả mỗi hạt vẫn ngẫu nhiên -> Không truyền tin vượt tốc độ ánh sáng c"
+        c_sub = "Mỗi hạt vẫn ngẫu nhiên -> Không truyền tin vượt tốc độ c"
     draw.text((x0 + pad + 18, card_y0 + 10), c_title, font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=(224, 242, 254))
     draw.text((x0 + pad + 18, card_y0 + (44 if not compact else 36)), c_sub, font=fonts["mono_xs"], fill=(148, 163, 184))
 
@@ -10679,7 +13139,7 @@ def draw_transformer_stage(
         s_line = "CHIA √d_k ổn định gradient -> Softmax khuếch đại từ khóa liên quan nhất"
     else:
         f_line = "MultiHead(Q,K,V) = Concat(head₁..head₄)·Wᴼ  |  Song song"
-        s_line = "4 ĐẦU CHÚ Ý nhìn cùng lúc ngữ pháp, ngữ nghĩa & tham chiếu xa trên toàn câu"
+        s_line = "4 ĐẦU CHÚ Ý: ngữ pháp, ngữ nghĩa & tham chiếu xa toàn câu"
     draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=cyan_bright if scene_idx < 2 else violet)
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
@@ -11360,13 +13820,13 @@ def draw_chaos_stage(
     )
     if scene_idx == 0:
         f_line = "δ₀ = 10^-6  ->  δ(t) ≈ δ₀ · e^(λt)   |   Hệ tất định 100%"
-        s_line = "CÁNH BƯỚM: Sai số siêu nhỏ ban đầu bị khuếch đại thành khác biệt khổng lồ"
+        s_line = "CÁNH BƯỚM: Sai số siêu nhỏ khuếch đại thành khác biệt lớn"
     elif scene_idx == 1:
         f_line = "dx/dt=σ(y-x), dy/dt=x(ρ-z)-y, dz/dt=xy-βz  (σ=10, ρ=28, β=8/3)"
-        s_line = "HẤP DẪN TỬ LORENZ: Quỹ đạo bị giam trên đôi cánh bướm nhưng không bao giờ lặp"
+        s_line = "LORENZ: Quỹ đạo trên đôi cánh bướm, không bao giờ lặp"
     else:
         f_line = "λ ≈ +0.906 > 0   |   T_dự_báo ≈ (1/λ)·ln(Δ/δ₀) ≈ 14 ngày"
-        s_line = "GIỚI HẠN VẬT LÝ: Siêu máy tính cũng không thể dự báo bão chính xác quá 2 tuần"
+        s_line = "GIỚI HẠN: Siêu máy tính không dự báo bão quá 2 tuần"
     draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=header_col)
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
@@ -11731,30 +14191,32 @@ def draw_rsa_stage(
     )
     if scene_idx == 0:
         f_line = "p = 61, q = 53  ->  N = p × q = 3233   |   φ(N) = (p-1)(q-1) = 3120"
-        s_line = "CỬA SẬP NGUYÊN TỐ: Nhân xuôi mất 1 mili-giây, tách ngược N mất hàng tỷ năm"
+        s_line = "CỬA SẬP: Nhân xuôi 1 mili-giây, tách ngược N mất tỷ năm"
     elif scene_idx == 1:
         f_line = "C = M^e mod N  =  65^17 mod 3233  =  2790   |   Public Key (e, N)"
-        s_line = "KHÓA CÔNG KHAI: Ai cũng mã hóa được, nhưng kẻ nghe lén bắt C không thể giải"
+        s_line = "KHÓA CÔNG KHAI: Ai cũng mã hóa, kẻ nghe lén không giải được"
     else:
         f_line = "M = C^d mod N  =  2790^2753 mod 3233  =  65   |   e·d ≡ 1 (mod φ(N))"
-        s_line = "KHÓA BÍ MẬT: Chỉ chủ nhân giữ d mới mở khóa — lá chắn bảo vệ HTTPS & ngân hàng"
+        s_line = "KHÓA BÍ MẬT: Chỉ chủ nhân giữ d mới mở — bảo vệ HTTPS"
     draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=header_col)
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
 
 def build_fonts(scale: float) -> Dict[str, ImageFont.FreeTypeFont]:
     """Single source of truth for renderer font keys (used by both production main() and tests)."""
+    # Thang chữ tối thiểu đọc rõ ở 1080x1920 (làn A vòng lặp đẹp):
+    # headline 60, caption 46, nhãn stage >=30, chữ phụ >=20.
     return {
-        "hook": load_font(BOLD_FONTS, max(30, int(48 * scale))),
-        "bold_md": load_font(BOLD_FONTS, max(24, int(36 * scale))),
-        "bold_sm": load_font(BOLD_FONTS, max(20, int(28 * scale))),
-        "bold_xs": load_font(BOLD_FONTS, max(16, int(23 * scale))),
-        "caption": load_font(BOLD_FONTS, max(26, int(38 * scale))),
-        "reg_sm": load_font(REG_FONTS, max(18, int(25 * scale))),
-        "reg_xs": load_font(REG_FONTS, max(15, int(21 * scale))),
-        "mono_md": load_font(MONO_FONTS, max(18, int(26 * scale))),
-        "mono_sm": load_font(MONO_FONTS, max(16, int(22 * scale))),
-        "mono_xs": load_font(MONO_FONTS, max(14, int(18 * scale))),
+        "hook": load_font(BOLD_FONTS, max(40, int(60 * scale))),
+        "bold_md": load_font(BOLD_FONTS, max(30, int(42 * scale))),
+        "bold_sm": load_font(BOLD_FONTS, max(25, int(34 * scale))),
+        "bold_xs": load_font(BOLD_FONTS, max(22, int(30 * scale))),
+        "caption": load_font(BOLD_FONTS, max(32, int(46 * scale))),
+        "reg_sm": load_font(REG_FONTS, max(23, int(31 * scale))),
+        "reg_xs": load_font(REG_FONTS, max(20, int(27 * scale))),
+        "mono_md": load_font(MONO_FONTS, max(22, int(30 * scale))),
+        "mono_sm": load_font(MONO_FONTS, max(18, int(24 * scale))),
+        "mono_xs": load_font(MONO_FONTS, max(15, int(20 * scale))),
     }
 
 
@@ -11766,13 +14228,13 @@ def draw_plan_board(draw, stage_rect, board_lines, t_norm, accent, fonts):
     cảnh: mỗi dòng plan là một hàng, token tách bằng '·' thành ô số.
     Không tự sinh số — chỉ vẽ đúng chuỗi plan đưa xuống.
     """
-    lines = dedupe_labels([str(x) for x in (board_lines or [])])[:3]
+    lines = dedupe_labels([str(x) for x in (board_lines or [])])[:2]
     if not lines:
         return
     x0, y0, x1, y1 = stage_rect
     panel_w = int((x1 - x0) * 0.92)
     px0 = x0 + ((x1 - x0) - panel_w) // 2
-    row_h = 92
+    row_h = 104
     panel_h = 28 + row_h * len(lines)
     py1 = y1 - 96
     py0 = py1 - panel_h
@@ -11862,12 +14324,64 @@ def main() -> None:
         scene_asset_status.append(_status)
     sort_events = build_sorting_events(sort_mode, [38, 27, 43, 3, 9, 82, 10, 19]) if visual_mode == "sorting" else []
 
+    # Birthday cap 42s/8 scene ngay ở renderer (builder nên cap từ plan;
+    # lưới an toàn chống video 90s dài lặp graph chấm).
+    def _bday_probe(_sc):
+        _m = _sc.get("mechanism") if isinstance(_sc.get("mechanism"), dict) else {}
+        return ([str(spec.get("title") or ""), str(spec.get("topic") or ""),
+                 str(_sc.get("title") or ""), str(_sc.get("conceptCenter") or "")]
+                + [str(c) for c in (_sc.get("conceptCards") or [])]
+                + [str(e) for e in (_m.get("elements") or [])]), str(_m.get("primitive") or "")
+    _birthday_video = visual_mode == "concept" and any(
+        is_birthday_scene("", *_bday_probe(_sc)) for _sc in scenes)
+    if _birthday_video:
+        scenes, total_dur = birthday_cap_scenes(scenes, total_dur)
+        total_frames = max(fps, int(round(total_dur * fps)))
     scene_windows: List[Tuple[float, float, Dict[str, Any]]] = []
     acc = 0.0
     for sc in scenes:
         d = float(sc["durationSec"])
         scene_windows.append((acc, acc + d, sc))
         acc += d
+
+    # Họ vacuum-fall: bố cục theo giai đoạn cảnh + che payoff tới mốc gate
+    # (payload.payoffGateSec từ bridge; thiếu thì cảnh đối chiếu thứ 7).
+    def _vac_scene_texts(_sc):
+        _mech = _sc.get("mechanism") if isinstance(_sc.get("mechanism"), dict) else {}
+        return ([str(_sc.get("title") or ""), str(_sc.get("conceptCenter") or "")]
+                + [str(c) for c in (_sc.get("conceptCards") or [])]
+                + [str(e) for e in (_mech.get("elements") or [])]
+                + [str(_mech.get("process") or "")]), str(_mech.get("primitive") or "")
+    _vacuum_video = visual_mode == "concept" and any(
+        is_vacuum_fall_scene("", *_vac_scene_texts(_sc)) for _sc in scenes)
+    # Vật nặng theo plan xuyên suốt job (V3 plan búa mà frame đầu/cuối
+    # vẫn bi sắt): tính một lần từ title/hook + chữ mọi cảnh.
+    _vac_heavy_mode = vacuum_heavy_mode(
+        [str(spec.get("title") or ""), str(spec.get("topic") or "")]
+        + [str(x) for x in hook_lines]
+        + [t for _sc in scenes for t in _vac_scene_texts(_sc)[0]])
+    _payoff_gate = spec.get("payoffGateSec")
+    if not isinstance(_payoff_gate, (int, float)):
+        _payoff_gate = (scene_windows[6][0] if len(scene_windows) > 6
+                        else total_dur * 0.72)
+    _payoff_gate = float(_payoff_gate)
+    # Kết quả chạm đất hiện từ payoffResultSec; stat/công thức a = g
+    # chỉ từ _payoff_gate (anchorBadge.startSec) ở scene giải thích sau.
+    _result_gate = spec.get("payoffResultSec")
+    if not isinstance(_result_gate, (int, float)):
+        _result_gate = _payoff_gate
+    _result_gate = float(_result_gate)
+    _vac_payoff_scene_idx = next(
+        (i for i, (st, _en, _sc) in enumerate(scene_windows)
+         if st >= _result_gate - 0.01), None)
+    # Họ băng nổi: stage bố cục theo scene + che số mật độ tới
+    # payoffGateSec (headline/footer/caption/pill curated mang số
+    # 0,917 từ scene đáp án ~14s ở artifact a204c4).
+    _ice_video = visual_mode == "concept" and not _vacuum_video and not _birthday_video and any(
+        is_ice_floats_scene("", *_vac_scene_texts(_sc)) for _sc in scenes)
+    _ice_payoff_scene_idx = next(
+        (i for i, (st, _en, _sc) in enumerate(scene_windows)
+         if st >= _payoff_gate - 0.01), None)
 
     rng = np.random.default_rng(42)
     particles = [
@@ -11951,6 +14465,17 @@ def main() -> None:
     content_w = right_safe_x - pad_x
     content_format = str(spec.get("contentFormat", "explainer"))
     is_viral_compact = content_format in ("myth_vs_fact", "quiz_reveal", "surprising_number")
+    _pills_by_scene: List[List[Tuple[str, str]]] = []
+    _prev_pill_key = None
+    for _sc_p in scenes:
+        _scene_text = " ".join(
+            [str(_sc_p.get("title") or ""),
+             str(_sc_p.get("conceptCenter") or "")]
+            + [str(c) for c in (_sc_p.get("conceptCards") or [])]
+        )
+        _sel, _prev_pill_key = select_stat_pills(
+            _sc_p.get("statPills") or [], _scene_text, _prev_pill_key)
+        _pills_by_scene.append(_sel)
 
     for frame_idx in range(total_frames):
         t = frame_idx / float(fps)
@@ -11964,14 +14489,55 @@ def main() -> None:
         t_local = max(0.0, t - s_start)
         t_norm = min(1.0, t_local / s_dur)
         entry_ease = 1.0 if (s_idx == 0 and t < 0.05) else ease_out_cubic(min(1.0, t_local / 0.35))
+        _vac_stage = (vacuum_stage_for_scene(
+            s_idx, total_scenes=len(scenes),
+            payoff_scene_idx=_vac_payoff_scene_idx)
+            if _vacuum_video else None)
+        _payoff_revealed = (not _vacuum_video) or t >= _result_gate
+        _vac_landed = bool(_vacuum_video
+                           and vacuum_fall_positions(t_norm)["vacuum_landed"])
+        _ice_stage = (ice_stage_for_scene(
+            s_idx, total_scenes=len(scenes),
+            payoff_scene_idx=_ice_payoff_scene_idx)
+            if _ice_video else None)
+        _ice_revealed = bool(_ice_video and t >= _payoff_gate)
+        _bday_stage = (birthday_stage_for_scene(
+            s_idx, total_scenes=len(scenes)) if _birthday_video else None)
+        _bday_revealed = bool(_birthday_video
+                              and _bday_stage in ("prob_bar", "seventy", "payoff"))
 
         asset_bg = scene_asset_backdrops[s_idx] if s_idx < len(scene_asset_backdrops) else None
         img = asset_bg.copy() if asset_bg is not None else backdrop.copy()
         draw = ImageDraw.Draw(img)
+        _beauty = bool((_vacuum_video or _ice_video or _birthday_video) and asset_bg is None)
+        if _beauty:
+            # Nền sáng tràn khung thay backdrop tối viền dày (làn 18).
+            # Gradient tĩnh cache một lần, không vẽ 48 dải mỗi frame.
+            global _BEAUTY_BG_CACHE
+            try:
+                _bg = _BEAUTY_BG_CACHE
+            except NameError:
+                _bg = None
+            if _bg is None or _bg.size != (w, h):
+                _bg = Image.new("RGB", (w, h))
+                _bd = ImageDraw.Draw(_bg)
+                for _i in range(48):
+                    _yy0 = int(h * _i / 48); _yy1 = int(h * (_i + 1) / 48) + 1
+                    _bd.rectangle([0, _yy0, w, _yy1],
+                                  fill=lerp_rgb((219, 242, 254), (240, 249, 255), _i / 47))
+                _BEAUTY_BG_CACHE = _bg
+            img.paste(_bg, (0, 0))
+            draw = ImageDraw.Draw(img)
+            for _i in range(26):
+                _px = int((((_i * 173) % 97) / 97 + t * 0.012) % 1.0 * w)
+                _py = int((((_i * 211) % 89) / 89 + t * 0.020) % 1.0 * h)
+                _r = 4 + (_i % 3) * 3
+                draw.ellipse([_px - _r, _py - _r, _px + _r, _py + _r],
+                             outline=(147, 197, 253), width=2)
         _LABEL_BOXES.clear()
 
         # 1. Floating ambient bokeh particles (bỏ trên ảnh asset cho sạch nền)
-        for px0, py0, spd, rad in (particles if asset_bg is None else []):
+        for px0, py0, spd, rad in (particles if asset_bg is None and not _beauty else []):
             px = int(px0 * w + math.sin(t * 1.4 + py0 * 10) * 16)
             py = int(((py0 - t * spd) % 1.0) * h)
             _pc = tuple(int(c * 0.62 + 38) for c in accent)
@@ -11979,7 +14545,7 @@ def main() -> None:
 
         # 2. Sleek Top HUD Bar
         top_y = int(h * (0.040 if is_portrait else 0.038))
-        pill_h = int(50 * scale)
+        pill_h = int(58 * scale)
         badge_col = accent
         _beat = min(2, int(s_idx * 3 / max(1, len(scenes))))
         if content_format == "myth_vs_fact":
@@ -12019,28 +14585,64 @@ def main() -> None:
                 badge_col = (52, 211, 153)
         else:
             badge_txt = f"  {domain_badge}  |  {s_idx + 1}/{len(scenes)}  "
-        bb = draw.textbbox((0, 0), badge_txt, font=fonts["mono_sm"])
+        badge_font = fonts["mono_sm"]
+        if _vacuum_video or _ice_video or _birthday_video:
+            # Badge ít chữ cỡ lớn thay "THỬ THÁCH 1.5s | 1/8" nhỏ dày.
+            _revealed_now = (_payoff_revealed if _vacuum_video else
+                             _ice_revealed if _ice_video else
+                             s_idx >= len(scenes) - 2)
+            badge_txt = (f"  ĐÁP ÁN  |  {s_idx + 1}/{len(scenes)}  "
+                         if _revealed_now else
+                         f"  ĐOÁN ĐI!  |  {s_idx + 1}/{len(scenes)}  ")
+            badge_font = fonts["bold_sm"]
+        bb = draw.textbbox((0, 0), badge_txt, font=badge_font)
         bw = bb[2] - bb[0] + 16
-        draw.rounded_rectangle([pad_x, top_y, pad_x + bw, top_y + pill_h], radius=24, fill=(15, 23, 42), outline=badge_col, width=2)
-        draw.text((pad_x + 8, top_y + (pill_h - (bb[3] - bb[1])) // 2 - 2), badge_txt, font=fonts["mono_sm"], fill=badge_col)
+        draw.rounded_rectangle([pad_x, top_y, pad_x + bw, top_y + pill_h], radius=24,
+                               fill=(255, 255, 255) if _beauty else (15, 23, 42),
+                               outline=badge_col, width=3 if _beauty else 2)
+        draw.text((pad_x + 8, top_y + (pill_h - (bb[3] - bb[1])) // 2 - 2), badge_txt, font=badge_font,
+                  fill=(15, 42, 74) if _beauty else badge_col)
 
         if brand_name:
             brb = draw.textbbox((0, 0), brand_name, font=fonts["bold_sm"])
             brw = brb[2] - brb[0] + 36
             bx0 = right_safe_x - brw
-            draw.rounded_rectangle([bx0, top_y, right_safe_x, top_y + pill_h], radius=24, fill=(15, 23, 42), outline=accent2, width=2)
-            draw.text((bx0 + 18, top_y + (pill_h - (brb[3] - brb[1])) // 2 - 2), brand_name, font=fonts["bold_sm"], fill=(255, 255, 255))
+            draw.rounded_rectangle([bx0, top_y, right_safe_x, top_y + pill_h], radius=24,
+                                   fill=(255, 255, 255) if _beauty else (15, 23, 42), outline=accent2, width=3 if _beauty else 2)
+            draw.text((bx0 + 18, top_y + (pill_h - (brb[3] - brb[1])) // 2 - 2), brand_name, font=fonts["bold_sm"],
+                      fill=(15, 42, 74) if _beauty else (255, 255, 255))
 
         # 3. BIG PUNCHY VIRAL HOOK / SCENE HEADLINE (Instant full visibility at Frame 0!)
         hook_y = top_y + pill_h + int(20 * scale) + int((1.0 - entry_ease) * 18)
-        if s_idx == 0 and len(hook_lines) == 2 and all(
+        if _vacuum_video or _ice_video or _birthday_video:
+            # Headline theo stage: tối đa 2 dòng ít chữ, font lớn nhất
+            # vừa khung; tiêu đề cảnh dài dày chữ + lộ payoff của
+            # curated/bridge bị thay hẳn.
+            # Birthday full-bleed: headline overlay trong stage, không
+            # headline ngoài thu nhỏ sân khấu giữa khung.
+            h_lines = list(vacuum_headline_for_stage(
+                _vac_stage, _payoff_revealed, _vac_landed,
+                _vac_heavy_mode)) if _vacuum_video \
+                else [] if _birthday_video \
+                else list(ICE_STAGE_HEADLINES[_ice_stage])
+            hook_font = fonts["hook"]
+            for _hs in range(int(92 * scale), 43, -4):
+                _hf = load_font(BOLD_FONTS, _hs)
+                if all(draw.textbbox((0, 0), _hl, font=_hf)[2] <= content_w
+                       for _hl in h_lines):
+                    hook_font = _hf
+                    break
+        elif s_idx == 0 and len(hook_lines) == 2 and all(
             hl.strip() and draw.textbbox((0, 0), hl.strip(), font=fonts["hook"])[2] <= content_w
             for hl in hook_lines
         ):
             h_lines = [hl.strip() for hl in hook_lines]
+            hook_font = fonts["hook"]
         else:
             headline_src = " ".join(hook_lines) if s_idx == 0 else clean_renderer_text(sc.get("title"), " ".join(hook_lines))
-            h_lines = wrap_lines_exact(draw, headline_src, fonts["hook"], content_w, max_lines=2)
+            # Wrap trọn không cắt: co font/xuống tối đa 3 dòng, không ellipsis.
+            h_lines, hook_font = fit_headline(
+                draw, headline_src, content_w, fonts["hook"].size)
         for li, hl in enumerate(h_lines):
             if li == 0:
                 col = (255, 255, 255)
@@ -12052,24 +14654,28 @@ def main() -> None:
                 col = (251, 146, 60)
             else:
                 col = accent
-            draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)
+            if _beauty:
+                _hcol = (15, 42, 74) if li == 0 else (2, 132, 199)
+                if _vacuum_video and li > 0:
+                    _hcol = (217, 119, 6)
+                if _birthday_video:
+                    _hcol = (23, 54, 84) if li == 0 else (176, 58, 48)
+                draw.text((pad_x, hook_y + li * int(hook_font.size * 1.16)), hl,
+                          font=hook_font, fill=_hcol)
+            else:
+                draw_text_shadow(draw, (pad_x, hook_y + li * int(hook_font.size * 1.16)), hl, hook_font, col, offset=4)
 
         for _hl in h_lines:
             _record_drawn_text(_hl)
-        sub_y = hook_y + len(h_lines) * int(fonts["hook"].size * 1.16) + int(8 * scale)
-        sub_txt = "" if is_viral_compact else clean_renderer_text(sc.get("purpose"), "")
+        sub_y = hook_y + len(h_lines) * int(hook_font.size * 1.16) + int(8 * scale)
+        sub_txt = "" if (is_viral_compact or _vacuum_video or _ice_video or _birthday_video) else clean_renderer_text(sc.get("purpose"), "")
         sub_lines: List[str] = []
         sub_font = fonts["reg_sm"]
         if sub_txt:
-            if draw.textbbox((0, 0), sub_txt, font=fonts["reg_sm"])[2] <= content_w:
-                sub_lines = [sub_txt]
-                sub_font = fonts["reg_sm"]
-            elif draw.textbbox((0, 0), sub_txt, font=fonts["reg_xs"])[2] <= content_w:
-                sub_lines = [sub_txt]
-                sub_font = fonts["reg_xs"]
-            else:
-                sub_font = fonts["reg_xs"]
-                sub_lines = wrap_lines_exact(draw, sub_txt, sub_font, content_w, max_lines=2)
+            sub_lines, sub_font = fit_text_block(
+                draw, sub_txt, content_w, fonts["reg_sm"].size,
+                min_size=max(22, int(26 * scale)), max_lines=2,
+                candidates=REG_FONTS)
             sub_lh = int(sub_font.size * 1.24)
             for sli, sl in enumerate(sub_lines):
                 draw.text((pad_x, sub_y + sli * sub_lh), sl, font=sub_font, fill=(203, 213, 225))
@@ -12080,8 +14686,25 @@ def main() -> None:
         # 4. LARGE HERO ANIMATION STAGE (expanded to 48.5% on compact viral formats for cleaner TikTok framing)
         stage_top = sub_y + sub_block_h
         if is_portrait:
-            stage_h = int(h * (0.485 if is_viral_compact else (0.435 if len(sub_lines) >= 2 else 0.445)))
+            # Beauty v4: bỏ pill/footer hộp thừa, chỉ chừa caption pill ôm
+            # chữ + progress mảnh -> stage chiếm ~70% khung, hero thật lớn.
+            # Vòng 107: caption rect cao 220 -> stage nhường thêm để
+            # caption/progress/footer không đè stage hay tràn đáy.
+            _reserve_below = (round(360 * scale) if _beauty else
+                              18 + 96 + 18 + int(h * 0.105) + 18 + 84 + 36)
+            stage_h = max(int(h * 0.38),
+                          min(int(h * (0.72 if _beauty else 0.56)),
+                              h - stage_top - _reserve_below))
             stage_rect = (pad_x, stage_top, right_safe_x, stage_top + stage_h)
+            if _birthday_video:
+                # Full-bleed cinematic: nền minh họa tràn toàn khung,
+                # bỏ khung phụ; chỉ chừa caption pill + footer đáy.
+                _bday_top = top_y + pill_h + int(8 * scale)
+                stage_rect = (0, _bday_top, w, h - round(306 * scale))
+            elif _beauty:
+                # Tràn khung ngang + cao thêm: hero chiếm sân khấu thật.
+                stage_rect = (14, stage_top - 4, w - 14,
+                              stage_top + stage_h + 24)
         else:
             stage_h = int(h * (0.51 if is_viral_compact else (0.485 if len(sub_lines) >= 2 else 0.50)))
             stage_rect = (pad_x, stage_top, pad_x + int(content_w * 0.66), stage_top + stage_h)
@@ -12099,6 +14722,8 @@ def main() -> None:
             )
             img = Image.alpha_composite(img.convert("RGBA"), _overlay).convert("RGB")
             draw = ImageDraw.Draw(img)
+        elif _beauty:
+            pass  # stage sáng tự vẽ tràn khung, không panel tối/viền dày
         else:
             draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=stage_border_col, width=4 if cut_pulse > 0.1 else 3)
         if cut_pulse > 0.02:
@@ -12172,7 +14797,17 @@ def main() -> None:
         elif visual_mode == "action_potential":
             draw_action_potential_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "concept":
-            draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts, sc)
+            _sc_draw = ({**sc, "_vacuumStage": _vac_stage,
+                         "_vacuumPayoffRevealed": _payoff_revealed,
+                         "_vacuumHeavyMode": _vac_heavy_mode}
+                        if _vacuum_video else
+                        {**sc, "_iceStage": _ice_stage,
+                         "_icePayoffRevealed": _ice_revealed}
+                        if _ice_video else
+                        {**sc, "_birthdayStage": _bday_stage,
+                         "_birthdayPayoffRevealed": _bday_revealed}
+                        if _birthday_video else sc)
+            draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts, _sc_draw)
         else:
             live_comps, live_swaps = draw_sorting_stage(draw, stage_rect, t, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts)
 
@@ -12187,7 +14822,7 @@ def main() -> None:
             draw_asset_anchor_labels(draw, sc.get("asset"), stage_rect, w, h, fonts, accent)
 
         # Crisp neon horizontal transition wipe across the stage when entering a new scene!
-        if s_idx > 0 and t_local < 0.28:
+        if s_idx > 0 and t_local < 0.28 and not _beauty:
             wp = ease_out_cubic(t_local / 0.28)
             wx = int(lerp(stage_rect[0], stage_rect[2], wp))
             draw.line([(wx, stage_rect[1] + 12), (wx, stage_rect[3] - 12)], fill=(255, 255, 255), width=6)
@@ -12195,48 +14830,59 @@ def main() -> None:
 
         # Anchor badge vòng 3: placeholder "?" trước startSec, text thật
         # từ startSec (payload toàn cục thắng per-scene đã gate ở bridge).
-        draw_anchor_badge(draw, spec, sc, t, stage_rect, fonts, accent)
+        if not _ice_video:
+            # Băng nổi: số payoff đã ở pill/banner/footer; badge neo
+            # trùng + đè pill phải (frame 33.5s artifact a204c4).
+            draw_anchor_badge(draw, spec, sc, t, stage_rect, fonts, accent)
 
-        # 5. COMPACT GLOWING STAT PILLS (Snugly positioned right below stage!)
-        pills: List[Tuple[str, str]] = [
-            (clean_renderer_text(k, ""), clean_renderer_text(v, ""))
-            for k, v in (sc.get("statPills") or [])
-        ]
-        pills = [(k, v) for k, v in pills if k and v]
+        # 5. STAT PILL: tối đa 1/scene, chỉ pill liên quan, bỏ lặp liên tiếp
+        # (sorting: counter sống là cơ chế chính nên giữ 3 ô số).
+        pills = list(_pills_by_scene[s_idx]) if s_idx < len(_pills_by_scene) else []
+        if _vacuum_video:
+            # Pill payoff ("Chạm đất CÙNG LÚC") từng lộ từ giây 0: thay bằng
+            # pill giai đoạn ít chữ; kết quả chỉ hiện khi đã chạm đất.
+            if _vac_stage == "comparison_payoff" and _payoff_revealed and _vac_landed:
+                pills = [("KẾT QUẢ", "Chạm đất cùng lúc!")]
+            else:
+                pills = [VACUUM_STAGE_PILLS[_vac_stage]]
+        if _birthday_video:
+            pills = [BIRTHDAY_STAGE_PILLS[_bday_stage]]
+        if _ice_video:
+            # Pill curated ρ_băng ≈ 0.917 từng lộ từ giây đầu (chỉ mask
+            # một phần): thay bằng pill stage, số chỉ ở payoff.
+            pills = [ICE_STAGE_PILLS[_ice_stage]]
         if visual_mode == "sorting":
             comp_label = "O(n log n) TB" if sort_mode == "quick_sort" else ("O(n^2)" if sort_mode == "bubble_sort" else "O(n log n)")
             pills = [("SO SÁNH", str(live_comps)), ("ĐỔI CHỖ", str(live_swaps)), ("TỐC ĐỘ", comp_label)]
-        pills = pills[:3]
 
-        def fit_single_line_px(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> str:
-            s = str(txt or "").strip()
-            if not s:
-                return ""
-            if draw.textbbox((0, 0), s, font=fnt)[2] <= max_w:
-                return s
-            ell = "…"
-            while len(s) > 1 and draw.textbbox((0, 0), s + ell, font=fnt)[2] > max_w:
-                s = s[:-1]
-            return s + ell
+        def fit_single_line(txt: str, base_size: int, max_w: int, candidates=None):
+            lines, fnt = fit_text_block(draw, txt, max_w, base_size,
+                                        min_size=20, max_lines=1,
+                                        candidates=candidates)
+            return (lines[0] if lines else ""), fnt
 
-        if is_portrait and pills:
+        if is_portrait and pills and not _beauty:
             p_top = stage_rect[3] + 18
-            p_h = 84
+            p_h = 96
             p_gap = 12
             p_w = (content_w - p_gap * (len(pills) - 1)) // len(pills)
             for pi, (pk, pv) in enumerate(pills):
                 px = pad_x + pi * (p_w + p_gap)
-                draw.rounded_rectangle([px, p_top, px + p_w, p_top + p_h], radius=20, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
+                draw.rounded_rectangle([px, p_top, px + p_w, p_top + p_h], radius=20,
+                                       fill=(255, 255, 255) if _beauty else (15, 23, 42),
+                                       outline=(125, 180, 220) if _beauty else (51, 65, 85), width=3 if _beauty else 2)
                 draw.rounded_rectangle([px + 12, p_top + 10, px + 16, p_top + p_h - 10], radius=2, fill=accent)
-                max_pill_txt_w = max(40, p_w - 36)
-                pk_fit = fit_single_line_px(pk, fonts["mono_xs"], max_pill_txt_w)
+                max_pill_txt_w = max(40, p_w - 40)
+                pk_fit, pk_font = fit_single_line(
+                    pk, fonts["bold_xs"].size if (_vacuum_video or _ice_video) else fonts["mono_sm"].size,
+                    max_pill_txt_w, BOLD_FONTS if (_vacuum_video or _ice_video) else MONO_FONTS)
                 pv_raw = str(pv or "").strip()
                 if pv_raw.startswith("~"):
                     pv_raw = "\u2248 " + pv_raw[1:].lstrip()
-                pv_font = fonts["bold_sm"] if draw.textbbox((0, 0), pv_raw, font=fonts["bold_sm"])[2] <= max_pill_txt_w else fonts["bold_xs"]
-                pv_fit = fit_single_line_px(pv_raw, pv_font, max_pill_txt_w)
-                draw.text((px + 26, p_top + 12), pk_fit, font=fonts["mono_xs"], fill=(148, 163, 184))
-                draw.text((px + 26, p_top + (40 if pv_font is fonts["bold_sm"] else 43)), pv_fit, font=pv_font, fill=(255, 255, 255))
+                pv_fit, pv_font = fit_single_line(pv_raw, fonts["bold_md"].size, max_pill_txt_w)
+                draw.text((px + 28, p_top + 8), pk_fit, font=pk_font, fill=(2, 132, 199) if _beauty else (148, 163, 184))
+                draw.text((px + 28, p_top + 40), pv_fit, font=pv_font, fill=(15, 42, 74) if _beauty else (255, 255, 255))
+                _record_drawn_text(f"{pk} {pv}")
             cap_top = p_top + p_h + 18
         elif not is_portrait and pills:
             rx0 = stage_rect[2] + 24
@@ -12247,11 +14893,15 @@ def main() -> None:
                 py = stage_top + pi * (ph + 12)
                 draw.rounded_rectangle([rx0, py, rx0 + rw, py + ph], radius=20, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
                 draw.rounded_rectangle([rx0 + 12, py + 14, rx0 + 17, py + ph - 14], radius=2, fill=accent)
-                draw.text((rx0 + 28, py + 18), fit_single_line_px(pk, fonts["mono_xs"], max_ls_txt_w), font=fonts["mono_xs"], fill=(148, 163, 184))
-                draw.text((rx0 + 28, py + 52), fit_single_line_px(pv, fonts["bold_md"], max_ls_txt_w), font=fonts["bold_md"], fill=(255, 255, 255))
+                _pk, _pkf = fit_single_line(pk, fonts["mono_sm"].size, max_ls_txt_w, MONO_FONTS)
+                _pv, _pvf = fit_single_line(pv, fonts["bold_md"].size, max_ls_txt_w)
+                draw.text((rx0 + 28, py + 18), _pk, font=_pkf, fill=(148, 163, 184))
+                draw.text((rx0 + 28, py + 56), _pv, font=_pvf, fill=(255, 255, 255))
             cap_top = int(h * 0.78)
+        elif _beauty and is_portrait:
+            cap_top = stage_rect[3] + 16
         else:
-            cap_top = stage_rect[3] + 20
+            cap_top = stage_rect[3] + (132 if is_portrait else 20)
 
         # 6. NATURAL KEYWORD-EMPHASIZED CAPTIONS (Zero jarring yellow box on filler words!)
         cues = sc.get("cues", [])
@@ -12259,24 +14909,57 @@ def main() -> None:
             (clean_renderer_text(c, "") for c in (sc.get("conceptCards") or []) if clean_renderer_text(c, "")), "")
         active_cue_txt = _cap_fallback
         cue_prog = t_norm
-        _best_cs = -1.0
-        for c in cues:
-            cs, ce = float(c["startSec"]), float(c["endSec"])
-            if cs <= t_local < ce and cs >= _best_cs:
-                _best_cs = cs
-                active_cue_txt = clean_caption_text(c.get("text"), _cap_fallback)
-                cue_prog = max(0.0, min(1.0, (t_local - cs) / max(0.1, ce - cs)))
+        # minReadableSec spec vòng 106: giữ cue chưa đọc kịp khi cue kế
+        # đến sớm, trừ khi đã qua payoff gate (không che payoff).
+        _cue_txt, _cue_prog = select_caption_cue(
+            cues, t_local, _cap_fallback,
+            payoff_reached=bool(t >= _payoff_gate))
+        if _cue_prog is not None:
+            active_cue_txt, cue_prog = _cue_txt, _cue_prog
 
-        cap_h = int(h * (0.105 if is_portrait else 0.13))
-        draw_natural_viral_caption(draw, (pad_x, cap_top, right_safe_x, cap_top + cap_h), active_cue_txt, cue_prog, accent, fonts["caption"])
+        if _vacuum_video and not _payoff_revealed and is_payoff_leak_text(active_cue_txt):
+            active_cue_txt = " ".join(vacuum_headline_for_stage(
+                _vac_stage, heavy_mode=_vac_heavy_mode))
+        if _birthday_video and not _bday_revealed and any(
+                k in active_cue_txt for k in ("50,7", "50.7", "99,9", "99.9", "253")):
+            active_cue_txt = " ".join(BIRTHDAY_STAGE_HEADLINES[_bday_stage])
+        if _ice_video and not _ice_revealed and is_ice_density_leak_text(active_cue_txt):
+            active_cue_txt = " ".join(ICE_STAGE_HEADLINES[_ice_stage])
+        cap_h = (round(CAPTION_RECT_H * scale) if _beauty
+                 else int(h * (0.105 if is_portrait else 0.13)))
+        _cap_rect = (caption_rect(w, cap_top, cap_h, scale)
+                     if is_portrait else
+                     (pad_x, cap_top, right_safe_x, cap_top + cap_h))
+        draw_natural_viral_caption(draw, _cap_rect, active_cue_txt, cue_prog, accent, fonts["caption"], light=_beauty)
 
         # 7. BALANCED BOTTOM TAKEAWAY & FINAL-2.5s VIRAL FOLLOW/SAVE CTA FOOTER
-        if is_portrait:
+        if _beauty and is_portrait:
+            # Chỉ progress mảnh + takeaway một dòng chữ trực tiếp, không hộp.
+            _py = cap_top + cap_h + 10
+            draw.rounded_rectangle([pad_x, _py, right_safe_x, _py + 8], radius=4, fill=(203, 225, 245))
+            draw.rounded_rectangle([pad_x, _py, pad_x + max(16, int(content_w * global_t_norm)), _py + 8], radius=4, fill=accent)
+            _ft = ("LƯU LẠI ĐỂ ÔN TẬP!" if (total_dur - t) <= 2.5 else
+                   ("a = g = 9,81 m/s²" if (_vacuum_video and t >= _payoff_gate) else
+                    "ĐOÁN ĐI — ĐÁP ÁN Ở CUỐI" if _vacuum_video else
+                    "23 người: 50,7% trùng sinh nhật" if _bday_revealed else
+                    "ĐOÁN ĐI — SỐ Ở CUỐI" if _birthday_video else
+                    "Băng 0,917 < nước 1,000 g/cm³" if _ice_revealed else
+                    "ĐOÁN ĐI — SỐ Ở CUỐI"))
+            _fl, _ff = fit_text_block(draw, _ft, content_w, 40, min_size=30,
+                                      max_lines=1, candidates=BOLD_FONTS)
+            if _fl:
+                _bb = draw.textbbox((0, 0), _fl[0], font=_ff)
+                draw.text(((w - (_bb[2] - _bb[0])) // 2 - _bb[0], _py + 18 - _bb[1]),
+                          _fl[0], font=_ff, fill=(15, 42, 74))
+                _record_drawn_text(_ft)
+        elif is_portrait:
             foot_top = cap_top + cap_h + 18
             foot_h = 84
             is_final_cta = (total_dur - t) <= 2.5
             foot_outline = (52, 211, 153) if is_final_cta else (38, 52, 82)
-            draw.rounded_rectangle([pad_x, foot_top, right_safe_x, foot_top + foot_h], radius=20, fill=(11, 18, 36), outline=foot_outline, width=3 if is_final_cta else 2)
+            draw.rounded_rectangle([pad_x, foot_top, right_safe_x, foot_top + foot_h], radius=20,
+                                   fill=(255, 255, 255) if _beauty else (11, 18, 36),
+                                   outline=foot_outline, width=3 if is_final_cta else 2)
             # Progress bar inside top of takeaway card
             pb_x0, pb_x1, pb_y = pad_x + 20, right_safe_x - 20, foot_top + 14
             draw.rounded_rectangle([pb_x0, pb_y, pb_x1, pb_y + 8], radius=4, fill=(30, 41, 59))
@@ -12286,17 +14969,25 @@ def main() -> None:
                 (sc.get("conceptKeyLine") or takeaway_str) if visual_mode == "concept" else takeaway_str,
                 f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!")
             foot_text = f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!" if is_final_cta else active_takeaway
-            foot_col = (52, 211, 153) if is_final_cta else ((148, 163, 184) if s_idx < len(scenes) - 1 else (250, 204, 21))
+            if _vacuum_video and not is_final_cta:
+                foot_text = ("a = g = 9,81 m/s²" if t >= _payoff_gate
+                             else "ĐOÁN ĐI — ĐÁP ÁN Ở CUỐI")
+            if _ice_video and not is_final_cta:
+                # Footer KEY curated chứa ρ 0,917<1,000 từ frame đầu.
+                foot_text = ("Băng 0,917 < nước 1,000 g/cm³"
+                             if _ice_revealed else "ĐOÁN ĐI — SỐ Ở CUỐI")
+            foot_col = (22, 163, 74) if (_beauty and is_final_cta) else ((15, 42, 74) if _beauty else ((52, 211, 153) if is_final_cta else ((148, 163, 184) if s_idx < len(scenes) - 1 else (250, 204, 21))))
             foot_max_w = max(80, content_w - 40)
-            if draw.textbbox((0, 0), foot_text, font=fonts["mono_xs"])[2] <= foot_max_w:
-                draw.text((pad_x + 20, foot_top + 38), foot_text, font=fonts["mono_xs"], fill=foot_col)
+            f_lines, foot_font = fit_text_block(
+                draw, foot_text, foot_max_w,
+                fonts["bold_sm"].size if (_vacuum_video or _ice_video) else fonts["mono_sm"].size,
+                min_size=20, max_lines=2,
+                candidates=BOLD_FONTS if (_vacuum_video or _ice_video) else MONO_FONTS)
+            if len(f_lines) == 1:
+                draw.text((pad_x + 20, foot_top + 38), f_lines[0], font=foot_font, fill=foot_col)
             else:
-                f_lines = wrap_lines_exact(draw, foot_text, fonts["mono_xs"], foot_max_w, max_lines=2)
-                if len(f_lines) == 1:
-                    draw.text((pad_x + 20, foot_top + 38), fit_single_line_px(foot_text, fonts["mono_xs"], foot_max_w), font=fonts["mono_xs"], fill=foot_col)
-                else:
-                    draw.text((pad_x + 20, foot_top + 30), f_lines[0], font=fonts["mono_xs"], fill=foot_col)
-                    draw.text((pad_x + 20, foot_top + 52), fit_single_line_px(f_lines[1], fonts["mono_xs"], foot_max_w), font=fonts["mono_xs"], fill=foot_col)
+                draw.text((pad_x + 20, foot_top + 30), f_lines[0], font=foot_font, fill=foot_col)
+                draw.text((pad_x + 20, foot_top + 58), f_lines[1], font=foot_font, fill=foot_col)
         else:
             prog_y = cap_top + cap_h + 12
             draw.rounded_rectangle([pad_x, prog_y, right_safe_x, prog_y + 8], radius=4, fill=(30, 41, 59))
