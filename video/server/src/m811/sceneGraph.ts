@@ -165,6 +165,8 @@ const TONES: readonly string[] = ["hot", "cold", "neutral", "accent", "positive"
  */
 const FRAGMENT_WORDS = new Set([
   "troi", "dot", "mat", "be", "nong", "lanh", "am", "chay", "hut", "day",
+  // Mảnh cụm họ vacuum-fall: "vũ" (lông vũ), "sắt" (bi sắt) đứng trần.
+  "vu", "sat",
   "keo", "quay", "truyen", "phat", "hap", "sinh", "tang", "giam", "no",
   "tan", "dong", "chuyen", "bien", "xay", "dien", "giu", "mang", "dua",
   "lam", "gay", "tao", "chua", "gom", "nam", "sang", "toi", "cao", "thap",
@@ -269,8 +271,85 @@ export function isOrbitRelevant(foldedText: string): boolean {
   return (
     /\bquy dao\b|\bquay quanh\b|\bquay vong quanh\b|\bbay quanh\b/.test(t) ||
     /\bchuyen dong tron\b/.test(t) ||
+    /\btram iss\b/.test(t) ||
+    (/\biss\b/.test(t) && /\b(quy dao|trai dat|bay|roi)\b/.test(t)) ||
     (/\b(ve tinh|hanh tinh|mat trang)\b/.test(t) && /\b(quanh|quy dao|hap dan)\b/.test(t)) ||
     (/\bhap dan\b/.test(t) && /\b(quay|quy dao)\b/.test(t))
+  );
+}
+
+/**
+ * Họ vacuum-fall/free-fall (job Vacuum Fall Feather vs Hammer): lông vũ
+ * đối đầu búa/bi sắt khi bỏ lực cản không khí — chân không/Mặt Trăng,
+ * khối lượng tự triệt tiêu nên a = g cho cả hai vật. Nhận diện chặt:
+ * "rơi tự do quanh Trái Đất" (ISS) hay "chân không" trơ (sóng âm/ánh
+ * sáng) không thành họ này nếu thiếu cặp vật rơi/lực cản.
+ */
+export function isVacuumFallRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText);
+  return (
+    /\bvacuum\s*fall\b|\bfeather\s*(?:vs|and)\s*(?:hammer|iron)\b/.test(t) ||
+    (/\bchan khong\b/.test(t) &&
+      /\b(long vu|long chim|bua|bi sat|luc can)\b/.test(t)) ||
+    (/\b(long vu|long chim)\b/.test(t) &&
+      /\b(bua|bi sat|hammer|chan khong|luc can|mat trang)\b/.test(t)) ||
+    (/\bluc can(?: khong khi| khi dong)?\b/.test(t) &&
+      /\b(long|roi|chan khong)\b/.test(t)) ||
+    (/\bmat trang\b/.test(t) && /\b(bua|long)\b/.test(t) &&
+      /\b(tha|roi|cham dat|khong khi)\b/.test(t)) ||
+    (/\bkhoi luong\b/.test(t) && /\btriet tieu\b/.test(t) &&
+      /(\ba\s*=\s*g\b|\bgia toc\b|\broi\b|\bchan khong\b)/.test(t)) ||
+    (/\broi tu do\b/.test(t) &&
+      /\b(long vu|bua|bi sat|luc can)\b/.test(t)) ||
+    (/\broi tu do\b/.test(t) && /\b(vat nang|vat nhe|nang hon|nhe hon)\b/.test(t) &&
+      /\b(chan khong|khong khi)\b/.test(t))
+  );
+}
+
+/**
+ * Họ goldfish-memory (job Goldfish Memory 3 Seconds Myth): cá vàng nhớ
+ * lịch ăn/màu sắc/không gian nhiều tháng, thí nghiệm cần gạt, vùng não
+ * tương đương hồi hải mã, bể rộng/môi trường phong phú. Nhận diện chặt:
+ * "cá" trơ hay "trí nhớ" của chủ đề khác không thành họ này; claim lõi
+ * curated không nhắc cá vàng ("ghi nhớ không gian & màu sắc nhiều
+ * tháng") vẫn thuộc họ nhờ cụm cơ chế đặc trưng đó. Claim tiếng Anh lạc
+ * họ (văn học "protagonist's memories") không có goldfish/memory-myth
+ * đi kèm nên không lọt vào tổ hợp này.
+ */
+export function isGoldfishMemoryRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText);
+  return (
+    (/\bgoldfish\b/.test(t) && /\b(memory|memories|seconds?|myth)\b/.test(t)) ||
+    (/\bca vang\b/.test(t) &&
+      /\b(tri nho|nho 3 giay|3 giay|nhieu thang|thi nghiem|can gat|hoi hai ma|be ca|be rong|binh tron|moi truong phong phu|cang thang man)\b/.test(t)) ||
+    /\bghi nho khong gian\b[^.]{0,40}\bmau sac\b[^.]{0,40}\bnhieu thang\b/.test(t) ||
+    /\bhoc lien ket co dieu kien\b[^.]{0,60}\b(nhieu thang|mau sac|khong gian)\b/.test(t)
+  );
+}
+
+/**
+ * Họ băng nổi (job Ice Floats Why Quiz): cục/lớp băng nổi trên mặt
+ * nước/hồ, mạng liên kết hydro mở, mật độ băng nhỏ hơn nước lỏng, cá
+ * sống dưới lớp băng cách nhiệt. Nhận diện chặt: "băng" trơ (bảng/bằng
+ * đã fold, băng chuyền, sao băng) hay cá vàng/trí nhớ không thành họ này.
+ */
+export function isIceFloatsRelevant(foldedText: string): boolean {
+  const t = stripIncidental(foldedText)
+    .replace(/\bbang (chuyen|nhau|cach|cap|dien tu|noi dung)\b/g, " ")
+    .replace(/\b(?<!vi )sao bang\b(?!\s+noi\b)/g, " ");
+  if (/\bca vang\b/.test(t) && /\b(tri nho|nho 3 giay|nhieu thang)\b/.test(t)) {
+    return false;
+  }
+  return (
+    /\bice\s*floats?\b|\bwhy does ice float\b/.test(t) ||
+    (/\b(cuc bang|khoi bang|vien bang|lop bang|tang bang)\b/.test(t) &&
+      /\b(noi|mat nuoc|mat ho|nuoc long|duoi lop bang|cach nhiet|mat do|khoi luong rieng)\b/.test(t)) ||
+    (/\bbang noi\b/.test(t) &&
+      /\b(nuoc|ho|mat do|lien ket hydro|h-bond|dong dac|ca)\b/.test(t)) ||
+    (/\b(mang lien ket hydro|lien ket hydro|h-bond)\b/.test(t) &&
+      /\b(bang|dong dac|the tich|mat do)\b/.test(t)) ||
+    (/\bmat do bang\b/.test(t) && /\b(nuoc|noi|0[.,]917)\b/.test(t)) ||
+    (/\bca\b[^.]{0,40}\bduoi lop bang\b/.test(t))
   );
 }
 
@@ -318,6 +397,67 @@ export const EXPONENT_ROLES = [
   "atom_exchange",
 ] as const;
 
+/** Role họ quỹ đạo/ISS: tâm, vòng quỹ đạo, vật bay, vận tốc ngang, hấp dẫn, độ cao. */
+export const ORBIT_ROLES = [
+  "orbit_center",
+  "orbit_ring",
+  "orbit_body",
+  "tangential_velocity",
+  "gravity_pull",
+  "orbit_altitude",
+  "orbit_space",
+] as const;
+
+/**
+ * Role họ vacuum-fall/free-fall (primitive "vacuum_fall", phối hợp
+ * renderer làn A): cặp vật rơi lông vũ + búa/bi sắt, mặt đất (Mặt
+ * Trăng), không khí/lực cản, chân không, gia tốc trọng trường và
+ * khối lượng tự triệt tiêu. Kind giữ registry hiện có.
+ */
+export const VACUUM_FALL_ROLES = [
+  "falling_feather",
+  "falling_heavy",
+  "landing_ground",
+  "air_drag",
+  "air_drag_force",
+  "vacuum_space",
+  "gravity_acceleration",
+  "equal_acceleration",
+  "mass_cancellation",
+  // Setup trước payoff: khối lượng ở phía lực hút / phía quán tính
+  // (chưa triệt tiêu — nhãn payoff mass_cancellation chỉ ở payoff).
+  "mass_gravity_side",
+  "mass_inertia_side",
+] as const;
+
+/**
+ * Role họ goldfish-memory: cá vàng trong bể cá, thức ăn/cần gạt/lịch
+ * thí nghiệm, vùng não ghi nhớ, môi trường bể và trục thời gian trí
+ * nhớ nhiều tháng. Kind giữ registry hiện có (container/concept_node/
+ * arrow_flow/timeline_steps), renderer làn A vẽ pictogram cá/bể thật.
+ */
+export const GOLDFISH_MEMORY_ROLES = [
+  "goldfish_body",
+  "fish_tank",
+  "fish_food",
+  "experiment_lever",
+  "experiment_schedule",
+  "memory_brain",
+  "tank_environment",
+  "memory_timeline",
+] as const;
+
+/** Role họ băng nổi: cục băng, lớp băng mặt hồ, nước lỏng, cá dưới băng, mạng mở. */
+export const ICE_FLOATS_ROLES = [
+  "floating_ice",
+  "ice_sheet",
+  "lake_water",
+  "fish_under_ice",
+  "open_lattice",
+  "density_compare",
+  "insulating_layer",
+] as const;
+
 export function isExponentRelevant(foldedText: string): boolean {
   const t = foldedText;
   return (
@@ -337,7 +477,78 @@ const GENERIC_GRAPH_OBJECTS = new Set([
   "gia tri", "khai niem", "khai niem dang xet", "dai luong",
   "dai luong dang xet", "trang thai", "lien ket", "doi tuong",
   "noi dung", "co che", "phan tu", "yeu to", "thong so", "tham so",
+  "vat the", "vat",
+  // Element generic job Vacuum: cụm meta/vai/mảnh ghép, không phải vật
+  // thể thật của cặp lông vũ - búa/bi sắt.
+  "noi dung cua chu de", "cau hoi nguoc", "einstein nang", "ca hai",
+  "tuong duong",
+  // Mảnh ghép job Goldfish: cụm bị cắt ngang khỏi cụm trọn ("lấy thức
+  // ăn" -> "lấy thức", "căng thẳng mạn tính" -> "thẳng mạn tính",
+  // "vùng não tương đương hồi hải mã" -> "vùng não tương đương").
+  "lay thuc", "thang man tinh", "vung nao tuong duong",
 ]);
+
+/**
+ * Nhãn ngoại ngữ chưa Việt hóa trên graph tiếng Việt (job Goldfish:
+ * "protagonist's memories", "initial discussion", "manchurian
+ * Candidate", "seven Days", "his failure", "suppress them" lọt làm
+ * element/node). Cụm ASCII >=2 từ không dấu tiếng Việt là chữ Anh chưa
+ * localize, trừ tên thuật toán/tên riêng đã quen thuộc trong video
+ * tiếng Việt (Binary Search, Merge Sort...) và công thức ký hiệu.
+ */
+const FOREIGN_LABEL_ALLOWLIST = new Set([
+  "binary search", "merge sort", "quick sort", "counting sort",
+  "radix sort", "heap sort", "bubble sort", "hash table",
+  "linked list", "big bang", "mpemba effect",
+]);
+const VI_DIACRITIC_GRAPH_RE = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+export function isForeignGraphLabel(text: string): boolean {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t || VI_DIACRITIC_GRAPH_RE.test(t)) return false;
+  if (/[=<>≈≤≥^]/.test(t) || /\([^)]*\)/.test(t)) return false;
+  const alphaWords = t.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  if (alphaWords.length < 2) return false;
+  if (alphaWords.every((w) => w.replace(/[^A-Za-z]/g, "").length <= 1)) return false;
+  const folded = fold(t).replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (FOREIGN_LABEL_ALLOWLIST.has(folded)) return false;
+  // Tên riêng kèm acronym (trạm ISS viết không dấu vẫn có ISS) không chặn.
+  if (alphaWords.some((w) => /^[A-Z]{2,}$/.test(w.replace(/[^A-Za-z]/g, "")))) return false;
+  return true;
+}
+
+/**
+ * Mảnh ghép máy móc (job ISS, đồng bộ isGenericFragmentLabel của
+ * designPlan): "vật thể ..." generic, "trạm ISS lực", "dẫn Trái Đất",
+ * "tốc quỹ đạo", "tốc ngang", "phi hành". Cụm trọn trọng lực/lực hấp
+ * dẫn/tốc độ/vận tốc ngang/dẫn nhiệt vẫn hợp lệ.
+ */
+export function isGenericFragmentGraphLabel(text: string): boolean {
+  const folded = fold(String(text || ""))
+    .replace(/[?.!,;:"“”'()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!folded) return true;
+  const ws = folded.split(" ");
+  if (ws.length > 6) return false;
+  for (let i = 0; i + 1 < ws.length; i++) {
+    if (ws[i] === "vat" && ws[i + 1] === "the") return true;
+  }
+  const first = ws[0]!;
+  const last = ws[ws.length - 1]!;
+  if (first === "dan" && !["nhiet", "dien"].includes(ws[1] ?? "")) return true;
+  if (first === "toc" && ws[1] !== "do") return true;
+  if (first === "ngang") return true;
+  if (last === "luc" &&
+      !["trong", "ap", "hop", "noi", "ngoai", "dong"].includes(ws[ws.length - 2] ?? "")) {
+    return true;
+  }
+  if (last === "hap") return true;
+  if (last === "dan" && ws[ws.length - 2] !== "hap") return true;
+  if (last === "van") return true;
+  if (["phi hanh", "toc ngang", "cham mat dat", "lo lung"].includes(folded)) return true;
+  return false;
+}
 const GENERIC_GRAPH_FRAMES = [
   "trang thai", "lien ket", "cot ti le", "truc so", "cot gia tri",
   "o du lieu", "buoc xu ly", "qua trinh bien doi", "ket qua",
@@ -354,6 +565,8 @@ export function isGenericGraphLabel(text: string): boolean {
   if (GENERIC_GRAPH_OBJECTS.has(folded) || /^gia tri [a-z]$/.test(folded)) {
     return true;
   }
+  if (isForeignGraphLabel(text)) return true;
+  if (isGenericFragmentGraphLabel(text)) return true;
   const template = folded.match(
     /^(.+?) (la noi co che dien ra|thay doi trang thai|dang bien doi ro dan|duoc doi chieu ro dan)$/
   );
@@ -475,7 +688,10 @@ export function validateSceneGraph(
     isBalanceRelevant(foldedFocus) ||
     isOrbitRelevant(foldedFocus) ||
     isLightningRelevant(foldedFocus) ||
-    isExponentRelevant(foldedFocus);
+    isExponentRelevant(foldedFocus) ||
+    isVacuumFallRelevant(foldedFocus) ||
+    isGoldfishMemoryRelevant(foldedFocus) ||
+    isIceFloatsRelevant(foldedFocus);
   const foldedContext = focusHasFamily ? foldedFocus : fold(`${claimContextText} ${focusText}`);
   const foldedElementText = fold(elements.join(" "));
   // Không có context tường minh: chỉ chặn khi elements tự khai một họ
@@ -517,18 +733,38 @@ export function validateSceneGraph(
     const role = String(node.role ?? "");
     const isPlasmaRole = (LIGHTNING_ROLES as readonly string[]).includes(role);
     const isExponentRole = (EXPONENT_ROLES as readonly string[]).includes(role);
+    const isOrbitRole = (ORBIT_ROLES as readonly string[]).includes(role);
+    const isVacuumRole = (VACUUM_FALL_ROLES as readonly string[]).includes(role);
+    const isGoldfishRole = (GOLDFISH_MEMORY_ROLES as readonly string[]).includes(role);
+    const isIceRole = (ICE_FLOATS_ROLES as readonly string[]).includes(role);
     const gate = GATED_KINDS[String(node.kind)];
-    if (gate || isPlasmaRole || isExponentRole) {
+    if (gate || isPlasmaRole || isExponentRole || isOrbitRole || isVacuumRole || isGoldfishRole || isIceRole) {
       const relevant = isPlasmaRole
         ? isLightningRelevant
         : isExponentRole
           ? isExponentRelevant
-          : gate!;
+          : isOrbitRole
+            ? isOrbitRelevant
+            : isVacuumRole
+              ? isVacuumFallRelevant
+              : isGoldfishRole
+                ? isGoldfishMemoryRelevant
+                : isIceRole
+                  ? isIceFloatsRelevant
+                  : gate!;
       const what = isPlasmaRole
         ? `role "${role}" (kênh plasma sét)`
         : isExponentRole
           ? `role "${role}" (họ số mũ/Avogadro)`
-          : `kind "${String(node.kind)}"`;
+          : isOrbitRole
+            ? `role "${role}" (họ quỹ đạo)`
+            : isVacuumRole
+              ? `role "${role}" (họ vacuum-fall)`
+              : isGoldfishRole
+                ? `role "${role}" (họ goldfish-memory)`
+                : isIceRole
+                  ? `role "${role}" (họ băng nổi)`
+                  : `kind "${String(node.kind)}"`;
       if (foldedContext.trim()) {
         if (!relevant(foldedContext)) {
           errors.push(
@@ -556,7 +792,20 @@ export function validateSceneGraph(
       const exponentSelfAnchored =
         isExponentRole &&
         /\b(co the nguoi|nguyen tu|thang luy thua|so mol|avogadro|phan tu nuoc|trao doi khi|khoi luong)\b/.test(foldedLabel);
-      if (!plasmaSelfAnchored && !exponentSelfAnchored &&
+      const orbitSelfAnchored =
+        (ORBIT_ROLES as readonly string[]).includes(String(node.role ?? "")) &&
+        /\b(trai dat|mat troi|quy dao|tram iss|ve tinh|mat trang|hanh tinh|van toc ngang|luc hap dan|do cao)\b/.test(foldedLabel);
+      const vacuumSelfAnchored =
+        (VACUUM_FALL_ROLES as readonly string[]).includes(String(node.role ?? "")) &&
+        /\b(long vu|long chim|bua|bi sat|khong khi|chan khong|mat dat|mat trang|luc can|khoi luong|gia toc)\b/.test(foldedLabel);
+      const goldfishSelfAnchored =
+        (GOLDFISH_MEMORY_ROLES as readonly string[]).includes(String(node.role ?? "")) &&
+        /\b(ca vang|be ca|thuc an|lich thi nghiem|can gat|hoi hai ma|vung nao|moi truong|tri nho|mau sac)\b/.test(foldedLabel);
+      const iceSelfAnchored =
+        (ICE_FLOATS_ROLES as readonly string[]).includes(String(node.role ?? "")) &&
+        /\b(cuc bang|lop bang|mat ho|nuoc long|ca duoi|mang lien ket hydro|mat do bang|mat do nuoc|day ho|chat ran chim)\b/.test(foldedLabel);
+      if (!plasmaSelfAnchored && !exponentSelfAnchored && !orbitSelfAnchored &&
+          !vacuumSelfAnchored && !goldfishSelfAnchored && !iceSelfAnchored &&
           !foldedElements.some((el) => el && foldedLabel.includes(el))) {
         errors.push(
           `SCENE_GRAPH_LABEL_UNANCHORED: node "${id}" label "${label}" không khớp mechanism element nào (${elements.join(", ")})`
@@ -822,6 +1071,7 @@ const CONCEPT_STOPWORDS = new Set([
   "truyen", "sinh", "xay", "dien", "keo", "day", "giu", "mang", "dua",
   "chi", "con", "van", "dung", "duoc dung", "dang", "tung", "deu", "cang", "khoang", "gan",
   "xa", "cao", "thap", "nhanh", "cham", "manh", "yeu", "khac", "giong",
+  "bay", "dan", "luc", "hap", "toc", "khep", "kin", "hoan", "lung",
   "thuong", "luon", "dau", "cuoi", "ben", "phia", "huong", "the", "is",
   "are", "of", "and", "or", "to", "in", "on", "for", "with", "a", "an",
 ]);
@@ -869,7 +1119,9 @@ function extractClaimConceptsSimple(text: string, elements: string[]): string[] 
   flush();
   const foldedElements = elements.map((e) => fold(e));
   return phrases
-    .filter((ph) => !isMetaLabel(ph.text) && !isPureNumberLabel(ph.text))
+    .filter((ph) => !isMetaLabel(ph.text) && !isPureNumberLabel(ph.text) &&
+      !isGenericGraphLabel(ph.text) &&
+      !/^toc (?!do\b)/.test(fold(ph.text)))
     .sort((a, b) => {
       const aNew = foldedElements.some((el) => fold(a.text).includes(el)) ? 1 : 0;
       const bNew = foldedElements.some((el) => fold(b.text).includes(el)) ? 1 : 0;
@@ -906,6 +1158,8 @@ function repairElement(
     .find(
       (c) =>
         c.split(/\s+/).length >= 2 &&
+        !/[—–]/.test(c) &&
+        !/\b(để|trong|chính|quanh|dạng|thể)$/i.test(c.trim()) &&
         !isFragmentLabel(c) &&
         fold(c).split(/\s+/).includes(foldedEl)
     );
@@ -962,7 +1216,32 @@ function repairElements(
   // tượng thật: thay bằng khái niệm danh từ thật từ claim chưa dùng,
   // không để nhãn graph ghép "trạng thái/liên kết/cột tỉ lệ của giá trị".
   const used = new Set(repaired.map((e) => fold(e)));
+  const foldedCtx = fold(contextText);
+  const contextBodies = [
+    ...(/tram iss|\biss\b/.test(foldedCtx) ? ["trạm ISS"] : []),
+    ...(/ve tinh/.test(foldedCtx) ? ["vệ tinh"] : []),
+    ...(/mat trang/.test(foldedCtx) ? ["Mặt Trăng"] : []),
+    ...(/trai dat/.test(foldedCtx) ? ["Trái Đất"] : []),
+    ...(/quy dao/.test(foldedCtx) ? ["quỹ đạo"] : []),
+    // Họ vacuum-fall: element generic được thay bằng vật thể thật của
+    // cặp rơi, không nhãn "nội dung của chủ đề/câu hỏi ngược/cả hai".
+    ...(/long vu|long chim/.test(foldedCtx) ? ["lông vũ"] : []),
+    ...(/\bbua\b|hammer/.test(foldedCtx) ? ["búa"] : []),
+    ...(/bi sat/.test(foldedCtx) ? ["bi sắt"] : []),
+    ...(/khong khi|luc can/.test(foldedCtx) ? ["không khí"] : []),
+    ...(/mat trang/.test(foldedCtx) ? ["mặt đất Mặt Trăng"] : []),
+    // Họ goldfish-memory: element mảnh/ngoại ngữ được thay bằng cụm
+    // danh từ trọn của bể cá, không "lấy thức/học hành/thẳng mạn tính"
+    // hay nhãn tiếng Anh lạc họ.
+    ...(isGoldfishMemoryRelevant(foldedCtx)
+      ? ["cá vàng", "bể cá", "thức ăn", "lịch thí nghiệm", "vùng não ghi nhớ"]
+      : []),
+    ...(isIceFloatsRelevant(foldedCtx)
+      ? ["cục băng", "lớp băng trên mặt hồ", "cá dưới lớp băng", "nước lỏng", "mạng liên kết hydro"]
+      : []),
+  ];
   const replacements = [
+    ...contextBodies,
     ...concepts,
     ...extractClaimConceptsSimple(contextText, repaired),
   ]
@@ -1005,7 +1284,10 @@ function enrichThinGraph(ctx: DeriveContext): void {
         ctx.concepts
       )
     )
-    .filter((c) => c && !isMetaLabel(c) && !isPureNumberLabel(c) && !isFragmentLabel(c))
+    .filter((c) => c && !isMetaLabel(c) && !isPureNumberLabel(c) && !isFragmentLabel(c) &&
+      !isGenericGraphLabel(c) &&
+      (!isGoldfishMemoryRelevant(ctx.folded) || isGoldfishConceptLabel(c)) &&
+      (!isIceFloatsRelevant(ctx.folded) || isIceConceptLabel(c)))
     .filter((c, i, arr) => arr.findIndex((x) => fold(x) === fold(c)) === i);
   for (const concept of candidates) {
     if (b.nodes.length >= 3) break;
@@ -1323,6 +1605,9 @@ function relevantInScene(
     isOrbitRelevant(ctx.focusFolded) ||
     isLightningRelevant(ctx.focusFolded) ||
     isExponentRelevant(ctx.focusFolded) ||
+    isVacuumFallRelevant(ctx.focusFolded) ||
+    isGoldfishMemoryRelevant(ctx.focusFolded) ||
+    isIceFloatsRelevant(ctx.focusFolded) ||
     /xac suat|ngau nhien|day so|cap so/.test(ctx.focusFolded);
   return !focusHasFamily && relevant(ctx.claimFolded);
 }
@@ -1656,6 +1941,459 @@ function buildExponentScale(ctx: DeriveContext): void {
   }
 }
 
+/**
+ * Họ quỹ đạo/ISS: Trái Đất ở tâm, vòng quỹ đạo khép kín, vật bay thật
+ * (trạm ISS/vệ tinh/Mặt Trăng), mũi tên vận tốc ngang + lực hấp dẫn,
+ * độ cao quỹ đạo theo biến thể. Nhãn tự neo phần tử nó vẽ, không
+ * "vật thể trên quỹ đạo quay" generic.
+ */
+function buildOrbit(ctx: DeriveContext): void {
+  const { b, variant } = ctx;
+  const folded = ctx.folded;
+  const bodyEl =
+    ctx.elements.find((e) => /tram iss|ve tinh|mat trang|hanh tinh/.test(fold(e))) ??
+    (/tram iss|\biss\b/.test(folded) ? "trạm ISS"
+      : /mat trang/.test(folded) ? "Mặt Trăng"
+      : /hanh tinh/.test(folded) ? "hành tinh" : "vệ tinh");
+  const centerEl =
+    ctx.elements.find((e) => /trai dat|mat troi/.test(fold(e))) ??
+    (/mat troi/.test(folded) && !/trai dat/.test(folded) ? "Mặt Trời" : "Trái Đất");
+  const center = b.add("concept_node", centerEl, {
+    role: "orbit_center",
+    anchor: false,
+    state: { tone: "accent", ratio: 0.9 },
+  });
+  const ring = b.add("orbit", `quỹ đạo ${bodyEl} quanh ${centerEl}`, {
+    role: "orbit_ring",
+    anchor: false,
+    state: { tone: "neutral", ratio: 0.75 },
+  });
+  const body = b.add("concept_node", bodyEl, {
+    role: "orbit_body",
+    anchor: false,
+    state: { tone: "positive", ratio: 0.6 },
+  });
+  b.edge(ring, center, "connects", `quỹ đạo quanh ${centerEl}`);
+  b.edge(body, ring, "connects", `${bodyEl} trên quỹ đạo`);
+  const addVelocity = (): string =>
+    b.add("arrow_flow", `vận tốc ngang của ${bodyEl}`, {
+      role: "tangential_velocity",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+  const addGravity = (): string =>
+    b.add("arrow_flow", `lực hấp dẫn kéo ${bodyEl}`, {
+      role: "gravity_pull",
+      anchor: false,
+      state: { tone: "negative" },
+    });
+  const addAltitude = (): string =>
+    b.add("number_line", `độ cao quỹ đạo của ${bodyEl}`, {
+      role: "orbit_altitude",
+      anchor: false,
+      state: { tone: "neutral", ratio: 0.5 },
+    });
+  const sub = Math.floor(Math.abs(ctx.sceneIndex) / 3) % 3;
+  // Vận tốc ngang + lực hấp dẫn là hai mũi tên cơ chế cốt lõi, luôn có;
+  // độ cao quỹ đạo luân phiên theo biến thể để signature không lặp.
+  const velocity = addVelocity();
+  b.edge(velocity, body, "flows_to",
+    variant === 2 ? "hướng bay ngang theo quỹ đạo" : "bay ngang giữ quỹ đạo");
+  const gravity = addGravity();
+  b.edge(gravity, variant === 2 ? center : body, "flows_to",
+    variant === 2 ? `hấp dẫn hướng về ${centerEl}` : `hấp dẫn kéo ${bodyEl} xuống`);
+  if (variant === 1 || sub === 0) {
+    const altitude = addAltitude();
+    b.edge(altitude, variant === 1 ? ring : body, "beside", "độ cao trên mặt đất");
+  }
+}
+
+/**
+ * Tổ hợp vacuum-fall/free-fall (primitive "vacuum_fall" cho renderer
+ * làn A): lông vũ + búa/bi sắt rơi song song xuống mặt đất (Mặt
+ * Trăng), mũi tên gia tốc trọng trường chung; biến thể luân phiên
+ * chân không quanh cặp vật / không khí + lực cản đẩy ngược lông vũ /
+ * thanh gia tốc bằng nhau + khối lượng tự triệt tiêu. Số gia tốc chỉ
+ * lấy từ claim (9,81 m/s²), không bịa số.
+ */
+function buildVacuumFall(ctx: DeriveContext): void {
+  const { b } = ctx;
+  const folded = ctx.folded;
+  const featherEl =
+    ctx.elements.find((e) => /long vu|long chim/.test(fold(e))) ?? "lông vũ";
+  const heavyEl =
+    ctx.elements.find((e) => /^(bua|bi sat)$/.test(fold(e))) ??
+    (/\bbua\b|hammer|mat trang|apollo/.test(folded) ? "búa" : "bi sắt");
+  const groundEl =
+    ctx.elements.find((e) => /mat dat/.test(fold(e))) ??
+    (/mat trang/.test(folded) ? "mặt đất Mặt Trăng" : "mặt đất");
+  // Biến thể nhãn theo scene: cùng mode air_drag qua nhiều scene
+  // vẫn khác signature thật (nhãn/edge đổi theo trọng tâm), không
+  // lặp nguyên trạng graph >=3 scene (VISUAL_REPEATED_ACROSS_CLAIMS).
+  const v = Math.abs(ctx.sceneIndex) % 3;
+  const w = Math.floor(Math.abs(ctx.sceneIndex) / 3) % 3;
+  const feather = b.add("concept_node", [
+    `${featherEl} rơi xuống`,
+    `${featherEl} đang rơi`,
+    `${featherEl} lao xuống`,
+  ][w]!, {
+    role: "falling_feather",
+    anchor: false,
+    state: { tone: "positive", ratio: [0.6, 0.5, 0.7][v]! },
+  });
+  const heavy = b.add("concept_node", [
+    `${heavyEl} rơi xuống`,
+    `${heavyEl} đang rơi`,
+    `${heavyEl} lao xuống`,
+  ][w]!, {
+    role: "falling_heavy",
+    anchor: false,
+    state: { tone: "accent", ratio: [0.6, 0.7, 0.5][v]! },
+  });
+  const groundLabel = groundEl === "mặt đất"
+    ? ["mặt đất", "mặt đất phía dưới", "vạch đích mặt đất"][w]!
+    : groundEl;
+  const ground = b.add("layer_stack", groundLabel, {
+    role: "landing_ground",
+    anchor: false,
+    state: { tone: "neutral", level: [0.15, 0.1, 0.2][v]! },
+  });
+  const gravity = b.add(
+    "arrow_flow",
+    [
+      `gia tốc trọng trường kéo ${featherEl} và ${heavyEl} xuống`,
+      `trọng trường kéo ${featherEl} và ${heavyEl} xuống`,
+      `gia tốc trọng trường hút ${featherEl} và ${heavyEl} xuống`,
+    ][v]!,
+    { role: "gravity_acceleration", anchor: false, state: { tone: "negative" } }
+  );
+  b.edge(feather, ground, "flows_to", `${featherEl} chạm ${groundEl}`);
+  b.edge(heavy, ground, "flows_to", `${heavyEl} chạm ${groundEl}`);
+  b.edge(gravity, feather, "flows_to",
+    ["gia tốc chung cho lông vũ", "trọng trường kéo lông vũ xuống",
+     "lực hút tác dụng lên lông vũ"][v]!);
+  b.edge(gravity, heavy, "flows_to",
+    [`gia tốc chung cho ${heavyEl}`, `trọng trường kéo ${heavyEl} xuống`,
+     `lực hút tác dụng lên ${heavyEl}`][v]!);
+  // Mode graph neo đúng process đang hiện (chữ sát visual), thứ tự
+  // theo nội dung process thật: process không khí cản (kể cả khi
+  // nhắc "chạm đất trước trong không khí") vẽ air_drag, không vẽ
+  // vacuum_space; thanh gia tốc bằng nhau + khối lượng tự triệt
+  // tiêu là mệnh đề payoff, chỉ vẽ khi process thật sự chứa mệnh
+  // đề đó; process setup khối lượng hai vế vẽ hai phía lực hút/
+  // quán tính, không kéo nhãn payoff lên hình trước mốc.
+  const processFolded = fold(ctx.mechanism.process ?? "");
+  const mode = /tu triet tieu|gia toc con lai|bang nhau/.test(processFolded)
+    ? 2
+    : /ca hai ve|phia luc hut|phia quan tinh/.test(processFolded) ||
+        (/luc hut|quan tinh/.test(processFolded) &&
+          ctx.elements.some((e) => /khoi luong/.test(fold(e))))
+      ? 3
+      : /luc can|khong khi can|can long|giu cham|giu lai/.test(processFolded) &&
+          !/chan khong/.test(processFolded)
+        ? 1
+        : /chan khong|mat trang|cung luc|cung nhip/.test(processFolded)
+          ? 0
+          : /khong khi/.test(processFolded)
+            ? 1
+            // Không tín hiệu process: theo elements đang khai (chân
+            // không -> vacuum_space, không khí -> air_drag), không
+            // bao giờ tự vẽ mode payoff mass_cancellation.
+            : ctx.elements.some((e) => /chan khong/.test(fold(e)))
+              ? 0
+              : 1;
+  if (mode === 1) {
+    const air = b.add("particle_field", [
+      `không khí quanh ${featherEl}`,
+      `lớp không khí cản ${featherEl}`,
+      `không khí bao quanh ${featherEl} và ${heavyEl}`,
+    ][v]!, {
+      role: "air_drag",
+      anchor: false,
+      state: { tone: "neutral", ratio: [0.8, 0.7, 0.9][v]! },
+    });
+    const drag = b.add(
+      "arrow_flow",
+      [
+        `lực cản không khí đẩy ngược ${featherEl}`,
+        `lực cản giữ ${featherEl} lại phía trên`,
+        `không khí đẩy ngược lên ${featherEl}`,
+      ][v]!,
+      { role: "air_drag_force", anchor: false, state: { tone: "negative" } }
+    );
+    b.edge(air, feather, "connects",
+      ["không khí bao quanh lông vũ", "lớp không khí chạm vào lông vũ",
+       "không khí bao quanh cả hai vật"][v]!);
+    b.edge(drag, feather, "causes",
+      ["lực cản giữ lông vũ lại", "lực cản làm lông vũ chậm lại",
+       "không khí đẩy lông vũ ngược lên"][v]!);
+  } else if (mode === 3) {
+    const gravitySide = b.add(
+      "bar_compare",
+      "khối lượng ở phía lực hút",
+      { role: "mass_gravity_side", anchor: false, state: { tone: "accent" } }
+    );
+    const inertiaSide = b.add(
+      "concept_node",
+      "khối lượng ở phía quán tính",
+      { role: "mass_inertia_side", anchor: false, state: { tone: "positive" } }
+    );
+    b.edge(gravitySide, gravity, "causes",
+      "khối lượng quyết định lực hút kéo xuống");
+    b.edge(inertiaSide, heavy, "connects",
+      "quán tính chống lại gia tốc của vật nặng");
+    b.edge(inertiaSide, feather, "connects",
+      "quán tính của lông vũ nhỏ hơn nhiều");
+  } else if (mode === 2) {
+    const accel = decimalNumbersIn(ctx.claimText).find((n) => n > 1 && n < 30);
+    const equal = b.add(
+      "bar_compare",
+      `gia tốc của ${featherEl} và ${heavyEl} bằng nhau`,
+      {
+        role: "equal_acceleration",
+        anchor: false,
+        ...(accel !== undefined ? { values: [accel, accel] } : {}),
+      }
+    );
+    const mass = b.add("concept_node", "khối lượng tự triệt tiêu", {
+      role: "mass_cancellation",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+    b.edge(equal, feather, "beside", "gia tốc lông vũ bằng gia tốc vật nặng");
+    b.edge(mass, equal, "causes", "khối lượng triệt tiêu nên gia tốc bằng nhau");
+  } else {
+    const vacuum = b.add(
+      "particle_field",
+      [
+        `chân không quanh ${featherEl} và ${heavyEl}`,
+        "khoảng chân không quanh hai vật rơi",
+        "chân không không còn lực cản",
+      ][v]!,
+      {
+        role: "vacuum_space",
+        anchor: false,
+        state: { tone: "neutral", ratio: 0 },
+      }
+    );
+    b.edge(vacuum, feather, "connects",
+      ["không còn lực cản quanh lông vũ", "chân không bao quanh lông vũ",
+       "lông vũ rơi tự do trong chân không"][v]!);
+    b.edge(vacuum, heavy, "connects",
+      [`không còn lực cản quanh ${heavyEl}`, `chân không bao quanh ${heavyEl}`,
+       `${heavyEl} rơi tự do trong chân không`][v]!);
+  }
+}
+
+/**
+ * Tổ hợp goldfish-memory: cá vàng thật trong bể cá, cộng đúng đối
+ * tượng trọng tâm scene đang nói — cần gạt + lịch thí nghiệm + thức
+ * ăn (bằng chứng hành vi), vùng não ghi nhớ/hồi hải mã (cơ chế định
+ * vị), môi trường phong phú/bể rộng (ý nghĩa nuôi dưỡng), hoặc trục
+ * thời gian trí nhớ nhiều tháng (payoff). Nhãn là cụm danh từ trọn
+ * tiếng Việt tự neo phần tử nó vẽ; không hộp chữ mảnh/ngoại ngữ.
+ */
+
+/**
+ * Họ băng nổi: hồ cắt ngang pictogram — cục/lớp băng lớn trên mặt hồ,
+ * nước lỏng và cá lớn dưới lớp băng; mạng hydro chỉ là node phụ thưa,
+ * không graph chấm chiếm sân. Mode theo trọng tâm scene.
+ */
+function buildIceFloats(ctx: DeriveContext): void {
+  const { b, claimText, variant } = ctx;
+  const focus = `${ctx.focusFolded} ${fold(ctx.mechanism.process ?? "")}`;
+  const densities = densityNumbersIn(claimText);
+  const lake = b.add("container", "mặt hồ mùa đông", {
+    role: "lake_water", anchor: false, state: { tone: "neutral", level: 0.62 },
+  });
+  const ice = b.add("solid_block", "cục băng trên mặt hồ", {
+    role: "floating_ice", anchor: false,
+    state: { tone: "cold", ratio: 0.917 },
+  });
+  const sheet = b.add("layer_stack", "lớp băng trên mặt hồ", {
+    role: /cach nhiet|duoi lop bang|4\s*°?\s*c|day ho/.test(focus)
+      ? "insulating_layer" : "ice_sheet",
+    anchor: false, state: { tone: "cold" },
+  });
+  const fish = b.add("concept_node", "cá dưới lớp băng", {
+    role: "fish_under_ice", anchor: false, state: { tone: "accent", ratio: 0.7 },
+  });
+  b.edge(ice, lake, "above", "cục băng nổi trên mặt hồ");
+  b.edge(sheet, lake, "above", "lớp băng phủ mặt hồ");
+  b.edge(fish, sheet, "inside", "cá bơi dưới lớp băng");
+  b.edge(fish, lake, "inside", "nước dưới lớp băng còn lỏng");
+  // Node nhấn xoay theo variant để graph không lặp nguyên trạng qua
+  // nhiều scene cùng sân hồ: mạng mở / cột mật độ / đáy hồ / chất rắn
+  // chìm — vẫn pictogram hồ băng cá làm hình chính.
+  const emphasis = ((variant % 4) + 4) % 4;
+  const addLattice = () => {
+    const lattice = b.add("node_link", "mạng liên kết hydro dạng mở", {
+      role: "open_lattice", anchor: false, state: { tone: "cold" },
+    });
+    b.edge(lattice, ice, "inside", "khoảng trống trong mạng làm băng nhẹ hơn");
+  };
+  const addDensityBar = () => {
+    if (densities.length < 2) { addLattice(); return; }
+    const bar = b.add("bar_compare", "mật độ băng và mật độ nước lỏng", {
+      role: "density_compare", anchor: false, values: densities.slice(0, 2),
+    });
+    b.edge(bar, ice, "beside", "mật độ băng nhỏ hơn mật độ nước");
+  };
+  const addBottom = () => {
+    const bottom = b.add("layer_stack", "đáy hồ dưới nước lỏng", {
+      role: "insulating_layer", anchor: false, state: { tone: "neutral" },
+    });
+    b.edge(bottom, lake, "inside", "nước đặc nhất chìm xuống đáy hồ");
+    b.edge(fish, bottom, "above", "cá bơi trên đáy hồ");
+  };
+  const addSinkingSolid = () => {
+    const solid = b.add("solid_block", "chất rắn chìm xuống đáy hồ", {
+      role: "floating_ice", anchor: false, state: { tone: "accent", ratio: 0.4 },
+    });
+    b.edge(solid, lake, "inside", "chất rắn thường chìm, băng thì nổi");
+    b.edge(solid, ice, "contrasts", "băng là ngoại lệ nổi trên mặt hồ");
+  };
+  if (/cach nhiet|duoi lop bang|day ho/.test(focus) && emphasis !== 1) {
+    addBottom();
+  } else if (emphasis === 0) {
+    addLattice();
+  } else if (emphasis === 1) {
+    addDensityBar();
+  } else if (emphasis === 2) {
+    addBottom();
+  } else {
+    addSinkingSolid();
+  }
+  // Sub-variant theo vòng scene (plan dài 15 scene): thêm node nhấn
+  // thứ hai thật khác để signature không lặp nguyên trạng >=3 scene.
+  const sub = Math.floor(Math.abs(ctx.sceneIndex) / 3) % 3;
+  if (sub === 1) {
+    if (emphasis === 1) addBottom(); else addDensityBar();
+  } else if (sub === 2) {
+    if (emphasis === 3) addLattice(); else addSinkingSolid();
+  }
+}
+
+function isIceConceptLabel(label: string): boolean {
+  return /\b(cuc bang|lop bang|mat ho|nuoc long|ca duoi lop bang|mang lien ket hydro|day ho|nuoc duoi lop bang)\b/.test(fold(label));
+}
+
+function buildGoldfishMemory(ctx: DeriveContext): void {
+  const { b, variant } = ctx;
+  const processFolded = fold(ctx.mechanism.process ?? "");
+  const focus = `${ctx.focusFolded} ${processFolded}`;
+  const tank = b.add("container", "bể cá của cá vàng", {
+    role: "fish_tank",
+    anchor: false,
+    state: { tone: "neutral", level: 0.7 },
+  });
+  const fish = b.add("concept_node", "cá vàng trong bể cá", {
+    role: "goldfish_body",
+    anchor: false,
+    state: { tone: "accent", ratio: 0.6 },
+  });
+  b.edge(fish, tank, "inside", "cá vàng bơi trong bể cá");
+  const addFood = (): string =>
+    b.add("concept_node", "thức ăn cho cá vàng", {
+      role: "fish_food",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+  const addLever = (): string =>
+    b.add("arrow_flow", "cần gạt thức ăn trong bể cá", {
+      role: "experiment_lever",
+      anchor: false,
+      state: { tone: "accent" },
+    });
+  const addSchedule = (): string =>
+    b.add("timeline_steps", "lịch thí nghiệm của cá vàng", {
+      role: "experiment_schedule",
+      anchor: false,
+      state: { tone: "neutral" },
+    });
+  const addBrain = (): string =>
+    b.add("node_link", "vùng não ghi nhớ của cá vàng", {
+      role: "memory_brain",
+      anchor: false,
+      state: { tone: "positive" },
+    });
+  const addEnvironment = (): string =>
+    b.add("particle_field", "môi trường phong phú trong bể cá", {
+      role: "tank_environment",
+      anchor: false,
+      state: { tone: "positive", ratio: 0.8 },
+    });
+  const addTimeline = (): string =>
+    b.add("timeline_steps", "trí nhớ nhiều tháng của cá vàng", {
+      role: "memory_timeline",
+      anchor: false,
+      state: { tone: "accent" },
+    });
+  // Mode neo đúng process/objective đang hiện (chữ sát visual); không
+  // tín hiệu rõ thì luân phiên biến thể để signature không lặp.
+  const sub = Math.floor(Math.abs(ctx.sceneIndex) / 3) % 3;
+  const mode = /khong phai|khong quen sau ba giay/.test(focus)
+    ? 0
+    : /be rong|moi truong|cang thang|binh.*nho|vat can/.test(focus)
+      ? 3
+      : /hai ma|vung nao|dinh vi|khong gian/.test(focus) &&
+          !/can gat|lich thi nghiem|lich an/.test(focus)
+        ? 2
+        : /can gat|lich thi nghiem|lich an|dung gio/.test(focus)
+          ? 1
+          : /nhieu thang|tri nho dai han/.test(focus)
+            ? 0
+            : (variant + sub) % 4;
+  if (mode === 1) {
+    const lever = addLever();
+    const schedule = addSchedule();
+    const food = addFood();
+    b.edge(lever, fish, "beside", "cá vàng ấn cần gạt đúng giờ");
+    b.edge(schedule, lever, "flows_to", "lịch thí nghiệm lặp lại mỗi ngày");
+    b.edge(food, fish, "flows_to", "thức ăn thưởng cho cá vàng");
+  } else if (mode === 2) {
+    const brain = addBrain();
+    const schedule = addSchedule();
+    b.edge(brain, fish, "connects", "vùng não ghi nhớ giúp cá vàng định vị");
+    b.edge(schedule, brain, "flows_to", "bài học liên kết được ghi nhớ nhiều tháng");
+    if (variant === 1) {
+      const food = addFood();
+      b.edge(food, brain, "connects", "màu sắc gắn với thức ăn trong bể cá");
+    }
+  } else if (mode === 3) {
+    const environment = addEnvironment();
+    const timeline = addTimeline();
+    b.edge(environment, tank, "inside", "môi trường phong phú kích thích trí nhớ cá vàng");
+    b.edge(timeline, fish, "beside", "cá vàng cảm nhận không gian trong bể cá");
+    if (variant === 2) {
+      const brain = addBrain();
+      b.edge(brain, environment, "connects", "vùng não ghi nhớ cần môi trường phong phú");
+    }
+  } else {
+    const timeline = addTimeline();
+    const food = addFood();
+    b.edge(timeline, fish, "beside", "trí nhớ cá vàng kéo dài nhiều tháng");
+    b.edge(food, fish, "flows_to", "cá vàng nhớ lịch ăn và màu sắc");
+    if (variant === 0) {
+      const schedule = addSchedule();
+      b.edge(schedule, timeline, "flows_to", "lịch thí nghiệm chứng minh trí nhớ dài hạn");
+    }
+  }
+}
+
+/**
+ * Concept phụ cho graph goldfish chỉ được là cụm danh từ trọn của họ
+ * này; concept trích máy móc từ claim ("học hành", "đường hồi hải",
+ * "cảm nhận", "thẳng kiểm chứng") là mảnh ghép, không thành node.
+ */
+function isGoldfishConceptLabel(label: string): boolean {
+  const folded = fold(label);
+  if (/\b(hoc hanh|thang|duong hoi|cam nhan|tuong duong|lay thuc)\b/.test(folded)) {
+    return false;
+  }
+  return /\b(ca vang|be ca|thuc an|lich thi nghiem|can gat|vung nao|hoi hai ma|moi truong phong phu|mau sac trong be|tri nho dai han)\b/.test(folded);
+}
+
 function buildGenericFamily(ctx: DeriveContext): boolean {
   const { b, claimText, variant } = ctx;
   const el0 = ctx.elements[0]!;
@@ -1664,6 +2402,22 @@ function buildGenericFamily(ctx: DeriveContext): boolean {
   const soundFocus =
     isWaveRelevant(ctx.focusFolded) &&
     /am thanh|tieng sam|dao dong/.test(ctx.focusFolded);
+  // Vacuum-fall thắng balance/orbit nhắc thoáng ("khối lượng triệt
+  // tiêu" từng dựng cân thăng bằng, Mặt Trăng từng dựng quỹ đạo).
+  if (relevantInScene(ctx, isVacuumFallRelevant)) {
+    buildVacuumFall(ctx);
+    return true;
+  }
+  // Goldfish-memory thắng concept chain generic: cá vàng/bể cá/thức
+  // ăn/lịch thí nghiệm là vật thể thật, không hộp chữ mảnh/ngoại ngữ.
+  if (relevantInScene(ctx, isGoldfishMemoryRelevant)) {
+    buildGoldfishMemory(ctx);
+    return true;
+  }
+  if (relevantInScene(ctx, isIceFloatsRelevant)) {
+    buildIceFloats(ctx);
+    return true;
+  }
   if (relevantInScene(ctx, isLightningRelevant) && !soundFocus) {
     buildLightning(ctx);
     return true;
@@ -1724,22 +2478,7 @@ function buildGenericFamily(ctx: DeriveContext): boolean {
     return true;
   }
   if (relevantInScene(ctx, isOrbitRelevant)) {
-    const orbit = b.add("orbit", `${el0} trên quỹ đạo quay`, { role: "orbit" });
-    const center = b.add(
-      "concept_node",
-      variant === 1 ? `tâm quỹ đạo của ${el0}` : el0,
-      { role: "orbit_center" }
-    );
-    b.edge(orbit, center, "connects");
-    if (variant === 2) {
-      const stars = b.add("particle_field", `không gian quanh quỹ đạo của ${el0}`, {
-        role: "orbit_space",
-      });
-      b.edge(stars, orbit, "connects");
-    } else {
-      const arrow = b.add("arrow_flow", `hướng chuyển động của ${el0}`, { role: "motion" });
-      b.edge(arrow, orbit, "flows_to");
-    }
+    buildOrbit(ctx);
     return true;
   }
   if (/day so|cap so cong|cap so nhan|so hang|fibonacci/.test(ctx.folded)) {
@@ -1866,7 +2605,20 @@ export function deriveSceneGraph(params: {
     "two_state_comparison",
     "ratio_board",
   ].includes(params.mechanism.primitive);
-  if (lightningFocus && genericPrimitive) {
+  const vacuumFocus = isVacuumFallRelevant(ctx.focusFolded);
+  const goldfishFocus = isGoldfishMemoryRelevant(ctx.focusFolded);
+  const iceFocus = isIceFloatsRelevant(ctx.focusFolded) ||
+    params.mechanism.primitive === "ice_floats";
+  if (vacuumFocus && genericPrimitive) {
+    buildVacuumFall(ctx);
+  } else if (goldfishFocus && genericPrimitive) {
+    buildGoldfishMemory(ctx);
+  } else if (iceFocus && (genericPrimitive ||
+      ["buoyancy_density", "molecular_lattice", "stratified_layers"].includes(params.mechanism.primitive))) {
+    // Họ băng nổi thắng graph chấm lattice/buoyancy/layers của artifact
+    // bệnh: cùng sân hồ pictogram băng/cá, không node-link dày đặc.
+    buildIceFloats(ctx);
+  } else if (lightningFocus && genericPrimitive) {
     buildLightning(ctx);
   } else switch (params.mechanism.primitive) {
     case "buoyancy_density":
@@ -1880,6 +2632,18 @@ export function deriveSceneGraph(params: {
       break;
     case "exponent_scale":
       buildExponentScale(ctx);
+      break;
+    case "orbit_mechanism":
+      buildOrbit(ctx);
+      break;
+    case "vacuum_fall":
+      buildVacuumFall(ctx);
+      break;
+    case "goldfish_memory":
+      buildGoldfishMemory(ctx);
+      break;
+    case "ice_floats":
+      buildIceFloats(ctx);
       break;
     case "two_state_comparison":
       buildTwoState(ctx);
@@ -1924,15 +2688,37 @@ export function deriveSceneGraph(params: {
     ]
       .map((c) => sanitizeNodeLabel(String(c).trim(), fold(contextText)))
       .filter((c) => c && !isGenericGraphLabel(c) && !isFragmentLabel(c) &&
-        !isMetaLabel(c) && !isPureNumberLabel(c));
+        !isMetaLabel(c) && !isPureNumberLabel(c) &&
+        c.split(/\s+/).length >= 2 &&
+        // Concept chứa đơn vị/công thức ("m/s² lông vũ") là mảnh
+        // trích claim, không phải node khái niệm trọn nghĩa.
+        !/(m\/s|km\/s|°c|%|\d)/i.test(c) &&
+        (!isGoldfishMemoryRelevant(foldedAll) || isGoldfishConceptLabel(c)) &&
+        (!isIceFloatsRelevant(foldedAll) || isIceConceptLabel(c)) &&
+        !/^(dụ|uốn|thành|kéo|bay|chạm|cong|dẫn|tốc|ngang|phi|hành|lơ|khép|hoàn)$/i.test(
+          c.split(/\s+/)[0]!));
     const extraKinds = ["particle_field", "node_link", "arrow_flow", "concept_node"] as const;
-    for (let k = 0; k < extraCount && labelPool.length > 0; k++) {
+    let addedExtra = 0;
+    for (let k = 0; k < labelPool.length && addedExtra < extraCount &&
+        b.nodes.length < 6; k++) {
       const concept = labelPool[(sceneIdx + k) % labelPool.length]!;
-      const existing = new Set(b.nodes.map((n) => fold(n.label)));
-      const label = existing.has(fold(concept))
-        ? `${concept} trong cơ chế`
-        : concept;
-      if (existing.has(fold(label))) continue;
+      const existingLabels = b.nodes.map((n) => fold(n.label));
+      // Concept đã được node hiện có thể hiện: bỏ qua, không sinh node
+      // trùng "X trong cơ chế"/"X — element" chỉ để đổi signature.
+      if (existingLabels.some((l) => l.includes(fold(concept)) ||
+          fold(concept).includes(l))) continue;
+      // Concept là ghép tên element ("lông vũ búa" từ objective) không
+      // phải khái niệm mới: bỏ, không sinh node nhãn mảnh ghép.
+      const elementWords = new Set(
+        safeElements.flatMap((el) => fold(el).split(" "))
+      );
+      const conceptWords = fold(concept).split(" ").filter(Boolean);
+      if (conceptWords.length >= 2 &&
+          conceptWords.every((w) => elementWords.has(w)) &&
+          !safeElements.some((el) => fold(el) === fold(concept))) continue;
+      if (/(trạm|bạn|iss)$/i.test(concept) && !/trạm iss$/i.test(concept)) continue;
+      const label = concept;
+      addedExtra += 1;
       const id = b.add(extraKinds[(sceneIdx + k) % extraKinds.length]!, label, {
         role: "claim_concept",
       });

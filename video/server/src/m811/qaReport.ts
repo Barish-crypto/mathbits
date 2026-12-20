@@ -36,6 +36,7 @@ import {
   payoffPropositionIssues,
   derivePayoffProposition,
   stripRoleLabelPrefix,
+  hasCaptionRolePrefix,
   sceneGraphSignature,
   isSupportedMechanismPrimitive,
   maskPayoffNumbers,
@@ -44,6 +45,7 @@ import {
   SCENE_LAYOUT_MODES,
   type DesignPlan,
 } from "./designPlan.js";
+import { classifyPostPackageIssueCode, validateDesignPlanBottomCaptions, validateDesignPlanPackaging } from "./postPackage.js";
 import type { TopicBrief } from "./topicBrief.js";
 import type { UnifiedVerificationReport } from "./unifiedContentVerifier.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
@@ -317,12 +319,20 @@ function assessSceneGraphForQa(mechanism: unknown): SceneGraphQa {
     "avogadro_constant", "body_mass", "water_molecule", "element_atom",
     "atom_exchange",
   ]);
+  const iceRoles = new Set([
+    "floating_ice", "ice_sheet", "lake_water", "fish_under_ice",
+    "open_lattice", "density_compare", "insulating_layer",
+  ]);
   const unanchoredLabels = nodes
     .filter((n) => {
       const label = normalizeGraphLabel(n.label);
       if (!label) return true;
       if (exponentRoles.has(n.role) &&
           /\b(co the nguoi|nguyen tu|thang luy thua|so mol|avogadro|phan tu nuoc|trao doi khi|khoi luong)\b/.test(label)) {
+        return false;
+      }
+      if (iceRoles.has(n.role) &&
+          /\b(cuc bang|lop bang|mat ho|nuoc long|ca duoi|mang lien ket hydro|mat do bang|mat do nuoc|day ho|chat ran chim)\b/.test(label)) {
         return false;
       }
       return !elements.some((el) =>
@@ -502,6 +512,66 @@ export function payoffStatLeaks(plan: DesignPlan): string[] {
     }
   }
   return leaks;
+}
+
+
+/**
+ * Cổng publishable TikTok (làn 18, job ISS 2026-12-19): QA 95 cho video
+ * 90s music-only xoay vòng 4 claim, nhãn template/mảnh, caption vai,
+ * payoff ở 80s, cover cụt, caption thừa "1." là chấm quá dễ. Các helper
+ * dưới bắt đúng họ bệnh đó ở tầng QA: lỗi cổng là error chặn
+ * publishable, nhiều lỗi cổng thì trần điểm 84.
+ */
+function publishGateNorm(text: unknown): string {
+  return normalizeGraphLabel(text).replace(/\?/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function eventCoreLabel(label: string): string {
+  let t = publishGateNorm(label);
+  // publishGateNorm đã xoá dấu hai chấm: bóc tiền tố pha theo cụm cụ thể.
+  t = t.replace(
+    /^(khi bien doi tiep dien|khi trang thai ro dan|khi doi chieu ket qua|khi kiem chung lai|luc bat dau|o trang thai cuoi|khi trang thai thay doi)\s+/,
+    ""
+  );
+  t = t.replace(/\s+(khi bien doi tiep dien|khi trang thai ro dan|khi doi chieu ket qua|khi kiem chung lai|o trang thai cuoi)$/, "");
+  t = t.replace(/\s*\(buoc [a-z]+\)$/, "");
+  return t.trim();
+}
+
+const PUBLISH_TEMPLATE_CORES = new Set([
+  "trang thai doi dan", "dieu kien dang xet", "tinh huong kiem chung",
+  "doi chieu hai phia", "co che dang dien ra tren hinh",
+  "luc lam vat doi chuyen dong", "su that o 400 km",
+]);
+
+function publishLabelFragmentHits(plan: DesignPlan): string[] {
+  const hits: string[] = [];
+  for (const sc of plan.scenes ?? []) {
+    const mech = sc.visual?.mechanism;
+    const surfaces: Array<[string, string]> = [
+      ...(mech?.elements ?? []).map((t) => ["element", t] as [string, string]),
+      ...(((mech as { graph?: { nodes?: Array<{ label?: string }> } } | undefined)?.graph?.nodes ?? [])
+        .map((n) => ["node", String(n.label ?? "")] as [string, string])),
+    ];
+    for (const [kind, raw] of surfaces) {
+      const t = String(raw || "").trim();
+      const f = publishGateNorm(t);
+      if (!f) continue;
+      const sameSide = f.match(/^so sanh (.+) va (.+)$/);
+      const bad =
+        /^(noi dung cua chu de|cau hoi nguoc|ca hai|tuong duong|einstein nang|lay thuc|hoc hanh|thang man tinh|dieu kien|ghi nho|mau sac|cam nhan)$/.test(f) ||
+        /^(protagonist|initial discussion|manchurian|his failure|suppress them|seven days)/.test(f) ||
+        /\b[a-z][A-Z]{2,}\b/.test(t) || // iSS: hỏng hoa/thường khi trích cụm
+        /^toc (?!do\b)/.test(f) || // "tốc quỹ đạo": cụt mất "độ"
+        /^(dan|chiu|cong|bay|roi|cham|het|phi) /.test(f) ||
+        / (cua vat the|trong co che)$/.test(f) ||
+        /^trang thai con lai cua /.test(f) ||
+        /^lien ket cua /.test(f) ||
+        Boolean(sameSide && sameSide[1] === sameSide[2]);
+      if (bad) hits.push(`scene ${sc.sceneIndex} ${kind} "${t}"`);
+    }
+  }
+  return hits;
 }
 
 export function buildQaReport(input: BuildQaReportInput): QAReport {
@@ -1661,6 +1731,279 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
     }
   }
 
+
+  // ── Cổng publishable TikTok (làn 18) ────────────────────────────────
+  let publishGateErrorCount = 0;
+  if (plan) {
+    const scenes = plan.scenes ?? [];
+    const gateIssue = (
+      dimension: QaDimensionId, code: string, message: string,
+      evidenceRef: string, repairKind: RepairActionKind,
+    ) => {
+      publishGateErrorCount += 1;
+      b.issue(dimension, "error", code, message, evidenceRef, true, repairKind, evidenceRef);
+    };
+    // Chu kỳ nội dung: objective bỏ tiền tố vai chỉ còn vài ý xoay vòng
+    // qua nhiều scene (ISS: 4 ý / 15 scene) là video kéo dài, không tiến triển.
+    const objectiveCores = scenes.map((sc) =>
+      publishGateNorm(stripRoleLabelPrefix(sc.objective ?? "")).replace(/[\d.,]+/g, "#"));
+    const distinctObjectives = new Set(objectiveCores.filter(Boolean)).size;
+    const contentCycle = scenes.length >= 8 &&
+      distinctObjectives / Math.max(1, scenes.length) < 0.5;
+    if (contentCycle) b.check("rhythm_retention", "content_progression", "Nội dung tiến triển, không xoay vòng vài claim",
+      contentCycle ? "FAIL" : "PASS", 3,
+      `${distinctObjectives} ý phân biệt / ${scenes.length} scene`,
+      "design_plan", true);
+    if (contentCycle) {
+      gateIssue("rhythm_retention", "CONTENT_CYCLE_REPEATED",
+        `Chỉ ${distinctObjectives} ý phân biệt xoay vòng qua ${scenes.length} scene — video kéo dài bằng tiền tố vai (Hiểu lầm/Kiểm chứng/Ứng dụng...) thay vì tiến triển nội dung; rút ngắn theo độ phức tạp hoặc thêm ý mới thật`,
+        "designPlan.scenes", "progression_rewrite");
+    }
+    // Cấu trúc hình lặp: cùng bộ kind graph chiếm đa số scene dài.
+    const structureKeys = scenes.map((sc) => {
+      const nodes = (sc.visual?.mechanism as { graph?: { nodes?: Array<{ kind?: string }> } } | undefined)
+        ?.graph?.nodes ?? [];
+      return nodes.map((n) => String(n.kind ?? "")).sort().join("+");
+    }).filter(Boolean);
+    const structureCounts = new Map<string, number>();
+    for (const k of structureKeys) structureCounts.set(k, (structureCounts.get(k) ?? 0) + 1);
+    const dominantStructure = Math.max(0, ...structureCounts.values());
+    const structureRepeated = scenes.length >= 8 && structureKeys.length >= 8 &&
+      dominantStructure / structureKeys.length >= 0.6;
+    if (structureRepeated) b.check("visual", "visual_structure_diversity", "Cấu trúc hình đa dạng theo scene",
+      structureRepeated ? "FAIL" : "PASS", 3,
+      `cấu trúc graph trội nhất ${dominantStructure}/${structureKeys.length} scene có graph`,
+      "design_plan", true);
+    if (structureRepeated) {
+      gateIssue("visual", "VISUAL_STRUCTURE_REPEATED",
+        `Cùng một cấu trúc sơ đồ lặp ${dominantStructure}/${structureKeys.length} scene — đổi nhãn không phải đổi hình; mỗi chặng cơ chế cần cấu trúc hình riêng`,
+        "designPlan.scenes[].visual.mechanism.graph", "visual_grammar");
+    }
+    // Nhãn bước template: bỏ tiền/hậu tố pha thì lõi lặp nguyên văn.
+    const eventCores = scenes.flatMap((sc) =>
+      (sc.visual?.events ?? []).map((e) => eventCoreLabel(e.label)));
+    const coreCounts = new Map<string, number>();
+    for (const c of eventCores) if (c) coreCounts.set(c, (coreCounts.get(c) ?? 0) + 1);
+    const templateCores = [...coreCounts.entries()]
+      .filter(([core, count]) => count >= 3 || (PUBLISH_TEMPLATE_CORES.has(core) && count >= 2));
+    const templateEventCount = templateCores.reduce((sum, [, count]) => sum + count, 0);
+    const eventTemplateBad = scenes.length >= 8 &&
+      (templateCores.some(([, count]) => count >= 4) ||
+        (eventCores.length > 0 && templateEventCount / eventCores.length >= 0.4));
+    if (eventTemplateBad) b.check("text", "step_label_template_gate", "Nhãn bước là nội dung thật, không template pha",
+      eventTemplateBad ? "FAIL" : "PASS", 3,
+      templateCores.length
+        ? `lõi nhãn lặp: ${templateCores.slice(0, 4).map(([c, n]) => `"${c}" x${n}`).join("; ")}`
+        : "không lõi nhãn bước nào lặp template",
+      "design_plan", true);
+    if (eventTemplateBad) {
+      gateIssue("text", "STEP_LABEL_TEMPLATE_REPEATED",
+        `Nhãn bước template lặp lõi (${templateCores.slice(0, 4).map(([c, n]) => `"${c}" x${n}`).join("; ")}) — tiền tố "Khi biến đổi tiếp diễn:" không biến nhãn rỗng thành nội dung`,
+        "designPlan.scenes[].visual.events", "visual_grammar");
+    }
+    // Nhãn bước lặp lõi ngay trong một scene (plan ISS dựng lại: cùng
+    // một mệnh đề gắn 4 tiền/hậu tố pha trong một scene) — người xem
+    // thấy cùng một nhãn quay vòng, không phải tiến triển bước.
+    const withinSceneRepeats: string[] = [];
+    for (const sc of scenes) {
+      const cores = (sc.visual?.events ?? []).map((e) => eventCoreLabel(e.label)).filter(Boolean);
+      const counts = new Map<string, number>();
+      for (const c of cores) counts.set(c, (counts.get(c) ?? 0) + 1);
+      for (const [core, count] of counts) {
+        // Mệnh đề cơ chế cụ thể gắn pha là tiến triển bước thật; chỉ
+        // lõi template/generic lặp mới là nhãn rỗng quay vòng.
+        if (count >= 3 && PUBLISH_TEMPLATE_CORES.has(core)) {
+          withinSceneRepeats.push(`scene ${sc.sceneIndex}: "${core}" x${count}`);
+        }
+      }
+    }
+    if (withinSceneRepeats.length >= 2) {
+      if (true) b.check("text", "step_label_within_scene_repeat",
+        "Nhãn bước không lặp lõi trong cùng scene", "FAIL", 3,
+        withinSceneRepeats.slice(0, 5).join("; "), "design_plan", true);
+      gateIssue("text", "STEP_LABEL_WITHIN_SCENE_REPEAT",
+        `Nhãn bước lặp lõi trong cùng scene (${withinSceneRepeats.length} scene): ${withinSceneRepeats.slice(0, 5).join("; ")} — gắn tiền tố pha không biến một mệnh đề thành bốn bước`,
+        "designPlan.scenes[].visual.events", "visual_grammar");
+    }
+    // Caption xoay vòng: cùng cue lặp qua nhiều scene.
+    const captionCounts = new Map<string, number>();
+    for (const sc of scenes) {
+      for (const cue of sc.captionCues ?? []) {
+        const key = publishGateNorm(cue.text);
+        if (key) captionCounts.set(key, (captionCounts.get(key) ?? 0) + 1);
+      }
+    }
+    const repeatedCaptions = [...captionCounts.entries()].filter(([, n]) => n >= 4);
+    if (scenes.length >= 8 && repeatedCaptions.length >= 2) {
+      if (true) b.check("text", "caption_cycle_gate",
+        "Caption không xoay vòng qua scene", "FAIL", 2,
+        repeatedCaptions.slice(0, 4).map(([t, n]) => `"${t}" x${n}`).join("; "),
+        "design_plan", true);
+      gateIssue("text", "CAPTION_CYCLE_REPEATED",
+        `Caption cue xoay vòng qua scene: ${repeatedCaptions.slice(0, 4).map(([t, n]) => `"${t}" x${n}`).join("; ")} — mỗi scene caption phải nói ý mới của scene đó`,
+        "designPlan.scenes[].captionCues", "caption_timing");
+    }
+    // Element/node mảnh hoặc ghép máy móc còn lọt qua cổng cũ.
+    const fragmentHits = publishLabelFragmentHits(plan);
+    const fragmentBad = fragmentHits.length >= 3;
+    if (fragmentBad) b.check("text", "label_fragment_publish_gate", "Element/nhãn node trọn nghĩa, không mảnh ghép máy móc",
+      fragmentBad ? "FAIL" : "PASS", 3,
+      fragmentBad ? fragmentHits.slice(0, 5).join("; ") : `${fragmentHits.length} nhãn mảnh (dưới ngưỡng chặn)`,
+      "design_plan", true);
+    if (fragmentBad) {
+      gateIssue("text", "LABEL_FRAGMENT_PUBLISH_GATE",
+        `Element/nhãn node mảnh hoặc ghép máy móc (${fragmentHits.length} chỗ): ${fragmentHits.slice(0, 5).join("; ")} — nhãn phải là đối tượng trọn nghĩa của claim`,
+        "designPlan.scenes[].visual.mechanism", "visual_grammar");
+    }
+    // Caption vai/placeholder/đơn vị đứng đầu cue. Tiền tố vai trò
+    // ("Cơ chế nhân quả: Không khí", "Biến đổi tiếp theo:") không
+    // bao giờ là caption đáy hợp lệ: một cue cũng chặn publish,
+    // không chờ đủ 3 như placeholder/đơn vị cụt (job Vacuum lọt
+    // với đúng 2 cue vai trần + 1 cue vai kèm nội dung cụt).
+    const captionGateHits: string[] = [];
+    let captionRoleHits = 0;
+    for (const sc of scenes) {
+      for (const cue of sc.captionCues ?? []) {
+        const t = cue.text.trim();
+        const f = publishGateNorm(t);
+        if (hasCaptionRolePrefix(t)) {
+          captionRoleHits += 1;
+          captionGateHits.push(`scene ${sc.sceneIndex}: "${t}"`);
+        } else if (/(^|\s)\?\s*(km\/s|m\/s|kg|g|mol|%|do c)\b/i.test(t) ||
+            /^(km\/s|m\/s|kg|mol|%)\b/i.test(t) ||
+            f === "≈ ? km/s") {
+          captionGateHits.push(`scene ${sc.sceneIndex}: "${t}"`);
+        }
+      }
+    }
+    const captionGateBad = captionRoleHits >= 1 || captionGateHits.length >= 3;
+    if (captionGateBad) b.check("text", "caption_publish_gate", "Caption không nhãn vai/placeholder/đơn vị cụt",
+      captionGateBad ? "FAIL" : "PASS", 2,
+      captionGateBad ? captionGateHits.slice(0, 5).join("; ") : `${captionGateHits.length} cue caption đáng ngờ (dưới ngưỡng chặn)`,
+      "design_plan", true);
+    if (captionGateBad) {
+      gateIssue("text", "CAPTION_PUBLISH_GATE",
+        `Caption cue là nhãn vai/placeholder/đơn vị cụt (${captionGateHits.length} chỗ): ${captionGateHits.slice(0, 5).join("; ")} — caption phải là cụm nghĩa người xem đọc hiểu`,
+        "designPlan.scenes[].captionCues", "caption_timing");
+    }
+    // Độ dài/format/giọng: explainer dài không thoại không giữ retention.
+    const effectiveDuration = input.durationSec ?? plan.durationTargetSec;
+    const longMusicOnly = effectiveDuration > 45 &&
+      plan.format !== "A_music_only" && audio?.voiceUsed !== true;
+    if (longMusicOnly) b.check("rhythm_retention", "duration_voice_fit", "Độ dài tương xứng giọng đọc/format",
+      longMusicOnly ? "FAIL" : "PASS", 3,
+      `${effectiveDuration}s format=${plan.format} voice=${audio?.voiceUsed ?? "?"}`,
+      "design_plan+audio_status", true);
+    if (longMusicOnly) {
+      gateIssue("rhythm_retention", "DURATION_FORMAT_MISMATCH",
+        `Video ${effectiveDuration}s format ${plan.format} không có giọng đọc — myth/explainer đơn giản phải rút 25-40s music-only hoặc có thoại thật, 90s nhạc nền không đủ điều kiện đăng`,
+        "designPlan.durationTargetSec", "scene_duration");
+    }
+    const payoffTooLate = plan.payoff.atSec > 60;
+    if (plan.payoff.atSec > 45) b.check("rhythm_retention", "payoff_publish_timing", "Payoff không muộn quá nhịp TikTok",
+      plan.payoff.atSec <= 45 ? "PASS" : "FAIL", 2,
+      `payoff tại ${plan.payoff.atSec}s / ${plan.durationTargetSec}s`,
+      "design_plan", true);
+    if (payoffTooLate) {
+      gateIssue("rhythm_retention", "PAYOFF_TOO_LATE_FOR_TIKTOK",
+        `Payoff tại ${plan.payoff.atSec}s — người xem TikTok không chờ tới cuối video 90s; payoff chính phải tới trong 45s đầu hoặc rút ngắn video`,
+        "designPlan.payoff.atSec", "scene_duration");
+    }
+    // Cover/caption đóng gói sạch.
+    const coverTitle = plan.cover?.title?.trim() ?? "";
+    const coverNorm = publishGateNorm(coverTitle);
+    const payoffNorm = publishGateNorm(plan.payoff.text);
+    const coverFragment = Boolean(coverTitle) && !/\d/.test(coverTitle) &&
+      words(coverTitle).length <= 3 &&
+      (/^toc (?!do\b)/.test(coverNorm) ||
+        (payoffNorm.includes(coverNorm) && payoffNorm.length > coverNorm.length + 3 &&
+          !payoffNorm.startsWith(coverNorm)));
+    const captionEnumeration = /\s\d+\.\s+[A-ZÀ-Ỹ]/.test(plan.captionPost?.text ?? "");
+    const packagingGateBad = coverFragment || captionEnumeration;
+    if (packagingGateBad) b.check("packaging", "cover_caption_publish_gate", "Cover/caption trọn nghĩa, không mảnh thừa",
+      packagingGateBad ? "FAIL" : "PASS", 2,
+      `cover "${coverTitle}"; caption "${plan.captionPost?.text ?? ""}"`,
+      "design_plan", true);
+    if (coverFragment) {
+      gateIssue("packaging", "COVER_TITLE_FRAGMENT",
+        `Cover title "${coverTitle}" là mảnh cụt của payoff "${plan.payoff.text}" — cover phải là hook/cụm trọn nghĩa đọc độc lập được`,
+        "designPlan.cover.title", "hook_rewrite");
+    }
+    // Payoff/objective mệnh đề cụt (job Vacuum: payoff "Đặt câu hỏi
+    // ngược trực giác đời thường khi loại bỏ hoàn toàn lực." không trả
+    // lời hook, objective "Đặt câu hỏi ngược trực giác đời" cụt).
+    const payoffNormFull = publishGateNorm(plan.payoff.text);
+    const payoffFragment =
+      /^(dat cau hoi|noi dung|chu de|khi loai bo)/.test(payoffNormFull) ||
+      /\b(hoan toan luc|truc giac doi|loai bo hoan toan)\.?$/.test(payoffNormFull) ||
+      // Băng nổi: payoff hydro không kết luận nhẹ hơn/nổi + không số
+      // mật độ là mảnh cơ chế, không mệnh đề trả lời hook.
+      (/lien ket hydro/.test(payoffNormFull) &&
+        /(mo rong the tich|khi dong dac)/.test(payoffNormFull) &&
+        !/(bang nhe hon|nhe hon nuoc|noi tren|mat do|\d)/.test(payoffNormFull)) ||
+      !/(cung luc|cung|bang|la |thi |nen |vi |=|≈|\d)/.test(payoffNormFull);
+    const objectiveFragments = scenes
+      .map((sc) => stripRoleLabelPrefix(sc.objective ?? ""))
+      .filter((o) => {
+        const n = publishGateNorm(o).replace(/[?.!,;:]+$/g, "").trim();
+        return /(truc giac doi|hoan toan luc|da tha|bi hut manh)$/.test(n) ||
+          // Objective băng nổi cắt cụt của artifact 7c9b54 + đuôi cụt
+          // giới từ/mệnh đề chung: "…chìm trong chính", "…dạng mở →
+          // thể tích", "…quanh ≈ 4°C chìm", "…mở rộng thể", "Kết
+          // hydro mở rộng" (mất "liên" của cụm liên kết hydro).
+          /^(ket hydro mo rong|mang lien ket hydro mo rong the|hau het chat ran chim trong chinh|mang h-bond dang mo.*the tich|nuoc dac nhat quanh.*chim)$/.test(n) ||
+          /\b(trong chinh|dang mo|mo rong the|quanh|chinh|the)$/.test(n) && /\b(bang|nuoc|hydro|chat ran|mat do)\b/.test(n);
+      });
+    if (payoffFragment || objectiveFragments.length >= 2) {
+      if (true) b.check("text", "payoff_objective_proposition_gate",
+        "Payoff/objective là mệnh đề trả lời hook, không cụt", "FAIL", 3,
+        `payoff "${plan.payoff.text}"; objective cụt: ${objectiveFragments.slice(0, 3).join("; ")}`,
+        "design_plan", true);
+      gateIssue("text", "PAYOFF_OBJECTIVE_FRAGMENT",
+        `Payoff "${plan.payoff.text}" không phải mệnh đề trả lời hook${objectiveFragments.length ? `; objective cụt: ${objectiveFragments.slice(0, 3).join("; ")}` : ""} — payoff phải nói kết quả thật của chủ đề`,
+        "designPlan.payoff.text", "hook_rewrite");
+    }
+    // Hashtag/caption đóng gói: quá 5 hashtag hoặc caption lặp tiêu đề.
+    const hashtagCount = plan.captionPost?.hashtags?.length ?? 0;
+    if (hashtagCount > 5) {
+      gateIssue("packaging", "HASHTAG_OVERLOAD",
+        `Caption có ${hashtagCount} hashtag, vượt chuẩn 3-5 hashtag đăng TikTok`,
+        "designPlan.captionPost.hashtags", "hook_rewrite");
+    }
+    // Cổng đóng gói làn 10: cover hero text-only, caption lặp tiêu đề,
+    // số vi-VN, hashtag, placeholder, lộ payoff trong caption/cover.
+    for (const pkgIssue of validateDesignPlanPackaging(plan, { locale: brief?.language ?? "vi" })) {
+      const blockingPkg = classifyPostPackageIssueCode(pkgIssue.code, { severity: pkgIssue.severity }).group === "blocking_publish" && !/COVER_PAYOFF_NUMBER_LEAK|HASHTAG_ENGLISH_GENERIC/.test(pkgIssue.code);
+      if (pkgIssue.severity === "error" && blockingPkg) {
+        gateIssue("packaging", `POST_PACKAGE_${pkgIssue.code}`, pkgIssue.message,
+          "designPlan.cover/captionPost", "hook_rewrite");
+      }
+    }
+    // Cổng caption đáy làn 10: tràn 2 dòng, mảnh vô nghĩa, chồng/lặp/quá nhanh.
+    for (const capIssue of validateDesignPlanBottomCaptions(plan)) {
+      if (capIssue.severity === "error" && !/MISSING|EMPTY/.test(capIssue.code)) {
+        gateIssue("text", `BOTTOM_CAPTION_${capIssue.code}`, capIssue.message,
+          "designPlan.scenes[].captionCues", "caption_timing");
+      }
+    }
+    // Claim/objective tiếng Anh lọt plan tiếng Việt (job Goldfish scene
+    // 5-6 "Protagonist's memories", "Initial discussion") là lỗi đăng,
+    // không phải warning localization.
+    const foreignObjectives = scenes
+      .map((sc) => stripRoleLabelPrefix(sc.objective ?? ""))
+      .filter((o) => /^(protagonist|initial discussion|manchurian|the |this |how |why )/i.test(o));
+    if (foreignObjectives.length > 0) {
+      gateIssue("text", "FOREIGN_OBJECTIVE_ON_SCREEN",
+        `Objective tiếng Anh lọt plan tiếng Việt: ${foreignObjectives.slice(0, 3).join("; ")} — claim chưa localize không được lên màn hình`,
+        "designPlan.scenes[].objective", "hook_rewrite");
+    }
+    if (captionEnumeration) {
+      gateIssue("packaging", "CAPTION_ENUMERATION_FRAGMENT",
+        `Caption đăng chứa mảnh đánh số thừa: "${plan.captionPost.text}" — bỏ "1."/mảnh liệt kê trước khi đăng`,
+        "designPlan.captionPost.text", "hook_rewrite");
+    }
+  }
+
   // ── Chấm điểm ──────────────────────────────────────────────────────────
   const dimensions: QaDimensionScore[] = QA_RUBRIC.map((rubric) => {
     const checks = b.checks.filter((c) => c.dimension === rubric.id);
@@ -1686,6 +2029,9 @@ export function buildQaReport(input: BuildQaReportInput): QAReport {
   } else if (evidenceCoverage < QA_MIN_EVIDENCE_COVERAGE) {
     scoreCap = QA_PUBLISH_THRESHOLD - 1;
     scoreCapReason = `Evidence coverage ${evidenceCoverage} dưới ${QA_MIN_EVIDENCE_COVERAGE}`;
+  } else if (publishGateErrorCount >= 3) {
+    scoreCap = QA_PUBLISH_THRESHOLD - 1;
+    scoreCapReason = `${publishGateErrorCount} lỗi cổng publishable TikTok (chu kỳ nội dung/template/nhãn/độ dài/cover) — chưa đủ điều kiện đăng`;
   }
   const overallScore = scoreCap == null ? uncappedScore : Math.min(uncappedScore, scoreCap);
 

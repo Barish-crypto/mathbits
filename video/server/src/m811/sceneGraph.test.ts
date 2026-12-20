@@ -130,17 +130,21 @@ describe("validateSceneGraph", () => {
 });
 
 describe("deriveSceneGraph", () => {
-  it("băng nổi: container+liquid+solid ratio từ mật độ claim + arrow + bar", () => {
+  it("băng nổi: hồ+băng+lớp băng+cá, ratio mật độ, bar khi variant mật độ", () => {
     const elements = ["cục băng", "mặt nước", "nước lỏng"];
     const g = deriveSceneGraph({
       claimText: "Mật độ băng 0.917 g/cm³ nhỏ hơn mật độ nước 1.000 g/cm³ nên cục băng nổi trên mặt nước.",
       objective: "Vì sao băng nổi",
       mechanism: { primitive: "buoyancy_density", elements, process: "cục băng nổi với phần chìm dưới mặt nước" },
-      sceneIndex: 0,
+      sceneIndex: 1,
     });
     assert.equal(g.version, "scene-graph.v1");
-    for (const kind of ["container", "liquid", "solid_block", "arrow_flow", "bar_compare"] as const) {
+    for (const kind of ["container", "layer_stack", "solid_block", "bar_compare"] as const) {
       assert.ok(kinds(g).includes(kind), kind);
+    }
+    const roles = g.nodes.map((n) => n.role);
+    for (const role of ["lake_water", "floating_ice", "ice_sheet", "fish_under_ice", "density_compare"]) {
+      assert.ok(roles.includes(role), role);
     }
     const solid = g.nodes.find((n) => n.kind === "solid_block")!;
     assert.equal(solid.state?.ratio, 0.917);
@@ -189,9 +193,10 @@ describe("deriveSceneGraph", () => {
       mechanism: { primitive: "stratified_layers", elements: layerEls, process: "lớp băng cách nhiệt" },
       sceneIndex: 3,
     });
-    for (const kind of ["layer_stack", "liquid", "solid_block"] as const) {
+    for (const kind of ["layer_stack", "container", "solid_block"] as const) {
       assert.ok(kinds(layers).includes(kind), kind);
     }
+    assert.ok(layers.nodes.some((n) => n.role === "fish_under_ice"));
     assert.ok(layers.edges.some((e) => e.relation === "above"));
     assert.deepEqual(validateSceneGraph(layers, layerEls), []);
   });
@@ -222,7 +227,7 @@ describe("deriveSceneGraph", () => {
   it("primitive generic: quỹ đạo/cân bằng/dãy số/tỉ lệ nhận diện từ claim", () => {
     const cases: Array<[string, string[], string[]]> = [
       ["Vệ tinh quay quanh Trái Đất theo quỹ đạo tròn.", ["vệ tinh"], ["orbit"]],
-      ["Lực kéo và trọng lực cân bằng nhau nên vật đứng yên.", ["vật thể"], ["balance", "arrow_flow"]],
+      ["Lực kéo và trọng lực cân bằng nhau nên khối gỗ đứng yên.", ["khối gỗ"], ["balance", "arrow_flow"]],
       ["Dãy số 2, 4, 8, 16 có số hạng gấp đôi số trước.", ["dãy số gấp đôi"], ["number_line", "grid_cells"]],
       ["Tỉ lệ học sinh đạt điểm giỏi là 25 phần trăm.", ["học sinh giỏi"], ["bar_compare"]],
     ];
@@ -280,7 +285,7 @@ describe("label tự nhiên + graph mỏng", () => {
         "Mật độ băng 0.917 g/cm³ nhỏ hơn nước 1.000 g/cm³ nên băng nổi.",
         ["cục băng", "mặt nước", "nước lỏng"],
         "buoyancy_density",
-        "lực đẩy giữ cục băng nổi",
+        "cục băng trên mặt hồ",
       ],
       [
         "Sóng âm dao động lan truyền qua môi trường tới tai người nghe.",

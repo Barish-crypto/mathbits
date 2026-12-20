@@ -199,7 +199,7 @@ const CURATED_TITLE_VI_BY_ID: Record<string, string> = {
   dark_side_moon_myth: "Lầm tưởng: Mặt Tối Của Mặt Trăng?",
   sugar_hyper_myth: "Lầm tưởng: Ăn Đường Gây Tăng Động?",
   microwave_radiation_myth: "Lầm tưởng: Lò Vi Sóng Gây Phóng Xạ?",
-  vacuum_fall_quiz: "Thử thách: Bi Sắt Hay Lông Vũ Rơi Trước?",
+  vacuum_fall_quiz: "Thử thách: Búa Hay Lông Vũ Rơi Trước?",
   paper_fold_moon_quiz: "Thử thách: Gấp Giấy 42 Lần Dày Tới Đâu?",
   birthday_paradox_quiz: "Thử thách: Bao Nhiêu Người Trùng Sinh Nhật?",
   hot_water_freeze_quiz: "Thử thách: Nước Ấm Đông Nhanh Hơn?",
@@ -270,7 +270,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   human_atoms_number: ["≈ 7×10²⁷ nguyên tử", "N = n · N_A từ khối lượng mol"],
   dna_length_number: ["DNA 1 tế bào ≈ 2 m", "Cuộn trong nhân micromet"],
   heart_daily_volume_number: ["≈ 7.500 L máu / ngày", "CO × nhịp × thể tích nhát đập"],
-  neutron_star_teaspoon_number: ["ρ ≈ mật độ hạt nhân", "1 thìa ≈ 110 triệu tấn"],
+  neutron_star_teaspoon_number: ["ρ ≈ mật độ hạt nhân", "1 thìa ≈ 500 triệu tấn"],
   speed_of_sound_number: ["Không khí 20°C ≈ 343 m/s", "v ≈ √(γRT/M)"],
   avogadro_number: ["N_A ≈ 6.022×10²³ / mol", "1 mol = đúng N_A thực thể"],
   ice_floats_quiz: ["Băng: mạng H-bond rỗng", "ρ_băng < ρ_nước lỏng"],
@@ -283,7 +283,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   ice_vs_water_colder_quiz: ["T = 0°C giống nhau", "Đá 'lạnh hơn' vì ΔH nóng chảy"],
   bats_blind_myth: ["Dơi có mắt + siêu âm", "Echolocation ≠ mù hoàn toàn"],
   salt_boiling_point_quiz: ["ΔT_b = K_b · m", "Muối nâng điểm sôi (nhẹ)"],
-  sneeze_speed_number: ["Hắt xì ≈ 160 km/h", "Phản xạ bảo vệ đường thở"],
+  sneeze_speed_number: ["Hắt xì nhanh cỡ nào?", "Phản xạ bảo vệ đường thở"],
   heat_loss_head_myth: ["Mất nhiệt tỷ lệ diện tích", "Đầu ≠ mất hầu hết nhiệt"],
   metal_colder_wood_quiz: ["Cùng T — dẫn nhiệt khác", "Kim loại rút nhiệt tay nhanh"],
 };
@@ -1674,27 +1674,27 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     domain: "physics",
     contentFormat: "quiz_reveal",
     diagramType: "orbit_gravity",
-    viralHookLines: ["Bi sắt & lông vũ trong chân không:", "Vật nào chạm đất trước?!"],
-    hookNarration: "Bi sắt hay lông rơi trước?",
+    viralHookLines: ["Búa & lông vũ trong chân không:", "Vật nào chạm đất trước?!"],
+    hookNarration: "Búa hay lông rơi trước?",
     keyFormula: "KEY: F = m·g = m·a  =>  a = g = 9.81 m/s² (Khối lượng m tự triệt tiêu!)",
     statPills: [["GIA TỐC RƠI", "g = 9.81 m/s²"], ["CHÂN KHÔNG", "Chạm đất CÙNG LÚC"], ["KIỂM CHỨNG", "Apollo 15 (1971)"]],
     scenes: [
       {
-        title: "1. Thử thách 2 giây: Bi sắt 10 kg hay lông vũ rơi trước?",
+        title: "1. Thử thách 2 giây: Búa nặng hay lông vũ rơi trước?",
         purpose: "Đặt câu hỏi ngược trực giác đời thường khi loại bỏ hoàn toàn lực cản không khí.",
-        script: "Bi sắt hay lông rơi trước? Nếu hút sạch không khí thành chân không tuyệt đối, bạn đoán bi sắt nặng 10 kg sẽ rơi nhanh gấp mấy lần lông vũ?",
+        script: "Búa hay lông rơi trước? Hút sạch không khí thành chân không. Búa nặng hơn lông vũ rất nhiều, liệu có rơi nhanh hơn không?",
         cards: ["Trực giác hằng ngày: vật nặng hơn luôn rơi nhanh hơn vật nhẹ", "Lý do trên Trái Đất: không khí đẩy ngược lên lông vũ rất mạnh", "Nhưng khi hút sạch không khí (chân không), chuyện gì sẽ xảy ra?"],
       },
       {
         title: "2. Đáp án: Chạm đất CÙNG MỘT KHOẢNH KHẮC!",
         purpose: "Trong định luật II Newton, khối lượng m xuất hiện ở cả hai vế nên bị triệt tiêu hoàn toàn.",
-        script: "Đáp án: Cả hai chạm đất CÙNG LÚC! Vì trọng lực F = m·g tỷ lệ với khối lượng, nhưng quán tính chống gia tốc cũng tỷ lệ với m — hai chữ m tự triệt tiêu!",
+        script: "Đáp án: cả hai chạm đất cùng lúc! Lực hút tỷ lệ với khối lượng. Quán tính cũng tỷ lệ với khối lượng. Hai chữ m tự triệt tiêu!",
         cards: ["Phương trình chuyển động: m · a = m · g => a = g = 9.81 m/s²", "Vật nặng hơn bị hút mạnh hơn 1000 lần nhưng cũng khó đẩy hơn 1000 lần", "Mọi vật trong chân không rơi với cùng gia tốc g bất kể nặng nhẹ"],
       },
       {
         title: "3. Thí nghiệm lịch sử trên Mặt Trăng năm 1971!",
         purpose: "Phi hành gia David Scott (Apollo 15) đã thả búa và lông chim ưng ngay trên Mặt Trăng.",
-        script: "Năm 1971, phi hành gia Apollo 15 thả cùng lúc một cây búa và lông chim ưng ngay trên Mặt Trăng không khí quyển — cả hai chạm cát cùng một tích tắc!",
+        script: "Năm 1971 trên Mặt Trăng, Apollo 15 thả búa và lông chim ưng. Cả hai chạm cát cùng một tích tắc!",
         cards: ["Galileo phát hiện từ thế kỷ 17, Einstein nâng thành Tương đương", "Mặt Trăng không có không khí nên không tồn tại lực cản khí động", "Bình luận xem lúc đầu bạn đã đoán đúng hay bị trực giác đánh lừa!"],
       },
     ],
@@ -1800,8 +1800,8 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     diagramType: "wave_medium",
     viralHookLines: ["Vụ nổ tàu ngoài vũ trụ kêu to", "cỡ nào? Phim Hollywood nói dối!"],
     hookNarration: "Nổ vũ trụ kêu cỡ nào?",
-    keyFormula: "KEY: Sóng âm là sóng cơ dọc  |  Chân không (ρ ≈ 0) => Cường độ âm = 0 dB",
-    statPills: [["NGOÀI VŨ TRỤ", "0 dB (Im lặng)"], ["SÓNG ÂM", "Cần môi trường khí"], ["SÓNG RADIO", "Sóng điện từ (Được)"]],
+    keyFormula: "KEY: Sóng âm là sóng cơ dọc  |  Chân không không có môi trường truyền âm => không có tiếng nổ",
+    statPills: [["NGOÀI VŨ TRỤ", "Không truyền âm"], ["SÓNG ÂM", "Cần môi trường khí"], ["SÓNG RADIO", "Sóng điện từ (Được)"]],
     scenes: [
       {
         title: "1. Thử thách 2 giây: Vụ nổ tàu vũ trụ ngoài không gian kêu to cỡ nào?",
@@ -1810,9 +1810,9 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         cards: ["Phim ảnh thường lồng tiếng nổ gầm vang khi tàu chiến bị phá hủy", "Ngoài không gian gần như là chân không, mật độ khí cực thấp", "Bạn đoán sẽ nghe tiếng nổ điếc tai, tiếng ù nhỏ, hay im phăng phắc?"],
       },
       {
-        title: "2. Đáp án: 0 dB — IM LẶNG TUYỆT ĐỐI!",
+        title: "2. Đáp án: không có tiếng nổ nào!",
         purpose: "Sóng âm là dao động cơ học truyền qua va chạm giữa các phân tử; không có phân tử thì không có âm.",
-        script: "Đáp án: Im lặng tuyệt đối 0 dB! Sóng âm là sóng cơ cần các phân tử không khí va chạm truyền dao động — trong chân không vũ trụ không có khí để truyền âm!",
+        script: "Đáp án: Không có tiếng nổ! Sóng âm là sóng cơ cần các phân tử không khí va chạm truyền dao động — trong chân không vũ trụ không có khí để truyền âm!",
         cards: ["Trong không khí: âm thanh truyền qua dao động nén–giãn ở 343 m/s", "Trong chân không: không có hạt khí va chạm => sóng âm bị chặn đứng", "Mặt Trời bùng nổ dữ dội mỗi giây nhưng Trái Đất không nghe thấy gì"],
       },
       {
@@ -2035,20 +2035,20 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     domain: "astronomy",
     contentFormat: "surprising_number",
     diagramType: "pulsar_beam",
-    viralHookLines: ["1 thìa sao neutron?", "≈ 110 triệu tấn!"],
-    hookNarration: "1 thìa neutron: 110 triệu tấn!",
+    viralHookLines: ["1 thìa sao neutron?", "≈ 500 triệu tấn!"],
+    hookNarration: "1 thìa neutron: 500 triệu tấn!",
     keyFormula:
       "KEY: m ≈ ρ_nuc · V  |  ρ_nuc ≈ 10¹⁷–10¹⁸ kg/m³  |  V_thìa ≈ 5 mL → m ≈ 10¹¹–10¹² kg (≈ 10⁸–10⁹ tấn)",
-    statPills: [["ρ HẠT NHÂN", "≈ 10¹⁷ kg/m³"], ["V THÌA", "≈ 5 mL"], ["KHỐI LƯỢNG", "≈ 110×10⁶ t"]],
+    statPills: [["ρ HẠT NHÂN", "≈ 10¹⁷ kg/m³"], ["V THÌA", "≈ 5 mL"], ["KHỐI LƯỢNG", "≈ 500×10⁶ t"]],
     scenes: [
       {
-        title: "1. Con số sốc: ≈ 110 triệu tấn trong một thìa",
+        title: "1. Con số sốc: ≈ 500 triệu tấn trong một thìa",
         purpose:
           "Mật độ vật chất sao neutron gần mật độ hạt nhân; vài mililit đã có khối lượng kiểu núi.",
         script:
-          "1 thìa neutron: 110 triệu tấn! Vật chất sao neutron đặc gần mức hạt nhân — chỉ khoảng 5 mililit đã nặng cỡ hàng trăm triệu tấn!",
+          "1 thìa neutron: khoảng 500 triệu tấn! Mật độ 10¹⁷ kg/m³ nhân thể tích 5 mililit cho khối lượng cỡ một ngọn núi!",
         cards: [
-          "Hook số: ≈ 110 triệu tấn / thìa (bậc độ lớn phổ biến)",
+          "Hook số: ≈ 500 triệu tấn / thìa theo ρ·V",
           "ρ ≈ 10¹⁷ kg/m³ (gần mật độ hạt nhân)",
           "V_thìa ≈ 5 cm³ = 5×10^-6 m³",
         ],
@@ -2199,7 +2199,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         purpose:
           "Hầu hết chất rắn chìm trong chính chất lỏng của chúng — nước là ngoại lệ phổ biến khiến băng nổi.",
         script:
-          "Vì sao băng nổi? Đa số chất đặc hơn khi đông đặc rồi chìm — vậy đá viên trên ly nước đang phá quy tắc nào?",
+          "Vì sao băng nổi? Hầu hết chất rắn đặc hơn chất lỏng của chúng nên chìm xuống. Vì sao băng lại là ngoại lệ?",
         cards: [
           "Trực giác: rắn thường đặc hơn lỏng → chìm",
           "Nhưng đá viên nổi — mâu thuẫn?",
@@ -2211,7 +2211,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         purpose:
           "Khi đông, phân tử H₂O xếp thành mạng liên kết hydro dạng mở — cùng khối lượng chiếm thể tích lớn hơn → mật độ thấp hơn.",
         script:
-          "Đáp án: cấu trúc tinh thể! Liên kết hydro giữ các phân tử nước xa nhau hơn trong băng so với nước lỏng — mật độ giảm còn khoảng 0.917 g/cm³!",
+          "Đáp án: cấu trúc tinh thể! Trong băng, liên kết hydro xếp phân tử nước thành mạng mở, chiếm nhiều chỗ hơn. Vì vậy băng nhẹ hơn nước lỏng và nổi lên!",
         cards: [
           "ρ_băng ≈ 0.917 g/cm³ < ρ_nước lỏng ≈ 1.0",
           "Mạng H-bond dạng mở → thể tích tăng khi đông",
@@ -2300,7 +2300,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "1. Lầm tưởng: 40% nhiệt thoát qua đầu?",
         purpose: "Đầu trần sáng nóng nhưng chỉ chiếm khoảng 7-10% diện tích da, không phải 40%.",
         script: "40% nhiệt qua đầu? SAI! Đầu chỉ chiếm khoảng bảy đến mười phần trăm diện tích da!",
-        cards: ["Đầu ≈ 7-10% diện tích da", "Hạt nhiệt bay khỏi vùng lộ", "Không phải 40% cố định"],
+        cards: ["Đầu ≈ 7-10% diện tích da", "Nhiệt thoát khỏi vùng lộ", "Không phải 40% cố định"],
       },
       {
         title: "2. Cơ chế: vùng nào lộ, vùng đó mất nhiệt",
@@ -2311,7 +2311,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       {
         title: "3. Đời thường: mũ và găng che vùng lộ",
         purpose: "Đội mũ, đeo găng che vùng lộ làm hạt nhiệt giảm rõ rệt.",
-        script: "Đội mũ, đeo găng là che vùng lộ! Hạt nhiệt giảm ngay — giữ ấm đúng chỗ đang hở!",
+        script: "Đội mũ, đeo găng là che vùng lộ! Mất nhiệt giảm ngay — giữ ấm đúng chỗ đang hở!",
         cards: ["Mũ che đầu: hạt nhiệt giảm", "Găng che tay: hạt nhiệt giảm", "Giữ ấm vùng đang lộ"],
       },
     ],
@@ -2425,11 +2425,11 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     domain: "biology",
     contentFormat: "myth_vs_fact",
     diagramType: "body_sense",
-    viralHookLines: ["Đổi màu để ẩn nấp?", "SAI — để giao tiếp!"],
+    viralHookLines: ["Đổi màu để ẩn nấp?", "Không chỉ vậy!"],
     hookNarration: "Đổi màu để ẩn? SAI!",
     keyFormula:
       "KEY: Sắc tố + tinh thể iridophore  |  Đổi màu = tín hiệu xã hội / nhiệt / tâm trạng > ngụy trang thuần",
-    statPills: [["NGỤY TRANG", "Phụ"], ["TÍN HIỆU", "Chính"], ["CƠ CHẾ", "Iridophore"]],
+    statPills: [["NGỤY TRANG", "Có thật"], ["TÍN HIỆU", "Nổi bật hơn"], ["CƠ CHẾ", "Iridophore"]],
     scenes: [
       {
         title: "1. Lầm tưởng: đổi màu chỉ để ngụy trang?",
@@ -2731,20 +2731,20 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     domain: "biology",
     contentFormat: "surprising_number",
     diagramType: "body_sense",
-    viralHookLines: ["Hắt xì nhanh cỡ nào?", "≈ 160 km/h ra khỏi mũi!"],
-    hookNarration: "Hắt xì: ≈ 160 km/h!",
+    viralHookLines: ["Hắt xì nhanh cỡ nào?", "Đừng tin con số 160!"],
+    hookNarration: "Hắt xì nhanh cỡ nào?",
     keyFormula:
-      "KEY: v_sneeze ≈ 50–160 km/h (đo tia hơi + hạt)  |  Phản xạ brainstem bảo vệ đường thở  |  Giọt aerosol lan vài mét",
-    statPills: [["TỐC ĐỘ", "≈ 160 km/h"], ["PHẢN XẠ", "Não thất"], ["TẦM XA", "Vài mét"]],
+      "KEY: v đo được ≈ 16–50 km/h tùy giọt/dòng khí  |  160 km/h là con số thường bị thổi phồng  |  Phản xạ thân não bảo vệ đường thở",
+    statPills: [["TỐC ĐỘ ĐO", "≈ 16–50 km/h"], ["PHẢN XẠ", "Thân não"], ["TẦM XA", "Vài mét"]],
     scenes: [
       {
-        title: "1. Con số sốc: hơi hắt xì ≈ 160 km/h",
+        title: "1. Con số thật: tia hắt xì hàng chục km/h",
         purpose:
-          "Đo tốc độ dòng khí/hạt khi hắt xì cho thấy cú bắn ngang xe đô thị — đủ mạnh để phun giọt xa.",
+          "Tốc độ đo được của dòng khí/giọt hắt xì thấp hơn con số 160 km/h lan truyền, nhưng vẫn đủ mạnh để phun giọt xa.",
         script:
-          "Hắt xì: ≈ 160 km/h! Một phản xạ ngắn bắn hơi và giọt từ mũi/miệng nhanh ngang xe trong phố!",
+          "Hắt xì nhanh cỡ nào? Tốc độ đo được thường chỉ hàng chục km/h, không phải 160 như lời đồn, nhưng vẫn đủ phun giọt đi xa!",
         cards: [
-          "Hook số: v ≈ 50–160 km/h tùy đo",
+          "v đo được ≈ 16–50 km/h tùy giọt và cách đo",
           "Nhanh hơn nhiều so với thở bình thường",
           "Giọt nhỏ bay xa hơn giọt lớn",
         ],

@@ -211,7 +211,12 @@ describe("M8.11 vòng 4A — SAVING timeout & artifact không bị giấu", () =
     const jobId = "m811_job_1797630177749_8d5e74";
     const artifactDir = path.join(storeDir, "artifacts", jobId);
     fs.mkdirSync(artifactDir, { recursive: true });
-    fs.writeFileSync(path.join(artifactDir, "experience.mp4"), Buffer.alloc(2048, 7));
+    const mp4Bytes = Buffer.alloc(2048, 7);
+    mp4Bytes.writeUInt32BE(24, 0);
+    mp4Bytes.write("ftypisom", 4, "ascii");
+    fs.writeFileSync(path.join(artifactDir, "experience.mp4"), mp4Bytes);
+    // File .mp4 rác/cụt (không hộp ftyp) mới hơn cũng không được gắn VALID.
+    fs.writeFileSync(path.join(artifactDir, "garbage.mp4"), Buffer.alloc(4096, 9));
     fs.writeFileSync(path.join(artifactDir, "cover.png"), Buffer.alloc(512, 3));
     // Backup vòng repair không được lộ thành video chính.
     fs.writeFileSync(path.join(artifactDir, ".qa_best_round0.mp4"), Buffer.alloc(4096, 9));

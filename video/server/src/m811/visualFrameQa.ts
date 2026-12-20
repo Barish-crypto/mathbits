@@ -306,6 +306,7 @@ raw_title = str(payload.get("title") or "MathBits").strip()
 out_path = str(payload["outPath"])
 brand_name = str(payload.get("brandName") or "MathBits").strip()
 accent_hex = str(payload.get("accentColor") or "#38BDF8").strip().lstrip("#")
+hero_icons = [str(x).strip().lower() for x in (payload.get("heroIcons") or []) if str(x).strip()]
 
 def hex_to_rgb(h, fallback=(56, 189, 248)):
     if len(h) == 6:
@@ -326,11 +327,13 @@ BOLD_FONTS = [
     "C:/Windows/Fonts/segoeuib.ttf",
     "C:/Windows/Fonts/arialbd.ttf",
     "C:/Windows/Fonts/calibrib.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 REG_FONTS = [
     "C:/Windows/Fonts/segoeui.ttf",
     "C:/Windows/Fonts/arial.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 ]
 
@@ -421,6 +424,500 @@ def balanced_wrap(draw, text, font, max_w, max_lines=3):
             return best_3
 
     return None
+
+# Cover họ vacuum-fall: hình cơ chế lông vũ + búa/bi sắt LỚN trên sân khấu
+# sáng (chuẩn fixture làn 7), không chỉ chữ nền tối. Họ khác giữ cover cũ.
+def _cover_feather(draw, cx, cy, s):
+    import math as _m
+    ang = -1.12
+    ux, uy = _m.cos(ang), _m.sin(ang)
+    vx, vy = -uy, ux
+    base = (cx - 0.95 * s * ux, cy - 0.95 * s * uy)
+    tip = (cx + 0.95 * s * ux, cy + 0.95 * s * uy)
+    left, right = [], []
+    for i in range(25):
+        u = i / 24.0
+        wdt = 0.42 * s * _m.sin(_m.pi * min(1.0, 0.12 + u * 0.95)) ** 0.8 * min(1.0, 0.15 + u * 3.5)
+        px = base[0] + (tip[0] - base[0]) * u
+        py = base[1] + (tip[1] - base[1]) * u
+        left.append((px + vx * wdt, py + vy * wdt))
+        right.append((px - vx * wdt * 0.82, py - vy * wdt * 0.82))
+    draw.polygon(left + right[::-1], fill=(248, 250, 252), outline=(120, 72, 20), width=max(3, int(s * 0.05)))
+    draw.polygon([p for p in left[17:]] + [tip] + [p for p in right[17:]][::-1], fill=(146, 64, 14))
+    for i in range(3, 23, 2):
+        u = i / 24.0
+        px = base[0] + (tip[0] - base[0]) * u
+        py = base[1] + (tip[1] - base[1]) * u
+        wdt = 0.42 * s * _m.sin(_m.pi * min(1.0, 0.12 + u * 0.95)) ** 0.8 * min(1.0, 0.15 + u * 3.5)
+        col = (180, 120, 60) if u > 0.68 else (165, 145, 125)
+        draw.line([(px, py), (px + vx * wdt * 0.92 + ux * 0.10 * s, py + vy * wdt * 0.92 + uy * 0.10 * s)], fill=col, width=max(2, int(s * 0.035)))
+        draw.line([(px, py), (px - vx * wdt * 0.76 + ux * 0.10 * s, py - vy * wdt * 0.76 + uy * 0.10 * s)], fill=col, width=max(2, int(s * 0.035)))
+    draw.line([base, tip], fill=(120, 72, 20), width=max(3, int(s * 0.07)))
+    draw.line([base, (base[0] - ux * 0.18 * s, base[1] - uy * 0.18 * s)], fill=(180, 120, 60), width=max(3, int(s * 0.09)))
+
+def _cover_hammer(draw, cx, cy, s):
+    draw.polygon([(cx - 0.13 * s, cy - 0.45 * s), (cx + 0.13 * s, cy - 0.45 * s),
+                  (cx + 0.17 * s, cy + 0.92 * s), (cx - 0.17 * s, cy + 0.92 * s)],
+                 fill=(180, 110, 50), outline=(90, 50, 15), width=max(3, int(s * 0.04)))
+    hx0, hx1, hy0, hy1 = cx - 0.72 * s, cx + 0.38 * s, cy - 0.92 * s, cy - 0.38 * s
+    draw.rectangle([hx0, hy0, hx1, hy1], fill=(100, 116, 139), outline=(30, 41, 59), width=max(3, int(s * 0.05)))
+    draw.rectangle([hx0, hy0, hx0 + 0.16 * s, hy1], fill=(226, 232, 240), outline=(30, 41, 59), width=max(2, int(s * 0.04)))
+    claw = [(hx1, hy0 + 0.04 * s), (cx + 0.82 * s, hy0 + 0.10 * s),
+            (cx + 0.95 * s, cy - 0.42 * s), (cx + 0.80 * s, cy - 0.18 * s),
+            (cx + 0.62 * s, cy - 0.48 * s), (hx1, hy1 - 0.06 * s)]
+    draw.polygon(claw, fill=(100, 116, 139), outline=(30, 41, 59), width=max(3, int(s * 0.05)))
+
+def _cover_iron_ball(draw, cx, cy, s):
+    r = 0.82 * s
+    draw.ellipse([cx - r * 0.85, cy + r * 0.78, cx + r * 0.85, cy + r * 1.02], fill=(30, 41, 59))
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(51, 65, 85), outline=(15, 23, 42), width=max(3, int(s * 0.05)))
+    for rr, col in ((0.86, (71, 85, 105)), (0.66, (100, 116, 139)), (0.44, (148, 163, 184))):
+        draw.ellipse([cx - r * rr - r * 0.10, cy - r * rr - r * 0.14,
+                      cx + r * rr - r * 0.10, cy + r * rr - r * 0.14], fill=col)
+    hx, hy = cx - r * 0.38, cy - r * 0.42
+    draw.ellipse([hx - r * 0.20, hy - r * 0.14, hx + r * 0.20, hy + r * 0.14], fill=(255, 255, 255))
+
+def _cover_moon(draw, cx, cy, s):
+    draw.ellipse([cx - s, cy - s, cx + s, cy + s], fill=(226, 232, 240),
+                 outline=(100, 116, 139), width=max(3, int(s * 0.05)))
+    for ox, oy, rr in ((-0.38, -0.30, 0.24), (0.30, -0.08, 0.18),
+                       (-0.05, 0.42, 0.28), (0.48, 0.48, 0.14)):
+        px, py, r = cx + ox * s, cy + oy * s, rr * s
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=(148, 163, 184),
+                     outline=(100, 116, 139), width=max(2, int(s * 0.03)))
+
+def draw_vacuum_cover():
+    probe = raw_title.lower()
+    has_feather = any(k in probe for k in ("lông", "feather"))
+    has_heavy = any(k in probe for k in ("búa", "hammer", "bi sắt", "bi sat", "iron ball"))
+    # Plan hero pictogram (feather/iron_ball/hammer/moon) hoặc tiêu đề kiểu
+    # "Rơi trong chân không" cũng phải vẽ hero thật, không cover chữ trần.
+    hero_vacuum = len(set(hero_icons) & {"feather", "iron_ball", "hammer", "moon"}) >= 2
+    title_vacuum = ("chân không" in probe or "vacuum" in probe) and \
+        any(k in probe for k in ("rơi", "roi", "fall", "lông", "búa", "bi sắt"))
+    if not ((has_feather and has_heavy) or hero_vacuum or title_vacuum):
+        return False
+    img = Image.new("RGB", (W, H), (186, 230, 253))
+    draw = ImageDraw.Draw(img)
+    for y in range(H):
+        tt = y / float(H - 1)
+        draw.line([(0, y), (W, y)], fill=(int(186 + 52 * tt), int(230 + 18 * tt), int(253 - 8 * tt)))
+    title = shorten_title(raw_title)
+    title_font = load_font(BOLD_FONTS, 96)
+    lines = balanced_wrap(draw, title, title_font, W - 140, max_lines=3) or [title]
+    while len(lines) > 2 and title_font.size > 64:
+        title_font = load_font(BOLD_FONTS, title_font.size - 8)
+        lines = balanced_wrap(draw, title, title_font, W - 140, max_lines=3) or [title]
+    navy = (15, 42, 74)
+    y = 84
+    for line in lines[:3]:
+        bb = draw.textbbox((0, 0), line, font=title_font)
+        draw.text(((W - (bb[2] - bb[0])) // 2 - bb[0], y - bb[1]), line, font=title_font, fill=navy)
+        y += int(title_font.size * 1.22)
+    # Vật rơi theo ĐÚNG plan hero: plan lông vũ + búa thì cover chỉ hai vật
+    # đó (subtitle/nhãn/cột đều theo), không tự thêm bi sắt. Hero rỗng mới
+    # suy từ tiêu đề, mặc định búa kiểu Apollo khớp video.
+    hero_set = set(hero_icons)
+    falling = []
+    if "feather" in hero_set or not hero_set:
+        falling.append((_cover_feather, "Lông vũ", "LÔNG VŨ"))
+    if "iron_ball" in hero_set or (not hero_set and "bi sắt" in probe and "búa" not in probe):
+        falling.append((_cover_iron_ball, "bi sắt", "BI SẮT"))
+    if "hammer" in hero_set or not hero_set:
+        falling.append((_cover_hammer, "búa", "BÚA"))
+    if len(falling) < 2:
+        return False
+    centers = {2: (330, 750), 3: (225, 540, 855)}[len(falling)]
+    hero_size = 232 if len(falling) == 2 else 188
+    sub_font = load_font(REG_FONTS, 48)
+    sub = " · ".join(label for _fn, label, _pill in falling)
+    sb = draw.textbbox((0, 0), sub, font=sub_font)
+    draw.text(((W - (sb[2] - sb[0])) // 2 - sb[0], y + 18 - sb[1]), sub, font=sub_font, fill=(30, 90, 140))
+    rel_y = y + 150
+    rel_font = load_font(BOLD_FONTS, 44)
+    rel = "AI CHẠM ĐẤT TRƯỚC?"
+    rb = draw.textbbox((0, 0), rel, font=rel_font)
+    draw.text(((W - (rb[2] - rb[0])) // 2 - rb[0], rel_y - rb[1]), rel, font=rel_font, fill=(220, 38, 38))
+    draw.line([(90, rel_y + 72), (W - 90, rel_y + 72)], fill=(220, 38, 38), width=7)
+    ground_y = 1560
+    for gx in centers:
+        for yy in range(rel_y + 80, ground_y - 10, 46):
+            draw.line([(gx, yy), (gx, min(yy + 26, ground_y - 10))], fill=(125, 190, 225), width=5)
+    # Hero thật đúng bộ plan, Mặt Trăng trên trời khi plan có moon.
+    if "moon" in hero_set or not hero_set:
+        _cover_moon(draw, 918, 430, 104)
+    for (draw_fn, _label, _pill), cx in zip(falling, centers):
+        draw_fn(draw, cx, 1030, hero_size)
+    # Bề mặt Mặt Trăng xám hố va chạm thay cỏ xanh.
+    draw.rectangle([0, ground_y, W, H], fill=(148, 163, 184))
+    draw.rectangle([0, ground_y, W, ground_y + 26], fill=(100, 116, 139))
+    for i in range(16):
+        gx = 50 + (i * 173) % (W - 100)
+        gy = ground_y + 190 + (i * 211) % 150
+        rr = 26 + (i % 3) * 14
+        draw.ellipse([gx - rr, gy - rr // 2, gx + rr, gy + rr // 2],
+                     fill=(100, 116, 139), outline=(203, 213, 225), width=4)
+    label_font = load_font(BOLD_FONTS, 50)
+    for (_fn, _label, label), cx in zip(falling, centers):
+        bb = draw.textbbox((0, 0), label, font=label_font)
+        lw = bb[2] - bb[0]
+        pill_w = lw + 64
+        draw.rounded_rectangle([cx - pill_w // 2, ground_y + 64, cx + pill_w // 2, ground_y + 160],
+                               radius=24, fill=navy)
+        draw.text((cx - lw // 2 - bb[0], ground_y + 84 - bb[1]), label, font=label_font, fill=WHITE)
+    wm_font = load_font(REG_FONTS, 38)
+    wb = draw.textbbox((0, 0), brand_name, font=wm_font)
+    draw.text(((W - (wb[2] - wb[0])) // 2 - wb[0], H - 96 - wb[1]), brand_name, font=wm_font, fill=WHITE)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    img.save(out_path, format="PNG", optimize=False)
+    return True
+
+# Cover họ goldfish-memory: hero bể cá + cá vàng LỚN + não + lịch trên
+# sân khấu sáng (plan hero fish/brain), không chỉ chữ nền tối.
+def _cover_goldfish(draw, cx, cy, s):
+    import math as _m
+    dark = (146, 64, 14)
+    for side in (-1, 1):
+        draw.polygon([(cx + 0.38 * s, cy), (cx + 1.02 * s, cy + side * 0.64 * s),
+                      (cx + 0.88 * s, cy + side * 0.16 * s),
+                      (cx + 0.62 * s, cy + side * 0.32 * s)],
+                     fill=(253, 186, 116), outline=dark, width=max(3, int(s * 0.04)))
+    draw.polygon([(cx - 0.10 * s, cy - 0.40 * s), (cx + 0.36 * s, cy - 0.86 * s),
+                  (cx + 0.44 * s, cy - 0.28 * s)],
+                 fill=(253, 186, 116), outline=dark, width=max(3, int(s * 0.04)))
+    draw.polygon([(cx - 0.05 * s, cy + 0.38 * s), (cx + 0.32 * s, cy + 0.90 * s),
+                  (cx + 0.46 * s, cy + 0.30 * s)],
+                 fill=(253, 186, 116), outline=dark, width=max(3, int(s * 0.04)))
+    draw.ellipse([cx - 0.98 * s, cy - 0.56 * s, cx + 0.60 * s, cy + 0.56 * s],
+                 fill=(249, 115, 22), outline=dark, width=max(3, int(s * 0.045)))
+    draw.ellipse([cx - 0.80 * s, cy + 0.02 * s, cx + 0.32 * s, cy + 0.53 * s],
+                 fill=(254, 215, 170))
+    for fx in (-0.28, 0.02, 0.30):
+        for fy in (-0.24, 0.08):
+            px, py = cx + fx * s, cy + fy * s
+            draw.arc([px - 0.20 * s, py - 0.20 * s, px + 0.20 * s, py + 0.20 * s],
+                     300, 70, fill=dark, width=max(3, int(s * 0.035)))
+    draw.polygon([(cx - 0.30 * s, cy + 0.12 * s), (cx + 0.10 * s, cy + 0.56 * s),
+                  (cx + 0.18 * s, cy + 0.10 * s)],
+                 fill=(253, 186, 116), outline=dark, width=max(3, int(s * 0.04)))
+    ex, ey, r = cx - 0.62 * s, cy - 0.16 * s, 0.16 * s
+    draw.ellipse([ex - r, ey - r, ex + r, ey + r], fill=WHITE, outline=dark,
+                 width=max(3, int(s * 0.04)))
+    draw.ellipse([ex - 0.075 * s, ey - 0.075 * s, ex + 0.075 * s, ey + 0.075 * s],
+                 fill=(15, 23, 42))
+    draw.ellipse([ex - 0.05 * s, ey - 0.09 * s, ex, ey - 0.04 * s], fill=WHITE)
+    draw.ellipse([cx - 0.64 * s, cy + 0.08 * s, cx - 0.34 * s, cy + 0.31 * s],
+                 fill=(253, 164, 175))
+
+def _cover_brain(draw, cx, cy, s):
+    for fx, fy, fr in ((-0.38, -0.30, 0.42), (0.05, -0.48, 0.46),
+                       (0.45, -0.25, 0.40), (-0.48, 0.18, 0.40),
+                       (0.0, 0.05, 0.50), (0.48, 0.22, 0.38),
+                       (-0.15, 0.48, 0.38), (0.30, 0.52, 0.34)):
+        px, py, r = cx + fx * s, cy + fy * s, fr * s
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=(244, 160, 185), outline=(190, 80, 125),
+                     width=max(3, int(s * 0.04)))
+    draw.line([(cx, cy - 0.72 * s), (cx, cy + 0.72 * s)],
+              fill=(190, 80, 125), width=max(3, int(s * 0.055)))
+
+def _cover_calendar(draw, cx, cy, s):
+    x0, x1, y0, y1 = cx - 0.78 * s, cx + 0.78 * s, cy - 0.72 * s, cy + 0.88 * s
+    draw.rounded_rectangle([x0 + 0.10 * s, y0 + 0.10 * s, x1 + 0.10 * s, y1 + 0.06 * s],
+                           radius=max(4, int(s * 0.10)), fill=(203, 213, 225),
+                           outline=(100, 116, 139), width=max(3, int(s * 0.04)))
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=max(4, int(s * 0.10)),
+                           fill=(248, 250, 252), outline=(71, 85, 105),
+                           width=max(3, int(s * 0.05)))
+    draw.rounded_rectangle([x0, y0, x1, y0 + 0.42 * s],
+                           radius=max(4, int(s * 0.10)), fill=(220, 38, 38))
+    draw.rectangle([x0, y0 + 0.30 * s, x1, y0 + 0.42 * s], fill=(220, 38, 38))
+    for fx in (-0.48, 0.0, 0.48):
+        px = cx + fx * s
+        draw.line([(px, y0 - 0.20 * s), (px, y0 + 0.16 * s)],
+                  fill=(71, 85, 105), width=max(4, int(s * 0.07)))
+        draw.ellipse([px - 0.07 * s, y0 - 0.27 * s, px + 0.07 * s, y0 - 0.13 * s],
+                     outline=(71, 85, 105), width=max(3, int(s * 0.04)))
+    for i in range(20):
+        col, row = i % 5, i // 5
+        px, py, r = x0 + (0.24 + col * 0.28) * s, y0 + (0.66 + row * 0.26) * s, 0.065 * s
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=(220, 38, 38) if i == 7 else (148, 163, 184))
+        if i == 7:
+            draw.ellipse([px - 0.13 * s, py - 0.13 * s, px + 0.13 * s, py + 0.13 * s],
+                         outline=(220, 38, 38), width=max(3, int(s * 0.045)))
+
+def draw_goldfish_cover():
+    probe = raw_title.lower()
+    has_goldfish = any(k in probe for k in ("cá vàng", "ca vang", "goldfish"))
+    has_memory = any(k in probe for k in ("nhớ", "nho", "3 giây", "3 giay", "memory", "trí nhớ"))
+    if not (has_goldfish and has_memory):
+        return False
+    import math as _m
+    img = Image.new("RGB", (W, H), (224, 242, 254))
+    draw = ImageDraw.Draw(img)
+    for y in range(H):
+        tt = y / float(H - 1)
+        draw.line([(0, y), (W, y)],
+                  fill=(int(239 - 53 * tt), int(248 - 18 * tt), int(255 - 2 * tt)))
+    for i in range(26):
+        px = 40 + (i * 173) % (W - 80)
+        py = 420 + (i * 211) % 980
+        r = 5 + (i % 3) * 4
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     outline=(147, 197, 253), width=3)
+    navy = (15, 42, 74)
+    title = shorten_title(raw_title)
+    title_font = load_font(BOLD_FONTS, 104)
+    lines = balanced_wrap(draw, title, title_font, W - 120, max_lines=3) or [title]
+    while len(lines) > 2 and title_font.size > 68:
+        title_font = load_font(BOLD_FONTS, title_font.size - 8)
+        lines = balanced_wrap(draw, title, title_font, W - 120, max_lines=3) or [title]
+    y = 76
+    for line in lines[:3]:
+        bb = draw.textbbox((0, 0), line, font=title_font)
+        draw.text(((W - (bb[2] - bb[0])) // 2 - bb[0], y - bb[1]),
+                  line, font=title_font, fill=navy)
+        y += int(title_font.size * 1.2)
+    # Pill mốc sai dưới tiêu đề.
+    pill_font = load_font(BOLD_FONTS, 52)
+    pill = "3 GIÂY? SAI!"
+    pb = draw.textbbox((0, 0), pill, font=pill_font)
+    pw = (pb[2] - pb[0]) + 72
+    draw.rounded_rectangle([(W - pw) // 2, y + 22, (W + pw) // 2, y + 122],
+                           radius=50, fill=(220, 38, 38))
+    draw.text(((W - (pb[2] - pb[0])) // 2 - pb[0], y + 42 - pb[1]),
+              pill, font=pill_font, fill=WHITE)
+    # Bể cá hero trái-trung tâm.
+    bcx, bcy, brx, bry = 420, 1080, 350, 390
+    draw.ellipse([bcx - brx, bcy + bry - 16, bcx + brx, bcy + bry + 48],
+                 fill=(147, 197, 253))
+    draw.rectangle([40, bcy + bry + 34, 800, 1560], fill=(180, 120, 60))
+    draw.rectangle([40, bcy + bry + 34, 800, bcy + bry + 58], fill=(146, 90, 40))
+    draw.ellipse([bcx - brx, bcy - bry, bcx + brx, bcy + bry], fill=(165, 220, 252))
+    draw.pieslice([bcx - brx, bcy - bry, bcx + brx, bcy + bry], 12, 168,
+                  fill=(96, 190, 245))
+    for fx, hgt in ((-0.78, 0.95), (-0.60, 0.70), (0.66, 0.88), (0.82, 0.62)):
+        pts = [(bcx + fx * brx + 12 * _m.sin(k + fx * 5),
+                bcy + bry * 0.82 - k * hgt * bry / 4) for k in range(5)]
+        draw.line(pts, fill=(22, 163, 74), width=13)
+    for i in range(11):
+        px = bcx - brx * 0.52 + i * brx * 0.104
+        py = bcy + bry * 0.78 - (16 if i % 2 else 0)
+        draw.ellipse([px - 27, py - 17, px + 27, py + 17],
+                     fill=((251, 191, 36), (244, 114, 182), (148, 163, 184))[i % 3],
+                     outline=(71, 85, 105), width=3)
+    _cover_goldfish(draw, bcx, bcy + 10, 275)
+    draw.ellipse([bcx - brx, bcy - bry, bcx + brx, bcy + bry],
+                 outline=(2, 132, 199), width=8)
+    draw.ellipse([bcx - brx * 0.36, bcy - bry - 18, bcx + brx * 0.36, bcy - bry + 22],
+                 fill=(186, 230, 253), outline=(2, 132, 199), width=6)
+    draw.arc([bcx - brx * 0.88, bcy - bry * 0.80, bcx + brx * 0.25, bcy + bry * 0.75],
+             105, 172, fill=WHITE, width=10)
+    # Bong bóng não (hero brain của plan) trên phải bể.
+    nbx, nby = 730, 640
+    for ox, oy, rr in ((-78, 22, 64), (0, -34, 84), (78, 20, 66), (0, 44, 76)):
+        draw.ellipse([nbx + ox - rr, nby + oy - rr, nbx + ox + rr, nby + oy + rr],
+                     fill=WHITE, outline=(147, 197, 253), width=4)
+    _cover_brain(draw, nbx, nby, 82)
+    for ox, oy, rr in ((-120, 128, 20), (-178, 182, 14)):
+        draw.ellipse([nbx + ox - rr, nby + oy - rr, nbx + ox + rr, nby + oy + rr],
+                     fill=WHITE, outline=(147, 197, 253), width=4)
+    # Lịch nhiều tháng cột phải dưới não.
+    _cover_calendar(draw, 872, 1080, 168)
+    # Banner payoff + brand.
+    draw.rounded_rectangle([56, 1600, W - 56, 1764], radius=28,
+                           fill=navy, outline=(250, 204, 21), width=5)
+    banner_font = load_font(BOLD_FONTS, 76)
+    banner = "NHỚ NHIỀU THÁNG!"
+    bb = draw.textbbox((0, 0), banner, font=banner_font)
+    draw.text(((W - (bb[2] - bb[0])) // 2 - bb[0], 1646 - bb[1]),
+              banner, font=banner_font, fill=WHITE)
+    wm_font = load_font(REG_FONTS, 40)
+    wb = draw.textbbox((0, 0), brand_name, font=wm_font)
+    draw.text(((W - (wb[2] - wb[0])) // 2 - wb[0], H - 104 - wb[1]),
+              brand_name, font=wm_font, fill=navy)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    img.save(out_path, format="PNG", optimize=False)
+    return True
+
+# Cover generic theo spec cover-render.v1 (snippet làn 10): bespoke
+# goldfish/vacuum trước, generic trước fallback text-only bên dưới.
+def draw_cover_render(payload):
+    cr = payload.get("coverRender") or {}
+    if cr.get("schemaVersion") != "cover-render.v1":
+        return False
+    pics = (cr.get("hero") or {}).get("pictograms") or []
+    if not pics:
+        return False
+    import sys as _sys
+    renderer_dir = str(payload.get("rendererDir") or "")
+    if renderer_dir and renderer_dir not in _sys.path:
+        _sys.path.insert(0, renderer_dir)
+    try:
+        from scene_graph_renderer import draw_pictogram
+    except Exception:
+        return False
+    W = int(cr["canvas"]["width"]); H = int(cr["canvas"]["height"])
+    img = Image.new("RGB", (W, H), (186, 230, 253))
+    draw = ImageDraw.Draw(img)
+    for y in range(H):
+        tt = y / float(max(1, H - 1))
+        draw.line([(0, y), (W, y)],
+                  fill=(int(186 + 52 * tt), int(230 + 18 * tt), int(253 - 8 * tt)))
+    def centered(block, candidates, fill):
+        # Font thật có thể rộng hơn ước lượng TS (DejaVu > Liberation):
+        # co font tới khi mọi dòng vừa bề rộng hộp, không cắt mép chữ.
+        size = int(block["fontSize"])
+        font = load_font(candidates, size)
+        box = block["box"]
+        while size > 24 and any(
+                draw.textbbox((0, 0), line, font=font)[2]
+                - draw.textbbox((0, 0), line, font=font)[0] > box["width"]
+                for line in block["lines"]):
+            size -= 4
+            font = load_font(candidates, size)
+        y = box["y"]
+        for line in block["lines"]:
+            bb = draw.textbbox((0, 0), line, font=font)
+            x = box["x"] + (box["width"] - (bb[2] - bb[0])) // 2 - bb[0]
+            draw.text((x, y - bb[1]), line, font=font, fill=fill)
+            y += int(block.get("lineHeight") or int(block["fontSize"]) * 1.15)
+    # Nền cảnh nhẹ: vòng trang trí + sóng/mặt đất phía dưới để nửa
+    # dưới không trống trơn khi spec hero kết thúc sớm (làn 10: nhãn
+    # y1156, hook y1620, trống 464px).
+    import math as _math
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    for cx, cy, r in ((120, 560, 150), (980, 760, 190), (900, 300, 90)):
+        od.ellipse([cx - r, cy - r, cx + r, cy + r],
+                   outline=(56, 189, 248, 70), width=10)
+    for band, (base_y, alpha) in enumerate(
+            ((int(H * 0.80), 60), (int(H * 0.87), 85), (int(H * 0.94), 110))):
+        pts = [(x, base_y + int(26 * _math.sin(x / 150.0 + band * 1.7)))
+               for x in range(0, W + 1, 24)]
+        od.polygon(pts + [(W, H), (0, H)],
+                   fill=(56, 189, 248, alpha))
+    img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"), (0, 0))
+    draw = ImageDraw.Draw(img)
+    centered(cr["title"], BOLD_FONTS, (15, 42, 74))
+    if cr["subtitle"]["lines"]:
+        centered(cr["subtitle"], REG_FONTS, (30, 90, 140))
+    # Vòng 55 (làn 10): spec đã phóng hero + hook bám dưới nhãn 40px
+    # và căn giữa cả cụm; payload có hero.hook thì tắt offset căn giữa
+    # của renderer, tránh căn giữa hai lần/nhãn đè hook.
+    hook_spec = (cr.get("hero") or {}).get("hook") or {}
+    has_hook_spec = bool(hook_spec.get("lines") and hook_spec.get("box"))
+    # Căn giữa dọc nhóm hero trong khoảng subtitle -> hook khi spec
+    # để trống lớn; spec đã cân thì offset = 0, không phá layout.
+    hero_top = min(int(p["box"]["y"]) for p in pics)
+    hero_bottom = max(int(p["labelBox"]["y"] + p["labelBox"]["height"])
+                      for p in pics)
+    sub = cr["subtitle"]
+    avail_top = int(sub["box"]["y"] + sub["box"]["height"]) + 24 \
+        if sub["lines"] else int(cr["title"]["box"]["y"]
+                                  + cr["title"]["box"]["height"]) + 24
+    avail_bottom = H - 336  # chừa hook (H-300) + khoảng thở
+    hero_h = hero_bottom - hero_top
+    desired_top = avail_top + max(0, (avail_bottom - avail_top - hero_h) // 2)
+    hero_offset = max(0, min(desired_top - hero_top,
+                             avail_bottom - hero_bottom))
+    if hero_offset < 40 or has_hook_spec:
+        hero_offset = 0
+    for pic in pics:
+        b = pic["box"]
+        x0 = int(b["x"]); y0 = int(b["y"]) + hero_offset
+        x1 = int(b["x"] + b["width"])
+        y1 = int(b["y"] + b["height"]) + hero_offset
+        # Vòng 57/58 (làn 10): một số drawer vẽ trang trí tràn box
+        # (vòng sóng satellite xuống dưới box đè nhãn; khói volcano/
+        # tia nắng sky bị cắt phẳng ở mép box): vẽ lên lớp trong
+        # suốt; tràn thì thu toàn bộ hình vừa box có đệm 4px rồi
+        # dán căn giữa, không tràn thì cắt đúng box (đã gồm
+        # hero_offset). Nhãn/hook không bị đè, trang trí không cụt.
+        def draw_any(target_draw, box):
+            try:
+                if draw_pictogram(target_draw, pic["icon"], box, 0.0,
+                                  pic.get("label") or ""):
+                    return True
+            except Exception:
+                pass
+            # Icon extra (feather/hammer/...) ở pictogram_library chưa nối
+            # renderer chính: thử fallback trước khi bỏ generic cover.
+            try:
+                from pictogram_library import draw_extra_pictogram
+                return bool(draw_extra_pictogram(
+                    target_draw, pic["icon"], box, 0.0,
+                    pic.get("label") or ""))
+            except Exception:
+                return False
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ok = draw_any(ImageDraw.Draw(layer), (x0, y0, x1, y1))
+        retry = False
+        if not ok:
+            # Vòng 59 (làn 10): vài drawer crash ở box hero nhỏ thật
+            # (computer 190px, spring 261px — rounded_rectangle toạ
+            # độ float của Pillow ném ValueError). Vẽ lại box gấp đôi
+            # trên lớp đệm rồi thu về đúng nửa bbox (giữ tỉ lệ gốc),
+            # thay vì để exception giết cả cover; vẫn fail thì
+            # fallback như cũ.
+            bw = max(1, x1 - x0); bh = max(1, y1 - y0)
+            layer = Image.new("RGBA", (4 * bw, 4 * bh), (0, 0, 0, 0))
+            ok = draw_any(ImageDraw.Draw(layer), (bw, bh, 3 * bw, 3 * bh))
+            if not ok:
+                return False
+            retry = True
+        bbox = layer.getchannel("A").getbbox()
+        if not bbox:
+            return False
+        if retry or bbox[0] < x0 or bbox[1] < y0 or \
+                bbox[2] > x1 or bbox[3] > y1:
+            art = layer.crop(bbox)
+            fit = (max(1, x1 - x0 - 8), max(1, y1 - y0 - 8))
+            if retry:
+                fit = (max(1, min(fit[0], (bbox[2] - bbox[0] + 1) // 2)),
+                       max(1, min(fit[1], (bbox[3] - bbox[1] + 1) // 2)))
+            art.thumbnail(fit, Image.LANCZOS)
+            img.paste(art, (x0 + (x1 - x0 - art.width) // 2,
+                            y0 + (y1 - y0 - art.height) // 2), art)
+        else:
+            crop = layer.crop((x0, y0, x1, y1))
+            img.paste(crop, (x0, y0), crop)
+        lb = dict(pic["labelBox"])
+        lb["y"] = int(lb["y"]) + hero_offset
+        centered({"lines": pic["labelLines"],
+                  "fontSize": pic["labelFontSize"],
+                  "lineHeight": int(pic["labelFontSize"] * 1.2),
+                  "box": lb}, BOLD_FONTS, (15, 42, 74))
+    if has_hook_spec:
+        # Hook theo spec (lines/box/fontSize), bám dưới nhãn hero;
+        # centered tự co font nếu tràn bề rộng hộp.
+        centered(hook_spec, BOLD_FONTS, (220, 38, 38))
+    hook = "" if has_hook_spec else str(
+        (cr.get("hero") or {}).get("hookText") or "").strip()
+    if hook:
+        hook_size = 44
+        hook_font = load_font(BOLD_FONTS, hook_size)
+        hb = draw.textbbox((0, 0), hook, font=hook_font)
+        while hook_size > 24 and hb[2] - hb[0] > W - 128:
+            hook_size -= 4
+            hook_font = load_font(BOLD_FONTS, hook_size)
+            hb = draw.textbbox((0, 0), hook, font=hook_font)
+        draw.text(((W - (hb[2] - hb[0])) // 2 - hb[0],
+                   H - 300 - hb[1]), hook, font=hook_font,
+                  fill=(220, 38, 38))
+    wm_font = load_font(REG_FONTS, 38)
+    wb = draw.textbbox((0, 0), brand_name, font=wm_font)
+    draw.text(((W - (wb[2] - wb[0])) // 2 - wb[0],
+               H - 96 - wb[1]), brand_name, font=wm_font,
+              fill=(15, 42, 74))
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)),
+                exist_ok=True)
+    img.save(out_path, format="PNG", optimize=False)
+    return True
+
+if draw_goldfish_cover() or draw_vacuum_cover() or draw_cover_render(payload):
+    sys.exit(0)
 
 # 1. Clean vertical slate-navy gradient background (zero clutter)
 img = Image.new("RGB", (W, H), TOP_BG)
@@ -563,11 +1060,20 @@ export function resolveViralCoverTitle(topic: string | undefined, fallbackTitle?
   return fallback || "MathBits";
 }
 
+export interface GenerateTikTokCoverOptions {
+  /** Spec cover-render.v1 (buildCoverRenderPayload của postPackage, đã validate sạch). */
+  coverRender?: unknown;
+  /** Thư mục tuyệt đối src/m89 để Python import draw_pictogram/pictogram_library. */
+  rendererDir?: string;
+}
+
 export async function generateTikTokCoverImage(
   mp4Path: string,
   coverOutPath: string,
   title?: string,
-  domain?: string
+  domain?: string,
+  heroPictograms?: Array<string | { icon?: string | null }>,
+  options?: GenerateTikTokCoverOptions
 ): Promise<boolean> {
   const outDir = path.dirname(coverOutPath);
   try {
@@ -578,6 +1084,11 @@ export async function generateTikTokCoverImage(
         outPath: coverOutPath,
         brandName: "MathBits",
         accentColor: resolveCoverAccentColor(domain),
+        heroIcons: (heroPictograms ?? [])
+          .map((h) => (typeof h === "string" ? h : h?.icon ?? ""))
+          .filter(Boolean),
+        coverRender: options?.coverRender ?? null,
+        rendererDir: options?.rendererDir ?? "",
       }),
       "utf8"
     ).toString("base64");

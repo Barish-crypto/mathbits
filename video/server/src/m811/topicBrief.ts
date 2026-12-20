@@ -11,6 +11,7 @@ import type { P1SemanticUnderstanding } from "../p1/types.js";
 import type { M811ResearchRecord, M811TopicSelectionRecord } from "./types.js";
 import { classifyGeneralDomain, type GeneralResearchResult } from "./generalResearch.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { vacuumBriefStaleObjectIssues } from "./answerLeakGateLaneC.js";
 
 export const TOPIC_BRIEF_SCHEMA_VERSION = "topic-brief.v1" as const;
 
@@ -488,6 +489,9 @@ export function validateTopicBrief(brief: TopicBrief): TopicBriefValidation {
       warnings.push(`${claim.claimId}: unverifiable, chỉ ghi nhận, không làm xương sống video`);
     }
   }
+  // Làn C: brief cũ họ vacuum còn "bi sắt" (đã thống nhất búa) thì chặn
+  // để dựng lại sạch, không để plan trộn hai vật nặng.
+  errors.push(...vacuumBriefStaleObjectIssues(brief));
   const verified = brief.claims.filter((c) => VERIFIED.has(c.verifiability));
   const blocking = brief.ambiguities.filter((a) => a.blocking);
   if (blocking.length > 0 && brief.coverage.downgrade !== "needs_clarification") {

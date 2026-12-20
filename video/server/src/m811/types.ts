@@ -121,6 +121,10 @@ export interface M811TopicSelectionRecord {
   configuredNicheId: string | null;
   rationale: string;
   rotationUsed: boolean;
+  /** True khi CREATE ghim topic bằng pinnedTopic: rotation/dedupe bị bỏ qua có chủ đích. */
+  pinned?: boolean;
+  /** Chuỗi pinnedTopic gốc caller gửi (trước khi khớp về tên canonical). */
+  pinnedTopicRequest?: string;
   trendingClaimed: false;
   candidatesEvaluated: M811TopicCandidateEvaluation[];
   selectedAt: string;
@@ -393,6 +397,16 @@ export interface M811TriggerOptions {
   idempotencyKey?: string;
   /** Optional explicit user topic; when omitted/blank, zero-config autonomous mode picks the topic */
   topic?: string;
+  /**
+   * Ghim đúng một topic trong catalog (viral + curated) cho vòng sửa:
+   * khớp tên canonical theo normalized (không phân biệt hoa/thường, dấu,
+   * dấu câu, khoảng trắng thừa), bỏ qua rotation/dedupe kể cả khi topic
+   * đã sản xuất. Khác `topic` tự do: pinnedTopic không khớp catalog thì
+   * lỗi M811_PINNED_TOPIC_NOT_FOUND trước khi tạo job — không fallback
+   * xoay sang topic khác. Gửi kèm `topic`/`ghiPackage` khác topic ghim
+   * thì lỗi M811_PINNED_TOPIC_CONFLICT.
+   */
+  pinnedTopic?: string;
   /** Gói chủ đề GHI (ghi-topic-package.v1, unknown JSON) — adapter map thẳng vào TopicBrief ở RESEARCHING. */
   ghiPackage?: unknown;
   /** Audio policy for MP4 (defaults voice_and_music for curated topics; music_only when explicit/env forces it). */
